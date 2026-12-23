@@ -35,6 +35,7 @@ object AppSettings {
     private const val KEY_CROSSFADE_MS = "crossfade_ms"
     private const val KEY_CROSSFADE_CURVE = "crossfade_curve"
     private const val KEY_CROSSFADE_RULES = "crossfade_rules"
+    private const val KEY_SMART_CROSSFADE = "smart_crossfade"
 
     /** The palette styles offered in Settings, with plain names. */
     val styles: List<Pair<PaletteStyle, String>> = listOf(
@@ -131,6 +132,14 @@ object AppSettings {
         prefs(context).edit().putString(KEY_CROSSFADE_CURVE, curve.name).apply()
     }
 
+    /** Whether songs with matching tempo tags crossfade on whole bars with a smooth curve. */
+    fun smartCrossfadeEnabled(context: Context): Boolean =
+        prefs(context).getBoolean(KEY_SMART_CROSSFADE, false)
+
+    fun setSmartCrossfadeEnabled(context: Context, enabled: Boolean) {
+        prefs(context).edit().putBoolean(KEY_SMART_CROSSFADE, enabled).apply()
+    }
+
     /** The saved custom transitions for chosen song pairs, in the order they were added. */
     fun crossfadeRules(context: Context): List<CrossfadeRule> =
         decodeCrossfadeRules(prefs(context).getString(KEY_CROSSFADE_RULES, "").orEmpty())
@@ -145,6 +154,7 @@ object AppSettings {
         durationMs = crossfadeMs(context),
         curve = crossfadeCurve(context),
         rules = crossfadeRules(context),
+        smartEnabled = smartCrossfadeEnabled(context),
     )
 
     private fun prefs(context: Context) =

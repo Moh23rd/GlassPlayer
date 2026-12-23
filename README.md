@@ -64,6 +64,11 @@ accounts, no ads, no analytics.
   out and is parked. A fade starts no earlier than the middle of the outgoing
   song and fades in no longer than half of the incoming song, so short tracks
   still play; repeat-one loops and songs with unknown lengths play without one.
+- Smart crossfade: a switch in Settings. When both songs carry a matching BPM
+  tag (ID3 `TBPM`, Vorbis `BPM` or MP4 `tmpo`; half and double time count as a
+  match), the fade becomes whole bars of the outgoing song's tempo, up to the
+  chosen length, with the smooth curve. Songs without a tempo tag, or with
+  tempos that clash, keep the normal fade.
 - Song pair transitions: in Settings pick a first song and the song that
   follows it, then choose a length and curve or "No crossfade". A pair rule
   applies only when the first song ends by itself and the second one follows,
@@ -101,7 +106,8 @@ accounts, no ads, no analytics.
   Expressive, Vibrant, Mono). The default seed is blue. Choices are saved.
 - Material 3 Expressive via Material Kolor, animated color roles.
 - Playback settings: play/pause fade length, the crossfade switch, length,
-  curve and song-pair transitions, and the circular queue switch.
+  curve, the smart crossfade switch and song-pair transitions, and the circular
+  queue switch.
 
 ## All 7 glass components
 
@@ -124,9 +130,9 @@ progress. See [docs/appearance.md](docs/appearance.md) and
 ## Roadmap
 
 Upcoming features are split into 18 segments in [docs/roadmap.md](docs/roadmap.md).
-Segments 1 (gapless playback, play/pause fade and circular queue) and 2
-(crossfade and song-pair transitions) are done; each later segment starts only
-after the one before it has a green CI run.
+Segments 1 (gapless playback, play/pause fade and circular queue), 2 (crossfade
+and song-pair transitions) and 3 (tempo-matched smart crossfade) are done; each
+later segment starts only after the one before it has a green CI run.
 
 ## Project layout
 
@@ -164,7 +170,7 @@ Requires JDK 17+ (CI uses 21), `curl` or `wget` and `unzip` on the first run
 downloads Gradle 9.5.0 into `~/.gradle`.
 
 ```sh
-./gradlew :app:testDebugUnitTest     # unit tests for time formatting, library sort/filter, queue logic, playback fades, crossfade curves and pair rules, lyrics parsing, tag reading and sleep timer logic
+./gradlew :app:testDebugUnitTest     # unit tests for time formatting, library sort/filter, queue logic, playback fades, crossfade curves and pair rules, smart crossfade and BPM tag reading, lyrics parsing, tag reading and sleep timer logic
 ./gradlew :app:assembleDebug         # debug APK at app/build/outputs/apk/debug/app-debug.apk
 ```
 
