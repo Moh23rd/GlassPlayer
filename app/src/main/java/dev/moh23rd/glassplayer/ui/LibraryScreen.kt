@@ -80,7 +80,8 @@ import kotlinx.coroutines.launch
  * The Library tab: the songs on this phone, grouped into sections. A row of
  * plain Material chips picks the section: Songs, Albums, Artists, Genres,
  * Folders, Liked or Playlists. Albums, artists, genres and folders open their
- * own detail screens (see [LibraryDetailScreen]).
+ * own detail screens (see [LibraryDetailScreen]); Playlists shows the playlist
+ * cards and opens each playlist's detail screen.
  *
  * Glass stays on the fixed floating controls: the sidebar and settings
  * buttons in the header, the "Play all / Shuffle all" split button and the
@@ -150,7 +151,12 @@ fun GlassScope.LibraryTab(
                 )
 
                 section == LibrarySection.Liked -> LikedContent(controller, tracks, onOpenNowPlaying)
-                else -> PlaylistsContent()
+                else -> PlaylistsContent(
+                    controller = controller,
+                    tracks = tracks,
+                    onOpenPlaylist = { id -> onOpenDetail(LibraryDetail.Playlist(id)) },
+                    onOpenSmartPlaylist = { id -> onOpenDetail(LibraryDetail.SmartPlaylist(id)) },
+                )
             }
         }
     }
