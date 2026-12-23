@@ -17,6 +17,11 @@ import dev.moh23rd.glassplayer.playback.sanitizeCrossfadeMs
 import dev.moh23rd.glassplayer.playback.sanitizePlayPauseFadeMs
 import dev.moh23rd.glassplayer.playback.sanitizePlaybackSpeed
 import dev.moh23rd.glassplayer.player.RepeatMode
+import dev.moh23rd.glassplayer.player.ShuffleConfig
+import dev.moh23rd.glassplayer.player.ShuffleRules
+import dev.moh23rd.glassplayer.player.ShuffleScope
+import dev.moh23rd.glassplayer.player.decodeTrackIds
+import dev.moh23rd.glassplayer.player.encodeTrackIds
 import dev.supergooey.materialglass.ui.theme.Seeds
 import dev.supergooey.materialglass.ui.theme.ThemeSettings
 
@@ -44,6 +49,13 @@ object AppSettings {
     private const val KEY_PREVIOUS_BUTTON = "previous_button_mode"
     private const val KEY_AUTO_PLAY_ON_SKIP = "auto_play_on_skip"
     private const val KEY_QUEUE_HISTORY = "queue_history"
+    private const val KEY_SHUFFLE_ENABLED = "shuffle_enabled"
+    private const val KEY_SHUFFLE_SCOPE = "shuffle_scope"
+    private const val KEY_SHUFFLE_FAVOR_LIKED = "shuffle_favor_liked"
+    private const val KEY_SHUFFLE_SPREAD_ARTISTS = "shuffle_spread_artists"
+    private const val KEY_SHUFFLE_PERSISTENT = "shuffle_persistent"
+    private const val KEY_SHUFFLE_ORIGINAL_ORDER = "shuffle_original_order"
+    private const val KEY_LIKED_TRACKS = "liked_tracks"
 
     /** The palette styles offered in Settings, with plain names. */
     val styles: List<Pair<PaletteStyle, String>> = listOf(
@@ -188,6 +200,89 @@ object AppSettings {
 
     fun setQueueHistoryEnabled(context: Context, enabled: Boolean) {
         prefs(context).edit().putBoolean(KEY_QUEUE_HISTORY, enabled).apply()
+    }
+
+    /** Whether shuffle was on. Only kept while Persistent shuffle is on. */
+    fun shuffleEnabled(context: Context): Boolean =
+        prefs(context).getBoolean(KEY_SHUFFLE_ENABLED, false)
+
+    fun setShuffleEnabled(context: Context, enabled: Boolean) {
+        prefs(context).edit().putBoolean(KEY_SHUFFLE_ENABLED, enabled).apply()
+    }
+
+    /** What shuffle mixes when it is turned on. Missing or unknown values mean Current queue. */
+    fun shuffleScope(context: Context): ShuffleScope {
+        val name = prefs(context).getString(KEY_SHUFFLE_SCOPE, null)
+        return ShuffleScope.entries.firstOrNull { it.name == name } ?: ShuffleScope.CurrentQueue
+    }
+
+    fun setShuffleScope(context: Context, scope: ShuffleScope) {
+        prefs(context).edit().putString(KEY_SHUFFLE_SCOPE, scope.name).apply()
+    }
+
+    /** Whether liked songs come earlier and more often when the queue is shuffled. */
+    fun shuffleFavorLiked(context: Context): Boolean =
+        prefs(context).getBoolean(KEY_SHUFFLE_FAVOR_LIKED, false)
+
+    fun setShuffleFavorLiked(context: Context, enabled: Boolean) {
+        prefs(context).edit().putBoolean(KEY_SHUFFLE_FAVOR_LIKED, enabled).apply()
+    }
+
+    /** Whether two songs by the same artist are kept apart in the shuffle. */
+    fun shuffleSpreadArtists(context: Context): Boolean =
+        prefs(context).getBoolean(KEY_SHUFFLE_SPREAD_ARTISTS, false)
+
+    fun setShuffleSpreadArtists(context: Context, enabled: Boolean) {
+        prefs(context).edit().putBoolean(KEY_SHUFFLE_SPREAD_ARTISTS, enabled).apply()
+    }
+
+    /** Whether shuffle on/off and the original queue order survive an app or service restart. */
+    fun shufflePersistent(context: Context): Boolean =
+        prefs(context).getBoolean(KEY_SHUFFLE_PERSISTENT, true)
+
+    fun setShufflePersistent(context: Context, enabled: Boolean) {
+        prefs(context).edit().putBoolean(KEY_SHUFFLE_PERSISTENT, enabled).apply()
+    }
+
+    /** The track ids of the queue in its order before shuffle was turned on. */
+    fun shuffleOriginalOrder(context: Context): List<Long> =
+        decodeTrackIds(prefs(context).getString(KEY_SHUFFLE_ORIGINAL_ORDER, null))
+
+    fun setShuffleOriginalOrder(context: Context, ids: List<Long>) {
+        prefs(context).edit().putString(KEY_SHUFFLE_ORIGINAL_ORDER, encodeTrackIds(ids)).apply()
+    }
+
+    /** Forgets the saved shuffle switch and original order, for when Persistent shuffle is turned off. */
+    fun clearShuffleState(context: Context) {
+        prefs(context).edit()
+            .remove(KEY_SHUFFLE_ENABLED)
+            .remove(KEY_SHUFFLE_ORIGINAL_ORDER)
+            .apply()
+    }
+
+    /** The shuffle rules saved in Settings. */
+    fun shuffleRules(context: Context): ShuffleRules = ShuffleRules(
+        favorLiked = shuffleFavorLiked(context),
+        spreadArtists = shuffleSpreadArtists(context),
+    )
+
+    /** The saved shuffle choices, read fresh when shuffle is turned on. */
+    fun shuffleConfig(context: Context): ShuffleConfig {
+        val persistent = shufflePersistent(context)
+        return ShuffleConfig(
+            enabled = persistent && shuffleEnabled(context),
+            scope = shuffleScope(context),
+            rules = shuffleRules(context),
+            persistent = persistent,
+        )
+    }
+
+    /** The ids of the liked (hearted) songs. */
+    fun likedTrackIds(context: Context): Set<Long> =
+        decodeTrackIds(prefs(context).getString(KEY_LIKED_TRACKS, null)).toSet()
+
+    fun setLikedTrackIds(context: Context, ids: Set<Long>) {
+        prefs(context).edit().putString(KEY_LIKED_TRACKS, encodeTrackIds(ids.sorted())).apply()
     }
 
     /** The saved custom transitions for chosen song pairs, in the order they were added. */
