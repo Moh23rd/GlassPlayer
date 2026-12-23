@@ -13,7 +13,6 @@ data class Track(
     val uri: String,
     val title: String,
     val artist: String,
-    val titleIgnore: String? = null,
     val album: String,
     val durationMs: Long,
     val dateAddedSec: Long,

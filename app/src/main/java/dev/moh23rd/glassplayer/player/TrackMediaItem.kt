@@ -22,6 +22,7 @@ object TrackMediaItem {
     private const val KEY_ALBUM = "glassplayer.track.album"
     private const val KEY_DURATION = "glassplayer.track.duration"
     private const val KEY_ADDED = "glassplayer.track.added"
+    private const val KEY_BPM = "glassplayer.track.bpm"
 
     fun from(track: Track): MediaItem {
         val extras = Bundle().apply {
@@ -30,6 +31,7 @@ object TrackMediaItem {
             putString(KEY_ALBUM, track.album)
             putLong(KEY_DURATION, track.durationMs)
             putLong(KEY_ADDED, track.dateAddedSec)
+            putDouble(KEY_BPM, track.bpm)
         }
         return MediaItem.Builder()
             .setMediaId(track.id.toString())
@@ -60,6 +62,7 @@ object TrackMediaItem {
             album = extras.getString(KEY_ALBUM).orEmpty(),
             durationMs = extras.getLong(KEY_DURATION),
             dateAddedSec = extras.getLong(KEY_ADDED),
+            bpm = extras.getDouble(KEY_BPM, 0.0),
         )
     }
 }

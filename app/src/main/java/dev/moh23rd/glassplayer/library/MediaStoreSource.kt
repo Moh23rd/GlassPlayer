@@ -4,6 +4,7 @@ import android.Manifest
 import android.content.ContentUris
 import android.content.Context
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.provider.MediaStore
 import androidx.core.content.ContextCompat
 import dev.moh23rd.glassplayer.data.Track
@@ -14,8 +15,14 @@ object MediaStoreSource {
         ContextCompat.checkSelfPermission(context, Manifest.permission.READ_MEDIA_AUDIO) ==
             PackageManager.PERMISSION_GRANTED
 
-    /** Blocking query; call it off the main thread. Returns every audio file with a positive duration. */
-    fun load(context: Context): List<Track> {
+    /**
+     * Blocking query; call it off the main thread. Returns every audio file with a positive duration.
+     *
+     * With [readBpm] on (the default) each file's tempo tag is read and stored
+     * on the track ([Track.bpm]) for the smart crossfade. Pass false when only
+     * the song names are needed, as in the transition song picker.
+     */
+    fun load(context: Context, readBpm: Boolean = true): List<Track> {
         val collection = MediaStore.Audio.Media.getContentUri(MediaStore.VOLUME_EXTERNAL)
         val projection = arrayOf(
             MediaStore.Audio.Media._ID,
@@ -52,6 +59,10 @@ object MediaStoreSource {
                 )
             }
         }
-        return tracks
+        if (!readBpm) return tracks
+        return tracks.map { track ->
+            val bpm = TagBpmSource.read(context, Uri.parse(track.uri))
+            if (bpm > 0.0) track.copy(bpm = bpm) else track
+        }
     }
 }
