@@ -39,7 +39,7 @@ not start before that.
 | 3 | Tempo-matched smart crossfade | Done | 2 |
 | 4 | Playback tools: skip silence, A-B repeat, speed, skips, history | Done | 1 |
 | 5 | Shuffle 2.0: scope, rules, likes, persistence | Done | 1 |
-| 6 | Loudness: ReplayGain, EBU R128 analysis, equaliser | Planned | 1 |
+| 6 | Loudness: ReplayGain, EBU R128 analysis, equaliser | Done | 1 |
 | 7 | System integration: outputs, haptics, tiles, auto-play, restore | Planned | 1, 5 |
 | 8 | App shell, tabs, library sections, folders, search | Planned | 1, 5 |
 | 9 | Playlists, smart playlists and imports | Planned | 6, 8 |
@@ -294,19 +294,82 @@ the queue button, scrolls, and closes after a tap on a song or history entry.
 
 ## Segment 6: Loudness and equaliser
 
-- **ReplayGain** from file tags: read track gain, album gain and peak from
-  ID3, Vorbis and MP4 tags; track or album mode, pre-amp, clipping guard; apply
-  the gain per song, together with the play/pause fade and sleep fade.
-- **EBU R128 analysis** for songs without tags: measure integrated loudness
-  locally (no FFmpeg, no network), on demand with progress and in the
-  background while charging; store the result with the song and reuse it;
-  recompute when the file changes.
-- **Equaliser** engine in the service (Android audio effect, bands, presets,
-  on/off, reset) with a Now Playing shortcut. It is needed here so per-playlist
-  EQ (Segment 9) and the shortcut (Segment 15) have something to control.
+Status: done in this change.
 
-Check on device: level differences even out without clipping; analysis
-finishes and survives a restart; equaliser affects the playing session.
+- **ReplayGain from tags.** MP3 ID3v2.3/2.4 `TXXX` frames with
+  REPLAYGAIN_TRACK_GAIN, REPLAYGAIN_ALBUM_GAIN, REPLAYGAIN_TRACK_PEAK and
+  REPLAYGAIN_ALBUM_PEAK, FLAC Vorbis comments and MP4 / M4A freeform `----`
+  atoms are read while the library loads (no extra file reads while playing);
+  the values travel with the song in its media item. Settings → Playback →
+  Loudness picks Off, Track (each song's own value) or Album (the album value,
+  falling back to the track value). A pre-amp from -12 to +12 dB in 0.5 dB
+  steps is added to every value. With "Prevent clipping" on (default), the
+  gain is lowered so that the song's peak (tag peak, or the analysis peak)
+  never passes full scale. Gains are kept within -60 and +24 dB.
+- **Applying the gain.** ExoPlayer's volume stops at 1.0, so a quiet song
+  with a positive ReplayGain value could not be made louder with it. Instead
+  each deck has a `ReplayGainAudioProcessor` in its audio sink (installed by
+  `ReplayGainRenderersFactory`; skip silence and playback speed keep
+  working). It scales 16-bit and float PCM and clips at full scale as a last
+  resort. The player reads the gain for the active deck's song about once a
+  second (so a settings change reaches the current song) and at once on a
+  song change or a crossfade hand-over, so the old song fades out with its
+  own gain. The deck volume still carries the session volume, audio-focus
+  ducking, crossfade gain and the play/pause and sleep fades, so the
+  ReplayGain gain and the fades multiply cleanly.
+- **Local EBU R128 analysis.** Songs without a usable tag can be measured on
+  the phone: EBU R128 / ITU-R BS.1770 integrated loudness (-18 LUFS target,
+  K-weighting, 400 ms blocks over 100 ms hops, -70 LUFS absolute gate and
+  -10 LU relative gate) with sample peak, in plain Kotlin
+  (`EbuR128Meter`). `LoudnessAnalyzer` decodes the file with `MediaExtractor`
+  and `MediaCodec` (no FFmpeg, no network) and feeds the meter. Analysis runs
+  from Settings → Playback → Loudness → "Analyze songs now" with a progress
+  bar and Stop button, or in the background while the phone charges when
+  "Analyze while charging" is on (default); unplugging stops the pass.
+  Results are saved per track id with the file's size and change time
+  (`LoudnessStore`, text in the settings), are reused after a restart, and
+  are measured again when the file changed. In Track and Album mode the
+  analysis fills in when a song has no tag value (its gain is the -18 LUFS
+  target minus the measured loudness).
+- **Equaliser in the service.** `EqualizerController` lives in
+  `PlaybackService` and attaches the platform
+  `android.media.audiofx.Equalizer` to both decks' audio sessions (the decks
+  get their session ids from `AudioManager.generateAudioSessionId()`), so the
+  sound keeps its shape across a crossfade and with the app closed. It
+  publishes the device's bands, band range, centre frequencies and preset
+  names through `EqualizerSession`; the UI sends on/off, preset, band level
+  and reset as custom MediaSession commands (`EqualizerCommands`). Choosing a
+  preset uses the device's values, moving a band switches to Custom, and
+  Reset puts every band at 0 dB. On/off, preset and bands are saved; a phone
+  without a system equaliser shows an explanation instead of controls.
+- **Settings and shortcut.** Settings → Playback has a new "Loudness" card
+  (`LoudnessSection`: ReplayGain mode chips, pre-amp slider, Prevent
+  clipping, Analyze while charging, analysis progress and the on-demand
+  button); Settings → Playback tools has a new "Equaliser" card
+  (`EqualizerControls`). Now Playing gets a glass equaliser button that opens
+  `EqualizerSheet` (plain Material inside the sheet) and shows a dot when the
+  equaliser is on with a band moved. Settings stay in their sections.
+- **Tests.** Unit tests in `ReplayGainTest` (42) cover gain text and peak
+  parsing, pre-amp snapping and labels, analysed gain, dB-to-volume, Off /
+  Track / Album choice with fallbacks, the clipping guard for track, album
+  and analysed peaks, gain clamping, ID3v2.3 and v2.4 TXXX (Latin-1, UTF-8,
+  UTF-16), FLAC Vorbis comments and MP4 freeform atoms (including a truncated
+  atom), the EBU R128 meter on tones (stereo, mono, +6 dB, 44.1 kHz, 100 Hz,
+  silence, short audio, gating, chunked input), the saved analysis text,
+  staleness checks and the gain audio processor on 16-bit and float PCM.
+  `EqualizerLogicTest` (10) covers preset and band sanitising, snapping,
+  slider steps, dB and frequency labels, flat and active states, preset names
+  and the saved band text. The JVM tests do not decode a real file or attach
+  an audio effect.
+
+Check on device: with ReplayGain on Track or Album, quiet songs get louder
+and loud songs quieter without distortion, the pre-amp and Prevent clipping
+switches change the level, and the gain follows a crossfade and the play/pause
+and sleep fades; "Analyze songs now" shows progress, finishes, and the results
+survive a restart (and a replaced file is measured again); "Analyze while
+charging" runs on plug-in and stops on unplug; the equaliser button in Now
+Playing opens the sheet, a preset and a band slider change the sound, the
+setting survives closing the app, and the dot shows while it is active.
 
 ## Segment 7: System integration
 
