@@ -32,8 +32,8 @@ accounts, no ads, no analytics.
 - `GlassMediaControls` for play/pause, previous (restarts the track after 3
   seconds) and next.
 - Shuffle and repeat (off / all / one) toggles in a `GlassButtonGroup`, next
-  to lyrics, sleep timer, playback speed, A-B repeat and equaliser
-  `GlassIconButton`s. Shuffle follows the saved scope and rules.
+  to lyrics, sleep timer, playback speed, A-B repeat, equaliser and audio
+  output `GlassIconButton`s. Shuffle follows the saved scope and rules.
 - A heart button beside the artist likes or unlikes the song.
 - Sleep timer sheet (from the glass bedtime button): 15, 30, 45 or 60 minute
   presets, a custom time (1 to 1440 minutes), and "stop at end of this song".
@@ -47,8 +47,10 @@ accounts, no ads, no analytics.
   switch. A-B repeat sheet (from the loop button): set A, set B (at least
   half a second after A), move or clear the marks, and the live position.
   Equaliser sheet (from the equaliser button): on/off, the phone's presets
-  plus Custom, one slider per band and Reset to flat. A small dot marks each
-  button while its tool is active.
+  plus Custom, one slider per band and Reset to flat. Output sheet (from the
+  output button): Automatic or a connected output (phone speaker, wired, USB,
+  Bluetooth, hearing aid) with a link to the system output switcher. A small
+  dot marks each button while its tool is active.
 
 **Queue**
 - A modal bottom sheet, opened from the queue button in Now Playing. Plain
@@ -153,6 +155,37 @@ accounts, no ads, no analytics.
   and band levels are saved; Reset puts every band at 0 dB. A phone without a
   system equaliser shows an explanation. Controls are in Settings → Playback
   tools → Equaliser and in the Now Playing equaliser sheet.
+- Audio output picker: the output button in Now Playing opens a "Play on"
+  sheet listing Automatic and the connected outputs (phone speaker, wired
+  headphones, USB audio, Bluetooth, hearing aids), marks the one in use and
+  sends playback to a chosen output through the preferred audio device of
+  both decks. Picking Automatic, picking the phone's own route, or losing the
+  chosen device hands routing back to Android. Android decides the final
+  route, so the sheet says so and links to the system output switcher.
+- Rhythm haptics (Settings → Playback tools → Device): Android's haptic
+  generator follows the music on phones that support haptic audio; on other
+  phones the switch is disabled and says so.
+- Keep screen awake (Settings → Playback tools → Device): keeps the screen on
+  while music plays.
+- Headset resume (on by default, in Settings → Playback tools → Device): when
+  playback pauses because headphones or a Bluetooth device went away,
+  connecting a headset again within 5 minutes plays on. Pressing play or pause
+  yourself clears it.
+- Bluetooth auto-play (Settings → Playback tools → Device): when Bluetooth
+  headphones, a speaker or a car stereo connect while nothing is playing,
+  start the last queue or the library shuffled with the saved shuffle rules,
+  or do nothing. The chosen-playlist choice comes with playlists in Segment 9.
+- Last queue restore: the queue, current song, position, shuffle (with the
+  original order), repeat and circular queue are saved while you play. The
+  system media resume card and the headset Play button bring the queue back
+  through Media3 playback resumption, and the Last queue tile and Bluetooth
+  auto-play use the same saved queue.
+- Quick Settings tiles: Play music (active while music plays; toggles
+  play/pause and plays the saved last queue when nothing is queued), Shuffle
+  all, Last queue and Sleep timer (starts 30 minutes, tap again to cancel).
+- Battery optimisation: Settings → Playback tools → Device shows when Android
+  may limit background playback and opens the system battery optimisation
+  prompt or list.
 - Circular queue (in Settings): with repeat off, the queue wraps from the last
   song back to the first. Next on the last song goes to the first and Previous
   on the first song goes to the last; the repeat button keeps showing Off.
@@ -170,8 +203,8 @@ accounts, no ads, no analytics.
 **Settings**
 - Organised into sections, each with a heading and one or more cards:
   Appearance (Theme), Playback (Playback, Crossfade, Shuffle, Loudness),
-  Playback tools (Playback tools, Equaliser) and About. New settings go into
-  the section they belong to.
+  Playback tools (Playback tools, Device, Equaliser) and About. New settings
+  go into the section they belong to.
 - Appearance: light / dark switch, a seed color picker (the Material Glass
   seed list, plus the wallpaper's dynamic colors) and a palette style picker
   (Calm, Expressive, Vibrant, Mono). The default seed is blue. Choices are
@@ -183,8 +216,9 @@ accounts, no ads, no analytics.
   shuffle; Loudness: ReplayGain mode, pre-amp, Prevent clipping, Analyze while
   charging, analysis progress and "Analyze songs now".
 - Playback tools: skip silence, the Previous button choice, auto-play on skip
-  and queue history; Equaliser: on/off, presets, band sliders and Reset to
-  flat. Choices are saved.
+  and queue history; Device: keep screen awake, rhythm haptics, headset
+  resume, Bluetooth auto-play and the battery optimisation prompt; Equaliser:
+  on/off, presets, band sliders and Reset to flat. Choices are saved.
 
 ## All 7 glass components
 
@@ -193,7 +227,7 @@ accounts, no ads, no analytics.
 | `GlassMediaControls` | Now Playing: play/pause, previous, next |
 | `GlassSplitButton` | Library: "Play all" with a shuffle toggle side |
 | `GlassButtonGroup` | Now Playing: shuffle and repeat toggles |
-| `GlassIconButton` | Library: search, settings, clear search; Now Playing: lyrics, sleep timer, playback speed, A-B repeat, equaliser |
+| `GlassIconButton` | Library: search, settings, clear search; Now Playing: lyrics, sleep timer, playback speed, A-B repeat, equaliser, audio output |
 | `GlassFloatingToolbar` | Top bars: Now Playing (back, title, queue); Lyrics; Settings |
 | `GlassFabMenu` | Library: sort options (Title, Artist, Recently added) |
 | `GlassRadialMenu` | Library: long-press a song (Play next, Add to queue, Share, Details) |
@@ -213,8 +247,10 @@ tools: skip silence, A-B repeat, playback speed, Previous button, auto-play on
 skip and queue history), 5 (Shuffle 2.0: scope, rules, liked songs and
 persistent shuffle; categorised Settings; the queue as a bottom sheet) and
 6 (loudness: ReplayGain from tags, local EBU R128 analysis and the equaliser
-in the service with a Now Playing shortcut) are done; each later segment
-starts only after the one before it has a green CI run.
+in the service with a Now Playing shortcut) and 7 (system integration: audio
+outputs, rhythm haptics, Quick Settings tiles, Bluetooth auto-play, headset
+resume and last queue restore) are done; each later segment starts only after
+the one before it has a green CI run.
 
 ## Project layout
 
@@ -252,7 +288,7 @@ Requires JDK 17+ (CI uses 21), `curl` or `wget` and `unzip` on the first run
 downloads Gradle 9.5.0 into `~/.gradle`.
 
 ```sh
-./gradlew :app:testDebugUnitTest     # unit tests for time formatting, library sort/filter, queue logic, playback fades, crossfade curves and pair rules, smart crossfade and BPM tag reading, playback tools (Previous button, auto-play on skip, speed, A-B repeat, queue history), shuffle 2.0 (scope, rules, liked weight, saved ids), loudness (ReplayGain tags and gain, EBU R128 meter, analysis storage, gain processor), equaliser logic, lyrics parsing, tag reading and sleep timer logic
+./gradlew :app:testDebugUnitTest     # unit tests for time formatting, library sort/filter, queue logic, playback fades, crossfade curves and pair rules, smart crossfade and BPM tag reading, playback tools (Previous button, auto-play on skip, speed, A-B repeat, queue history), shuffle 2.0 (scope, rules, liked weight, saved ids), loudness (ReplayGain tags and gain, EBU R128 meter, analysis storage, gain processor), equaliser logic, system integration (audio outputs, headset resume, Bluetooth auto-play, rhythm haptics, tiles, last queue snapshot), lyrics parsing, tag reading and sleep timer logic
 ./gradlew :app:assembleDebug         # debug APK at app/build/outputs/apk/debug/app-debug.apk
 ```
 
