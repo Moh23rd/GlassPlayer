@@ -26,10 +26,12 @@ import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.DeleteSweep
 import androidx.compose.material.icons.rounded.GraphicEq
+import androidx.compose.material.icons.rounded.History
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -37,6 +39,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import dev.moh23rd.glassplayer.data.Track
 import dev.moh23rd.glassplayer.library.formatTime
 import dev.moh23rd.glassplayer.player.PlayerController
 import dev.supergooey.materialglass.components.GlassHorizontalFloatingToolbar
@@ -50,10 +53,16 @@ import dev.supergooey.materialglass.glass.GlassScope
  * the back FAB, the title and a clear button). The list itself is plain
  * Material content: tap a song to jump to it, or remove it with the close
  * button on the row. The track that is playing is marked in the primary color.
+ *
+ * With the Queue history switch on, the songs played before the current one
+ * show above it under a "Played" heading. Tap one to play it again, or clear
+ * the history from the heading.
  */
 @Composable
 fun QueueScreen(controller: PlayerController, onBack: () -> Unit) {
     val queue = controller.queue
+    val history = controller.history
+    val showHistory = controller.historyEnabled && history.isNotEmpty()
 
     GlassScope(modifier = Modifier.fillMaxSize()) {
         Box(modifier = Modifier.fillMaxSize()) {
@@ -97,6 +106,40 @@ fun QueueScreen(controller: PlayerController, onBack: () -> Unit) {
                         contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
                         verticalArrangement = Arrangement.spacedBy(2.dp),
                     ) {
+                        if (showHistory) {
+                            item(key = "history-header") {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(start = 12.dp, end = 4.dp, top = 4.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Text(
+                                        text = "Played",
+                                        style = MaterialTheme.typography.labelLarge,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                    TextButton(onClick = { controller.clearHistory() }) {
+                                        Text("Clear history")
+                                    }
+                                }
+                            }
+                            itemsIndexed(
+                                items = history,
+                                key = { index, item -> "history-$index-${item.id}" },
+                            ) { _, item ->
+                                HistoryRow(item = item, onClick = { controller.playFromHistory(item) })
+                            }
+                            item(key = "queue-header") {
+                                Text(
+                                    text = "Queue",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.padding(start = 12.dp, top = 10.dp, bottom = 2.dp),
+                                )
+                            }
+                        }
                         itemsIndexed(
                             items = queue.items,
                             key = { index, item -> "$index-${item.id}" },
@@ -194,6 +237,44 @@ fun QueueScreen(controller: PlayerController, onBack: () -> Unit) {
                 }
             }
         }
+    }
+}
+
+/** One song in the played history above the queue: tap it to play it again. */
+@Composable
+private fun HistoryRow(item: Track, onClick: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(22.dp))
+            .clickable(onClick = onClick)
+            .padding(start = 12.dp, end = 12.dp, top = 6.dp, bottom = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        AlbumArt(track = item, modifier = Modifier.size(40.dp), corner = 10.dp)
+        Spacer(Modifier.width(12.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = item.title,
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = item.artist,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        Icon(
+            imageVector = Icons.Rounded.History,
+            contentDescription = "Play ${item.title} again",
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(18.dp),
+        )
     }
 }
 
