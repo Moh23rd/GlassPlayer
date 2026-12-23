@@ -1,9 +1,6 @@
 package dev.moh23rd.glassplayer.ui
 
-import android.net.Uri
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -22,16 +19,13 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
+import androidx.compose.material.icons.rounded.Lyrics
 import androidx.compose.material.icons.rounded.Repeat
 import androidx.compose.material.icons.rounded.RepeatOne
 import androidx.compose.material.icons.rounded.Shuffle
@@ -51,29 +45,18 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.blur
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
-import coil3.compose.AsyncImage
-import coil3.request.ImageRequest
-import coil3.request.crossfade
-import dev.moh23rd.glassplayer.data.Track
 import dev.moh23rd.glassplayer.library.formatTime
 import dev.moh23rd.glassplayer.player.PlayerController
 import dev.moh23rd.glassplayer.player.RepeatMode
@@ -85,7 +68,6 @@ import dev.supergooey.materialglass.components.GlassIconButtonWidth
 import dev.supergooey.materialglass.components.GlassMediaControls
 import dev.supergooey.materialglass.components.GlassToolbarItem
 import dev.supergooey.materialglass.glass.GlassScope
-import dev.supergooey.materialglass.ui.theme.ThemeSettings
 import kotlinx.coroutines.delay
 
 /** M3 Expressive slider handle: a 4dp bar with a 6dp gap on each side. */
@@ -100,13 +82,17 @@ private val ThumbTrackGap = 6.dp
  *   the queue button.
  * - Middle: large album art, title and artist.
  * - Bottom: the wavy Material seek bar with current and total time, the
- *   shuffle / repeat [GlassButtonGroup], and [GlassMediaControls] for
- *   play/pause, previous and next.
+ *   shuffle / repeat [GlassButtonGroup] next to a lyrics [GlassIconButton],
+ *   and [GlassMediaControls] for play/pause, previous and next.
  */
 @Composable
-fun NowPlayingScreen(controller: PlayerController, onBack: () -> Unit) {
+fun NowPlayingScreen(
+    controller: PlayerController,
+    onBack: () -> Unit,
+    onOpenQueue: () -> Unit,
+    onOpenLyrics: () -> Unit,
+) {
     val track = controller.currentTrack ?: return
-    var queueOpen by rememberSaveable { mutableStateOf(false) }
 
     // The player doesn't push its position; read it while this screen is visible.
     LaunchedEffect(controller) {
@@ -116,18 +102,12 @@ fun NowPlayingScreen(controller: PlayerController, onBack: () -> Unit) {
         }
     }
 
-    if (queueOpen) {
-        BackHandler { queueOpen = false }
-        QueuePanel(controller = controller, onBack = { queueOpen = false })
-        return
-    }
-
     val shuffled = controller.queue.shuffled
     val repeat = controller.repeatMode
 
     GlassScope(modifier = Modifier.fillMaxSize()) {
         Box(modifier = Modifier.fillMaxSize()) {
-            NowPlayingBackdrop(track)
+            AlbumBackdrop(track)
 
             Column(
                 modifier = Modifier
@@ -190,30 +170,46 @@ fun NowPlayingScreen(controller: PlayerController, onBack: () -> Unit) {
 
                 Spacer(Modifier.height(16.dp))
 
-                GlassButtonGroup(
-                    checked = listOf(shuffled, repeat != RepeatMode.Off),
-                    onCheckedChange = { index, _ ->
-                        if (index == 0) controller.setShuffle(!shuffled) else controller.cycleRepeat()
-                    },
-                    size = GlassButtonSize.Medium,
-                    role = Role.Checkbox,
-                    contentPadding = PaddingValues(horizontal = 22.dp),
-                ) { index ->
-                    if (index == 0) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
+                ) {
+                    GlassButtonGroup(
+                        checked = listOf(shuffled, repeat != RepeatMode.Off),
+                        onCheckedChange = { index, _ ->
+                            if (index == 0) controller.setShuffle(!shuffled) else controller.cycleRepeat()
+                        },
+                        size = GlassButtonSize.Medium,
+                        role = Role.Checkbox,
+                        contentPadding = PaddingValues(horizontal = 22.dp),
+                    ) { index ->
+                        if (index == 0) {
+                            Icon(
+                                imageVector = Icons.Rounded.Shuffle,
+                                contentDescription = if (shuffled) "Shuffle on" else "Shuffle off",
+                                modifier = Modifier.size(22.dp),
+                            )
+                        } else {
+                            Icon(
+                                imageVector = if (repeat == RepeatMode.One) Icons.Rounded.RepeatOne else Icons.Rounded.Repeat,
+                                contentDescription = when (repeat) {
+                                    RepeatMode.Off -> "Repeat off"
+                                    RepeatMode.All -> "Repeat all"
+                                    RepeatMode.One -> "Repeat one"
+                                },
+                                modifier = Modifier.size(22.dp),
+                            )
+                        }
+                    }
+                    GlassIconButton(
+                        onClick = onOpenLyrics,
+                        size = GlassButtonSize.Medium,
+                        width = GlassIconButtonWidth.Default,
+                    ) {
                         Icon(
-                            imageVector = Icons.Rounded.Shuffle,
-                            contentDescription = if (shuffled) "Shuffle on" else "Shuffle off",
-                            modifier = Modifier.size(22.dp),
-                        )
-                    } else {
-                        Icon(
-                            imageVector = if (repeat == RepeatMode.One) Icons.Rounded.RepeatOne else Icons.Rounded.Repeat,
-                            contentDescription = when (repeat) {
-                                RepeatMode.Off -> "Repeat off"
-                                RepeatMode.All -> "Repeat all"
-                                RepeatMode.One -> "Repeat one"
-                            },
-                            modifier = Modifier.size(22.dp),
+                            imageVector = Icons.Rounded.Lyrics,
+                            contentDescription = "Lyrics",
+                            modifier = Modifier.size(24.dp),
                         )
                     }
                 }
@@ -230,7 +226,7 @@ fun NowPlayingScreen(controller: PlayerController, onBack: () -> Unit) {
                 Spacer(Modifier.height(12.dp))
             }
 
-            // The top bar: back FAB, track title, and the queue toggle.
+            // The top bar: back FAB, track title, and the queue button.
             GlassHorizontalFloatingToolbar(
                 showFab = true,
                 onFabClick = onBack,
@@ -256,8 +252,8 @@ fun NowPlayingScreen(controller: PlayerController, onBack: () -> Unit) {
                         .padding(start = 12.dp, end = 2.dp),
                 )
                 GlassToolbarItem(
-                    selected = queueOpen,
-                    onClick = { queueOpen = true },
+                    selected = false,
+                    onClick = onOpenQueue,
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Rounded.QueueMusic,
@@ -266,36 +262,6 @@ fun NowPlayingScreen(controller: PlayerController, onBack: () -> Unit) {
                 }
             }
         }
-    }
-}
-
-/** Blurred, darkened album art filling the screen; a theme gradient if the file has no art. */
-@Composable
-private fun NowPlayingBackdrop(track: Track) {
-    val context = LocalContext.current
-    val scheme = MaterialTheme.colorScheme
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Brush.verticalGradient(listOf(scheme.primaryContainer, scheme.surface, scheme.tertiaryContainer))),
-    ) {
-        AsyncImage(
-            model = remember(track.uri) {
-                ImageRequest.Builder(context).data(Uri.parse(track.uri)).crossfade(true).build()
-            },
-            contentDescription = null,
-            contentScale = ContentScale.Crop,
-            modifier = Modifier
-                .fillMaxSize()
-                .blur(44.dp)
-                .graphicsLayer { alpha = 0.92f },
-        )
-        // Darken the art so white text and glass controls read on any cover.
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(Color.Black.copy(alpha = if (ThemeSettings.dark) 0.52f else 0.38f)),
-        )
     }
 }
 
@@ -396,115 +362,4 @@ private fun WavySeekBar(
         },
         modifier = Modifier.fillMaxWidth(),
     )
-}
-
-/** The queue: every queued track in play order, with the current one marked. */
-@Composable
-private fun QueuePanel(controller: PlayerController, onBack: () -> Unit) {
-    val queue = controller.queue
-    GlassScope(modifier = Modifier.fillMaxSize()) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.96f)),
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .windowInsetsPadding(WindowInsets.statusBars)
-                    .windowInsetsPadding(WindowInsets.navigationBars),
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Spacer(Modifier.width(8.dp))
-                    GlassIconButton(
-                        onClick = onBack,
-                        size = GlassButtonSize.Small,
-                        width = GlassIconButtonWidth.Wide,
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                            contentDescription = "Back to now playing",
-                        )
-                    }
-                    Spacer(Modifier.width(16.dp))
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = "Queue",
-                            style = MaterialTheme.typography.headlineSmall,
-                            color = MaterialTheme.colorScheme.onSurface,
-                        )
-                        Text(
-                            text = if (queue.items.isEmpty()) {
-                                "Empty"
-                            } else {
-                                "${queue.currentIndex + 1} of ${queue.items.size}"
-                            },
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
-
-                LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
-                    verticalArrangement = Arrangement.spacedBy(2.dp),
-                ) {
-                    itemsIndexed(
-                        items = queue.items,
-                        key = { index, item -> "$index-${item.id}" },
-                    ) { index, item ->
-                        val current = index == queue.currentIndex
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(22.dp))
-                                .clickable { controller.playAt(index) }
-                                .padding(horizontal = 12.dp, vertical = 10.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            AlbumArt(track = item, modifier = Modifier.size(46.dp), corner = 12.dp)
-                            Spacer(Modifier.width(12.dp))
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = item.title,
-                                    style = MaterialTheme.typography.titleMedium,
-                                    color = if (current) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                                Text(
-                                    text = item.artist,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                            }
-                            Spacer(Modifier.width(8.dp))
-                            if (current) {
-                                Icon(
-                                    imageVector = Icons.Rounded.GraphicEq,
-                                    contentDescription = "Now playing",
-                                    tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(20.dp),
-                                )
-                            } else {
-                                Text(
-                                    text = formatTime(item.durationMs),
-                                    style = MaterialTheme.typography.labelLarge,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
 }
