@@ -46,12 +46,19 @@ import kotlinx.coroutines.cancel
  * in the service, so the timer keeps working when the app is closed and the
  * screen is off. Its end-of-track hold goes through the crossfade player, so
  * no crossfade starts while the hold is armed.
+ *
+ * The playback tools ([PlaybackToolsController]) also live here: skip
+ * silence, playback speed and A-B repeat. The speed and A-B loop keep working
+ * with the app closed and the screen off, and the Previous button and
+ * auto-play on skip settings are read from the saved settings on every skip,
+ * so they apply to the notification, the lock screen and headphones too.
  */
 class PlaybackService : MediaSessionService() {
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var mediaSession: MediaSession? = null
     private var artworkLoader: TrackArtworkLoader? = null
     private var sleepTimer: SleepTimerController? = null
+    private var playbackTools: PlaybackToolsController? = null
 
     @OptIn(UnstableApi::class)
     override fun onCreate() {
@@ -60,11 +67,23 @@ class PlaybackService : MediaSessionService() {
             context = this,
             scope = serviceScope,
             config = { AppSettings.crossfadeConfig(this) },
+            toolsConfig = {
+                PlaybackToolsConfig(
+                    previousButtonMode = AppSettings.previousButtonMode(this),
+                    autoPlayOnSkip = AppSettings.autoPlayOnSkip(this),
+                )
+            },
         )
         crossfadePlayer.repeatMode = effectiveRepeatMode(
             AppSettings.repeatMode(this),
             AppSettings.circularQueue(this),
         ).toPlayerRepeatMode()
+        val tools = PlaybackToolsController(
+            context = this,
+            player = crossfadePlayer,
+            scope = serviceScope,
+        )
+        playbackTools = tools
 
         val sessionActivity = PendingIntent.getActivity(
             this,
@@ -81,6 +100,8 @@ class PlaybackService : MediaSessionService() {
             scope = serviceScope,
             fadeDurationMs = { AppSettings.playPauseFadeMs(this) },
         )
+        // A skip that starts playback goes through the play/pause fade too.
+        crossfadePlayer.startPlaybackAction = { fadePlayer.play() }
         // The sleep timer fades the same logical volume the play/pause fader
         // rests at, and routes its pause-at-end hold through the crossfade
         // player so both agree on which deck is playing.
@@ -95,7 +116,7 @@ class PlaybackService : MediaSessionService() {
         mediaSession = MediaSession.Builder(this, fadePlayer)
             .setSessionActivity(sessionActivity)
             .setBitmapLoader(loader)
-            .setCallback(SleepTimerSessionCallback(timer))
+            .setCallback(PlaybackSessionCallback(timer, tools))
             .build()
     }
 
@@ -104,6 +125,8 @@ class PlaybackService : MediaSessionService() {
     override fun onDestroy() {
         sleepTimer?.release()
         sleepTimer = null
+        playbackTools?.release()
+        playbackTools = null
         serviceScope.cancel()
         mediaSession?.run {
             player.release()
@@ -116,9 +139,13 @@ class PlaybackService : MediaSessionService() {
     }
 }
 
-/** Advertises the sleep timer commands and passes them to [SleepTimerController]. */
-private class SleepTimerSessionCallback(
+/**
+ * Advertises the sleep timer and playback tools commands and passes them to
+ * [SleepTimerController] and [PlaybackToolsController].
+ */
+private class PlaybackSessionCallback(
     private val sleepTimer: SleepTimerController,
+    private val playbackTools: PlaybackToolsController,
 ) : MediaSession.Callback {
     override fun onConnect(
         session: MediaSession,
@@ -127,6 +154,7 @@ private class SleepTimerSessionCallback(
         val sessionCommands = MediaSession.ConnectionResult.DEFAULT_SESSION_COMMANDS
             .buildUpon()
             .addSessionCommands(SleepTimerCommands.all)
+            .addSessionCommands(PlaybackToolsCommands.all)
             .build()
         return MediaSession.ConnectionResult.AcceptedResultBuilder(session, controller)
             .setAvailableSessionCommands(sessionCommands)
@@ -139,10 +167,13 @@ private class SleepTimerSessionCallback(
         customCommand: SessionCommand,
         args: Bundle,
     ): ListenableFuture<SessionResult> {
-        if (!SleepTimerCommands.isSleepCommand(customCommand)) {
-            return Futures.immediateFuture(SessionResult(SessionResult.RESULT_ERROR_NOT_SUPPORTED))
+        when {
+            SleepTimerCommands.isSleepCommand(customCommand) ->
+                sleepTimer.handleCommand(customCommand.customAction, args)
+            PlaybackToolsCommands.isPlaybackToolsCommand(customCommand) ->
+                playbackTools.handleCommand(customCommand.customAction, args)
+            else -> return Futures.immediateFuture(SessionResult(SessionResult.RESULT_ERROR_NOT_SUPPORTED))
         }
-        sleepTimer.handleCommand(customCommand.customAction, args)
         return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
     }
 }
