@@ -18,9 +18,11 @@ object MediaStoreSource {
     /**
      * Blocking query; call it off the main thread. Returns every audio file with a positive duration.
      *
-     * With [readBpm] on (the default) each file's tempo tag is read and stored
-     * on the track ([Track.bpm]) for the smart crossfade. Pass false when only
-     * the song names are needed, as in the transition song picker.
+     * With [readBpm] on (the default) each file's tags are read: the tempo tag
+     * ([Track.bpm]) for the smart crossfade and the ReplayGain tags
+     * ([Track.rgTrackGainDb], [Track.rgAlbumGainDb], peaks) for loudness. Pass
+     * false when only the song names are needed, as in the transition song
+     * picker.
      */
     fun load(context: Context, readBpm: Boolean = true): List<Track> {
         val collection = MediaStore.Audio.Media.getContentUri(MediaStore.VOLUME_EXTERNAL)
@@ -31,6 +33,8 @@ object MediaStoreSource {
             MediaStore.Audio.Media.ALBUM,
             MediaStore.Audio.Media.DURATION,
             MediaStore.Audio.Media.DATE_ADDED,
+            MediaStore.Audio.Media.SIZE,
+            MediaStore.Audio.Media.DATE_MODIFIED,
         )
         val selection = "${MediaStore.Audio.Media.DURATION} > 0"
         val tracks = mutableListOf<Track>()
@@ -41,6 +45,8 @@ object MediaStoreSource {
             val albumColumn = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.ALBUM)
             val durationColumn = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DURATION)
             val addedColumn = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DATE_ADDED)
+            val sizeColumn = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.SIZE)
+            val modifiedColumn = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DATE_MODIFIED)
             while (cursor.moveToNext()) {
                 val id = cursor.getLong(idColumn)
                 val title = cursor.getString(titleColumn)?.takeIf { it.isNotBlank() } ?: "Unknown title"
@@ -56,13 +62,23 @@ object MediaStoreSource {
                     album = album,
                     durationMs = cursor.getLong(durationColumn),
                     dateAddedSec = cursor.getLong(addedColumn),
+                    sizeBytes = cursor.getLong(sizeColumn),
+                    fileModifiedSec = cursor.getLong(modifiedColumn),
                 )
             }
         }
         if (!readBpm) return tracks
         return tracks.map { track ->
-            val bpm = TagBpmSource.read(context, Uri.parse(track.uri))
-            if (bpm > 0.0) track.copy(bpm = bpm) else track
+            val uri = Uri.parse(track.uri)
+            val bpm = TagBpmSource.read(context, uri)
+            val rg = TagReplayGainSource.read(context, uri)
+            track.copy(
+                bpm = bpm,
+                rgTrackGainDb = rg.trackGainDb,
+                rgAlbumGainDb = rg.albumGainDb,
+                rgTrackPeak = rg.trackPeak,
+                rgAlbumPeak = rg.albumPeak,
+            )
         }
     }
 }
