@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -27,10 +29,12 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.Bedtime
+import androidx.compose.material.icons.rounded.Loop
 import androidx.compose.material.icons.rounded.Lyrics
 import androidx.compose.material.icons.rounded.Repeat
 import androidx.compose.material.icons.rounded.RepeatOne
 import androidx.compose.material.icons.rounded.Shuffle
+import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -64,6 +68,9 @@ import androidx.compose.ui.unit.dp
 import dev.moh23rd.glassplayer.library.formatTime
 import dev.moh23rd.glassplayer.player.PlayerController
 import dev.moh23rd.glassplayer.player.RepeatMode
+import dev.moh23rd.glassplayer.playback.DEFAULT_PLAYBACK_SPEED
+import dev.moh23rd.glassplayer.playback.PlaybackToolsSession
+import dev.moh23rd.glassplayer.playback.playbackSpeedLabel
 import dev.moh23rd.glassplayer.sleep.SleepTimerSession
 import dev.moh23rd.glassplayer.sleep.SleepTimerState
 import dev.supergooey.materialglass.components.GlassButtonGroup
@@ -88,13 +95,17 @@ private val ThumbTrackGap = 6.dp
  *   the queue button.
  * - Middle: large album art, title and artist.
  * - Bottom: the wavy Material seek bar with current and total time, the
- *   shuffle / repeat [GlassButtonGroup] next to lyrics and sleep timer
- *   [GlassIconButton]s, and [GlassMediaControls] for play/pause, previous and
- *   next.
+ *   shuffle / repeat [GlassButtonGroup] next to the lyrics, sleep timer,
+ *   speed and A-B repeat [GlassIconButton]s, and [GlassMediaControls] for
+ *   play/pause, previous and next.
  *
- * The sleep timer button opens [SleepTimerSheet]. It gets a small dot while a
- * timer is on, so the state is visible after the sheet is closed.
+ * The sleep timer button opens [SleepTimerSheet], the speed button opens
+ * [SpeedSheet] and the A-B button opens [ABRepeatSheet]. A button gets a
+ * small dot while its tool is active (a timer is on, the speed is not 1x, or
+ * A-B repeat has a mark set), so the state is visible after the sheet is
+ * closed.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun NowPlayingScreen(
     controller: PlayerController,
@@ -115,8 +126,13 @@ fun NowPlayingScreen(
     val shuffled = controller.queue.shuffled
     val repeat = controller.repeatMode
     var showSleepTimer by rememberSaveable { mutableStateOf(false) }
+    var showSpeedSheet by rememberSaveable { mutableStateOf(false) }
+    var showABSheet by rememberSaveable { mutableStateOf(false) }
     val sleepTimer by SleepTimerSession.state.collectAsState()
     val sleepTimerActive = sleepTimer.timer != SleepTimerState.Off
+    val tools by PlaybackToolsSession.state.collectAsState()
+    val speedChanged = tools.currentSpeed != DEFAULT_PLAYBACK_SPEED
+    val abRepeatMarked = tools.abRepeat.startMs != null
 
     GlassScope(modifier = Modifier.fillMaxSize()) {
         Box(modifier = Modifier.fillMaxSize()) {
@@ -183,9 +199,10 @@ fun NowPlayingScreen(
 
                 Spacer(Modifier.height(16.dp))
 
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     GlassButtonGroup(
                         checked = listOf(shuffled, repeat != RepeatMode.Off),
@@ -236,14 +253,39 @@ fun NowPlayingScreen(
                                 contentDescription = if (sleepTimerActive) "Sleep timer on" else "Sleep timer",
                                 modifier = Modifier.size(24.dp),
                             )
-                            if (sleepTimerActive) {
-                                Box(
-                                    modifier = Modifier
-                                        .align(Alignment.TopEnd)
-                                        .size(7.dp)
-                                        .background(Color.White, CircleShape),
-                                )
-                            }
+                            if (sleepTimerActive) ActiveDot(Modifier.align(Alignment.TopEnd))
+                        }
+                    }
+                    GlassIconButton(
+                        onClick = { showSpeedSheet = true },
+                        size = GlassButtonSize.Medium,
+                        width = GlassIconButtonWidth.Default,
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = Icons.Rounded.Speed,
+                                contentDescription = if (speedChanged) {
+                                    "Playback speed ${playbackSpeedLabel(tools.currentSpeed)}"
+                                } else {
+                                    "Playback speed"
+                                },
+                                modifier = Modifier.size(24.dp),
+                            )
+                            if (speedChanged) ActiveDot(Modifier.align(Alignment.TopEnd))
+                        }
+                    }
+                    GlassIconButton(
+                        onClick = { showABSheet = true },
+                        size = GlassButtonSize.Medium,
+                        width = GlassIconButtonWidth.Default,
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = Icons.Rounded.Loop,
+                                contentDescription = if (abRepeatMarked) "A-B repeat on" else "A-B repeat",
+                                modifier = Modifier.size(24.dp),
+                            )
+                            if (abRepeatMarked) ActiveDot(Modifier.align(Alignment.TopEnd))
                         }
                     }
                 }
@@ -301,6 +343,22 @@ fun NowPlayingScreen(
     if (showSleepTimer) {
         SleepTimerSheet(controller = controller, onDismiss = { showSleepTimer = false })
     }
+    if (showSpeedSheet) {
+        SpeedSheet(controller = controller, onDismiss = { showSpeedSheet = false })
+    }
+    if (showABSheet) {
+        ABRepeatSheet(controller = controller, onDismiss = { showABSheet = false })
+    }
+}
+
+/** A small white dot that marks an active tool on a glass button. */
+@Composable
+private fun ActiveDot(modifier: Modifier = Modifier) {
+    Box(
+        modifier = modifier
+            .size(7.dp)
+            .background(Color.White, CircleShape),
+    )
 }
 
 /** The wavy seek bar and the current / total time under it. */
