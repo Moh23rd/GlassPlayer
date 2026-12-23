@@ -1,0 +1,321 @@
+# Glass Player roadmap
+
+Glass Player is growing from a half-finished local player into a complete
+offline player. This file splits the full wish list into 18 segments.
+
+We build one segment at a time. A segment is done only when its settings, data,
+UI and controls are wired together, its logic has unit tests, the debug build
+passes, the change is pushed to `main`, and CI is green. The next segment does
+not start before that.
+
+## Rules for every segment
+
+- **Offline only.** No accounts, ads, analytics or network calls. Keep the
+  manifest free of the `INTERNET` permission. The only requested items that
+  need network are server lyrics and the optional LRCLIB lookup (Segment 13).
+  They stay off and out unless you ask for them.
+- **Glass stays on fixed floating controls.** It is never used on scrolling
+  list content or inside bottom sheets.
+- **Material Glass stays as it is.** The engine and components keep their
+  original `dev.supergooey.materialglass.*` packages, the MIT licence and the
+  credit.
+- **No code from PixelPlayer.** That project is GPLv3 and Glass Player is MIT.
+  We only look at its behaviour to understand what a feature means.
+- **No device, no claim.** This workspace has no phone or emulator. Audio,
+  Bluetooth and layout behaviour is marked "check on device" after each
+  segment.
+- **No half-wired features.** A setting without its control, or a control
+  without its storage, is not merged.
+
+## Status
+
+| # | Segment | Status | Depends on |
+|---|---|---|---|
+| 1 | Playback basics: gapless, play/pause fade, circular queue | Done | - |
+| 2 | Crossfade and custom transitions for song pairs | Planned | 1 |
+| 3 | Tempo-matched smart crossfade | Planned | 2 |
+| 4 | Playback tools: skip silence, A-B repeat, speed, skips, history | Planned | 1 |
+| 5 | Shuffle 2.0: scope, rules, likes, persistence | Planned | 1 |
+| 6 | Loudness: ReplayGain, EBU R128 analysis, equaliser | Planned | 1 |
+| 7 | System integration: outputs, haptics, tiles, auto-play, restore | Planned | 1, 5 |
+| 8 | App shell, tabs, library sections, folders, search | Planned | 1, 5 |
+| 9 | Playlists, smart playlists and imports | Planned | 6, 8 |
+| 10 | Library tools and metadata editor | Planned | 8 |
+| 11 | Home cards, bookmarks, listening stats and Recaps | Planned | 4, 8 |
+| 12 | Mixes, radio, Keep playing and share cards | Planned | 5, 11 |
+| 13 | Lyrics: files, word timing, display, editing | Planned | 8, 10 |
+| 14 | Artwork, palette extraction, themes and app icons | Planned | 8, 10 |
+| 15 | Now Playing and app-wide UI polish, gestures, layouts | Planned | 4, 6, 8, 9, 14 |
+| 16 | Glance widgets and live lyrics widget | Planned | 7, 13, 14 |
+| 17 | Onboarding, info panels and 15 languages | Planned | most |
+| 18 | Backup and restore | Planned | all data segments |
+
+## Segment 1: Playback basics
+
+Status: done in this change.
+
+- **Gapless playback.** The queue is already one ExoPlayer playlist, so songs
+  play back to back without a pause, stop or re-prepare between them. This
+  stays true: the sleep timer's "stop at end of track" hold is the only thing
+  that can pause at an item boundary, and only while it is armed. True gapless
+  depends on the files' formats and their gapless metadata and cannot be heard
+  without a device.
+- **Play/pause fade timing.** A new `PlayPauseFadePlayer` sits between the
+  MediaSession and ExoPlayer. It ramps the volume in on play and out on pause
+  over the chosen time: Off, 100 ms, 250 ms, 500 ms or 1 s (saved, default
+  100 ms). It works for in-app controls, the notification, the lock screen and
+  headset buttons. A pause is reported to the session as soon as its fade
+  starts, so the button answers at once. Stop and sleep-timer pauses do not
+  add a second fade, and the sleep timer restores the same resting volume the
+  fader uses.
+- **Circular queue.** New saved setting: "When the queue ends, keep playing
+  from the first song." When it is on and repeat is off, playback wraps from
+  the last song to the first without showing repeat as All. Next on the last
+  song goes to the first and Previous on the first song goes to the last; the
+  repeat button still shows the listener's own repeat choice. The queue also
+  wraps with the screen off because the effective repeat mode lives in the
+  player.
+- **Settings.** Playback card in Settings gets the fade choices, the circular
+  queue switch and a short note on gapless playback. Repeat mode is now saved
+  too, so the repeat button and circular queue agree after an app restart.
+- **Tests.** Unit tests for the fade timing (marks, labels, volume ramp) and
+  for circular next/previous/effective repeat. The player wrapper itself needs
+  a device to hear and to check MediaSession button behaviour.
+
+Check on device: no gap between tracks in a gapless album; play and pause
+fade from the app, notification, lock screen and headphones; pause during a
+sleep-timer fade; queue wraps at the end with circular queue on, including
+with repeat showing Off.
+
+## Segment 2: Crossfade and custom transitions
+
+- Overlapping crossfade between consecutive songs, with an on/off switch,
+  duration (about 1 to 12 seconds), volume curves and a guard so very short
+  tracks still play.
+- Runs in `PlaybackService` with the screen off and works with the sleep timer,
+  audio focus and the circular queue.
+- Media3 ExoPlayer has no built-in crossfade. This segment adds a two-deck
+  engine behind the session's player: the outgoing deck fades out while the
+  incoming deck fades in, then the session moves on. Queue edits, seeking and
+  skipping during a transition must cancel cleanly; the notification and lock
+  screen keep showing one logical player.
+- Custom transitions for chosen song pairs: pick song A and song B (from a
+  song's menu or Settings), choose crossfade length (or no crossfade) and
+  curves. The rule applies only when A naturally ends into B and overrides the
+  default. A list in Settings edits and deletes rules.
+
+Check on device: audible overlap, no double audio after pause or skip, no
+stuck volume, transition rules only fire for their pair.
+
+## Segment 3: Tempo-matched smart crossfade
+
+- Read BPM from file tags (ID3 `TBPM`, Vorbis `BPM`, MP4 `tmpo`) in our tag
+  reader and cache it with the track. No network and no DSP analysis yet.
+- Smart crossfade switch: when the outgoing and incoming tracks have
+  compatible tempos (after folding half/double time, within a small
+  tolerance), the fade length rounds up to whole bars of the outgoing tempo,
+  capped by the configured length, 12 seconds and the end of the track, with
+  smooth S-curves. Tempos that clash or are missing fall back to the normal
+  crossfade. The planner is pure Kotlin with unit tests.
+
+Check on device: smart mode picks longer or shorter musical blends only when
+  tempos match, and still sounds clean when a BPM tag is wrong.
+
+## Segment 4: Playback tools
+
+- **Skip silence** toggle using ExoPlayer's skip-silence support.
+- **A-B repeat** inside the current song: set A, set B (at least half a second
+  after A), loop between them, clear, seek while looping, reset when the song
+  changes; controls in Now Playing.
+- **Playback speed** from 0.25x to 3x in 0.05 steps, with presets, a typed
+  value and a "This song only" choice; a speed sheet in Now Playing; the
+  speed applies per song when chosen and otherwise as the default.
+- **Auto-play on skip** switch: pressing next or previous while paused starts
+  playback, from the app, notification, lock screen or headphones.
+- **Previous button** choice: Restart track (after the first few seconds
+  previous restarts; press again to go back) or Previous track (always goes
+  back). Applies everywhere.
+- **Queue history** switch: played songs show above the current song in the
+  Queue screen; tap to play again, clear history, cap its size, keep it valid
+  when songs are removed.
+- Settings, persistence and unit tests for the pure rules.
+
+## Segment 5: Shuffle 2.0
+
+- Shuffle scope: **Current queue** (mix the queued songs after the playing
+  song) or **Whole library** (keep the playing song, then shuffle the whole
+  library after it). The choice applies the next time shuffle is turned on.
+- Shuffle rules: **Favor liked songs** (liked songs come earlier and more
+  often) and **Spread out artists** (avoid the same artist twice in a row).
+  Both are testable with seeded randomness.
+- Basic **liked** store (heart a song, saved locally) so "favor liked" works;
+  the Liked tab and playlist come in Segment 8.
+- **Persistent shuffle** switch: shuffle on/off, scope and rules survive an
+  app restart and a service restart; turning shuffle off restores the original
+  queue order.
+
+## Segment 6: Loudness and equaliser
+
+- **ReplayGain** from file tags: read track gain, album gain and peak from
+  ID3, Vorbis and MP4 tags; track or album mode, pre-amp, clipping guard; apply
+  the gain per song, together with the play/pause fade and sleep fade.
+- **EBU R128 analysis** for songs without tags: measure integrated loudness
+  locally (no FFmpeg, no network), on demand with progress and in the
+  background while charging; store the result with the song and reuse it;
+  recompute when the file changes.
+- **Equaliser** engine in the service (Android audio effect, bands, presets,
+  on/off, reset) with a Now Playing shortcut. It is needed here so per-playlist
+  EQ (Segment 9) and the shortcut (Segment 15) have something to control.
+
+Check on device: level differences even out without clipping; analysis
+finishes and survives a restart; equaliser affects the playing session.
+
+## Segment 7: System integration
+
+- **Audio output picker**: list the current route and available outputs (phone
+  speaker, wired, USB, Bluetooth) and switch where Android allows it. Android
+  limits app-level routing; the picker explains when a route cannot be chosen.
+- **Rhythm haptics**: vibration that follows the music, with a device
+  capability check and an on/off switch.
+- **Keep screen awake** while playing (switch).
+- **Battery-optimisation prompt** with a clear explanation and the system
+  dialog link, shown from Settings when background playback may be limited.
+- **Headset resume**: resume playback when a headset connects again, if the
+  option is on.
+- **Bluetooth auto-play**: on Bluetooth audio connect, choose Last queue,
+  Library shuffle, or a chosen playlist.
+- **Quick Settings tiles**: Play music, Shuffle all, Last playlist and Sleep
+  timer.
+- **Last queue restore**: save the queue, current song, position, shuffle,
+  repeat and circular queue; restore it for the system media resume card and
+  the headset Play button, and when the service restarts (Media3
+  `onPlaybackResumption`).
+- Pure snapshot and rule tests.
+
+## Segment 8: App shell, tabs, library sections, folders and search
+
+- Bottom-level **Home / Search / Library** tabs with a persistent mini-player.
+- **Library** sections: Songs, Albums, Artists, Genres, Folders, Liked,
+  Playlists (detail screens open from each).
+- **Hide / reorder tabs**, choose the **default tab**, and **sidebar
+  shortcuts** for quick one-handed access.
+- **Folders**: folder tree, Play all with subfolders, track-number sort,
+  excluded folders, folder cover art.
+- **Global Search**: songs, albums, artists, playlists and genres; filters;
+  multi-select actions; search history; continuous playback from results
+  (optional: rest of library follows the matches); locate the current song.
+- "Liked" uses the store from Segment 5.
+
+## Segment 9: Playlists, smart playlists and imports
+
+- Create, rename and delete playlists; reorder songs; add and remove songs;
+  multi-select; search inside a playlist; grid and list views.
+- Cover collage built from the songs' art; cover colour picker; per-playlist
+  EQ using the Segment 6 engine.
+- Rule-based **smart playlists** (rules on artist, genre, liked, duration,
+  date added, play count and so on) that update themselves.
+- **M3U / M3U8** sync (write on change and refresh paths) and import; import
+  **Exportify CSV**; import a pasted **"Artist - Title"** list with a match
+  review step for missing or ambiguous matches.
+- Unit tests for playlist order, smart rules, M3U/M3U8 parsing and writers,
+  CSV parsing and list matching.
+
+## Segment 10: Library tools and metadata editor
+
+- Duplicate-song finder with a review list.
+- Library filters: minimum song duration, minimum tracks per album and artist.
+- Album-art cache size limit and clear-cache control.
+- Auto-scan for `.lrc` (and later TTML) files and external lyrics.
+- Artist parsing: separators, featured artists from titles, grouping by album
+  artist; album grouping rules.
+- **Metadata editor**: title, artist, album, lyrics and cover; cleanup
+  suggestions (extra spaces, all caps); export the original cover; safe
+  write-back with a backup copy, verification and rollback on failure.
+
+## Segment 11: Home cards, bookmarks, listening stats and Recaps
+
+- **Home cards**: Jump back in, Continue listening, Recently played, Recently
+  added, Smart Mix, listening stats.
+- **Audio bookmarks**: mark a position in a song, list them, jump to them,
+  rename and delete.
+- **Listening stats**: local play, skip and completion events; minutes, play
+  counts and top songs, artists, albums and genres.
+- **Monthly and yearly Recaps** with replay mixes built from the period's
+  most played songs.
+
+## Segment 12: Mixes, radio, Keep playing and share cards
+
+- **Daily Mix** from likes and listening history, refreshed each day, with
+  excluded songs and albums.
+- **Your Mix collage**: 10+ shape styles, still / gentle / lively motion,
+  spacing and auto-rotate settings; play from the collage; the same song and
+  album exclusions.
+- **Keep playing**: adds similar songs near the end of the queue.
+- **Start radio**: endless local stream from a song, artist or genre.
+- **Why this song?** panel that explains why a song was picked (same artist,
+  same genre, in a mix, liked, history and so on).
+- **Share cards**: song card, lyrics image (up to 6 lines) and listening
+  receipt; 6 styles and story, portrait and square sizes; saved as PNG.
+
+## Segment 13: Lyrics
+
+- Embedded lyrics (already read); local `.lrc` and TTML word-by-word files;
+  manual import.
+- Server lyrics and the optional LRCLIB lookup are the only online features in
+  the wish list. They stay off and no network code is added unless you ask.
+  When a song has no lyrics, an offline fallback prompt offers import and a
+  search for local files.
+- Lyrics editor: import, edit text and timings, sync controls (offset plus and
+  minus), reset imported lyrics, copy, search inside lyrics.
+- Display: synced line highlight, word-by-word highlight and glow, duet
+  layout, background vocals, animated blur, font size, highlight style,
+  auto-hide delay and immersive mode.
+
+## Segment 14: Artwork, palette extraction, themes and app icons
+
+- Artwork sources: embedded cover, folder cover files, local artist images;
+  low-RAM decoding and the album-art cache size cap.
+- Palette extraction from cover art: app and Now Playing colours, palette
+  styles, accuracy option, cached art themes, cover-colour backgrounds and
+  blurred cover background.
+- Themes: dynamic colour, AMOLED true black, theme presets, light/dark/system,
+  global Now Playing theme; blur settings (master off, blur on player open,
+  blur behind navigation).
+- 5 alternate app icons, themed icon support and PNG icon export.
+
+## Segment 15: Now Playing and app-wide UI polish
+
+- Material 3 Expressive wavy sliders, shape morphs and expressive controls.
+- Now Playing: configurable buttons and order; play/pause shape (3 shapes,
+  optional spin); mini-player progress styles (4); double-tap the left or
+  right side of the art to seek 10 seconds; quality chip and file info (codec,
+  bitrate, sample rate, bit depth, channels, path); source and output chips;
+  equaliser shortcut; album carousel.
+- Seek bar styles: Wavy, Waveform (loudness bars for local songs) and Flat.
+- Gestures: predictive back, tap the background to close the player,
+  mini-player swipe to skip, swipe song rows to queue or play next, song-tap
+  action (play now / play next / add to queue / ask), haptics.
+- Layout: tablet and foldable split layouts; bottom nav, rail or sidebar;
+  compact mode; navigation-bar corner radius with live preview; interface
+  scale; smooth corners; scrollbar toggle; system font.
+
+## Segment 16: Glance widgets
+
+- Widgets: 4x1 bar, 4x2 full controls with shuffle and repeat, 2x2 grid, pill
+  (2x1 and 4x1) and the live lyrics widget (current and next synced line).
+- All widgets follow the cover palette.
+- Widget state and controls map to the same `PlaybackService` and media session.
+
+## Segment 17: Onboarding, info and languages
+
+- Setup wizard, splash screen, What's New panel, About, open-source licences,
+  changelog, device capabilities, experimental settings and performance
+  recorder.
+- 15 languages with an in-app picker and correct plural forms.
+
+## Segment 18: Backup and restore
+
+- Export and import plain or passphrase-protected backups: preferences,
+  playlists, favourites, bookmarks, lyrics, transitions and stats.
+- Validation, grouped warnings and restore history; likes are restored by
+  matching title, artist and album.
