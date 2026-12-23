@@ -33,6 +33,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import dev.moh23rd.glassplayer.playback.PLAY_PAUSE_FADE_OPTIONS_MS
 import dev.moh23rd.glassplayer.playback.playPauseFadeLabel
+import dev.moh23rd.glassplayer.playlist.PlaylistStore
 import dev.moh23rd.glassplayer.player.PlayerController
 import dev.moh23rd.glassplayer.settings.AppSettings
 import dev.supergooey.materialglass.components.GlassHorizontalFloatingToolbar
@@ -53,7 +54,8 @@ import dev.supergooey.materialglass.ui.theme.ThemeSettings
  *   crossfade controls ([CrossfadeSection]); the shuffle controls
  *   ([ShuffleSection]: scope, rules and Persistent shuffle); the loudness
  *   controls ([LoudnessSection]: ReplayGain mode, pre-amp, clipping guard and
- *   the local EBU R128 analysis).
+ *   the local EBU R128 analysis); and the playlists card
+ *   ([PlaylistSettingsSection]: M3U8 sync).
  * - Playback tools: skip silence, Previous button, auto-play on skip and queue
  *   history ([PlaybackToolsSection]); device behaviour ([DeviceSection]: keep
  *   screen awake, rhythm haptics, headset resume, Bluetooth auto-play and the
@@ -227,6 +229,10 @@ fun SettingsScreen(controller: PlayerController, onBack: () -> Unit) {
                             SettingsCard(title = "Loudness") {
                                 LoudnessSection()
                             }
+
+                            SettingsCard(title = "Playlists") {
+                                PlaylistSettingsSection()
+                            }
                         }
                     }
 
@@ -308,6 +314,48 @@ private fun InfoRow(title: String, body: String) {
         Text(
             text = body,
             style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+/**
+ * The Playlists card in Settings → Playback: whether Glass Player keeps an
+ * M3U8 copy of every playlist in Download/GlassPlayer and updates it when a
+ * playlist changes. Per-playlist equalisers and cover colours are in each
+ * playlist's own screen.
+ */
+@Composable
+private fun PlaylistSettingsSection() {
+    val context = LocalContext.current
+    val sync = AppSettings.m3uSyncState
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "Sync M3U8 files",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                Text(
+                    text = "Keep an M3U8 copy of every playlist in Download/GlassPlayer and update it when " +
+                        "a playlist changes. A playlist with a linked file always updates that file.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Switch(
+                checked = sync,
+                onCheckedChange = { on ->
+                    AppSettings.setM3uSync(context, on)
+                    if (on) PlaylistStore.syncAll(context)
+                },
+            )
+        }
+        Text(
+            text = "Each playlist has its own equaliser and cover colour on its screen. " +
+                "M3U8 files, Exportify CSV files and pasted song lists import from Library → Playlists.",
+            style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
