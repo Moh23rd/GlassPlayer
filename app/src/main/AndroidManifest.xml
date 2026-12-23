@@ -10,6 +10,10 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- Keeps the CPU awake while music plays, so the sleep timer fires on time with the screen off. -->
     <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <!-- Rhythm haptics: the haptic generator follows the music on phones that support it. -->
+    <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- Asks Android to let background playback run without battery optimisation. -->
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
 
     <application
         android:allowBackup="true"
@@ -42,6 +46,48 @@
             android:foregroundServiceType="mediaPlayback">
             <intent-filter>
                 <action android:name="androidx.media3.session.MediaSessionService" />
+            </intent-filter>
+        </service>
+
+        <!-- Quick Settings tiles: play/pause, shuffle all, play the last queue and the sleep timer. -->
+        <service
+            android:name=".system.PlayMusicTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_tile_play"
+            android:label="@string/tile_play_music"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+        <service
+            android:name=".system.ShuffleAllTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_tile_shuffle"
+            android:label="@string/tile_shuffle_all"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+        <service
+            android:name=".system.LastQueueTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_tile_queue"
+            android:label="@string/tile_last_queue"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+        <service
+            android:name=".system.SleepTimerTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_tile_sleep"
+            android:label="@string/tile_sleep_timer"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
             </intent-filter>
         </service>
     </application>
