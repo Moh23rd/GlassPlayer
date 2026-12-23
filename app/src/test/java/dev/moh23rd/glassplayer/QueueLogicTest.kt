@@ -4,6 +4,7 @@ import dev.moh23rd.glassplayer.data.Track
 import dev.moh23rd.glassplayer.player.QueueState
 import dev.moh23rd.glassplayer.player.RepeatMode
 import dev.moh23rd.glassplayer.player.addToQueue
+import dev.moh23rd.glassplayer.player.effectiveRepeatMode
 import dev.moh23rd.glassplayer.player.moveTo
 import dev.moh23rd.glassplayer.player.nextIndex
 import dev.moh23rd.glassplayer.player.playNext
@@ -206,6 +207,24 @@ class QueueLogicTest {
     @Test
     fun next_emptyQueueHasNoNext() {
         assertNull(nextIndex(QueueState(), RepeatMode.All, auto = true))
+        assertNull(nextIndex(QueueState(), RepeatMode.Off, auto = true, circular = true))
+    }
+
+    @Test
+    fun next_circularQueueWrapsFromLastToFirstWithRepeatOff() {
+        val last = startQueue(tracks, 2)
+        assertEquals(0, nextIndex(last, RepeatMode.Off, auto = true, circular = true))
+        assertEquals(0, nextIndex(last, RepeatMode.Off, auto = false, circular = true))
+        assertEquals(1, nextIndex(startQueue(tracks, 0), RepeatMode.Off, auto = true, circular = true))
+        assertEquals(2, nextIndex(startQueue(tracks, 1), RepeatMode.Off, auto = false, circular = true))
+    }
+
+    @Test
+    fun next_circularQueueLeavesRepeatOneAndRepeatAllAlone() {
+        val first = startQueue(tracks, 0)
+        assertEquals(0, nextIndex(first, RepeatMode.One, auto = true, circular = true))
+        assertEquals(1, nextIndex(first, RepeatMode.One, auto = false, circular = true))
+        assertEquals(0, nextIndex(startQueue(tracks, 2), RepeatMode.All, auto = true, circular = true))
     }
 
     // --- previousIndex ------------------------------------------------------
@@ -227,6 +246,26 @@ class QueueLogicTest {
     @Test
     fun previous_emptyQueueHasNoPrevious() {
         assertNull(previousIndex(QueueState(), RepeatMode.All))
+        assertNull(previousIndex(QueueState(), RepeatMode.Off, circular = true))
+    }
+
+    @Test
+    fun previous_circularQueueWrapsFromFirstToLastWithRepeatOff() {
+        val first = startQueue(tracks, 0)
+        assertEquals(2, previousIndex(first, RepeatMode.Off, circular = true))
+        assertEquals(0, previousIndex(startQueue(tracks, 1), RepeatMode.Off, circular = true))
+        assertEquals(2, previousIndex(first, RepeatMode.All, circular = true))
+        assertEquals(2, previousIndex(first, RepeatMode.One, circular = true))
+    }
+
+    @Test
+    fun effectiveRepeatMode_raisesOffToAllOnlyWhenCircular() {
+        assertEquals(RepeatMode.All, effectiveRepeatMode(RepeatMode.Off, circular = true))
+        assertEquals(RepeatMode.All, effectiveRepeatMode(RepeatMode.All, circular = true))
+        assertEquals(RepeatMode.One, effectiveRepeatMode(RepeatMode.One, circular = true))
+        assertEquals(RepeatMode.Off, effectiveRepeatMode(RepeatMode.Off, circular = false))
+        assertEquals(RepeatMode.All, effectiveRepeatMode(RepeatMode.All, circular = false))
+        assertEquals(RepeatMode.One, effectiveRepeatMode(RepeatMode.One, circular = false))
     }
 
     // --- shuffle toggle -----------------------------------------------------
