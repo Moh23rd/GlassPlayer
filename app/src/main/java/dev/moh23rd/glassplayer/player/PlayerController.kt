@@ -1,5 +1,6 @@
 package dev.moh23rd.glassplayer.player
 
+import android.os.Bundle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -7,7 +8,10 @@ import androidx.compose.runtime.setValue
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
+import androidx.media3.session.MediaController
+import androidx.media3.session.SessionCommand
 import dev.moh23rd.glassplayer.data.Track
+import dev.moh23rd.glassplayer.sleep.SleepTimerCommands
 import kotlin.random.Random
 
 /**
@@ -21,7 +25,7 @@ import kotlin.random.Random
  * seek) goes through the session, so the notification and the lock screen
  * always match these controls.
  */
-class PlayerController(private val player: Player) {
+class PlayerController(private val player: MediaController) {
     var queue by mutableStateOf(QueueState())
         private set
     var repeatMode by mutableStateOf(RepeatMode.Off)
@@ -260,6 +264,55 @@ class PlayerController(private val player: Player) {
 
     fun cycleRepeat() {
         setRepeat(repeatMode.next())
+    }
+
+    // --- Sleep timer -----------------------------------------------------------
+    // The timer runs in PlaybackService. These methods send custom session
+    // commands; SleepTimerSession carries the state back to the UI.
+
+    /** Starts a countdown of [minutes] minutes. */
+    fun startSleepTimer(minutes: Int) {
+        sendSleepCommand(
+            SleepTimerCommands.start,
+            Bundle().apply { putInt(SleepTimerCommands.EXTRA_MINUTES, minutes) },
+        )
+    }
+
+    /** Stops playback when the current track ends. */
+    fun stopAtEndOfTrack() {
+        sendSleepCommand(SleepTimerCommands.endOfTrack)
+    }
+
+    /** Pauses the countdown. Playback is not touched. */
+    fun pauseSleepTimer() {
+        sendSleepCommand(SleepTimerCommands.pause)
+    }
+
+    /** Resumes a paused countdown from the time it had left. */
+    fun resumeSleepTimer() {
+        sendSleepCommand(SleepTimerCommands.resume)
+    }
+
+    /** Adds five minutes to a running or paused countdown. */
+    fun addFiveMinutesToSleepTimer() {
+        sendSleepCommand(SleepTimerCommands.addFiveMinutes)
+    }
+
+    /** Turns the sleep timer off. During a fade it stops the fade and restores the volume. */
+    fun cancelSleepTimer() {
+        sendSleepCommand(SleepTimerCommands.cancel)
+    }
+
+    /** Turns the optional fade-out on or off. The choice is saved. */
+    fun setSleepFadeOut(enabled: Boolean) {
+        sendSleepCommand(
+            SleepTimerCommands.setFadeOut,
+            Bundle().apply { putBoolean(SleepTimerCommands.EXTRA_ENABLED, enabled) },
+        )
+    }
+
+    private fun sendSleepCommand(command: SessionCommand, extras: Bundle = Bundle.EMPTY) {
+        player.sendCustomCommand(command, extras)
     }
 
     /** Called when ExoPlayer reaches the end of the playlist. */
