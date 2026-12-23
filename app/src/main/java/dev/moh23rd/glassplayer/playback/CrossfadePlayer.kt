@@ -51,7 +51,11 @@ import kotlinx.coroutines.launch
  * through [seekToNext] and [seekToPrevious] here, which apply the saved
  * Previous button choice and auto-play on skip. Skip silence is set on both
  * decks through [setSkipSilenceEnabled], and [crossfadesSuspended] lets the
- * A-B repeat loop hold crossfades back.
+ * A-B repeat loop hold crossfades back. Each song's volume is set by a
+ * ReplayGain gain inside the deck's audio sink ([ReplayGainAudioProcessor]),
+ * read through [replayGainFor] so quiet songs can be made louder as well as
+ * loud ones quieter; the deck volume still carries the session volume, audio
+ * focus ducking, crossfade gain and the play/pause and sleep fades.
  *
  * Audio focus is handled here for both decks, because two ExoPlayers that
  * both request focus would interrupt each other: play requests focus, a
@@ -67,16 +71,27 @@ class CrossfadePlayer(
     private val scope: CoroutineScope,
     private val config: () -> CrossfadeConfig,
     private val toolsConfig: () -> PlaybackToolsConfig = { PlaybackToolsConfig() },
-    private val clock: () -> Long = SystemClock::elapsedRealtime,
+    private val replayGainFor: (MediaItem?) -> Float = { 1f },
+    private val clock: () -> Long = SystemClock.elapsedRealtime,
 ) : DelegatingPlayer() {
 
-    private val deckA: ExoPlayer = buildDeck(context)
-    private val deckB: ExoPlayer = buildDeck(context)
+    /** The audio session of the first deck; PlaybackService attaches an equaliser effect to it. */
+    val deckAAudioSessionId: Int = newAudioSessionId(context)
+
+    /** The audio session of the second deck; PlaybackService attaches an equaliser effect to it. */
+    val deckBAudioSessionId: Int = newAudioSessionId(context)
+
+    private val gainA = ReplayGainAudioProcessor()
+    private val gainB = ReplayGainAudioProcessor()
+    private val deckA: ExoPlayer = buildDeck(context, deckAAudioSessionId, gainA)
+    private val deckB: ExoPlayer = buildDeck(context, deckBAudioSessionId, gainB)
     private var activeDeck: ExoPlayer = deckA
 
     private val listeners = LinkedHashSet<Player.Listener>()
     private var logicalVolume = 1f
     private var duckFactor = 1f
+    private var gainMediaId: String? = null
+    private var gainCheckedAtMs = 0L
 
     private var fade: Fade? = null
     private var preload: Preload? = null
@@ -262,6 +277,30 @@ class CrossfadePlayer(
             activeDeck.volume = base
             otherDeck().volume = 0f
         }
+    }
+
+    /** The ReplayGain processor of [deck]. */
+    private fun gainProcessorFor(deck: ExoPlayer): ReplayGainAudioProcessor =
+        if (deck === deckA) gainA else gainB
+
+    /**
+     * Sets the ReplayGain gain for the song on the active deck's audio
+     * processor. It is read again about once a second, so a change in
+     * Settings or a new loudness result reaches the song that is playing, and
+     * at once when the song changes or a fade hands over to the other deck.
+     */
+    private fun refreshSongGain(force: Boolean) {
+        if (released) return
+        val item = activeDeck.currentMediaItem
+        val id = item?.mediaId ?: ""
+        val now = clock()
+        if (!force && id == gainMediaId && now >= gainCheckedAtMs && now - gainCheckedAtMs < GAIN_REFRESH_MS) return
+        gainMediaId = id
+        gainCheckedAtMs = now
+        val raw = runCatching { replayGainFor(item) }.getOrDefault(1f)
+        val gain = if (raw.isFinite()) raw.coerceIn(0f, MAX_REPLAYGAIN_LINEAR) else 1f
+        val processor = gainProcessorFor(activeDeck)
+        if (processor.gain != gain) processor.gain = gain
     }
 
     // --- Playlist and modes -----------------------------------------------------
@@ -558,6 +597,7 @@ class CrossfadePlayer(
 
     private fun tick() {
         if (released) return
+        refreshSongGain(force = false)
         val active = activeDeck
         if (fade != null) {
             advanceFade()
@@ -782,6 +822,7 @@ class CrossfadePlayer(
             incoming.addListener(listener)
         }
         activeDeck = incoming
+        refreshSongGain(force = true)
         fade = Fade(
             oldDeck = old,
             newDeck = incoming,
@@ -935,8 +976,13 @@ class CrossfadePlayer(
         )
     }
 
-    private fun buildDeck(context: Context): ExoPlayer =
-        ExoPlayer.Builder(context.applicationContext)
+    private fun buildDeck(
+        context: Context,
+        audioSessionId: Int,
+        gainProcessor: ReplayGainAudioProcessor,
+    ): ExoPlayer {
+        val appContext = context.applicationContext
+        val deck = ExoPlayer.Builder(appContext, ReplayGainRenderersFactory(appContext, gainProcessor))
             .setAudioAttributes(
                 AudioAttributes.Builder()
                     .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC)
@@ -947,6 +993,21 @@ class CrossfadePlayer(
             .setHandleAudioBecomingNoisy(true)
             .setWakeMode(C.WAKE_MODE_LOCAL)
             .build()
+        if (audioSessionId > 0) deck.setAudioSessionId(audioSessionId)
+        return deck
+    }
+
+    /** A new audio session id for a deck, so the equaliser can attach to it. */
+    private fun newAudioSessionId(context: Context): Int {
+        val generated = runCatching {
+            context.applicationContext.getSystemService(AudioManager::class.java)?.generateAudioSessionId()
+        }.getOrNull()
+        return if (generated != null && generated > 0) {
+            generated
+        } else {
+            (System.nanoTime() and 0xFFFFF).toInt().coerceAtLeast(1)
+        }
+    }
 
     private data class Preload(
         val toIndex: Int,
@@ -990,5 +1051,11 @@ class CrossfadePlayer(
 
         /** How long the cached Settings values are used before they are read again. */
         const val CONFIG_REFRESH_MS = 1_000L
+
+        /** How long a song's ReplayGain gain is kept before it is read again. */
+        const val GAIN_REFRESH_MS = 1_000L
+
+        /** The largest ReplayGain multiplier accepted (about +24 dB). */
+        const val MAX_REPLAYGAIN_LINEAR = 16f
     }
 }
