@@ -4,6 +4,10 @@ import android.content.Context
 import androidx.compose.ui.graphics.Color
 import com.materialkolor.PaletteStyle
 import dev.moh23rd.glassplayer.playback.CrossfadeConfig
+import dev.moh23rd.glassplayer.playback.EQ_DEFAULT_PRESET
+import dev.moh23rd.glassplayer.playback.EqualizerSettings
+import dev.moh23rd.glassplayer.playback.ReplayGainMode
+import dev.moh23rd.glassplayer.playback.ReplayGainSettings
 import dev.moh23rd.glassplayer.playback.CrossfadeCurve
 import dev.moh23rd.glassplayer.playback.CrossfadeRule
 import dev.moh23rd.glassplayer.playback.DEFAULT_CROSSFADE_CURVE
@@ -12,7 +16,11 @@ import dev.moh23rd.glassplayer.playback.DEFAULT_PLAY_PAUSE_FADE_MS
 import dev.moh23rd.glassplayer.playback.DEFAULT_PLAYBACK_SPEED
 import dev.moh23rd.glassplayer.playback.PreviousButtonMode
 import dev.moh23rd.glassplayer.playback.decodeCrossfadeRules
+import dev.moh23rd.glassplayer.playback.decodeEqBands
 import dev.moh23rd.glassplayer.playback.encodeCrossfadeRules
+import dev.moh23rd.glassplayer.playback.encodeEqBands
+import dev.moh23rd.glassplayer.playback.sanitizeEqPreset
+import dev.moh23rd.glassplayer.playback.sanitizePreampDb
 import dev.moh23rd.glassplayer.playback.sanitizeCrossfadeMs
 import dev.moh23rd.glassplayer.playback.sanitizePlayPauseFadeMs
 import dev.moh23rd.glassplayer.playback.sanitizePlaybackSpeed
@@ -56,6 +64,14 @@ object AppSettings {
     private const val KEY_SHUFFLE_PERSISTENT = "shuffle_persistent"
     private const val KEY_SHUFFLE_ORIGINAL_ORDER = "shuffle_original_order"
     private const val KEY_LIKED_TRACKS = "liked_tracks"
+    private const val KEY_REPLAYGAIN_MODE = "replaygain_mode"
+    private const val KEY_REPLAYGAIN_PREAMP = "replaygain_preamp_db"
+    private const val KEY_REPLAYGAIN_CLIPPING = "replaygain_prevent_clipping"
+    private const val KEY_ANALYZE_WHILE_CHARGING = "replaygain_analyze_charging"
+    private const val KEY_ANALYSED_LOUDNESS = "analysed_loudness"
+    private const val KEY_EQUALIZER_ENABLED = "equalizer_enabled"
+    private const val KEY_EQUALIZER_PRESET = "equalizer_preset"
+    private const val KEY_EQUALIZER_BANDS = "equalizer_bands"
 
     /** The palette styles offered in Settings, with plain names. */
     val styles: List<Pair<PaletteStyle, String>> = listOf(
@@ -284,6 +300,87 @@ object AppSettings {
     fun setLikedTrackIds(context: Context, ids: Set<Long>) {
         prefs(context).edit().putString(KEY_LIKED_TRACKS, encodeTrackIds(ids.sorted())).apply()
     }
+
+    /** How ReplayGain sets each song's volume. Missing or unknown values mean Off. */
+    fun replayGainMode(context: Context): ReplayGainMode {
+        val name = prefs(context).getString(KEY_REPLAYGAIN_MODE, null)
+        return ReplayGainMode.entries.firstOrNull { it.name == name } ?: ReplayGainMode.Off
+    }
+
+    fun setReplayGainMode(context: Context, mode: ReplayGainMode) {
+        prefs(context).edit().putString(KEY_REPLAYGAIN_MODE, mode.name).apply()
+    }
+
+    /** The ReplayGain pre-amp in dB, from -12 to +12 in 0.5 dB steps. */
+    fun replayGainPreampDb(context: Context): Double =
+        sanitizePreampDb(prefs(context).getFloat(KEY_REPLAYGAIN_PREAMP, 0f).toDouble())
+
+    fun setReplayGainPreampDb(context: Context, db: Double) {
+        prefs(context).edit().putFloat(KEY_REPLAYGAIN_PREAMP, sanitizePreampDb(db).toFloat()).apply()
+    }
+
+    /** Whether ReplayGain lowers the gain when a song's peak would go above full scale. */
+    fun replayGainPreventClipping(context: Context): Boolean =
+        prefs(context).getBoolean(KEY_REPLAYGAIN_CLIPPING, true)
+
+    fun setReplayGainPreventClipping(context: Context, enabled: Boolean) {
+        prefs(context).edit().putBoolean(KEY_REPLAYGAIN_CLIPPING, enabled).apply()
+    }
+
+    /** Whether songs without loudness data are analysed locally while the phone charges. */
+    fun analyzeWhileCharging(context: Context): Boolean =
+        prefs(context).getBoolean(KEY_ANALYZE_WHILE_CHARGING, true)
+
+    fun setAnalyzeWhileCharging(context: Context, enabled: Boolean) {
+        prefs(context).edit().putBoolean(KEY_ANALYZE_WHILE_CHARGING, enabled).apply()
+    }
+
+    /** Everything ReplayGain needs for one song, read fresh as songs change. */
+    fun replayGainSettings(context: Context): ReplayGainSettings = ReplayGainSettings(
+        mode = replayGainMode(context),
+        preampDb = replayGainPreampDb(context),
+        preventClipping = replayGainPreventClipping(context),
+        analyzeWhileCharging = analyzeWhileCharging(context),
+    )
+
+    /** The saved local loudness analysis results as text (see encodeAnalysedLoudness). */
+    fun analysedLoudness(context: Context): String =
+        prefs(context).getString(KEY_ANALYSED_LOUDNESS, "").orEmpty()
+
+    fun setAnalysedLoudness(context: Context, text: String) {
+        prefs(context).edit().putString(KEY_ANALYSED_LOUDNESS, text).apply()
+    }
+
+    /** Whether the system equaliser is on. */
+    fun equalizerEnabled(context: Context): Boolean =
+        prefs(context).getBoolean(KEY_EQUALIZER_ENABLED, false)
+
+    fun setEqualizerEnabled(context: Context, enabled: Boolean) {
+        prefs(context).edit().putBoolean(KEY_EQUALIZER_ENABLED, enabled).apply()
+    }
+
+    /** The chosen equaliser preset: -1 for Custom, otherwise a device preset index. */
+    fun equalizerPreset(context: Context): Int =
+        sanitizeEqPreset(prefs(context).getInt(KEY_EQUALIZER_PRESET, EQ_DEFAULT_PRESET))
+
+    fun setEqualizerPreset(context: Context, preset: Int) {
+        prefs(context).edit().putInt(KEY_EQUALIZER_PRESET, sanitizeEqPreset(preset)).apply()
+    }
+
+    /** The equaliser band levels in millibels, as saved by the equaliser controller. */
+    fun equalizerBands(context: Context): List<Short> =
+        decodeEqBands(prefs(context).getString(KEY_EQUALIZER_BANDS, null))
+
+    fun setEqualizerBands(context: Context, levelsMb: List<Short>) {
+        prefs(context).edit().putString(KEY_EQUALIZER_BANDS, encodeEqBands(levelsMb)).apply()
+    }
+
+    /** The saved equaliser choices. */
+    fun equalizerSettings(context: Context): EqualizerSettings = EqualizerSettings(
+        enabled = equalizerEnabled(context),
+        preset = equalizerPreset(context),
+        bandLevelsMb = equalizerBands(context),
+    )
 
     /** The saved custom transitions for chosen song pairs, in the order they were added. */
     fun crossfadeRules(context: Context): List<CrossfadeRule> =
