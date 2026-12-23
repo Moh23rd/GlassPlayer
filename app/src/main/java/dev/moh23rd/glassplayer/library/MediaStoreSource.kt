@@ -35,6 +35,9 @@ object MediaStoreSource {
             MediaStore.Audio.Media.DATE_ADDED,
             MediaStore.Audio.Media.SIZE,
             MediaStore.Audio.Media.DATE_MODIFIED,
+            MediaStore.Audio.Media.GENRE,
+            MediaStore.Audio.Media.RELATIVE_PATH,
+            MediaStore.Audio.Media.TRACK,
         )
         val selection = "${MediaStore.Audio.Media.DURATION} > 0"
         val tracks = mutableListOf<Track>()
@@ -47,6 +50,10 @@ object MediaStoreSource {
             val addedColumn = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DATE_ADDED)
             val sizeColumn = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.SIZE)
             val modifiedColumn = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DATE_MODIFIED)
+            // Optional columns: an older or unusual provider may not have them.
+            val genreColumn = cursor.getColumnIndex(MediaStore.Audio.Media.GENRE)
+            val folderColumn = cursor.getColumnIndex(MediaStore.Audio.Media.RELATIVE_PATH)
+            val trackColumn = cursor.getColumnIndex(MediaStore.Audio.Media.TRACK)
             while (cursor.moveToNext()) {
                 val id = cursor.getLong(idColumn)
                 val title = cursor.getString(titleColumn)?.takeIf { it.isNotBlank() } ?: "Unknown title"
@@ -54,6 +61,14 @@ object MediaStoreSource {
                     ?.takeIf { it.isNotBlank() && it != MediaStore.UNKNOWN_STRING }
                     ?: "Unknown artist"
                 val album = cursor.getString(albumColumn)?.takeIf { it != MediaStore.UNKNOWN_STRING }.orEmpty()
+                val genre = if (genreColumn >= 0) {
+                    cursor.getString(genreColumn)?.takeIf { it.isNotBlank() && it != MediaStore.UNKNOWN_STRING }.orEmpty()
+                } else {
+                    ""
+                }
+                val folder = if (folderColumn >= 0) folderPathOf(cursor.getString(folderColumn)) else ""
+                val rawTrack = if (trackColumn >= 0 && !cursor.isNull(trackColumn)) cursor.getInt(trackColumn) else 0
+                val trackNumber = if (rawTrack > 0) rawTrack % 1000 else 0
                 tracks += Track(
                     id = id,
                     uri = ContentUris.withAppendedId(collection, id).toString(),
@@ -64,6 +79,9 @@ object MediaStoreSource {
                     dateAddedSec = cursor.getLong(addedColumn),
                     sizeBytes = cursor.getLong(sizeColumn),
                     fileModifiedSec = cursor.getLong(modifiedColumn),
+                    genre = genre,
+                    folder = folder,
+                    trackNumber = trackNumber,
                 )
             }
         }

@@ -14,6 +14,10 @@ package dev.moh23rd.glassplayer.data
  * without reading the file again. [sizeBytes] and [fileModifiedSec] are the
  * file's size and change time from MediaStore; the local loudness analysis
  * uses them to notice when a file changed and must be analysed again.
+ *
+ * [genre], [folder] and [trackNumber] feed the Library sections: genre
+ * groups, the folder tree (with track-number order in a folder and album) and
+ * the album track order.
  */
 data class Track(
     val id: Long,
@@ -30,4 +34,10 @@ data class Track(
     val rgAlbumGainDb: Double? = null,
     val rgTrackPeak: Double? = null,
     val rgAlbumPeak: Double? = null,
+    /** The genre from MediaStore, or empty when the file has none. */
+    val genre: String = "",
+    /** The folder that holds the file, relative to storage (for example "Music/Album"), or "" at the root. */
+    val folder: String = "",
+    /** The track number from the file's tags (0 when the file has none). */
+    val trackNumber: Int = 0,
 )
