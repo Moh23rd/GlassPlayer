@@ -123,12 +123,24 @@ fun nextIndex(
     repeat: RepeatMode,
     auto: Boolean,
     circular: Boolean = false,
+): Int? = nextIndex(state.currentIndex, state.items.size, repeat, auto, circular)
+
+/**
+ * The next track index for a queue of [count] tracks, or null when playback
+ * should stop. See the [QueueState] overload for the rules.
+ */
+fun nextIndex(
+    currentIndex: Int,
+    count: Int,
+    repeat: RepeatMode,
+    auto: Boolean,
+    circular: Boolean = false,
 ): Int? {
-    if (state.currentIndex !in state.items.indices) return null
-    if (repeat == RepeatMode.One && auto) return state.currentIndex
+    if (currentIndex !in 0 until count) return null
+    if (repeat == RepeatMode.One && auto) return currentIndex
     val wraps = circular || repeat == RepeatMode.All || (repeat == RepeatMode.One && !auto)
     return when {
-        state.currentIndex < state.items.lastIndex -> state.currentIndex + 1
+        currentIndex < count - 1 -> currentIndex + 1
         wraps -> 0
         else -> null
     }
@@ -139,11 +151,24 @@ fun nextIndex(
  * current one). With [circular] on, Previous on the first track wraps to the
  * last track even when repeat is off.
  */
-fun previousIndex(state: QueueState, repeat: RepeatMode, circular: Boolean = false): Int? {
-    if (state.currentIndex !in state.items.indices) return null
+fun previousIndex(state: QueueState, repeat: RepeatMode, circular: Boolean = false): Int? =
+    previousIndex(state.currentIndex, state.items.size, repeat, circular)
+
+/**
+ * The previous track index for a queue of [count] tracks, or null when there
+ * is none (the caller restarts the current one). See the [QueueState]
+ * overload for the rules.
+ */
+fun previousIndex(
+    currentIndex: Int,
+    count: Int,
+    repeat: RepeatMode,
+    circular: Boolean = false,
+): Int? {
+    if (currentIndex !in 0 until count) return null
     return when {
-        state.currentIndex > 0 -> state.currentIndex - 1
-        circular || repeat == RepeatMode.All || repeat == RepeatMode.One -> state.items.lastIndex
+        currentIndex > 0 -> currentIndex - 1
+        circular || repeat == RepeatMode.All || repeat == RepeatMode.One -> count - 1
         else -> null
     }
 }

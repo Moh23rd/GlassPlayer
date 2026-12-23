@@ -9,10 +9,13 @@ import dev.moh23rd.glassplayer.playback.CrossfadeRule
 import dev.moh23rd.glassplayer.playback.DEFAULT_CROSSFADE_CURVE
 import dev.moh23rd.glassplayer.playback.DEFAULT_CROSSFADE_MS
 import dev.moh23rd.glassplayer.playback.DEFAULT_PLAY_PAUSE_FADE_MS
+import dev.moh23rd.glassplayer.playback.DEFAULT_PLAYBACK_SPEED
+import dev.moh23rd.glassplayer.playback.PreviousButtonMode
 import dev.moh23rd.glassplayer.playback.decodeCrossfadeRules
 import dev.moh23rd.glassplayer.playback.encodeCrossfadeRules
 import dev.moh23rd.glassplayer.playback.sanitizeCrossfadeMs
 import dev.moh23rd.glassplayer.playback.sanitizePlayPauseFadeMs
+import dev.moh23rd.glassplayer.playback.sanitizePlaybackSpeed
 import dev.moh23rd.glassplayer.player.RepeatMode
 import dev.supergooey.materialglass.ui.theme.Seeds
 import dev.supergooey.materialglass.ui.theme.ThemeSettings
@@ -36,6 +39,11 @@ object AppSettings {
     private const val KEY_CROSSFADE_CURVE = "crossfade_curve"
     private const val KEY_CROSSFADE_RULES = "crossfade_rules"
     private const val KEY_SMART_CROSSFADE = "smart_crossfade"
+    private const val KEY_SKIP_SILENCE = "skip_silence"
+    private const val KEY_PLAYBACK_SPEED = "playback_speed"
+    private const val KEY_PREVIOUS_BUTTON = "previous_button_mode"
+    private const val KEY_AUTO_PLAY_ON_SKIP = "auto_play_on_skip"
+    private const val KEY_QUEUE_HISTORY = "queue_history"
 
     /** The palette styles offered in Settings, with plain names. */
     val styles: List<Pair<PaletteStyle, String>> = listOf(
@@ -138,6 +146,48 @@ object AppSettings {
 
     fun setSmartCrossfadeEnabled(context: Context, enabled: Boolean) {
         prefs(context).edit().putBoolean(KEY_SMART_CROSSFADE, enabled).apply()
+    }
+
+    /** Whether ExoPlayer jumps over silent parts of a song while it plays. */
+    fun skipSilenceEnabled(context: Context): Boolean =
+        prefs(context).getBoolean(KEY_SKIP_SILENCE, false)
+
+    fun setSkipSilenceEnabled(context: Context, enabled: Boolean) {
+        prefs(context).edit().putBoolean(KEY_SKIP_SILENCE, enabled).apply()
+    }
+
+    /** The playback speed for songs without their own speed, in 0.05x steps from 0.25x to 3x. */
+    fun playbackSpeed(context: Context): Float =
+        sanitizePlaybackSpeed(prefs(context).getFloat(KEY_PLAYBACK_SPEED, DEFAULT_PLAYBACK_SPEED))
+
+    fun setPlaybackSpeed(context: Context, speed: Float) {
+        prefs(context).edit().putFloat(KEY_PLAYBACK_SPEED, sanitizePlaybackSpeed(speed)).apply()
+    }
+
+    /** How the Previous button behaves. Missing or unknown values mean Restart track. */
+    fun previousButtonMode(context: Context): PreviousButtonMode {
+        val name = prefs(context).getString(KEY_PREVIOUS_BUTTON, null)
+        return PreviousButtonMode.entries.firstOrNull { it.name == name } ?: PreviousButtonMode.RestartTrack
+    }
+
+    fun setPreviousButtonMode(context: Context, mode: PreviousButtonMode) {
+        prefs(context).edit().putString(KEY_PREVIOUS_BUTTON, mode.name).apply()
+    }
+
+    /** Whether pressing next or previous while paused starts playback. */
+    fun autoPlayOnSkip(context: Context): Boolean =
+        prefs(context).getBoolean(KEY_AUTO_PLAY_ON_SKIP, true)
+
+    fun setAutoPlayOnSkip(context: Context, enabled: Boolean) {
+        prefs(context).edit().putBoolean(KEY_AUTO_PLAY_ON_SKIP, enabled).apply()
+    }
+
+    /** Whether the Queue screen shows the songs played before the current one. */
+    fun queueHistoryEnabled(context: Context): Boolean =
+        prefs(context).getBoolean(KEY_QUEUE_HISTORY, false)
+
+    fun setQueueHistoryEnabled(context: Context, enabled: Boolean) {
+        prefs(context).edit().putBoolean(KEY_QUEUE_HISTORY, enabled).apply()
     }
 
     /** The saved custom transitions for chosen song pairs, in the order they were added. */
