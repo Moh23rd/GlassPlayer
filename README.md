@@ -55,12 +55,21 @@ accounts, no ads, no analytics.
 **Playback**
 - media3 ExoPlayer inside a media3 `MediaSessionService`, so music keeps
   playing when the app goes to the background or the screen is off.
+- Gapless playback: the queue is one ExoPlayer playlist, so consecutive songs
+  play back to back without a pause between them.
 - A media notification with play/pause, previous and next, and lock screen
   controls. They stay in sync with the in-app controls, which use a
   `MediaController` to the same session.
 - The notification and the lock screen show the cover art from the picture
   embedded in the audio file (the same art as the app), or a plain icon when
   the file has none.
+- Play/pause fade: the volume ramps in on play and out on pause over 100 ms,
+  250 ms, 500 ms or 1 s (or Off), chosen in Settings. It applies to the app,
+  the notification, the lock screen and headset buttons, and Pause answers at
+  once.
+- Circular queue (in Settings): with repeat off, the queue wraps from the last
+  song back to the first. Next on the last song goes to the first and Previous
+  on the first song goes to the last; the repeat button keeps showing Off.
 - Sleep timer runs inside `PlaybackService`, so it keeps counting with the
   app closed and the screen off. When a countdown ends, the music fades out
   for 10 seconds (if fade-out is on) and pauses; cancelling during the fade
@@ -77,6 +86,7 @@ accounts, no ads, no analytics.
   plus the wallpaper's dynamic colors) and a palette style picker (Calm,
   Expressive, Vibrant, Mono). The default seed is blue. Choices are saved.
 - Material 3 Expressive via Material Kolor, animated color roles.
+- Playback settings: play/pause fade length and the circular queue switch.
 
 ## All 7 glass components
 
@@ -95,6 +105,12 @@ floating controls and never on scrolling list content, one press formula
 (`PressShape`), merging only while traveling, the wavy Material indicator for
 progress. See [docs/appearance.md](docs/appearance.md) and
 [docs/motion.md](docs/motion.md).
+
+## Roadmap
+
+Upcoming features are split into 18 segments in [docs/roadmap.md](docs/roadmap.md).
+Segment 1 (gapless playback, play/pause fade and circular queue) is done; each
+later segment starts only after the one before it has a green CI run.
 
 ## Project layout
 
@@ -132,7 +148,7 @@ Requires JDK 17+ (CI uses 21), `curl` or `wget` and `unzip` on the first run
 downloads Gradle 9.5.0 into `~/.gradle`.
 
 ```sh
-./gradlew :app:testDebugUnitTest     # unit tests for time formatting, library sort/filter, queue logic, lyrics parsing, tag reading and sleep timer logic
+./gradlew :app:testDebugUnitTest     # unit tests for time formatting, library sort/filter, queue logic, playback fades, lyrics parsing, tag reading and sleep timer logic
 ./gradlew :app:assembleDebug         # debug APK at app/build/outputs/apk/debug/app-debug.apk
 ```
 
