@@ -35,14 +35,13 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.LibraryMusic
-import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.automirrored.rounded.Sort
 import androidx.compose.material.icons.rounded.SortByAlpha
 import androidx.compose.material.icons.rounded.Shuffle
@@ -98,20 +97,23 @@ import dev.supergooey.materialglass.components.GlassRadialMenuState
 import dev.supergooey.materialglass.components.GlassSplitButton
 import dev.supergooey.materialglass.components.glassRadialMenuSource
 import dev.supergooey.materialglass.glass.GlassScope
-import dev.supergooey.materialglass.ui.theme.ThemeSettings
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /**
  * The library: every local audio file, from MediaStore.
  *
- * Glass on the floating controls only: the search and theme [GlassIconButton]s
+ * Glass on the floating controls only: the search and settings [GlassIconButton]s
  * in the header, the "Play all" / shuffle [GlassSplitButton] and the sort
  * [GlassFabMenu] at the bottom, and the long-press [GlassRadialMenu] on a
  * song. The list itself is plain content on a calm gradient backdrop.
  */
 @Composable
-fun LibraryScreen(controller: PlayerController, onOpenNowPlaying: () -> Unit) {
+fun LibraryScreen(
+    controller: PlayerController,
+    onOpenNowPlaying: () -> Unit,
+    onOpenSettings: () -> Unit,
+) {
     val context = LocalContext.current
     val keyboard = LocalSoftwareKeyboardController.current
 
@@ -149,7 +151,6 @@ fun LibraryScreen(controller: PlayerController, onOpenNowPlaying: () -> Unit) {
     var sortOrder by rememberSaveable { mutableStateOf(SortOrder.Title) }
     var shuffleMode by rememberSaveable { mutableStateOf(false) }
     var fabExpanded by remember { mutableStateOf(false) }
-    var themePanelOpen by remember { mutableStateOf(false) }
     var detailsTrack by remember { mutableStateOf<Track?>(null) }
     val radial = remember { GlassRadialMenuState() }
     val focusRequester = remember { FocusRequester() }
@@ -237,13 +238,13 @@ fun LibraryScreen(controller: PlayerController, onOpenNowPlaying: () -> Unit) {
                     }
                     Spacer(Modifier.width(8.dp))
                     GlassIconButton(
-                        onClick = { themePanelOpen = !themePanelOpen },
+                        onClick = onOpenSettings,
                         size = GlassButtonSize.Medium,
                         width = GlassIconButtonWidth.Default,
                     ) {
                         Icon(
-                            imageVector = if (ThemeSettings.dark) Icons.Rounded.LightMode else Icons.Rounded.DarkMode,
-                            contentDescription = "Theme settings",
+                            imageVector = Icons.Rounded.Settings,
+                            contentDescription = "Settings",
                         )
                     }
                 }
@@ -416,17 +417,6 @@ fun LibraryScreen(controller: PlayerController, onOpenNowPlaying: () -> Unit) {
                     }
                 },
             )
-
-            // Theme popup: light/dark switch and seed colors.
-            if (themePanelOpen) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .windowInsetsPadding(WindowInsets.statusBars),
-                ) {
-                    ThemePanel(onDismiss = { themePanelOpen = false })
-                }
-            }
         }
     }
 
