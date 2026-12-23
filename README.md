@@ -30,7 +30,12 @@ accounts, no ads, no analytics.
 - `GlassMediaControls` for play/pause, previous (restarts the track after 3
   seconds) and next.
 - Shuffle and repeat (off / all / one) toggles in a `GlassButtonGroup`, next
-  to a lyrics `GlassIconButton`.
+  to lyrics and sleep timer `GlassIconButton`s.
+- Sleep timer sheet (from the glass bedtime button): 15, 30, 45 or 60 minute
+  presets, a custom time (1 to 1440 minutes), and "stop at end of this song".
+  A countdown shows the time left and lets you pause or resume the timer, add
+  5 minutes, cancel, or turn the 10-second fade-out on or off. A small dot on
+  the button marks an active timer. The fade-out choice is saved.
 - Seek bar uses Material's wavy progress indicator, not glass, with current
   and total time.
 
@@ -56,6 +61,11 @@ accounts, no ads, no analytics.
 - The notification and the lock screen show the cover art from the picture
   embedded in the audio file (the same art as the app), or a plain icon when
   the file has none.
+- Sleep timer runs inside `PlaybackService`, so it keeps counting with the
+  app closed and the screen off. When a countdown ends, the music fades out
+  for 10 seconds (if fade-out is on) and pauses; cancelling during the fade
+  restores the volume. An end-of-track timer pauses at the end of the current
+  song and leaves the queue parked at the start of the next track.
 - Audio focus: the player pauses or lowers its volume for calls and other
   apps, and pauses when headphones are unplugged.
 - Closing the app from recents keeps playing while music is on; when paused,
@@ -75,7 +85,7 @@ accounts, no ads, no analytics.
 | `GlassMediaControls` | Now Playing: play/pause, previous, next |
 | `GlassSplitButton` | Library: "Play all" with a shuffle toggle side |
 | `GlassButtonGroup` | Now Playing: shuffle and repeat toggles |
-| `GlassIconButton` | Library: search, settings, clear search; Now Playing: lyrics |
+| `GlassIconButton` | Library: search, settings, clear search; Now Playing: lyrics, sleep timer |
 | `GlassFloatingToolbar` | Top bars: Now Playing (back, title, queue); Queue (back, clear); Lyrics; Settings |
 | `GlassFabMenu` | Library: sort options (Title, Artist, Recently added) |
 | `GlassRadialMenu` | Library: long-press a song (Play next, Add to queue, Share, Details) |
@@ -122,7 +132,7 @@ Requires JDK 17+ (CI uses 21), `curl` or `wget` and `unzip` on the first run
 downloads Gradle 9.5.0 into `~/.gradle`.
 
 ```sh
-./gradlew :app:testDebugUnitTest     # unit tests for time formatting, library sort/filter, queue logic, lyrics parsing and tag reading
+./gradlew :app:testDebugUnitTest     # unit tests for time formatting, library sort/filter, queue logic, lyrics parsing, tag reading and sleep timer logic
 ./gradlew :app:assembleDebug         # debug APK at app/build/outputs/apk/debug/app-debug.apk
 ```
 
