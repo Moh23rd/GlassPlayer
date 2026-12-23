@@ -23,6 +23,8 @@ data class EqualizerSnapshot(
     val maxLevelMb: Short = EQ_LEVEL_MAX_MB.toShort(),
     val bandCenterHz: List<Int> = emptyList(),
     val bandRangeHz: List<Pair<Int, Int>> = emptyList(),
+    /** The name of the playlist whose own equaliser is active, or null when the app equaliser plays. */
+    val overrideName: String? = null,
 )
 
 /**
