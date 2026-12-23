@@ -26,6 +26,9 @@ not start before that.
   segment.
 - **No half-wired features.** A setting without its control, or a control
   without its storage, is not merged.
+- **Categorised settings.** Settings is split into sections (Appearance,
+  Playback, Playback tools, About), each with a heading and cards. Every new
+  setting goes into the section it belongs to; no loose cards.
 
 ## Status
 
@@ -35,7 +38,7 @@ not start before that.
 | 2 | Crossfade and custom transitions for song pairs | Done | 1 |
 | 3 | Tempo-matched smart crossfade | Done | 2 |
 | 4 | Playback tools: skip silence, A-B repeat, speed, skips, history | Done | 1 |
-| 5 | Shuffle 2.0: scope, rules, likes, persistence | Planned | 1 |
+| 5 | Shuffle 2.0: scope, rules, likes, persistence | Done | 1 |
 | 6 | Loudness: ReplayGain, EBU R128 analysis, equaliser | Planned | 1 |
 | 7 | System integration: outputs, haptics, tiles, auto-play, restore | Planned | 1, 5 |
 | 8 | App shell, tabs, library sections, folders, search | Planned | 1, 5 |
@@ -240,17 +243,54 @@ after removing a song.
 
 ## Segment 5: Shuffle 2.0
 
-- Shuffle scope: **Current queue** (mix the queued songs after the playing
-  song) or **Whole library** (keep the playing song, then shuffle the whole
-  library after it). The choice applies the next time shuffle is turned on.
-- Shuffle rules: **Favor liked songs** (liked songs come earlier and more
-  often) and **Spread out artists** (avoid the same artist twice in a row).
-  Both are testable with seeded randomness.
-- Basic **liked** store (heart a song, saved locally) so "favor liked" works;
-  the Liked tab and playlist come in Segment 8.
-- **Persistent shuffle** switch: shuffle on/off, scope and rules survive an
-  app restart and a service restart; turning shuffle off restores the original
-  queue order.
+Status: done in this change.
+
+- **Shuffle scope.** Settings → Playback → Shuffle chooses Current queue
+  (mix the songs queued after the playing song) or Whole library (keep the
+  playing song, then put the whole library after it, shuffled). The choice is
+  saved and applies the next time shuffle is turned on. The library songs are
+  the ones the Library screen last loaded.
+- **Shuffle rules.** Favor liked songs gives liked songs three times the
+  weight of the others in a weighted shuffle, so they come earlier and more
+  often. Spread out artists avoids two songs by the same artist back to back:
+  each pick comes from the artist with the most songs left, never the artist
+  just placed while another artist is left (unknown artists are not grouped).
+  Both rules are saved and use seeded randomness, so tests can repeat them.
+- **Liked songs.** Every song row in the Library and the current song in Now
+  Playing have a heart. Liked songs are saved in the settings as track ids and
+  feed the Favor liked songs rule. The Liked tab and playlist come in Segment
+  8.
+- **Persistent shuffle.** A switch in Settings (on by default) saves the
+  shuffle on/off state and the original queue order. When the app reconnects
+  to a running session, shuffle stays on and turning it off restores the
+  original queue order (library songs added by the Whole library scope stay at
+  the end). Scope and rules are always saved, so they survive an app or
+  service restart. With the switch off, the next start begins with shuffle
+  off. While shuffle is on, Play all, a song tap and Shuffle all use the rules
+  and keep the chosen song first.
+- **Also in this change.** Settings is now organised into sections
+  (Appearance, Playback, Playback tools, About), each with a heading and
+  cards; new settings follow this from now on. The Queue is a modal bottom
+  sheet opened from the queue button in Now Playing, not a whole screen; it
+  keeps the history, clear, tap-to-play and remove actions.
+- **Tests.** Unit tests in `ShuffleLogicTest` cover the default shuffle
+  config and scope labels, artist keys, seeded repeatability, Favor liked
+  songs (average position, first-place share, ignored when off, unknown liked
+  ids), Spread out artists (no repeats while avoidable, forced repeats only
+  when one artist is left, unknown artists not grouped), both rules together,
+  Current queue and Whole library scope, turning shuffle off (original order
+  restored, added library songs at the end), starting shuffled queues and
+  Shuffle all, and the saved id text for liked songs and the original order.
+  The hearts, the sheets and the audible shuffle need a device.
+
+Check on device: with Current queue scope the played part stays and only the
+songs ahead change; with Whole library scope the whole library follows the
+playing song and turning shuffle off puts the original queue back; Favor liked
+songs plays hearted songs earlier; Spread out artists avoids back-to-back
+songs by one artist when another artist is left; shuffle on/off, scope and
+rules are kept after closing and reopening the app; the hearts show in the
+Library and Now Playing and stay after a restart; the queue sheet opens from
+the queue button, scrolls, and closes after a tap on a song or history entry.
 
 ## Segment 6: Loudness and equaliser
 
