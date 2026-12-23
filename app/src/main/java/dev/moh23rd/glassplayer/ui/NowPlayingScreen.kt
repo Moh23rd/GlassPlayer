@@ -29,6 +29,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.Bedtime
+import androidx.compose.material.icons.rounded.Equalizer
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.Loop
@@ -73,7 +74,9 @@ import dev.moh23rd.glassplayer.library.formatTime
 import dev.moh23rd.glassplayer.player.PlayerController
 import dev.moh23rd.glassplayer.player.RepeatMode
 import dev.moh23rd.glassplayer.playback.DEFAULT_PLAYBACK_SPEED
+import dev.moh23rd.glassplayer.playback.EqualizerSession
 import dev.moh23rd.glassplayer.playback.PlaybackToolsSession
+import dev.moh23rd.glassplayer.playback.eqIsActive
 import dev.moh23rd.glassplayer.playback.playbackSpeedLabel
 import dev.moh23rd.glassplayer.settings.LikedStore
 import dev.moh23rd.glassplayer.sleep.SleepTimerSession
@@ -102,14 +105,15 @@ private val ThumbTrackGap = 6.dp
  *   unlikes the song (liked songs feed the Favor liked songs shuffle rule).
  * - Bottom: the wavy Material seek bar with current and total time, the
  *   shuffle / repeat [GlassButtonGroup] next to the lyrics, sleep timer,
- *   speed and A-B repeat [GlassIconButton]s, and [GlassMediaControls] for
- *   play/pause, previous and next.
+ *   speed, A-B repeat and equaliser [GlassIconButton]s, and
+ *   [GlassMediaControls] for play/pause, previous and next.
  *
  * The sleep timer button opens [SleepTimerSheet], the speed button opens
- * [SpeedSheet], the A-B button opens [ABRepeatSheet] and the queue button
- * opens [QueueSheet]. A button gets a small dot while its tool is active (a
- * timer is on, the speed is not 1x, or A-B repeat has a mark set), so the
- * state is visible after the sheet is closed.
+ * [SpeedSheet], the A-B button opens [ABRepeatSheet], the equaliser button
+ * opens [EqualizerSheet] and the queue button opens [QueueSheet]. A button
+ * gets a small dot while its tool is active (a timer is on, the speed is not
+ * 1x, A-B repeat has a mark set, or the equaliser is on with a band moved),
+ * so the state is visible after the sheet is closed.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -135,11 +139,14 @@ fun NowPlayingScreen(
     var showSleepTimer by rememberSaveable { mutableStateOf(false) }
     var showSpeedSheet by rememberSaveable { mutableStateOf(false) }
     var showABSheet by rememberSaveable { mutableStateOf(false) }
+    var showEqualizer by rememberSaveable { mutableStateOf(false) }
     val sleepTimer by SleepTimerSession.state.collectAsState()
     val sleepTimerActive = sleepTimer.timer != SleepTimerState.Off
     val tools by PlaybackToolsSession.state.collectAsState()
     val speedChanged = tools.currentSpeed != DEFAULT_PLAYBACK_SPEED
     val abRepeatMarked = tools.abRepeat.startMs != null
+    val equalizer by EqualizerSession.state.collectAsState()
+    val equalizerActive = eqIsActive(equalizer.enabled, equalizer.bandLevelsMb)
 
     GlassScope(modifier = Modifier.fillMaxSize()) {
         Box(modifier = Modifier.fillMaxSize()) {
@@ -320,6 +327,20 @@ fun NowPlayingScreen(
                             if (abRepeatMarked) ActiveDot(Modifier.align(Alignment.TopEnd))
                         }
                     }
+                    GlassIconButton(
+                        onClick = { showEqualizer = true },
+                        size = GlassButtonSize.Medium,
+                        width = GlassIconButtonWidth.Default,
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = Icons.Rounded.Equalizer,
+                                contentDescription = if (equalizerActive) "Equaliser on" else "Equaliser",
+                                modifier = Modifier.size(24.dp),
+                            )
+                            if (equalizerActive) ActiveDot(Modifier.align(Alignment.TopEnd))
+                        }
+                    }
                 }
 
                 Spacer(Modifier.height(16.dp))
@@ -380,6 +401,9 @@ fun NowPlayingScreen(
     }
     if (showABSheet) {
         ABRepeatSheet(controller = controller, onDismiss = { showABSheet = false })
+    }
+    if (showEqualizer) {
+        EqualizerSheet(controller = controller, onDismiss = { showEqualizer = false })
     }
     if (showQueueSheet) {
         QueueSheet(controller = controller, onDismiss = { showQueueSheet = false })
