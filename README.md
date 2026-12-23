@@ -15,7 +15,7 @@ accounts, no ads, no analytics.
 - Search field that filters by title, artist or album.
 - Empty, loading and no-match states, with an "Allow access" button and a link
   to app settings when permission is missing.
-- Glass controls: search and theme `GlassIconButton`s in the header, a
+- Glass controls: search and settings `GlassIconButton`s in the header, a
   "Play all" / "Shuffle all" `GlassSplitButton`, a sort `GlassFabMenu`
   (Title, Artist, Recently added), and a long-press `GlassRadialMenu` on each
   song (Play next, Add to queue, Share, Details).
@@ -29,19 +29,41 @@ accounts, no ads, no analytics.
   and a queue button.
 - `GlassMediaControls` for play/pause, previous (restarts the track after 3
   seconds) and next.
-- Shuffle and repeat (off / all / one) toggles in a `GlassButtonGroup`.
+- Shuffle and repeat (off / all / one) toggles in a `GlassButtonGroup`, next
+  to a lyrics `GlassIconButton`.
 - Seek bar uses Material's wavy progress indicator, not glass, with current
   and total time.
-- Queue panel: see the queue, tap any track to jump to it.
+
+**Queue**
+- Its own screen on a calm gradient backdrop. Tap a song to jump to it, or
+  remove it with the close button on the row. Clear the whole queue from the
+  top bar. The playing track is marked in the primary color.
+
+**Lyrics**
+- Its own screen over the blurred album art. It reads lyrics embedded in the
+  audio file: ID3v2 USLT / TXXX (MP3), Vorbis comments (FLAC) and the `©lyr`
+  atom (MP4 / M4A).
+- Timed lines (LRC) follow playback: the active line is bright and bold, the
+  list scrolls to it, and tapping a line seeks to it. Plain lyrics show as
+  left-aligned text. Songs without lyrics show a short explanation.
 
 **Playback**
-- media3 ExoPlayer, foreground only. Playback pauses when the app is paused
-  (home, recents, screen off). There is no background service in v1.
+- media3 ExoPlayer inside a media3 `MediaSessionService`, so music keeps
+  playing when the app goes to the background or the screen is off.
+- A media notification with play/pause, previous and next, and lock screen
+  controls. They stay in sync with the in-app controls, which use a
+  `MediaController` to the same session.
+- Audio focus: the player pauses or lowers its volume for calls and other
+  apps, and pauses when headphones are unplugged.
+- Closing the app from recents keeps playing while music is on; when paused,
+  the service stops.
 
-**Theme**
+**Settings**
+- Its own screen with appearance, playback notes and about.
+- Light / dark switch, a seed color picker (the Material Glass seed list,
+  plus the wallpaper's dynamic colors) and a palette style picker (Calm,
+  Expressive, Vibrant, Mono). The default seed is blue. Choices are saved.
 - Material 3 Expressive via Material Kolor, animated color roles.
-- Light / dark switch and a seed color picker (the Material Glass seed list,
-  plus the wallpaper's dynamic colors). The default seed is blue.
 
 ## All 7 glass components
 
@@ -50,8 +72,8 @@ accounts, no ads, no analytics.
 | `GlassMediaControls` | Now Playing: play/pause, previous, next |
 | `GlassSplitButton` | Library: "Play all" with a shuffle toggle side |
 | `GlassButtonGroup` | Now Playing: shuffle and repeat toggles |
-| `GlassIconButton` | Library: search, theme, clear search; Queue: back |
-| `GlassFloatingToolbar` | Now Playing top bar: back FAB, title, queue |
+| `GlassIconButton` | Library: search, settings, clear search; Now Playing: lyrics |
+| `GlassFloatingToolbar` | Top bars: Now Playing (back, title, queue); Queue (back, clear); Lyrics; Settings |
 | `GlassFabMenu` | Library: sort options (Title, Artist, Recently added) |
 | `GlassRadialMenu` | Library: long-press a song (Play next, Add to queue, Share, Details) |
 
@@ -65,7 +87,8 @@ progress. See [docs/appearance.md](docs/appearance.md) and
 
 ```
 app/src/main/java/
-  dev/moh23rd/glassplayer/        the app: MainActivity, data/, library/, player/, ui/
+  dev/moh23rd/glassplayer/        the app: MainActivity, data/, library/, lyrics/,
+                                  playback/, player/, settings/, ui/
   dev/supergooey/materialglass/   from Material Glass, unchanged packages:
     glass/                        the rendering engine: GlassScope, Modifier.glass, AGSL shader
     components/                   the 7 glass components, PressShape, PressSpring
@@ -79,7 +102,7 @@ close to the source. Small changes:
   forward-10.
 - The two `R` references point at the new app's namespace.
 - `ui/theme/Theme.kt`: the default seed is blue and the theme state is shared
-  by the app's two screens.
+  by the app's screens.
 - `ui/theme/Type.kt`: the stock M3 type scale in the platform's system font.
   Material Glass's bundled Google Sans Flex / IBM Plex Mono files are left out
   to keep the APK small.
@@ -96,7 +119,7 @@ Requires JDK 17+ (CI uses 21), `curl` or `wget` and `unzip` on the first run
 downloads Gradle 9.5.0 into `~/.gradle`.
 
 ```sh
-./gradlew :app:testDebugUnitTest     # unit tests for time formatting, library sort/filter, queue logic
+./gradlew :app:testDebugUnitTest     # unit tests for time formatting, library sort/filter, queue logic, lyrics parsing and tag reading
 ./gradlew :app:assembleDebug         # debug APK at app/build/outputs/apk/debug/app-debug.apk
 ```
 
