@@ -240,17 +240,19 @@ class SystemLogicTest {
     @Test
     fun bluetoothAutoPlayLabelsAndParsing() {
         assertEquals(
-            listOf(BluetoothAutoPlay.Off, BluetoothAutoPlay.LastQueue, BluetoothAutoPlay.LibraryShuffle),
+            listOf(BluetoothAutoPlay.Off, BluetoothAutoPlay.LastQueue, BluetoothAutoPlay.LibraryShuffle, BluetoothAutoPlay.Playlist),
             BLUETOOTH_AUTO_PLAY_OPTIONS,
         )
         assertEquals("Off", bluetoothAutoPlayLabel(BluetoothAutoPlay.Off))
         assertEquals("Last queue", bluetoothAutoPlayLabel(BluetoothAutoPlay.LastQueue))
         assertEquals("Library shuffle", bluetoothAutoPlayLabel(BluetoothAutoPlay.LibraryShuffle))
+        assertEquals("Playlist", bluetoothAutoPlayLabel(BluetoothAutoPlay.Playlist))
         assertEquals(BluetoothAutoPlay.LastQueue, parseBluetoothAutoPlay("LastQueue"))
         assertEquals(BluetoothAutoPlay.LibraryShuffle, parseBluetoothAutoPlay("LibraryShuffle"))
+        assertEquals(BluetoothAutoPlay.Playlist, parseBluetoothAutoPlay("Playlist"))
         assertEquals(BluetoothAutoPlay.Off, parseBluetoothAutoPlay("Off"))
         assertEquals(BluetoothAutoPlay.Off, parseBluetoothAutoPlay(null))
-        assertEquals(BluetoothAutoPlay.Off, parseBluetoothAutoPlay("Playlist"))
+        assertEquals(BluetoothAutoPlay.Off, parseBluetoothAutoPlay("Radio"))
     }
 
     @Test
@@ -262,6 +264,10 @@ class SystemLogicTest {
         assertFalse(shouldAutoPlayOnBluetoothConnect(BluetoothAutoPlay.LastQueue, bluetoothConnected = true, playing = false, playWhenReady = false, hasQueue = false))
         assertFalse(shouldAutoPlayOnBluetoothConnect(BluetoothAutoPlay.LibraryShuffle, bluetoothConnected = true, playing = true, playWhenReady = true, hasQueue = false))
         assertFalse(shouldAutoPlayOnBluetoothConnect(BluetoothAutoPlay.LibraryShuffle, bluetoothConnected = true, playing = false, playWhenReady = true, hasQueue = true))
+        assertTrue(shouldAutoPlayOnBluetoothConnect(BluetoothAutoPlay.Playlist, bluetoothConnected = true, playing = false, playWhenReady = false, hasQueue = false, hasPlaylist = true))
+        assertFalse(shouldAutoPlayOnBluetoothConnect(BluetoothAutoPlay.Playlist, bluetoothConnected = true, playing = false, playWhenReady = false, hasQueue = true, hasPlaylist = false))
+        assertFalse(shouldAutoPlayOnBluetoothConnect(BluetoothAutoPlay.Playlist, bluetoothConnected = false, playing = false, playWhenReady = false, hasQueue = false, hasPlaylist = true))
+        assertFalse(shouldAutoPlayOnBluetoothConnect(BluetoothAutoPlay.Playlist, bluetoothConnected = true, playing = true, playWhenReady = true, hasQueue = false, hasPlaylist = true))
     }
 
     // --- Rhythm haptics ----------------------------------------------------------

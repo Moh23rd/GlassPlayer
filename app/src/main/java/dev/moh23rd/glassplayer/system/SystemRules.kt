@@ -5,7 +5,7 @@ import dev.moh23rd.glassplayer.sleep.formatSleepRemaining
 // --- Bluetooth auto-play -----------------------------------------------------
 
 /** What starts when a Bluetooth audio device connects. */
-enum class BluetoothAutoPlay { Off, LastQueue, LibraryShuffle }
+enum class BluetoothAutoPlay { Off, LastQueue, LibraryShuffle, Playlist }
 
 /** The Bluetooth auto-play choices in the order Settings shows them. */
 val BLUETOOTH_AUTO_PLAY_OPTIONS: List<BluetoothAutoPlay> = BluetoothAutoPlay.entries
@@ -15,6 +15,7 @@ fun bluetoothAutoPlayLabel(option: BluetoothAutoPlay): String = when (option) {
     BluetoothAutoPlay.Off -> "Off"
     BluetoothAutoPlay.LastQueue -> "Last queue"
     BluetoothAutoPlay.LibraryShuffle -> "Library shuffle"
+    BluetoothAutoPlay.Playlist -> "Playlist"
 }
 
 /** Reads a saved Bluetooth auto-play choice. Missing or unknown values mean Off. */
@@ -24,8 +25,8 @@ fun parseBluetoothAutoPlay(name: String?): BluetoothAutoPlay =
 /**
  * Whether a Bluetooth connection should start playback now. Playback starts on
  * a new Bluetooth audio connection while nothing is playing or about to play.
- * Last queue needs a queue (the current one or a saved one); Library shuffle
- * only needs songs on the phone.
+ * Last queue needs a queue (the current one or a saved one); Playlist needs a
+ * chosen playlist with songs; Library shuffle only needs songs on the phone.
  */
 fun shouldAutoPlayOnBluetoothConnect(
     option: BluetoothAutoPlay,
@@ -33,11 +34,13 @@ fun shouldAutoPlayOnBluetoothConnect(
     playing: Boolean,
     playWhenReady: Boolean,
     hasQueue: Boolean,
+    hasPlaylist: Boolean = true,
 ): Boolean = bluetoothConnected &&
     option != BluetoothAutoPlay.Off &&
     !playing &&
     !playWhenReady &&
-    (option != BluetoothAutoPlay.LastQueue || hasQueue)
+    (option != BluetoothAutoPlay.LastQueue || hasQueue) &&
+    (option != BluetoothAutoPlay.Playlist || hasPlaylist)
 
 // --- Headset resume ----------------------------------------------------------
 
