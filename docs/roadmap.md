@@ -41,7 +41,7 @@ not start before that.
 | 5 | Shuffle 2.0: scope, rules, likes, persistence | Done | 1 |
 | 6 | Loudness: ReplayGain, EBU R128 analysis, equaliser | Done | 1 |
 | 7 | System integration: outputs, haptics, tiles, auto-play, restore | Done | 1, 5 |
-| 8 | App shell, tabs, library sections, folders, search | Planned | 1, 5 |
+| 8 | App shell, tabs, library sections, folders, search | Done | 1, 5 |
 | 9 | Playlists, smart playlists and imports | Planned | 6, 8 |
 | 10 | Library tools and metadata editor | Planned | 8 |
 | 11 | Home cards, bookmarks, listening stats and Recaps | Planned | 4, 8 |
@@ -467,17 +467,64 @@ circular queue after the service has stopped.
 
 ## Segment 8: App shell, tabs, library sections, folders and search
 
-- Bottom-level **Home / Search / Library** tabs with a persistent mini-player.
-- **Library** sections: Songs, Albums, Artists, Genres, Folders, Liked,
-  Playlists (detail screens open from each).
-- **Hide / reorder tabs**, choose the **default tab**, and **sidebar
-  shortcuts** for quick one-handed access.
-- **Folders**: folder tree, Play all with subfolders, track-number sort,
-  excluded folders, folder cover art.
-- **Global Search**: songs, albums, artists, playlists and genres; filters;
-  multi-select actions; search history; continuous playback from results
-  (optional: rest of library follows the matches); locate the current song.
-- "Liked" uses the store from Segment 5.
+Status: done in this change.
+
+- **App shell.** Home, Search and Library in a Material navigation bar with a
+  persistent mini-player above it: a plain Material pill with a thin progress
+  bar, the art, title and artist, and glass play/pause and next buttons; tap
+  it for Now Playing. The shell owns the single MediaStore load (kept in
+  `LibraryCache`), the permission request, the Now Playing, Lyrics and
+  Settings overlays, and Back: overlays close first, then a detail screen,
+  then back to the default tab.
+- **Library sections** (`LibrarySections.kt`). Section chips for Songs,
+  Albums, Artists, Genres, Folders, Liked and Playlists; detail screens for
+  albums (art header, track numbers), artists (songs in album and track
+  order, album count), genres and folders. Songs keeps the sort menu,
+  Play all / Shuffle all, the long-press radial menu, like hearts and
+  Locate current song.
+- **Folders.** Folder tree from the MediaStore relative path with subfolder
+  rows, song and folder counts, total length and cover art from the first
+  song (or the first subfolder with a song); root songs under "Files in
+  Storage"; track-number order; Play all with subfolders; hidden folders
+  stay out of the tree and are listed under "Show hidden" for Restore.
+  Hidden folders are saved.
+- **Global Search** (`SearchLogic.kt`): songs, albums, artists, genres and
+  playlists (empty until Segment 9); a filter chip per kind; recent searches
+  (newest first, up to 8, saved) while the box is empty; multi-select on song
+  hits with Play, Play next and Add to queue; tapping a song plays it with
+  the song hits as the queue; Locate current song scrolls to or reports the
+  playing song; album, artist and genre hits open their detail screen and
+  Back returns to Search.
+- **Liked** uses `LikedStore`; **Playlists** shows an empty state until
+  Segment 9.
+- **Tabs and sidebar** (`ShellLogic.kt`): Settings → Appearance → App shell
+  hides and reorders the bottom tabs, picks the default tab and turns the
+  sidebar shortcuts button on or off. The sidebar is a plain Material panel
+  from the right with the visible tabs, every Library section, Now Playing
+  and Settings. At least one tab stays visible.
+- **Tests.** `LibrarySectionsTest` (17) covers unknown-tag labels, album
+  grouping (track order, cover, artist), artist and genre grouping, track
+  number and album ordering, folder path helpers, folder exclusion, the
+  folder tree, counts, cover fallback, findFolder, subtree play order, saved
+  folder lists and count and length labels. `SearchLogicTest` (11) covers
+  search hits and order, filters, playlists, no match, history order, dedupe,
+  limit and saved history. `ShellLogicTest` (9) covers the default tabs,
+  sanitising, showing and hiding (last tab stays), moving, default tab
+  fallback, saved default tab and saved tab lists.
+
+Check on device: Home, Search and Library switch in the bar with the
+mini-player above it, its progress bar moves and its glass play/pause and
+next buttons work; the shortcuts button opens the sidebar from the right and
+its rows jump to tabs, sections, Now Playing and Settings; the permission
+prompt appears on first start and Allow loads the songs; albums, artists,
+genres and folders group as expected and open their detail screens, and Back
+returns to the right tab; folder Play all plays the folder and its
+subfolders, Hide folder removes it and Show hidden restores it; search shows
+hits per kind, history chips and Clear, select mode Play, Play next and Add
+to queue work, and Locate current song scrolls; Settings → Appearance → App
+shell hides, reorders and sets the default tab, the bar updates at once and
+at least one tab stays; the sidebar switch hides the shortcuts button; genre,
+track number and folder path read correctly from the phone's files.
 
 ## Segment 9: Playlists, smart playlists and imports
 
