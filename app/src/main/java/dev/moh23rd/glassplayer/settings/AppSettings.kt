@@ -16,6 +16,7 @@ object AppSettings {
     private const val KEY_DARK = "dark"
     private const val KEY_SEED = "seed_index"
     private const val KEY_STYLE = "palette_style"
+    private const val KEY_SLEEP_FADE = "sleep_fade_out"
 
     /** The palette styles offered in Settings, with plain names. */
     val styles: List<Pair<PaletteStyle, String>> = listOf(
@@ -48,6 +49,14 @@ object AppSettings {
     fun setStyle(context: Context, style: PaletteStyle) {
         ThemeSettings.style = style
         prefs(context).edit().putString(KEY_STYLE, style.name).apply()
+    }
+
+    /** Whether a countdown sleep timer fades the volume out before pausing. */
+    fun sleepFadeOut(context: Context): Boolean =
+        prefs(context).getBoolean(KEY_SLEEP_FADE, true)
+
+    fun setSleepFadeOut(context: Context, enabled: Boolean) {
+        prefs(context).edit().putBoolean(KEY_SLEEP_FADE, enabled).apply()
     }
 
     private fun prefs(context: Context) =
