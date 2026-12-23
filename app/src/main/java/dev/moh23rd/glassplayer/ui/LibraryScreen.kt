@@ -35,6 +35,8 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.LibraryMusic
 import androidx.compose.material.icons.rounded.Person
@@ -49,6 +51,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -79,12 +82,14 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.moh23rd.glassplayer.R
 import dev.moh23rd.glassplayer.data.Track
+import dev.moh23rd.glassplayer.library.LibraryCache
 import dev.moh23rd.glassplayer.library.MediaStoreSource
 import dev.moh23rd.glassplayer.library.SortOrder
 import dev.moh23rd.glassplayer.library.filterTracks
 import dev.moh23rd.glassplayer.library.formatTime
 import dev.moh23rd.glassplayer.library.sortTracks
 import dev.moh23rd.glassplayer.player.PlayerController
+import dev.moh23rd.glassplayer.settings.LikedStore
 import dev.supergooey.materialglass.components.GlassButtonSize
 import dev.supergooey.materialglass.components.GlassFabMenu
 import dev.supergooey.materialglass.components.GlassFabMenuItem
@@ -107,6 +112,9 @@ import kotlinx.coroutines.withContext
  * in the header, the "Play all" / shuffle [GlassSplitButton] and the sort
  * [GlassFabMenu] at the bottom, and the long-press [GlassRadialMenu] on a
  * song. The list itself is plain content on a calm gradient backdrop.
+ *
+ * Each song row has a heart to like or unlike the song. Liked songs are saved
+ * and used by the Favor liked songs shuffle rule.
  */
 @Composable
 fun LibraryScreen(
@@ -138,11 +146,13 @@ fun LibraryScreen(
     LaunchedEffect(hasPermission) {
         if (!hasPermission) {
             allTracks = emptyList()
+            LibraryCache.tracks = emptyList()
             loading = false
             return@LaunchedEffect
         }
         loading = true
         allTracks = withContext(Dispatchers.IO) { MediaStoreSource.load(context) }
+        LibraryCache.tracks = allTracks
         loading = false
     }
 
@@ -413,7 +423,7 @@ fun LibraryScreen(
                         songs.firstOrNull { it.id == id } ?: allTracks.firstOrNull { it.id == id }
                     }
                     if (track != null) {
-                        SongRow(track = track, playing = false, onClick = {})
+                        SongRow(track = track, playing = false, onClick = {}, showLike = false)
                     }
                 },
             )
@@ -462,7 +472,9 @@ private fun SongRow(
     playing: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    showLike: Boolean = true,
 ) {
+    val context = LocalContext.current
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -505,6 +517,20 @@ private fun SongRow(
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+        if (showLike) {
+            val liked = track.id in LikedStore.ids
+            IconButton(
+                onClick = { LikedStore.toggle(context, track.id) },
+                modifier = Modifier.size(40.dp),
+            ) {
+                Icon(
+                    imageVector = if (liked) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
+                    contentDescription = if (liked) "Unlike ${track.title}" else "Like ${track.title}",
+                    tint = if (liked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(20.dp),
+                )
+            }
+        }
     }
 }
 
