@@ -53,6 +53,9 @@ accounts, no ads, no analytics.
 - A media notification with play/pause, previous and next, and lock screen
   controls. They stay in sync with the in-app controls, which use a
   `MediaController` to the same session.
+- The notification and the lock screen show the cover art from the picture
+  embedded in the audio file (the same art as the app), or a plain icon when
+  the file has none.
 - Audio focus: the player pauses or lowers its volume for calls and other
   apps, and pauses when headphones are unplugged.
 - Closing the app from recents keeps playing while music is on; when paused,
