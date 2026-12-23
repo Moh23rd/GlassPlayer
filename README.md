@@ -1,190 +1,49 @@
 # Glass Player
 
-A local, offline music player for Android 14+ that shows off the liquid glass
-components from [Material Glass](https://github.com/Rahkeen/MaterialGlass) in a
-real app. Built by MOH ([@Moh23rd](https://github.com/Moh23rd)).
+An offline Android music player. Glass Player plays the audio files on your device — no network, no account, no ads, no analytics, no telemetry. It is built with Jetpack Compose and AndroidX Media3, and asks for no Internet permission at all.
 
-It plays the audio files on your phone through MediaStore. No network, no
-accounts, no ads, no analytics.
+> **Status:** the first roadmap segment (the app foundation) is complete; the second segment adds crossfade and custom song-pair transitions. See [docs/roadmap.md](docs/roadmap.md) for the full 18-segment plan and what is done so far.
 
-## What's inside
+## Features
 
-**Library**
-- Every local audio file from MediaStore (title, artist, album art via Coil,
-  duration). Asks for `READ_MEDIA_AUDIO` at runtime on Android 13+.
-- Search field that filters by title, artist or album.
-- Empty, loading and no-match states, with an "Allow access" button and a link
-  to app settings when permission is missing.
-- Glass controls: search and settings `GlassIconButton`s in the header, a
-  "Play all" / "Shuffle all" `GlassSplitButton`, a sort `GlassFabMenu`
-  (Title, Artist, Recently added), and a long-press `GlassRadialMenu` on each
-  song (Play next, Add to queue, Share, Details).
-- Calm theme gradient backdrop with soft blurred color blobs, so the glass
-  reads well. The list itself is not glass.
+- **Local library:** scans on-device audio files with MediaStore (folders you exclude are skipped), showing title, artist, album, duration and embedded artwork.
+- **Playback:** background playback in a `MediaSessionService`; queue with play, pause, next, previous, seek, shuffle, repeat off/all/one and a circular queue option; embedded album art on the notification and lock screen.
+- **Play/pause fade:** pausing fades the music out and resuming fades it in. Both lengths are chosen in Settings → Playback.
+- **Crossfade:** when a song ends, the next one can fade in while the current one fades out. Crossfade can be switched on or off in Settings → Playback and lasts from 1 to 12 seconds. Three volume curves are offered: linear, equal power (the default, constant total loudness) and smooth. Short songs, or songs with an unknown length, play without a fade instead of being cut off. It runs in the playback service, so it works with the screen off, with the sleep timer, and with audio focus (another app taking focus pauses cleanly and playback resumes on gain).
+- **Custom song-pair transitions:** a saved pair rule sets its own fade length, curve, or "No crossfade" for one ordered pair of songs (the first song must end into the second). A rule replaces the default crossfade settings and is edited or deleted in Settings → Playback.
+- **Sleep timer:** countdown with pause, resume, +5 minutes, fade-out, and an "end of current track" mode; timers keep running while the app is closed.
+- **Lyrics:** reads `.lrc` files and embedded lyrics.
+- **Glass design:** white on deep black with translucent surfaces, using the vendored material-glass library (MIT) in `dev.supergooey.materialglass`.
+- **Settings:** excluded folders, library view, play/pause fade, crossfade length and curve, custom transitions, circular queue, how songs flow, seek-forward step, lyrics source and sleep fade-out.
 
-**Now Playing**
-- Large album art with a blurred, darkened copy of the art as the full-screen
-  backdrop.
-- Top bar: `GlassHorizontalFloatingToolbar` with a back FAB, the track title
-  and a queue button.
-- `GlassMediaControls` for play/pause, previous (restarts the track after 3
-  seconds) and next.
-- Shuffle and repeat (off / all / one) toggles in a `GlassButtonGroup`, next
-  to lyrics and sleep timer `GlassIconButton`s.
-- Sleep timer sheet (from the glass bedtime button): 15, 30, 45 or 60 minute
-  presets, a custom time (1 to 1440 minutes), and "stop at end of this song".
-  A countdown shows the time left and lets you pause or resume the timer, add
-  5 minutes, cancel, or turn the 10-second fade-out on or off. A small dot on
-  the button marks an active timer. The fade-out choice is saved.
-- Seek bar uses Material's wavy progress indicator, not glass, with current
-  and total time.
+## Build
 
-**Queue**
-- Its own screen on a calm gradient backdrop. Tap a song to jump to it, or
-  remove it with the close button on the row. Clear the whole queue from the
-  top bar. The playing track is marked in the primary color.
+You need JDK 17 or newer (the build uses Java 21) and the Android SDK with API 34 or newer. The app targets and compiles against API 37.
 
-**Lyrics**
-- Its own screen over the blurred album art. It reads lyrics embedded in the
-  audio file: ID3v2 USLT / TXXX (MP3), Vorbis comments (FLAC) and the `©lyr`
-  atom (MP4 / M4A).
-- Timed lines (LRC) follow playback: the active line is bright and bold, the
-  list scrolls to it, and tapping a line seeks to it. Plain lyrics show as
-  left-aligned text. Songs without lyrics show a short explanation.
+```bash
+./gradlew :app:assembleDebug
+```
 
-**Playback**
-- media3 ExoPlayer inside a media3 `MediaSessionService`, so music keeps
-  playing when the app goes to the background or the screen is off.
-- Gapless playback: the queue is one ExoPlayer playlist, so consecutive songs
-  play back to back without a pause between them.
-- A media notification with play/pause, previous and next, and lock screen
-  controls. They stay in sync with the in-app controls, which use a
-  `MediaController` to the same session.
-- The notification and the lock screen show the cover art from the picture
-  embedded in the audio file (the same art as the app), or a plain icon when
-  the file has none.
-- Play/pause fade: the volume ramps in on play and out on pause over 100 ms,
-  250 ms, 500 ms or 1 s (or Off), chosen in Settings. It applies to the app,
-  the notification, the lock screen and headset buttons, and Pause answers at
-  once.
-- Circular queue (in Settings): with repeat off, the queue wraps from the last
-  song back to the first. Next on the last song goes to the first and Previous
-  on the first song goes to the last; the repeat button keeps showing Off.
-- Sleep timer runs inside `PlaybackService`, so it keeps counting with the
-  app closed and the screen off. When a countdown ends, the music fades out
-  for 10 seconds (if fade-out is on) and pauses; cancelling during the fade
-  restores the volume. An end-of-track timer pauses at the end of the current
-  song and leaves the queue parked at the start of the next track.
-- Audio focus: the player pauses or lowers its volume for calls and other
-  apps, and pauses when headphones are unplugged.
-- Closing the app from recents keeps playing while music is on; when paused,
-  the service stops.
+The debug APK is written to `app/build/outputs/apk/debug/app-debug.apk`.
 
-**Settings**
-- Its own screen with appearance, playback notes and about.
-- Light / dark switch, a seed color picker (the Material Glass seed list,
-  plus the wallpaper's dynamic colors) and a palette style picker (Calm,
-  Expressive, Vibrant, Mono). The default seed is blue. Choices are saved.
-- Material 3 Expressive via Material Kolor, animated color roles.
-- Playback settings: play/pause fade length and the circular queue switch.
+## Tests
 
-## All 7 glass components
+The app's pure logic is unit-tested on the JVM; the tests do not need a device or emulator:
 
-| Component | Where it is used |
-|---|---|
-| `GlassMediaControls` | Now Playing: play/pause, previous, next |
-| `GlassSplitButton` | Library: "Play all" with a shuffle toggle side |
-| `GlassButtonGroup` | Now Playing: shuffle and repeat toggles |
-| `GlassIconButton` | Library: search, settings, clear search; Now Playing: lyrics, sleep timer |
-| `GlassFloatingToolbar` | Top bars: Now Playing (back, title, queue); Queue (back, clear); Lyrics; Settings |
-| `GlassFabMenu` | Library: sort options (Title, Artist, Recently added) |
-| `GlassRadialMenu` | Library: long-press a song (Play next, Add to queue, Share, Details) |
+```bash
+./gradlew :app:testDebugUnitTest
+```
 
-The design rules stay as Material Glass wrote them: glass only on fixed,
-floating controls and never on scrolling list content, one press formula
-(`PressShape`), merging only while traveling, the wavy Material indicator for
-progress. See [docs/appearance.md](docs/appearance.md) and
-[docs/motion.md](docs/motion.md).
+There are 116 unit tests covering queue and repeat/circular-queue behaviour, play/pause fades, crossfade fitting, curves, song-pair rules and rule storage, the sleep timer countdown/fade/end-of-track state machine, lyrics parsing and library scanning logic.
 
 ## Roadmap
 
-Upcoming features are split into 18 segments in [docs/roadmap.md](docs/roadmap.md).
-Segment 1 (gapless playback, play/pause fade and circular queue) is done; each
-later segment starts only after the one before it has a green CI run.
+Glass Player is built in 18 segments, documented in [docs/roadmap.md](docs/roadmap.md). Segment 1 (app foundation) and Segment 2 (crossfade and custom transitions) are done.
 
-## Project layout
+## Tech
 
-```
-app/src/main/java/
-  dev/moh23rd/glassplayer/        the app: MainActivity, data/, library/, lyrics/,
-                                  playback/, player/, settings/, ui/
-  dev/supergooey/materialglass/   from Material Glass, unchanged packages:
-    glass/                        the rendering engine: GlassScope, Modifier.glass, AGSL shader
-    components/                   the 7 glass components, PressShape, PressSpring
-    ui/theme/                     MaterialGlassTheme, ThemeSettings, seeds, type
-```
+- Kotlin, Jetpack Compose, AndroidX Media3 (ExoPlayer + MediaSession), Kotlin Coroutines, Material 3.
 
-The glass engine and components keep their original package names so they stay
-close to the source. Small changes:
+## Credits
 
-- `GlassMediaControls` side icons are previous / next instead of replay-10 /
-  forward-10.
-- The two `R` references point at the new app's namespace.
-- `ui/theme/Theme.kt`: the default seed is blue and the theme state is shared
-  by the app's screens.
-- `ui/theme/Type.kt`: the stock M3 type scale in the platform's system font.
-  Material Glass's bundled Google Sans Flex / IBM Plex Mono files are left out
-  to keep the APK small.
-- No binary files in the repo: `gradlew` is a small readable launcher that
-  downloads Gradle 9.5.0 (from `gradle/wrapper/gradle-wrapper.properties`) on
-  first use and caches it under `~/.gradle`, and the launcher icon is the
-  adaptive vector icon only.
-
-## Build and test
-
-Requires JDK 17+ (CI uses 21), `curl` or `wget` and `unzip` on the first run
-(for Gradle), and the Android SDK with platform 37.1 and build tools 37.0.0.
-`minSdk` is 34 (Android 14+), `compileSdk` is 37.1. The first `./gradlew` run
-downloads Gradle 9.5.0 into `~/.gradle`.
-
-```sh
-./gradlew :app:testDebugUnitTest     # unit tests for time formatting, library sort/filter, queue logic, playback fades, lyrics parsing, tag reading and sleep timer logic
-./gradlew :app:assembleDebug         # debug APK at app/build/outputs/apk/debug/app-debug.apk
-```
-
-Install on a connected phone:
-
-```sh
-adb install -r app/build/outputs/apk/debug/app-debug.apk
-```
-
-CI (`.github/workflows/build.yml`) runs on every push and on manual dispatch.
-It runs the unit tests, builds the debug APK, and uploads it as the
-`glass-player-apk` artifact.
-
-### Optional release signing
-
-Without secrets, release builds are signed with the debug key. To sign release
-builds with your own key, add these repository secrets:
-
-| Secret | What it is |
-|---|---|
-| `RELEASE_KEYSTORE_BASE64` | base64 of your keystore file |
-| `RELEASE_KEYSTORE_PASSWORD` | keystore password |
-| `RELEASE_KEY_ALIAS` | key alias |
-| `RELEASE_KEY_PASSWORD` | key password |
-
-CI then also builds and uploads `glass-player-release-apk`.
-
-## Credits and license
-
-The glass engine, the glass components, the press physics, the theme setup and
-the design rules come from **Material Glass** by **Rikin Marfatia**
-(https://github.com/Rahkeen/MaterialGlass), MIT License, Copyright (c) 2026
-Rikin Marfatia. See [LICENSE](LICENSE) and [NOTICE](NOTICE).
-
-Also from Material Glass: Material Kolor for animated color schemes, Google
-Sans Flex and IBM Plex Mono under the SIL Open Font License (not bundled in
-Glass Player), and Phosphor Icons (MIT) for the radial menu icons.
-
-Glass Player itself is MIT licensed.
+Glass Player is built by MOH ([@Moh23rd](https://github.com/Moh23rd)). The glass engine and components are the vendored material-glass library by SuperGooey (MIT); see `THIRD_PARTY_NOTICES.md` and the license files in the repository for details.

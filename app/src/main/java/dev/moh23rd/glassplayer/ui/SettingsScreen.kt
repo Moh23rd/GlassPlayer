@@ -1,260 +1,353 @@
 package dev.moh23rd.glassplayer.ui
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import dev.moh23rd.glassplayer.playback.PLAY_PAUSE_FADE_OPTIONS_MS
-import dev.moh23rd.glassplayer.playback.playPauseFadeLabel
-import dev.moh23rd.glassplayer.player.PlayerController
+import dev.moh23rd.glassplayer.library.LyricsSource
+import dev.moh23rd.glassplayer.player.RepeatMode
+import dev.moh23rd.glassplayer.playback.FADE_OPTIONS_MS
+import dev.moh23rd.glassplayer.playback.fadeDurationLabel
 import dev.moh23rd.glassplayer.settings.AppSettings
-import dev.supergooey.materialglass.components.GlassHorizontalFloatingToolbar
-import dev.supergooey.materialglass.glass.GlassScope
-import dev.supergooey.materialglass.ui.theme.Seeds
-import dev.supergooey.materialglass.ui.theme.ThemeSettings
 
-/**
- * Settings: appearance, playback and about, on a calm gradient backdrop.
- *
- * Glass sits only on the fixed top bar ([GlassHorizontalFloatingToolbar]).
- * The sections are plain Material cards with a dark mode switch, the seed
- * colour swatches, the palette style chips, the play/pause fade choices, the
- * circular queue switch, short notes on playback, and the credits. Theme and
- * playback choices are saved, so they carry over to the next launch.
- */
-@OptIn(ExperimentalLayoutApi::class)
+/** The Settings screen: library, playback, lyrics and sleep options. */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SettingsScreen(controller: PlayerController, onBack: () -> Unit) {
+fun SettingsScreen(onBack: () -> Unit) {
     val context = LocalContext.current
-    var fadeMs by remember { mutableIntStateOf(AppSettings.playPauseFadeMs(context)) }
+    val settings = remember { AppSettings(context) }
+    var selectedTab by remember { mutableIntStateOf(0) }
 
-    GlassScope(modifier = Modifier.fillMaxSize()) {
-        Box(modifier = Modifier.fillMaxSize()) {
-            CalmBackdrop(Modifier.matchParentSize())
-
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .windowInsetsPadding(WindowInsets.statusBars)
-                    .windowInsetsPadding(WindowInsets.navigationBars),
-            ) {
-                // Room for the floating toolbar above.
-                androidx.compose.foundation.layout.Spacer(Modifier.padding(top = 96.dp))
-
-                LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 40.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp),
-                ) {
-                    item {
-                        SettingsCard(title = "Appearance") {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = "Dark theme",
-                                        style = MaterialTheme.typography.titleMedium,
-                                        color = MaterialTheme.colorScheme.onSurface,
-                                    )
-                                    Text(
-                                        text = "Use dark colours",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
-                                }
-                                Switch(
-                                    checked = ThemeSettings.dark,
-                                    onCheckedChange = { AppSettings.setDark(context, it) },
-                                )
-                            }
-
-                            Text(
-                                text = "Seed colour",
-                                style = MaterialTheme.typography.labelLarge,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                            FlowRow(
-                                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                                verticalArrangement = Arrangement.spacedBy(10.dp),
-                            ) {
-                                Seeds.forEach { seed ->
-                                    SeedSwatch(
-                                        seed = seed,
-                                        selected = seed == ThemeSettings.seed,
-                                        onClick = { AppSettings.setSeed(context, seed) },
-                                    )
-                                }
-                            }
-
-                            Text(
-                                text = "Palette style",
-                                style = MaterialTheme.typography.labelLarge,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                            FlowRow(
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                verticalArrangement = Arrangement.spacedBy(8.dp),
-                            ) {
-                                AppSettings.styles.forEach { (style, label) ->
-                                    FilterChip(
-                                        selected = ThemeSettings.style == style,
-                                        onClick = { AppSettings.setStyle(context, style) },
-                                        label = { Text(label) },
-                                    )
-                                }
-                            }
-                        }
+    Scaffold(
+        containerColor = MaterialTheme.colorScheme.surface,
+        topBar = {
+            TopAppBar(
+                title = { Text("Settings", style = MaterialTheme.typography.titleLarge) },
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
                     }
-
-                    item {
-                        SettingsCard(title = "Playback") {
-                            InfoRow(
-                                title = "Background playback",
-                                body = "Music keeps playing when you leave the app or lock the screen. " +
-                                    "Pause or skip from the notification, the lock screen, or your headphones.",
-                            )
-                            InfoRow(
-                                title = "Audio focus",
-                                body = "Glass Player pauses or lowers its volume for calls and other apps, " +
-                                    "and pauses when you unplug your headphones.",
-                            )
-                            InfoRow(
-                                title = "Gapless playback",
-                                body = "Songs in the queue play as one continuous list, with no pause between tracks.",
-                            )
-                            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Text(
-                                    text = "Play/pause fade",
-                                    style = MaterialTheme.typography.titleMedium,
-                                    color = MaterialTheme.colorScheme.onSurface,
-                                )
-                                Text(
-                                    text = "Fade the volume in and out when you play or pause.",
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                                FlowRow(
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                                ) {
-                                    PLAY_PAUSE_FADE_OPTIONS_MS.forEach { option ->
-                                        FilterChip(
-                                            selected = option == fadeMs,
-                                            onClick = {
-                                                fadeMs = option
-                                                AppSettings.setPlayPauseFadeMs(context, option)
-                                            },
-                                            label = { Text(playPauseFadeLabel(option)) },
-                                        )
-                                    }
-                                }
-                            }
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = "Circular queue",
-                                        style = MaterialTheme.typography.titleMedium,
-                                        color = MaterialTheme.colorScheme.onSurface,
-                                    )
-                                    Text(
-                                        text = "When the queue ends, keep playing from the first song.",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
-                                }
-                                Switch(
-                                    checked = controller.circularQueue,
-                                    onCheckedChange = { controller.updateCircularQueue(it) },
-                                )
-                            }
-                        }
-                    }
-
-                    item {
-                        SettingsCard(title = "About") {
-                            InfoRow(
-                                title = "Glass Player",
-                                body = "Version 1.0. A local, offline music player. " +
-                                    "No network, no accounts, no ads.",
-                            )
-                            InfoRow(
-                                title = "Material Glass",
-                                body = "The glass engine and components come from Material Glass " +
-                                    "by Rikin Marfatia, under the MIT licence.",
-                            )
-                            InfoRow(
-                                title = "MOH",
-                                body = "Built by MOH (@Moh23rd).",
-                            )
-                        }
-                    }
-                }
-            }
-
-            // The top bar: back FAB and the title.
-            GlassHorizontalFloatingToolbar(
-                showFab = true,
-                onFabClick = onBack,
-                modifier = Modifier
-                    .align(Alignment.TopCenter)
-                    .windowInsetsPadding(WindowInsets.statusBars)
-                    .padding(top = 8.dp),
-                fabIcon = {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                        contentDescription = "Back",
-                        modifier = Modifier.fillMaxSize(),
-                    )
                 },
-            ) {
-                Text(
-                    text = "Settings",
-                    style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.padding(start = 20.dp, end = 20.dp),
-                )
+            )
+        },
+    ) { innerPadding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+                .padding(horizontal = 16.dp),
+        ) {
+            SectionTabs(
+                tabs = listOf("Library", "Playback", "Lyrics", "Sleep"),
+                selected = selectedTab,
+                onSelect = { selectedTab = it },
+            )
+            Spacer(Modifier.size(12.dp))
+            when (selectedTab) {
+                0 -> LibrarySettings(settings)
+                1 -> PlaybackSettings(settings)
+                2 -> LyricsSettings(settings)
+                else -> SleepSettings(settings)
             }
         }
     }
 }
 
+/** Library tab: where lyrics are saved and how the library is scanned. */
 @Composable
-private fun InfoRow(title: String, body: String) {
-    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.onSurface,
-        )
-        Text(
-            text = body,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+private fun LibrarySettings(settings: AppSettings) {
+    var viewMode by remember { mutableIntStateOf(settings.libraryViewMode) }
+    var excludedFolders by remember { mutableStateOf(settings.excludedFolders) }
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .verticalScroll(rememberScrollState()),
+    ) {
+        SettingsCard {
+            Text("Songs", style = MaterialTheme.typography.titleMedium)
+            Spacer(Modifier.size(4.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("Excluded folders", style = MaterialTheme.typography.bodyMedium)
+                    Text(
+                        "Folders the scan skips. Use one line per folder name or path fragment.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+            Spacer(Modifier.size(8.dp))
+            OutlinedInput(
+                value = excludedFolders,
+                onValueChange = {
+                    excludedFolders = it
+                    settings.excludedFolders = it
+                },
+                placeholder = "Recordings",
+                singleLine = false,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+        Spacer(Modifier.size(12.dp))
+        SettingsCard {
+            Text("Appearance", style = MaterialTheme.typography.titleMedium)
+            Spacer(Modifier.size(8.dp))
+            Text(
+                "Library view",
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Spacer(Modifier.size(4.dp))
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf("List", "Grid").forEachIndexed { index, label ->
+                    FilterChip(
+                        selected = viewMode == index,
+                        onClick = {
+                            viewMode = index
+                            settings.libraryViewMode = index
+                        },
+                        label = { Text(label) },
+                    )
+                }
+            }
+        }
+        Spacer(Modifier.size(20.dp))
+    }
+}
+
+/** Playback tab: play/pause fade, crossfade, circular queue and how songs flow. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun PlaybackSettings(settings: AppSettings) {
+    var pauseFadeMs by remember { mutableIntStateOf(settings.pauseFadeMs) }
+    var playFadeMs by remember { mutableIntStateOf(settings.playFadeMs) }
+    var circularQueue by remember { mutableStateOf(settings.circularQueueEnabled) }
+    var repeatMode by remember { mutableIntStateOf(settings.repeatMode) }
+    var seekForwardMs by remember { mutableIntStateOf(settings.seekForwardMs) }
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .verticalScroll(rememberScrollState()),
+    ) {
+        SettingsCard {
+            Text("Playback", style = MaterialTheme.typography.titleMedium)
+            Spacer(Modifier.size(8.dp))
+            Text(
+                "Pause fade: how long the music takes to fade out after pausing",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Spacer(Modifier.size(4.dp))
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FADE_OPTIONS_MS.forEach { option ->
+                    FilterChip(
+                        selected = pauseFadeMs == option,
+                        onClick = {
+                            pauseFadeMs = option
+                            settings.pauseFadeMs = option
+                        },
+                        label = { Text(fadeDurationLabel(option)) },
+                    )
+                }
+            }
+            Spacer(Modifier.size(8.dp))
+            Text(
+                "Play fade: how long the music takes to fade in after pressing play",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Spacer(Modifier.size(4.dp))
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FADE_OPTIONS_MS.forEach { option ->
+                    FilterChip(
+                        selected = playFadeMs == option,
+                        onClick = {
+                            playFadeMs = option
+                            settings.playFadeMs = option
+                        },
+                        label = { Text(fadeDurationLabel(option)) },
+                    )
+                }
+            }
+            CrossfadeSection()
+            Spacer(Modifier.size(12.dp))
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            Spacer(Modifier.size(12.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("Circular queue", style = MaterialTheme.typography.bodyMedium)
+                    Text(
+                        "When the queue reaches the end, go back to the first song instead of stopping.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Switch(
+                    checked = circularQueue,
+                    onCheckedChange = { checked ->
+                        circularQueue = checked
+                        settings.circularQueueEnabled = checked
+                    },
+                )
+            }
+            Spacer(Modifier.size(12.dp))
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            Spacer(Modifier.size(12.dp))
+            Text(
+                "How songs flow",
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Spacer(Modifier.size(4.dp))
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                RepeatMode.entries.forEach { mode ->
+                    FilterChip(
+                        selected = repeatMode == mode.value,
+                        onClick = {
+                            repeatMode = mode.value
+                            settings.repeatMode = mode.value
+                        },
+                        label = { Text(mode.label) },
+                    )
+                }
+            }
+            Spacer(Modifier.size(12.dp))
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            Spacer(Modifier.size(12.dp))
+            Text(
+                "Seek forward button",
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Spacer(Modifier.size(4.dp))
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(10_000, 15_000, 30_000).forEach { option ->
+                    FilterChip(
+                        selected = seekForwardMs == option,
+                        onClick = {
+                            seekForwardMs = option
+                            settings.seekForwardMs = option
+                        },
+                        label = { Text(if (option == 10_000) "10 seconds" else "${option / 1000} seconds") },
+                    )
+                }
+            }
+        }
+        Spacer(Modifier.size(20.dp))
+    }
+}
+
+/** Lyrics tab: where lyrics come from and how they line up. */
+@Composable
+private fun LyricsSettings(settings: AppSettings) {
+    var source by remember { mutableIntStateOf(settings.lyricsSource) }
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .verticalScroll(rememberScrollState()),
+    ) {
+        SettingsCard {
+            Text("Lyrics", style = MaterialTheme.typography.titleMedium)
+            Spacer(Modifier.size(8.dp))
+            Text(
+                "Lyrics source",
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Spacer(Modifier.size(4.dp))
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                LyricsSource.entries.forEach { option ->
+                    FilterChip(
+                        selected = source == option.value,
+                        onClick = {
+                            source = option.value
+                            settings.lyricsSource = option.value
+                        },
+                        label = { Text(option.label) },
+                    )
+                }
+            }
+        }
+        Spacer(Modifier.size(20.dp))
+    }
+}
+
+/** Sleep tab: fade-out length and the end-of-track behaviour. */
+@Composable
+private fun SleepSettings(settings: AppSettings) {
+    var fadeOut by remember { mutableStateOf(settings.sleepFadeOut) }
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .verticalScroll(rememberScrollState()),
+    ) {
+        SettingsCard {
+            Text("Sleep timer", style = MaterialTheme.typography.titleMedium)
+            Spacer(Modifier.size(4.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("Fade out before pausing", style = MaterialTheme.typography.bodyMedium)
+                    Text(
+                        "When a countdown ends, fade the music out over ten seconds before pausing.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Switch(
+                    checked = fadeOut,
+                    onCheckedChange = { checked ->
+                        fadeOut = checked
+                        settings.sleepFadeOut = checked
+                    },
+                )
+            }
+        }
+        Spacer(Modifier.size(20.dp))
+    }
+}
+
+/** A rounded plain-Material card used for each group of settings. */
+@Composable
+private fun SettingsCard(content: @Composable () -> Unit) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(24.dp))
+            .background(MaterialTheme.colorScheme.surfaceContainerLow)
+            .padding(16.dp),
+    ) {
+        content()
     }
 }
