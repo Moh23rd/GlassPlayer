@@ -68,9 +68,14 @@ import dev.moh23rd.glassplayer.library.formatTime
 import dev.moh23rd.glassplayer.library.searchLibrary
 import dev.moh23rd.glassplayer.library.songCountLabel
 import dev.moh23rd.glassplayer.player.PlayerController
+import dev.moh23rd.glassplayer.playlist.Playlist
+import dev.moh23rd.glassplayer.playlist.SmartPlaylist
 import dev.moh23rd.glassplayer.settings.AppSettings
 import dev.supergooey.materialglass.glass.GlassScope
 import kotlinx.coroutines.launch
+
+/** A playlist name in search results, and whether it is a smart playlist. */
+private data class PlaylistHit(val name: String, val smart: Boolean)
 
 /** One row of the flat search results list. */
 private sealed interface SearchEntry {
@@ -80,7 +85,7 @@ private sealed interface SearchEntry {
     data class Album(val group: AlbumGroup) : SearchEntry
     data class Artist(val group: ArtistGroup) : SearchEntry
     data class Genre(val group: GenreGroup) : SearchEntry
-    data class Playlist(val name: String) : SearchEntry
+    data class Playlist(val name: String, val smart: Boolean) : SearchEntry
 }
 
 private fun entryKey(entry: SearchEntry): String = when (entry) {
@@ -90,14 +95,19 @@ private fun entryKey(entry: SearchEntry): String = when (entry) {
     is SearchEntry.Album -> "album-${entry.group.key}"
     is SearchEntry.Artist -> "artist-${entry.group.name.lowercase()}"
     is SearchEntry.Genre -> "genre-${entry.group.name.lowercase()}"
-    is SearchEntry.Playlist -> "playlist-${entry.name}"
+    is SearchEntry.Playlist -> "playlist-${entry.name}-${entry.smart}"
 }
 
 /**
  * The flat list of search results: for every enabled filter a heading with
  * the match count, then the results, or a short note when nothing matched.
  */
-private fun buildSearchEntries(results: SearchResults, kinds: List<SearchKind>, query: String): List<SearchEntry> {
+private fun buildSearchEntries(
+    results: SearchResults,
+    kinds: List<SearchKind>,
+    query: String,
+    playlistHits: List<PlaylistHit> = emptyList(),
+): List<SearchEntry> {
     val shown = query.trim()
     val entries = ArrayList<SearchEntry>()
     for (kind in kinds) {
@@ -141,9 +151,12 @@ private fun buildSearchEntries(results: SearchResults, kinds: List<SearchKind>, 
             SearchKind.Playlists -> {
                 entries += SearchEntry.Header(kind, results.playlists.size)
                 if (results.playlists.isEmpty()) {
-                    entries += SearchEntry.Note(kind.name, "No playlists yet. Playlists arrive in Segment 9.")
+                    entries += SearchEntry.Note(kind.name, "No playlists match \"$shown\".")
                 } else {
-                    results.playlists.forEach { entries += SearchEntry.Playlist(it) }
+                    results.playlists.forEach { name ->
+                        val hit = playlistHits.firstOrNull { it.name == name }
+                        entries += SearchEntry.Playlist(name, hit?.smart == true)
+                    }
                 }
             }
         }
@@ -164,6 +177,8 @@ private fun buildSearchEntries(results: SearchResults, kinds: List<SearchKind>, 
 fun GlassScope.SearchTab(
     controller: PlayerController,
     tracks: List<Track>,
+    playlists: List<Playlist>,
+    smartPlaylists: List<SmartPlaylist>,
     loading: Boolean,
     hasPermission: Boolean,
     denied: Boolean,
@@ -173,6 +188,8 @@ fun GlassScope.SearchTab(
     onOpenAlbum: (String) -> Unit,
     onOpenArtist: (String) -> Unit,
     onOpenGenre: (String) -> Unit,
+    onOpenPlaylist: (String) -> Unit = {},
+    onOpenSmartPlaylist: (String) -> Unit = {},
     onRequestPermission: () -> Unit,
     onOpenAppSettings: () -> Unit,
 ) {
@@ -188,8 +205,15 @@ fun GlassScope.SearchTab(
     val history = AppSettings.searchHistoryState
     val currentTrack = controller.currentTrack
     val kinds = remember(enabled) { SearchKind.entries.filter { it in enabled } }
-    val results = remember(tracks, query, enabled) { searchLibrary(tracks, query, enabled) }
-    val entries = remember(results, kinds, query) { buildSearchEntries(results, kinds, query) }
+    val playlistHits = remember(playlists, smartPlaylists) {
+        playlists.map { PlaylistHit(it.name, smart = false) } + smartPlaylists.map { PlaylistHit(it.name, smart = true) }
+    }
+    val results = remember(tracks, query, enabled, playlistHits) {
+        searchLibrary(tracks, query, enabled, playlists = playlistHits.map { it.name })
+    }
+    val entries = remember(results, kinds, query, playlistHits) {
+        buildSearchEntries(results, kinds, query, playlistHits)
+    }
 
     LaunchedEffect(query) {
         selected = emptySet()
@@ -423,8 +447,16 @@ fun GlassScope.SearchTab(
 
                                 is SearchEntry.Playlist -> LibraryGroupRow(
                                     title = entry.name,
-                                    subtitle = "Playlist",
-                                    onClick = {},
+                                    subtitle = if (entry.smart) "Smart playlist" else "Playlist",
+                                    onClick = {
+                                        AppSettings.addSearchHistory(context, query)
+                                        val regular = playlists.firstOrNull { it.name == entry.name }
+                                        if (regular != null) {
+                                            onOpenPlaylist(regular.id)
+                                        } else {
+                                            smartPlaylists.firstOrNull { it.name == entry.name }?.let { onOpenSmartPlaylist(it.id) }
+                                        }
+                                    },
                                     modifier = Modifier.padding(horizontal = 4.dp),
                                 ) {
                                     LeadingIcon(icon = Icons.Rounded.PlaylistPlay)
