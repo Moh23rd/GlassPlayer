@@ -1,0 +1,57 @@
+package dev.moh23rd.glassplayer.library
+
+import android.Manifest
+import android.content.ContentUris
+import android.content.Context
+import android.content.pm.PackageManager
+import android.provider.MediaStore
+import androidx.core.content.ContextCompat
+import dev.moh23rd.glassplayer.data.Track
+
+/** Reads local audio files from MediaStore. Needs READ_MEDIA_AUDIO at runtime. */
+object MediaStoreSource {
+    fun hasPermission(context: Context): Boolean =
+        ContextCompat.checkSelfPermission(context, Manifest.permission.READ_MEDIA_AUDIO) ==
+            PackageManager.PERMISSION_GRANTED
+
+    /** Blocking query; call it off the main thread. Returns every audio file with a positive duration. */
+    fun load(context: Context): List<Track> {
+        val collection = MediaStore.Audio.Media.getContentUri(MediaStore.VOLUME_EXTERNAL)
+        val projection = arrayOf(
+            MediaStore.Audio.Media._ID,
+            MediaStore.Audio.Media.TITLE,
+            MediaStore.Audio.Media.ARTIST,
+            MediaStore.Audio.Media.ALBUM,
+            MediaStore.Audio.Media.DURATION,
+            MediaStore.Audio.Media.DATE_ADDED,
+        )
+        val selection = "${MediaStore.Audio.Media.DURATION} > 0"
+        val tracks = mutableListOf<Track>()
+        context.contentResolver.query(collection, projection, selection, null, null)?.use { cursor ->
+            val idColumn = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media._ID)
+            val titleColumn = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.TITLE)
+            val artistColumn = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.ARTIST)
+            val albumColumn = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.ALBUM)
+            val durationColumn = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DURATION)
+            val addedColumn = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DATE_ADDED)
+            while (cursor.moveToNext()) {
+                val id = cursor.getLong(idColumn)
+                val title = cursor.getString(titleColumn)?.takeIf { it.isNotBlank() } ?: "Unknown title"
+                val artist = cursor.getString(artistColumn)
+                    ?.takeIf { it.isNotBlank() && it != MediaStore.UNKNOWN_STRING }
+                    ?: "Unknown artist"
+                val album = cursor.getString(albumColumn)?.takeIf { it != MediaStore.UNKNOWN_STRING }.orEmpty()
+                tracks += Track(
+                    id = id,
+                    uri = ContentUris.withAppendedId(collection, id).toString(),
+                    title = title,
+                    artist = artist,
+                    album = album,
+                    durationMs = cursor.getLong(durationColumn),
+                    dateAddedSec = cursor.getLong(addedColumn),
+                )
+            }
+        }
+        return tracks
+    }
+}
