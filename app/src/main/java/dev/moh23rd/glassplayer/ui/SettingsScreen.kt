@@ -47,8 +47,10 @@ import dev.supergooey.materialglass.ui.theme.ThemeSettings
  * The sections are plain Material cards with a dark mode switch, the seed
  * colour swatches, the palette style chips, the play/pause fade choices, the
  * crossfade controls and song-pair transitions ([CrossfadeSection]), the
- * circular queue switch, short notes on playback, and the credits. Theme and
- * playback choices are saved, so they carry over to the next launch.
+ * circular queue switch, the playback tools ([PlaybackToolsSection]: skip
+ * silence, Previous button, auto-play on skip and queue history), short notes
+ * on playback, and the credits. Theme and playback choices are saved, so they
+ * carry over to the next launch.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -195,6 +197,12 @@ fun SettingsScreen(controller: PlayerController, onBack: () -> Unit) {
                                     onCheckedChange = { controller.updateCircularQueue(it) },
                                 )
                             }
+                        }
+                    }
+
+                    item {
+                        SettingsCard(title = "Playback tools") {
+                            PlaybackToolsSection(controller)
                         }
                     }
 

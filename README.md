@@ -30,7 +30,8 @@ accounts, no ads, no analytics.
 - `GlassMediaControls` for play/pause, previous (restarts the track after 3
   seconds) and next.
 - Shuffle and repeat (off / all / one) toggles in a `GlassButtonGroup`, next
-  to lyrics and sleep timer `GlassIconButton`s.
+  to lyrics, sleep timer, playback speed and A-B repeat
+  `GlassIconButton`s.
 - Sleep timer sheet (from the glass bedtime button): 15, 30, 45 or 60 minute
   presets, a custom time (1 to 1440 minutes), and "stop at end of this song".
   A countdown shows the time left and lets you pause or resume the timer, add
@@ -38,11 +39,20 @@ accounts, no ads, no analytics.
   the button marks an active timer. The fade-out choice is saved.
 - Seek bar uses Material's wavy progress indicator, not glass, with current
   and total time.
+- Playback speed sheet (from the speed button): presets, a fine-tune slider
+  and a typed value from 0.25x to 3x in 0.05 steps, with a "This song only"
+  switch. A-B repeat sheet (from the loop button): set A, set B (at least
+  half a second after A), move or clear the marks, and the live position. A
+  small dot marks each button while its tool is active.
 
 **Queue**
 - Its own screen on a calm gradient backdrop. Tap a song to jump to it, or
   remove it with the close button on the row. Clear the whole queue from the
   top bar. The playing track is marked in the primary color.
+- Queue history (in Settings): with the switch on, the songs played before the
+  current one show above it under "Played". Tap one to play it again, or clear
+  the history. The list keeps the newest 50 songs, skips an immediate repeat
+  and drops a song when it is removed from the queue.
 
 **Lyrics**
 - Its own screen over the blurred album art. It reads lyrics embedded in the
@@ -69,6 +79,20 @@ accounts, no ads, no analytics.
   match), the fade becomes whole bars of the outgoing song's tempo, up to the
   chosen length, with the smooth curve. Songs without a tempo tag, or with
   tempos that clash, keep the normal fade.
+- Skip silence (in Settings): jumps over silent parts of a song with
+  ExoPlayer's skip silence support.
+- A-B repeat: loops a part of the current song between A and B from Now
+  Playing. It runs in the service, so it keeps looping with the screen off;
+  crossfades pause while it is on, seeking still works, and a new song clears
+  the marks.
+- Playback speed: the default speed (0.25x to 3x in 0.05 steps) is saved, and
+  a speed picked with "This song only" applies to that song for the session.
+- Auto-play on skip (on by default, in Settings): pressing next or previous
+  while paused starts playback, from the app, the notification, the lock
+  screen or headphones. With it off, the new song stays paused.
+- Previous button (in Settings): Restart track restarts the current song
+  after the first three seconds and goes back on a second press; Previous
+  track always goes back. It applies everywhere.
 - Song pair transitions: in Settings pick a first song and the song that
   follows it, then choose a length and curve or "No crossfade". A pair rule
   applies only when the first song ends by itself and the second one follows,
@@ -108,6 +132,8 @@ accounts, no ads, no analytics.
 - Playback settings: play/pause fade length, the crossfade switch, length,
   curve, the smart crossfade switch and song-pair transitions, and the circular
   queue switch.
+- Playback tools card: skip silence, the Previous button choice, auto-play on
+  skip and queue history. Choices are saved.
 
 ## All 7 glass components
 
@@ -131,8 +157,10 @@ progress. See [docs/appearance.md](docs/appearance.md) and
 
 Upcoming features are split into 18 segments in [docs/roadmap.md](docs/roadmap.md).
 Segments 1 (gapless playback, play/pause fade and circular queue), 2 (crossfade
-and song-pair transitions) and 3 (tempo-matched smart crossfade) are done; each
-later segment starts only after the one before it has a green CI run.
+and song-pair transitions), 3 (tempo-matched smart crossfade) and 4 (playback
+tools: skip silence, A-B repeat, playback speed, Previous button, auto-play on
+skip and queue history) are done; each later segment starts only after the one
+before it has a green CI run.
 
 ## Project layout
 
@@ -170,7 +198,7 @@ Requires JDK 17+ (CI uses 21), `curl` or `wget` and `unzip` on the first run
 downloads Gradle 9.5.0 into `~/.gradle`.
 
 ```sh
-./gradlew :app:testDebugUnitTest     # unit tests for time formatting, library sort/filter, queue logic, playback fades, crossfade curves and pair rules, smart crossfade and BPM tag reading, lyrics parsing, tag reading and sleep timer logic
+./gradlew :app:testDebugUnitTest     # unit tests for time formatting, library sort/filter, queue logic, playback fades, crossfade curves and pair rules, smart crossfade and BPM tag reading, playback tools (Previous button, auto-play on skip, speed, A-B repeat, queue history), lyrics parsing, tag reading and sleep timer logic
 ./gradlew :app:assembleDebug         # debug APK at app/build/outputs/apk/debug/app-debug.apk
 ```
 
