@@ -1,6 +1,7 @@
 package dev.moh23rd.glassplayer.playback
 
 import android.content.Context
+import android.media.AudioDeviceInfo
 import android.media.AudioAttributes as PlatformAudioAttributes
 import android.media.AudioFocusRequest
 import android.media.AudioManager
@@ -451,6 +452,18 @@ class CrossfadePlayer(
         if (released) return
         deckA.setSkipSilenceEnabled(enabled)
         deckB.setSkipSilenceEnabled(enabled)
+    }
+
+    /**
+     * Asks both decks to send their audio to [device] (the output picker in
+     * the app), or lets the phone route audio again when it is null. This only
+     * affects this app's sound; Android decides the final route and may ignore
+     * the hint for some outputs.
+     */
+    fun setPreferredAudioOutput(device: AudioDeviceInfo?) {
+        if (released) return
+        runCatching { deckA.setPreferredAudioDevice(device) }
+        runCatching { deckB.setPreferredAudioDevice(device) }
     }
 
     /** Whether skip silence is on. */
