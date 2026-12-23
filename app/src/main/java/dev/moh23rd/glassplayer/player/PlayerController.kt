@@ -1,35 +1,27 @@
 package dev.moh23rd.glassplayer.player
 
-import android.content.Context
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
-import androidx.media3.exoplayer.ExoPlayer
 import dev.moh23rd.glassplayer.data.Track
 import kotlin.random.Random
 
 /**
- * Foreground playback for the app: one ExoPlayer plus the [QueueState] that
- * mirrors its playlist. Playback runs while the app is visible; the activity
- * calls [pause] when the app is paused and [release] when it is destroyed.
- * There is no background service in v1.
+ * The UI's link to playback: a media3 [Player] (a MediaController in the app)
+ * plus the [QueueState] that mirrors its playlist.
+ *
+ * The ExoPlayer and the MediaSession live in PlaybackService, so music keeps
+ * playing when the app goes to the background. The controller attaches to the
+ * session in [init] and rebuilds the queue from what is already playing, so
+ * reopening the app shows the right track. Every call (play, pause, next,
+ * seek) goes through the session, so the notification and the lock screen
+ * always match these controls.
  */
-class PlayerController(context: Context) {
-    private val player: ExoPlayer = ExoPlayer.Builder(context.applicationContext).build().apply {
-        setAudioAttributes(
-            AudioAttributes.Builder()
-                .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC)
-                .setUsage(C.USAGE_MEDIA)
-                .build(),
-            true,
-        )
-    }
-
+class PlayerController(private val player: Player) {
     var queue by mutableStateOf(QueueState())
         private set
     var repeatMode by mutableStateOf(RepeatMode.Off)
@@ -60,10 +52,28 @@ class PlayerController(context: Context) {
         override fun onPlaybackStateChanged(playbackState: Int) {
             if (playbackState == Player.STATE_ENDED) onTrackEnded()
         }
+
+        override fun onRepeatModeChanged(repeatMode: Int) {
+            this@PlayerController.repeatMode = repeatMode.toRepeatMode()
+        }
     }
 
     init {
         player.addListener(listener)
+        syncFromPlayer()
+    }
+
+    /** Rebuilds the queue, repeat mode and playing state from a session that is already active. */
+    private fun syncFromPlayer() {
+        val items = (0 until player.mediaItemCount).mapNotNull { index ->
+            TrackMediaItem.toTrack(player.getMediaItemAt(index))
+        }
+        if (items.isEmpty()) return
+        val index = player.currentMediaItemIndex.coerceIn(0, items.lastIndex)
+        queue = QueueState(items = items, currentIndex = index)
+        repeatMode = player.repeatMode.toRepeatMode()
+        isPlaying = player.isPlaying
+        refreshProgress()
     }
 
     /** Reads the player's position and duration into Compose state. Poll from the UI while visible. */
@@ -110,7 +120,7 @@ class PlayerController(context: Context) {
     private fun start(state: QueueState) {
         if (state.isEmpty) return
         queue = state
-        player.setMediaItems(state.items.map(::mediaItem), state.currentIndex, 0L)
+        player.setMediaItems(state.items.map(TrackMediaItem::from), state.currentIndex, 0L)
         player.prepare()
         player.play()
         refreshProgress()
@@ -128,7 +138,7 @@ class PlayerController(context: Context) {
         }
     }
 
-    /** Pauses if playing. Called when the app goes to the background. */
+    /** Pauses if playing. */
     fun pause() {
         if (player.isPlaying || player.playWhenReady) player.pause()
     }
@@ -183,7 +193,7 @@ class PlayerController(context: Context) {
         }
         val insertAt = (queue.currentIndex + 1).coerceIn(0, queue.items.size)
         queue = playNext(queue, track)
-        player.addMediaItem(insertAt, mediaItem(track))
+        player.addMediaItem(insertAt, TrackMediaItem.from(track))
     }
 
     /** Appends [track] to the end of the queue. Starts it if nothing is queued. */
@@ -193,7 +203,30 @@ class PlayerController(context: Context) {
             return
         }
         queue = addToQueue(queue, track)
-        player.addMediaItem(mediaItem(track))
+        player.addMediaItem(TrackMediaItem.from(track))
+    }
+
+    /** Removes the queue entry at [index], stopping playback if nothing is left. */
+    fun removeAt(index: Int) {
+        if (index !in queue.items.indices) return
+        val updated = removeFromQueue(queue, index)
+        if (updated.isEmpty) {
+            clear()
+            return
+        }
+        queue = updated
+        player.removeMediaItem(index)
+        refreshProgress()
+    }
+
+    /** Empties the queue and stops playback. */
+    fun clear() {
+        queue = QueueState()
+        isPlaying = false
+        positionMs = 0L
+        durationMs = 0L
+        player.clearMediaItems()
+        player.stop()
     }
 
     /** Turns shuffle on or off, keeping the current track playing from where it is. */
@@ -208,7 +241,7 @@ class PlayerController(context: Context) {
         val position = if (keepPosition) player.currentPosition.coerceAtLeast(0L) else 0L
         val wasPlaying = player.playWhenReady
         queue = updated
-        player.setMediaItems(updated.items.map(::mediaItem), updated.currentIndex, position)
+        player.setMediaItems(updated.items.map(TrackMediaItem::from), updated.currentIndex, position)
         player.prepare()
         player.playWhenReady = wasPlaying
         refreshProgress()
@@ -216,10 +249,17 @@ class PlayerController(context: Context) {
 
     fun setRepeat(mode: RepeatMode) {
         repeatMode = mode
+        // The player repeats on its own, so repeat keeps working when the app
+        // is closed and only the service is playing.
+        player.repeatMode = when (mode) {
+            RepeatMode.Off -> Player.REPEAT_MODE_OFF
+            RepeatMode.All -> Player.REPEAT_MODE_ALL
+            RepeatMode.One -> Player.REPEAT_MODE_ONE
+        }
     }
 
     fun cycleRepeat() {
-        repeatMode = repeatMode.next()
+        setRepeat(repeatMode.next())
     }
 
     /** Called when ExoPlayer reaches the end of the playlist. */
@@ -231,15 +271,17 @@ class PlayerController(context: Context) {
         refreshProgress()
     }
 
+    /** Disconnects from the session. Playback in the service is not affected. */
     fun release() {
         player.removeListener(listener)
         player.release()
     }
 
-    private fun mediaItem(track: Track) = MediaItem.Builder()
-        .setMediaId(track.id.toString())
-        .setUri(track.uri)
-        .build()
+    private fun Int.toRepeatMode(): RepeatMode = when (this) {
+        Player.REPEAT_MODE_ONE -> RepeatMode.One
+        Player.REPEAT_MODE_ALL -> RepeatMode.All
+        else -> RepeatMode.Off
+    }
 
     private companion object {
         /** Pressing previous after this long restarts the current track, like most players. */
