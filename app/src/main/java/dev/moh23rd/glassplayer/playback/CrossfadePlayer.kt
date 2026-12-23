@@ -32,9 +32,9 @@ import kotlinx.coroutines.launch
  *
  * Normal playback runs on the active deck with the whole queue as one
  * playlist, so gapless playback is unchanged. Near the end of a song the
- * watcher looks for a crossfade (the Settings switch and length, or a saved
- * rule for that exact ordered song pair) and prepares the next song on the
- * other deck. When the fade starts, the incoming deck becomes the session
+ * watcher looks for a crossfade (the Settings switch and length, a saved rule
+ * for that exact ordered song pair, or the smart crossfade when both songs'
+ * tempo tags match) and prepares the next song on the other deck. When the fade starts, the incoming deck becomes the session
  * deck: it plays from the start and ramps up while the outgoing deck ramps
  * down and is parked when the fade ends. The watcher reports the change to
  * listeners with a normal auto media-item transition, a position
@@ -498,20 +498,27 @@ class CrossfadePlayer(
             if (preload != null) cancelPreload()
             return
         }
-        val fromId = active.currentMediaItem?.mediaId?.toLongOrNull()
+        val fromItem = active.currentMediaItem
+        val fromId = fromItem?.mediaId?.toLongOrNull()
         val toItem = active.getMediaItemAt(target)
         val toId = toItem.mediaId.toLongOrNull()
         if (fromId == null || toId == null) {
             if (preload != null) cancelPreload()
             return
         }
-        val toDurationMs = TrackMediaItem.toTrack(toItem)?.durationMs ?: 0L
+        // Both tracks ride in the media items' extras, including their tempo
+        // tags (0.0 when the file has none).
+        val fromTrack = fromItem?.let { TrackMediaItem.toTrack(it) }
+        val toTrack = TrackMediaItem.toTrack(toItem)
+        val toDurationMs = toTrack?.durationMs ?: 0L
         val decision = crossfadeDecision(
             fromId = fromId,
             toId = toId,
             fromDurationMs = duration,
             toDurationMs = toDurationMs,
             config = currentConfig(),
+            fromBpm = fromTrack?.bpm ?: 0.0,
+            toBpm = toTrack?.bpm ?: 0.0,
         )
         if (decision.durationMs <= 0) {
             if (preload != null) cancelPreload()
