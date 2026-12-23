@@ -3,7 +3,10 @@ package dev.moh23rd.glassplayer.playback
 import dev.moh23rd.glassplayer.player.RepeatMode
 import java.util.Base64
 import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.cos
+import kotlin.math.floor
+import kotlin.math.round
 import kotlin.math.sin
 
 /** The crossfade length used until the listener picks another one. */
@@ -51,12 +54,17 @@ data class CrossfadeRule(
     val curve: CrossfadeCurve? = null,
 )
 
-/** The crossfade settings and pair rules, read fresh for each transition. */
+/**
+ * The crossfade settings and pair rules, read fresh for each transition.
+ * [smartEnabled] turns on the tempo-matched smart crossfade for songs whose
+ * tags carry a matching tempo.
+ */
 data class CrossfadeConfig(
     val enabled: Boolean = false,
     val durationMs: Int = DEFAULT_CROSSFADE_MS,
     val curve: CrossfadeCurve = DEFAULT_CROSSFADE_CURVE,
     val rules: List<CrossfadeRule> = emptyList(),
+    val smartEnabled: Boolean = false,
 )
 
 /** What a transition should do: [durationMs] of 0 means no crossfade. */
@@ -113,6 +121,88 @@ fun fitCrossfadeMs(requestedMs: Int, fromDurationMs: Long, toDurationMs: Long): 
     return if (fit >= MIN_CROSSFADE_MS) fit else 0
 }
 
+// --- Tempo-matched (smart) crossfade -----------------------------------------
+
+/** Tempo range accepted from tags, in beats per minute. Other values count as unknown. */
+const val MIN_TEMPO_BPM = 30.0
+const val MAX_TEMPO_BPM = 300.0
+
+/** How far apart two tempos may be (relative) after folding half or double time. */
+const val TEMPO_TOLERANCE = 0.05
+
+/** Beats in a bar used by the smart crossfade planner (4/4 time). */
+const val SMART_CROSSFADE_BEATS_PER_BAR = 4
+
+/**
+ * A usable tempo: finite and within [MIN_TEMPO_BPM]..[MAX_TEMPO_BPM]. Missing,
+ * zero or out-of-range values from tags count as unknown and give 0.0.
+ */
+fun sanitizeBpm(bpm: Double): Double =
+    if (bpm.isFinite() && bpm >= MIN_TEMPO_BPM && bpm <= MAX_TEMPO_BPM) bpm else 0.0
+
+/**
+ * Reads the tempo out of a BPM tag's text, like "120", "128.5" or "120 BPM".
+ * Returns 0.0 when the text has no usable tempo.
+ */
+fun parseBpmTag(text: String): Double {
+    val match = Regex("""-?\d+(?:[.,]\d+)?""").find(text) ?: return 0.0
+    val value = match.value.replace(',', '.').toDoubleOrNull() ?: return 0.0
+    return sanitizeBpm(value)
+}
+
+/**
+ * True when the two songs can be blended on the beat: their tempos match
+ * after folding half or double time (a 120 BPM song mixes with a 60 or a
+ * 240 BPM song), within [TEMPO_TOLERANCE]. A missing tempo never matches.
+ */
+fun temposCompatible(fromBpm: Double, toBpm: Double): Boolean {
+    val from = sanitizeBpm(fromBpm)
+    val to = sanitizeBpm(toBpm)
+    if (from == 0.0 || to == 0.0) return false
+    return doubleArrayOf(to, to * 2.0, to / 2.0).any { candidate ->
+        abs(candidate - from) / from <= TEMPO_TOLERANCE
+    }
+}
+
+/** One bar of [SMART_CROSSFADE_BEATS_PER_BAR] beats at [bpm], in milliseconds. */
+fun barDurationMs(bpm: Double): Double {
+    val tempo = sanitizeBpm(bpm)
+    if (tempo == 0.0) return 0.0
+    return 60_000.0 * SMART_CROSSFADE_BEATS_PER_BAR / tempo
+}
+
+/**
+ * Plans a tempo-matched (smart) crossfade: the longest whole number of bars
+ * of the outgoing song's tempo that fits within [configuredMs], the 12 second
+ * limit, half of the outgoing song and half of the incoming song. Returns
+ * null when the tempos clash or are missing, or when not even one bar fits;
+ * the normal crossfade then applies. A smart fade always uses the
+ * [CrossfadeCurve.Smooth] curve.
+ */
+fun smartCrossfadeMs(
+    configuredMs: Int,
+    fromBpm: Double,
+    toBpm: Double,
+    fromDurationMs: Long,
+    toDurationMs: Long,
+): Int? {
+    if (configuredMs <= 0) return null
+    if (!temposCompatible(fromBpm, toBpm)) return null
+    if (fromDurationMs <= 0L || toDurationMs <= 0L) return null
+    val capMs = minOf(
+        configuredMs.toLong(),
+        MAX_CROSSFADE_MS.toLong(),
+        fromDurationMs / 2,
+        toDurationMs / 2,
+    )
+    if (capMs < MIN_CROSSFADE_MS) return null
+    val barMs = barDurationMs(fromBpm)
+    val bars = floor(capMs.toDouble() / barMs).toInt()
+    if (bars < 1) return null
+    val smartMs = round(bars * barMs).toLong().coerceAtMost(capMs).toInt()
+    return if (smartMs >= MIN_CROSSFADE_MS) smartMs else null
+}
+
 /** The rule for the ordered pair, if one is saved. */
 fun findCrossfadeRule(rules: List<CrossfadeRule>, fromId: Long, toId: Long): CrossfadeRule? =
     rules.firstOrNull { it.fromId == fromId && it.toId == toId }
@@ -122,8 +212,11 @@ fun findCrossfadeRule(rules: List<CrossfadeRule>, fromId: Long, toId: Long): Cro
  *
  * A saved pair rule always wins: it can force a crossfade even when the main
  * switch is off, change its length and curve, or turn the crossfade off for
- * that pair. Without a rule, the main switch and settings apply. The result
- * is then fitted to the two song lengths.
+ * that pair. Without a rule, the main switch and settings apply. When the
+ * smart crossfade is on and the two songs have compatible tempos ([fromBpm]
+ * and [toBpm]), the fade becomes whole bars of the outgoing tempo with the
+ * smooth curve; clashing or missing tempos fall back to the normal fade. The
+ * result is then fitted to the two song lengths.
  */
 fun crossfadeDecision(
     fromId: Long,
@@ -131,22 +224,25 @@ fun crossfadeDecision(
     fromDurationMs: Long,
     toDurationMs: Long,
     config: CrossfadeConfig,
+    fromBpm: Double = 0.0,
+    toBpm: Double = 0.0,
 ): CrossfadeDecision {
     val baseCurve = config.curve
     if (fromId == toId) return CrossfadeDecision(0, baseCurve)
     val rule = findCrossfadeRule(config.rules, fromId, toId)
-    val requestedMs: Int
-    val curve: CrossfadeCurve
     if (rule != null) {
-        requestedMs = if (rule.durationMs <= 0) 0 else sanitizeCrossfadeMs(rule.durationMs)
-        curve = rule.curve ?: baseCurve
-    } else {
-        if (!config.enabled) return CrossfadeDecision(0, baseCurve)
-        requestedMs = sanitizeCrossfadeMs(config.durationMs)
-        curve = baseCurve
+        val requestedMs = if (rule.durationMs <= 0) 0 else sanitizeCrossfadeMs(rule.durationMs)
+        val curve = rule.curve ?: baseCurve
+        if (requestedMs <= 0) return CrossfadeDecision(0, curve)
+        return CrossfadeDecision(fitCrossfadeMs(requestedMs, fromDurationMs, toDurationMs), curve)
     }
-    if (requestedMs <= 0) return CrossfadeDecision(0, curve)
-    return CrossfadeDecision(fitCrossfadeMs(requestedMs, fromDurationMs, toDurationMs), curve)
+    if (!config.enabled) return CrossfadeDecision(0, baseCurve)
+    val requestedMs = sanitizeCrossfadeMs(config.durationMs)
+    if (config.smartEnabled) {
+        val smartMs = smartCrossfadeMs(requestedMs, fromBpm, toBpm, fromDurationMs, toDurationMs)
+        if (smartMs != null) return CrossfadeDecision(smartMs, CrossfadeCurve.Smooth)
+    }
+    return CrossfadeDecision(fitCrossfadeMs(requestedMs, fromDurationMs, toDurationMs), baseCurve)
 }
 
 /**
