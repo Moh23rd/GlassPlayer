@@ -13,6 +13,7 @@ import androidx.media3.session.MediaController
 import androidx.media3.session.SessionCommand
 import dev.moh23rd.glassplayer.data.Track
 import dev.moh23rd.glassplayer.library.LibraryCache
+import dev.moh23rd.glassplayer.playback.EqualizerCommands
 import dev.moh23rd.glassplayer.playback.PlaybackToolsCommands
 import dev.moh23rd.glassplayer.playback.PreviousAction
 import dev.moh23rd.glassplayer.playback.addToHistory
@@ -38,6 +39,9 @@ import kotlin.random.Random
  * Shuffle follows the saved scope and rules. With Persistent shuffle on, the
  * shuffle switch and the original queue order are saved, so a reconnected app
  * keeps shuffle on and turning it off puts the original order back.
+ *
+ * The equaliser controls send custom session commands to PlaybackService's
+ * EqualizerController; EqualizerSession carries its state back to the UI.
  */
 class PlayerController(private val player: MediaController, context: Context) {
     private val appContext = context.applicationContext
@@ -559,6 +563,47 @@ class PlayerController(private val player: MediaController, context: Context) {
     /** Turns A-B repeat off. */
     fun clearABRepeat() {
         sendToolsCommand(PlaybackToolsCommands.abClear)
+    }
+
+    // --- Equaliser ----------------------------------------------------------------
+    // The system equaliser lives in PlaybackService (see EqualizerController).
+    // These methods send custom session commands; EqualizerSession carries the
+    // state back to the UI.
+
+    /** Turns the equaliser on or off. */
+    fun setEqualizerEnabled(enabled: Boolean) {
+        sendEqualizerCommand(
+            EqualizerCommands.setEnabled,
+            Bundle().apply { putBoolean(EqualizerCommands.EXTRA_ENABLED, enabled) },
+        )
+    }
+
+    /** Chooses a device preset, or [dev.moh23rd.glassplayer.playback.EQ_PRESET_CUSTOM] for Custom. */
+    fun selectEqualizerPreset(preset: Int) {
+        sendEqualizerCommand(
+            EqualizerCommands.selectPreset,
+            Bundle().apply { putInt(EqualizerCommands.EXTRA_PRESET, preset) },
+        )
+    }
+
+    /** Sets the level of one equaliser band, in millibels. */
+    fun setEqualizerBand(index: Int, levelMb: Int) {
+        sendEqualizerCommand(
+            EqualizerCommands.setBand,
+            Bundle().apply {
+                putInt(EqualizerCommands.EXTRA_BAND, index)
+                putInt(EqualizerCommands.EXTRA_LEVEL_MB, levelMb)
+            },
+        )
+    }
+
+    /** Puts every equaliser band back to 0 dB. */
+    fun resetEqualizer() {
+        sendEqualizerCommand(EqualizerCommands.reset)
+    }
+
+    private fun sendEqualizerCommand(command: SessionCommand, extras: Bundle = Bundle.EMPTY) {
+        player.sendCustomCommand(command, extras)
     }
 
     private fun sendToolsCommand(command: SessionCommand, extras: Bundle = Bundle.EMPTY) {
