@@ -14,10 +14,15 @@ import androidx.media3.session.MediaSession
 import dev.moh23rd.glassplayer.library.LibraryCache
 import dev.moh23rd.glassplayer.library.MediaStoreSource
 import dev.moh23rd.glassplayer.playback.CrossfadePlayer
+import dev.moh23rd.glassplayer.playback.EqualizerController
+import dev.moh23rd.glassplayer.playlist.Playlist
+import dev.moh23rd.glassplayer.playlist.decodePlaylists
+import dev.moh23rd.glassplayer.playlist.playlistTracks
 import dev.moh23rd.glassplayer.player.QueueSnapshot
 import dev.moh23rd.glassplayer.player.TrackMediaItem
 import dev.moh23rd.glassplayer.player.effectiveRepeatMode
 import dev.moh23rd.glassplayer.player.shuffleAllQueue
+import dev.moh23rd.glassplayer.player.startQueue
 import dev.moh23rd.glassplayer.player.toPlayerRepeatMode
 import dev.moh23rd.glassplayer.settings.AppSettings
 import kotlinx.coroutines.CoroutineScope
@@ -42,8 +47,10 @@ import kotlin.random.Random
  *   headset connecting back within five minutes plays again, if the setting is
  *   on. A deliberate play or pause clears this.
  * - **Bluetooth auto-play**: when a Bluetooth audio device connects while
- *   nothing is playing, the saved choice starts playback: the last queue, or
- *   the phone's library shuffled with the saved shuffle rules.
+ *   nothing is playing, the saved choice starts playback: the last queue, the
+ *   phone's library shuffled with the saved shuffle rules, or a chosen
+ *   playlist in its song order (with the playlist's own equaliser when it
+ *   has one).
  * - **Rhythm haptics**: attaches Android's [HapticGenerator] to both decks'
  *   audio sessions, so the phone's haptic motor follows the music on phones
  *   that support it. The switch is unavailable on other phones.
@@ -61,6 +68,7 @@ class SystemIntegrationController(
     private val scope: CoroutineScope,
     sessionIdA: Int,
     sessionIdB: Int,
+    private val equalizer: EqualizerController,
     private val clock: () -> Long = SystemClock::elapsedRealtime,
 ) {
     private val context = context.applicationContext
@@ -267,6 +275,7 @@ class SystemIntegrationController(
                     playing = player.isPlaying,
                     playWhenReady = player.playWhenReady,
                     hasQueue = hasQueue,
+                    hasPlaylist = chosenPlaylist() != null,
                 )
             ) {
                 autoPlay(option)
@@ -299,6 +308,49 @@ class SystemIntegrationController(
             BluetoothAutoPlay.Off -> Unit
             BluetoothAutoPlay.LastQueue -> tileLastQueue()
             BluetoothAutoPlay.LibraryShuffle -> shuffleLibraryAndPlay()
+            BluetoothAutoPlay.Playlist -> playChosenPlaylist()
+        }
+    }
+
+    /** The playlist chosen for Bluetooth auto-play, when it exists and has songs. */
+    private fun chosenPlaylist(): Playlist? {
+        val id = AppSettings.bluetoothPlaylistIdState
+        if (id.isBlank()) return null
+        return decodePlaylists(AppSettings.playlistsText(context))
+            .firstOrNull { it.id == id && it.trackIds.isNotEmpty() }
+    }
+
+    /**
+     * Starts the chosen playlist in its song order, with the playlist's own
+     * equaliser when it has one. Loads the library first when the app has not
+     * read it yet in this process.
+     */
+    private fun playChosenPlaylist() {
+        val playlist = chosenPlaylist() ?: return
+        scope.launch {
+            val loaded = withContext(Dispatchers.IO) {
+                val cached = LibraryCache.tracks
+                if (cached.isNotEmpty()) {
+                    cached
+                } else {
+                    runCatching { MediaStoreSource.load(context) }.getOrDefault(emptyList())
+                }
+            }
+            if (released || loaded.isEmpty()) return@launch
+            if (LibraryCache.tracks.isEmpty()) LibraryCache.tracks = loaded
+            val tracks = playlistTracks(playlist, loaded)
+            if (tracks.isEmpty()) return@launch
+            player.shuffleModeEnabled = false
+            if (AppSettings.shufflePersistent(context)) {
+                AppSettings.setShuffleEnabled(context, false)
+                AppSettings.setShuffleOriginalOrder(context, tracks.map { it.id })
+            }
+            equalizer.setOverride(playlist.eq, if (playlist.eq != null) playlist.name else null)
+            val state = startQueue(tracks, 0)
+            val items = state.items.map(TrackMediaItem::from)
+            player.setMediaItems(items, state.currentIndex, 0L)
+            player.prepare()
+            player.play()
         }
     }
 
