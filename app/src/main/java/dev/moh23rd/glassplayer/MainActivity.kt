@@ -31,15 +31,15 @@ import com.google.common.util.concurrent.ListenableFuture
 import dev.moh23rd.glassplayer.playback.PlaybackService
 import dev.moh23rd.glassplayer.player.PlayerController
 import dev.moh23rd.glassplayer.settings.AppSettings
+import dev.moh23rd.glassplayer.settings.LikedStore
 import dev.moh23rd.glassplayer.ui.LibraryScreen
 import dev.moh23rd.glassplayer.ui.LyricsScreen
 import dev.moh23rd.glassplayer.ui.NowPlayingScreen
-import dev.moh23rd.glassplayer.ui.QueueScreen
 import dev.moh23rd.glassplayer.ui.SettingsScreen
 import dev.supergooey.materialglass.ui.theme.SharedTheme
 
-/** The app's screens. Now Playing and Lyrics need a current track. */
-private enum class Screen { Library, NowPlaying, Queue, Lyrics, Settings }
+/** The app's screens. Now Playing and Lyrics need a current track; the queue is a sheet in Now Playing. */
+private enum class Screen { Library, NowPlaying, Lyrics, Settings }
 
 class MainActivity : ComponentActivity() {
     private var controller: PlayerController? = null
@@ -50,6 +50,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         AppSettings.load(applicationContext)
+        LikedStore.load(applicationContext)
 
         // Connect to the playback service's MediaSession. The service owns
         // the ExoPlayer, so playback keeps going when this activity is gone.
@@ -122,7 +123,7 @@ private fun AppNavigation(player: PlayerController) {
 
     BackHandler(enabled = shown != Screen.Library) {
         screen = when (shown) {
-            Screen.Queue, Screen.Lyrics -> if (player.currentTrack == null) Screen.Library else Screen.NowPlaying
+            Screen.Lyrics -> if (player.currentTrack == null) Screen.Library else Screen.NowPlaying
             else -> Screen.Library
         }
     }
@@ -136,12 +137,7 @@ private fun AppNavigation(player: PlayerController) {
         Screen.NowPlaying -> NowPlayingScreen(
             controller = player,
             onBack = { screen = Screen.Library },
-            onOpenQueue = { screen = Screen.Queue },
             onOpenLyrics = { screen = Screen.Lyrics },
-        )
-        Screen.Queue -> QueueScreen(
-            controller = player,
-            onBack = { screen = if (player.currentTrack == null) Screen.Library else Screen.NowPlaying },
         )
         Screen.Lyrics -> LyricsScreen(
             controller = player,

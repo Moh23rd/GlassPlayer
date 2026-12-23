@@ -2,36 +2,34 @@ package dev.moh23rd.glassplayer.ui
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.DeleteSweep
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.History
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -42,200 +40,215 @@ import androidx.compose.ui.unit.dp
 import dev.moh23rd.glassplayer.data.Track
 import dev.moh23rd.glassplayer.library.formatTime
 import dev.moh23rd.glassplayer.player.PlayerController
-import dev.supergooey.materialglass.components.GlassHorizontalFloatingToolbar
-import dev.supergooey.materialglass.components.GlassToolbarItem
-import dev.supergooey.materialglass.glass.GlassScope
+import dev.moh23rd.glassplayer.player.QueueState
 
 /**
- * The queue: every queued track in play order on a calm gradient backdrop.
+ * The queue as a modal bottom sheet, opened from the queue button in Now
+ * Playing. All controls are plain Material; the glass stays on the Now Playing
+ * top bar. Glass is never used inside a bottom sheet.
  *
- * Glass sits only on the fixed top bar ([GlassHorizontalFloatingToolbar] with
- * the back FAB, the title and a clear button). The list itself is plain
- * Material content: tap a song to jump to it, or remove it with the close
- * button on the row. The track that is playing is marked in the primary color.
+ * The sheet shows the song count and which song is playing, the queue in play
+ * order, and a clear button. Tap a song to jump to it (the sheet then closes),
+ * or remove it with the close button on the row. The track that is playing is
+ * marked in the primary color.
  *
  * With the Queue history switch on, the songs played before the current one
- * show above it under a "Played" heading. Tap one to play it again, or clear
- * the history from the heading.
+ * show above the queue under a "Played" heading. Tap one to play it again (the
+ * sheet then closes), or clear the history from the heading.
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun QueueScreen(controller: PlayerController, onBack: () -> Unit) {
+fun QueueSheet(controller: PlayerController, onDismiss: () -> Unit) {
+    val sheetState = rememberBottomSheetState(
+        initialValue = SheetValue.Hidden,
+        enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+    )
     val queue = controller.queue
     val history = controller.history
     val showHistory = controller.historyEnabled && history.isNotEmpty()
 
-    GlassScope(modifier = Modifier.fillMaxSize()) {
-        Box(modifier = Modifier.fillMaxSize()) {
-            CalmBackdrop(Modifier.matchParentSize())
-
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .windowInsetsPadding(WindowInsets.statusBars)
-                    .windowInsetsPadding(WindowInsets.navigationBars),
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 24.dp, end = 24.dp, top = 4.dp, bottom = 24.dp),
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                // Room for the floating toolbar above.
-                Spacer(Modifier.height(104.dp))
-
-                Column(modifier = Modifier.padding(horizontal = 24.dp)) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Rounded.QueueMusic,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(28.dp),
+                )
+                Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = when {
-                            queue.items.isEmpty() -> "Nothing queued"
-                            queue.items.size == 1 -> "1 song"
-                            else -> "${queue.items.size} songs"
-                        },
+                        text = "Queue",
                         style = MaterialTheme.typography.headlineSmall,
                         color = MaterialTheme.colorScheme.onSurface,
                     )
-                    if (queue.items.isNotEmpty()) {
-                        Text(
-                            text = "Playing ${queue.currentIndex + 1} of ${queue.items.size}",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
-
-                Spacer(Modifier.height(8.dp))
-
-                if (queue.items.isEmpty()) {
-                    EmptyQueue(modifier = Modifier.fillMaxSize())
-                } else {
-                    LazyColumn(
-                        modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
-                        verticalArrangement = Arrangement.spacedBy(2.dp),
-                    ) {
-                        if (showHistory) {
-                            item(key = "history-header") {
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(start = 12.dp, end = 4.dp, top = 4.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                ) {
-                                    Text(
-                                        text = "Played",
-                                        style = MaterialTheme.typography.labelLarge,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        modifier = Modifier.weight(1f),
-                                    )
-                                    TextButton(onClick = { controller.clearHistory() }) {
-                                        Text("Clear history")
-                                    }
-                                }
-                            }
-                            itemsIndexed(
-                                items = history,
-                                key = { index, item -> "history-$index-${item.id}" },
-                            ) { _, item ->
-                                HistoryRow(item = item, onClick = { controller.playFromHistory(item) })
-                            }
-                            item(key = "queue-header") {
-                                Text(
-                                    text = "Queue",
-                                    style = MaterialTheme.typography.labelLarge,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.padding(start = 12.dp, top = 10.dp, bottom = 2.dp),
-                                )
-                            }
-                        }
-                        itemsIndexed(
-                            items = queue.items,
-                            key = { index, item -> "$index-${item.id}" },
-                        ) { index, item ->
-                            val current = index == queue.currentIndex
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clip(RoundedCornerShape(22.dp))
-                                    .clickable { controller.playAt(index) }
-                                    .padding(start = 12.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                AlbumArt(track = item, modifier = Modifier.size(46.dp), corner = 12.dp)
-                                Spacer(Modifier.width(12.dp))
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = item.title,
-                                        style = MaterialTheme.typography.titleMedium,
-                                        color = if (current) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
-                                    Text(
-                                        text = item.artist,
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
-                                }
-                                Spacer(Modifier.width(8.dp))
-                                if (current) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.GraphicEq,
-                                        contentDescription = "Now playing",
-                                        tint = MaterialTheme.colorScheme.primary,
-                                        modifier = Modifier.size(20.dp),
-                                    )
-                                } else {
-                                    Text(
-                                        text = formatTime(item.durationMs),
-                                        style = MaterialTheme.typography.labelLarge,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
-                                }
-                                IconButton(
-                                    onClick = { controller.removeAt(index) },
-                                    modifier = Modifier.size(40.dp),
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.Close,
-                                        contentDescription = "Remove ${item.title} from queue",
-                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        modifier = Modifier.size(18.dp),
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-
-            // The top bar: back FAB, title and clear button.
-            GlassHorizontalFloatingToolbar(
-                showFab = true,
-                onFabClick = onBack,
-                modifier = Modifier
-                    .align(Alignment.TopCenter)
-                    .windowInsetsPadding(WindowInsets.statusBars)
-                    .padding(top = 8.dp),
-                fabIcon = {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                        contentDescription = "Back",
-                        modifier = Modifier.fillMaxSize(),
+                    Text(
+                        text = queueSummary(queue),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                },
-            ) {
-                Text(
-                    text = "Queue",
-                    style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.padding(start = 20.dp, end = 4.dp),
-                )
+                }
                 if (queue.items.isNotEmpty()) {
-                    GlassToolbarItem(
-                        selected = false,
-                        onClick = { controller.clear() },
+                    IconButton(
+                        onClick = {
+                            controller.clear()
+                            onDismiss()
+                        },
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.DeleteSweep,
                             contentDescription = "Clear queue",
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                 }
             }
+
+            Spacer(Modifier.height(8.dp))
+
+            if (queue.items.isEmpty()) {
+                EmptyQueue(modifier = Modifier.fillMaxWidth())
+            } else {
+                LazyColumn(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = 440.dp),
+                    contentPadding = PaddingValues(vertical = 4.dp),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    if (showHistory) {
+                        item(key = "history-header") {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(start = 4.dp, end = 4.dp, top = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    text = "Played",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                TextButton(onClick = { controller.clearHistory() }) {
+                                    Text("Clear history")
+                                }
+                            }
+                        }
+                        itemsIndexed(
+                            items = history,
+                            key = { index, item -> "history-$index-${item.id}" },
+                        ) { _, item ->
+                            HistoryRow(
+                                item = item,
+                                onClick = {
+                                    controller.playFromHistory(item)
+                                    onDismiss()
+                                },
+                            )
+                        }
+                        item(key = "queue-header") {
+                            Text(
+                                text = "Queue",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(start = 4.dp, top = 10.dp, bottom = 2.dp),
+                            )
+                        }
+                    }
+                    itemsIndexed(
+                        items = queue.items,
+                        key = { index, item -> "$index-${item.id}" },
+                    ) { index, item ->
+                        QueueRow(
+                            item = item,
+                            current = index == queue.currentIndex,
+                            onClick = {
+                                controller.playAt(index)
+                                onDismiss()
+                            },
+                            onRemove = { controller.removeAt(index) },
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** "Nothing queued", or "12 songs · Playing 4 of 12". */
+private fun queueSummary(queue: QueueState): String {
+    if (queue.items.isEmpty()) return "Nothing queued"
+    val count = if (queue.items.size == 1) "1 song" else "${queue.items.size} songs"
+    val playing = (queue.currentIndex + 1).coerceIn(1, queue.items.size)
+    return "$count · Playing $playing of ${queue.items.size}"
+}
+
+/** One song in the queue sheet: tap to jump to it, or remove it with the close button. */
+@Composable
+private fun QueueRow(item: Track, current: Boolean, onClick: () -> Unit, onRemove: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(22.dp))
+            .clickable(onClick = onClick)
+            .padding(start = 4.dp, top = 6.dp, bottom = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        AlbumArt(track = item, modifier = Modifier.size(46.dp), corner = 12.dp)
+        Spacer(Modifier.width(12.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = item.title,
+                style = MaterialTheme.typography.titleMedium,
+                color = if (current) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = item.artist,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        Spacer(Modifier.width(8.dp))
+        if (current) {
+            Icon(
+                imageVector = Icons.Rounded.GraphicEq,
+                contentDescription = "Now playing",
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(20.dp),
+            )
+        } else {
+            Text(
+                text = formatTime(item.durationMs),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        IconButton(
+            onClick = onRemove,
+            modifier = Modifier.size(40.dp),
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.Close,
+                contentDescription = "Remove ${item.title} from queue",
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(18.dp),
+            )
         }
     }
 }
@@ -248,7 +261,7 @@ private fun HistoryRow(item: Track, onClick: () -> Unit) {
             .fillMaxWidth()
             .clip(RoundedCornerShape(22.dp))
             .clickable(onClick = onClick)
-            .padding(start = 12.dp, end = 12.dp, top = 6.dp, bottom = 6.dp),
+            .padding(start = 4.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         AlbumArt(track = item, modifier = Modifier.size(40.dp), corner = 10.dp)
@@ -281,7 +294,7 @@ private fun HistoryRow(item: Track, onClick: () -> Unit) {
 @Composable
 private fun EmptyQueue(modifier: Modifier = Modifier) {
     Column(
-        modifier = modifier.padding(horizontal = 32.dp),
+        modifier = modifier.padding(horizontal = 16.dp, vertical = 32.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
@@ -289,9 +302,9 @@ private fun EmptyQueue(modifier: Modifier = Modifier) {
             imageVector = Icons.AutoMirrored.Rounded.QueueMusic,
             contentDescription = null,
             tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f),
-            modifier = Modifier.size(64.dp),
+            modifier = Modifier.size(56.dp),
         )
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(12.dp))
         Text(
             text = "Nothing queued",
             style = MaterialTheme.typography.titleLarge,

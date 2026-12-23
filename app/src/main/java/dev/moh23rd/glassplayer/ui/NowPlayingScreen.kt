@@ -29,6 +29,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.Bedtime
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.Loop
 import androidx.compose.material.icons.rounded.Lyrics
 import androidx.compose.material.icons.rounded.Repeat
@@ -38,6 +40,7 @@ import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
@@ -59,6 +62,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
@@ -71,6 +75,7 @@ import dev.moh23rd.glassplayer.player.RepeatMode
 import dev.moh23rd.glassplayer.playback.DEFAULT_PLAYBACK_SPEED
 import dev.moh23rd.glassplayer.playback.PlaybackToolsSession
 import dev.moh23rd.glassplayer.playback.playbackSpeedLabel
+import dev.moh23rd.glassplayer.settings.LikedStore
 import dev.moh23rd.glassplayer.sleep.SleepTimerSession
 import dev.moh23rd.glassplayer.sleep.SleepTimerState
 import dev.supergooey.materialglass.components.GlassButtonGroup
@@ -92,28 +97,29 @@ private val ThumbTrackGap = 6.dp
  * glass controls floating over it.
  *
  * - Top: [GlassHorizontalFloatingToolbar] with a back FAB, the track title and
- *   the queue button.
- * - Middle: large album art, title and artist.
+ *   the queue button, which opens [QueueSheet].
+ * - Middle: large album art, title, artist and a heart button that likes or
+ *   unlikes the song (liked songs feed the Favor liked songs shuffle rule).
  * - Bottom: the wavy Material seek bar with current and total time, the
  *   shuffle / repeat [GlassButtonGroup] next to the lyrics, sleep timer,
  *   speed and A-B repeat [GlassIconButton]s, and [GlassMediaControls] for
  *   play/pause, previous and next.
  *
  * The sleep timer button opens [SleepTimerSheet], the speed button opens
- * [SpeedSheet] and the A-B button opens [ABRepeatSheet]. A button gets a
- * small dot while its tool is active (a timer is on, the speed is not 1x, or
- * A-B repeat has a mark set), so the state is visible after the sheet is
- * closed.
+ * [SpeedSheet], the A-B button opens [ABRepeatSheet] and the queue button
+ * opens [QueueSheet]. A button gets a small dot while its tool is active (a
+ * timer is on, the speed is not 1x, or A-B repeat has a mark set), so the
+ * state is visible after the sheet is closed.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun NowPlayingScreen(
     controller: PlayerController,
     onBack: () -> Unit,
-    onOpenQueue: () -> Unit,
     onOpenLyrics: () -> Unit,
 ) {
     val track = controller.currentTrack ?: return
+    val context = LocalContext.current
 
     // The player doesn't push its position; read it while this screen is visible.
     LaunchedEffect(controller) {
@@ -125,6 +131,7 @@ fun NowPlayingScreen(
 
     val shuffled = controller.queue.shuffled
     val repeat = controller.repeatMode
+    var showQueueSheet by rememberSaveable { mutableStateOf(false) }
     var showSleepTimer by rememberSaveable { mutableStateOf(false) }
     var showSpeedSheet by rememberSaveable { mutableStateOf(false) }
     var showABSheet by rememberSaveable { mutableStateOf(false) }
@@ -155,7 +162,7 @@ fun NowPlayingScreen(
                         .fillMaxWidth(),
                     contentAlignment = Alignment.Center,
                 ) {
-                    val artSize = minOf(maxWidth * 0.84f, maxHeight - 124.dp).coerceAtLeast(96.dp)
+                    val artSize = minOf(maxWidth * 0.84f, maxHeight - 140.dp).coerceAtLeast(96.dp)
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         AlbumArt(
                             track = track,
@@ -179,14 +186,39 @@ fun NowPlayingScreen(
                             overflow = TextOverflow.Ellipsis,
                         )
                         Spacer(Modifier.height(4.dp))
-                        Text(
-                            text = track.artist,
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = Color.White.copy(alpha = 0.78f),
-                            textAlign = TextAlign.Center,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Center,
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Text(
+                                text = track.artist,
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = Color.White.copy(alpha = 0.78f),
+                                textAlign = TextAlign.Center,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f, fill = false),
+                            )
+                            val liked = track.id in LikedStore.ids
+                            IconButton(
+                                onClick = { LikedStore.toggle(context, track.id) },
+                                modifier = Modifier
+                                    .padding(start = 4.dp)
+                                    .size(36.dp),
+                            ) {
+                                Icon(
+                                    imageVector = if (liked) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
+                                    contentDescription = if (liked) {
+                                        "Unlike ${track.title}"
+                                    } else {
+                                        "Like ${track.title}"
+                                    },
+                                    tint = if (liked) Color(0xFFFF5C7A) else Color.White.copy(alpha = 0.86f),
+                                    modifier = Modifier.size(22.dp),
+                                )
+                            }
+                        }
                     }
                 }
 
@@ -329,7 +361,7 @@ fun NowPlayingScreen(
                 )
                 GlassToolbarItem(
                     selected = false,
-                    onClick = onOpenQueue,
+                    onClick = { showQueueSheet = true },
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Rounded.QueueMusic,
@@ -348,6 +380,9 @@ fun NowPlayingScreen(
     }
     if (showABSheet) {
         ABRepeatSheet(controller = controller, onDismiss = { showABSheet = false })
+    }
+    if (showQueueSheet) {
+        QueueSheet(controller = controller, onDismiss = { showQueueSheet = false })
     }
 }
 
