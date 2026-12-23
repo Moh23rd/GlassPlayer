@@ -14,7 +14,9 @@ import androidx.media3.session.MediaController
 import androidx.media3.session.SessionCommand
 import dev.moh23rd.glassplayer.data.Track
 import dev.moh23rd.glassplayer.library.LibraryCache
+import dev.moh23rd.glassplayer.playlist.Playlist
 import dev.moh23rd.glassplayer.playback.EqualizerCommands
+import dev.moh23rd.glassplayer.playback.encodeEqBands
 import dev.moh23rd.glassplayer.playback.PlaybackToolsCommands
 import dev.moh23rd.glassplayer.playback.PreviousAction
 import dev.moh23rd.glassplayer.playback.addToHistory
@@ -77,6 +79,9 @@ class PlayerController(private val player: MediaController, context: Context) {
         private set
 
     val currentTrack: Track? get() = queue.current
+
+    /** The playlist whose own equaliser is active for this playback session, or null. */
+    private var activePlaylistId: String? = null
 
     private val listener = object : Player.Listener {
         override fun onIsPlayingChanged(playing: Boolean) {
@@ -207,6 +212,43 @@ class PlayerController(private val player: MediaController, context: Context) {
     }
 
     /**
+     * Plays [tracks] (a playlist's songs) from [startIndex], shuffled when
+     * shuffle is on. When the playlist has its own equaliser, the service
+     * uses it while this queue plays instead of the app equaliser.
+     */
+    fun playPlaylist(playlist: Playlist, tracks: List<Track>, startIndex: Int = 0) {
+        if (tracks.isEmpty()) return
+        val index = startIndex.coerceIn(0, tracks.lastIndex)
+        start(prepareQueue(tracks, index), playlist)
+    }
+
+    /** Plays every song of [playlist] shuffled, with the playlist's equaliser when it has one. */
+    fun playPlaylistShuffled(playlist: Playlist, tracks: List<Track>) {
+        if (tracks.isEmpty()) return
+        start(
+            shuffleAllQueue(
+                tracks = tracks,
+                scope = shuffleScope(),
+                rules = shuffleRules(),
+                likedIds = LikedStore.ids,
+                library = libraryForShuffle(),
+                random = Random.Default,
+            ),
+            playlist,
+        )
+    }
+
+    /**
+     * Applies a changed playlist equaliser when that playlist is playing: the
+     * new settings take over at once, and clearing them hands back to the app
+     * equaliser. Does nothing when another queue is playing.
+     */
+    fun updatePlaylistEq(playlist: Playlist) {
+        if (activePlaylistId != playlist.id) return
+        sendEqualizerOverride(playlist)
+    }
+
+    /**
      * The queue for a new list: in order, or shuffled with the saved scope and
      * rules when shuffle is on. The chosen song plays first either way.
      */
@@ -233,11 +275,12 @@ class PlayerController(private val player: MediaController, context: Context) {
         refreshProgress()
     }
 
-    private fun start(state: QueueState) {
+    private fun start(state: QueueState, playlist: Playlist? = null) {
         if (state.isEmpty) return
         queue = state
         history = emptyList()
         persistShuffleState()
+        sendEqualizerOverride(playlist)
         player.setMediaItems(state.items.map(TrackMediaItem::from), state.currentIndex, 0L)
         player.prepare()
         player.play()
@@ -361,6 +404,7 @@ class PlayerController(private val player: MediaController, context: Context) {
     fun clear() {
         queue = QueueState()
         persistShuffleState()
+        sendEqualizerOverride(null)
         history = emptyList()
         isPlaying = false
         positionMs = 0L
@@ -622,6 +666,25 @@ class PlayerController(private val player: MediaController, context: Context) {
 
     private fun sendEqualizerCommand(command: SessionCommand, extras: Bundle = Bundle.EMPTY) {
         player.sendCustomCommand(command, extras)
+    }
+
+    /**
+     * Tells PlaybackService to use [playlist]'s own equaliser for the queue
+     * that is starting, or the app equaliser when it is null or has none.
+     */
+    private fun sendEqualizerOverride(playlist: Playlist?) {
+        activePlaylistId = playlist?.id
+        val eq = playlist?.eq
+        val extras = Bundle().apply {
+            putBoolean(EqualizerCommands.EXTRA_OVERRIDE_PRESENT, eq != null)
+            if (eq != null) {
+                putBoolean(EqualizerCommands.EXTRA_ENABLED, eq.enabled)
+                putInt(EqualizerCommands.EXTRA_PRESET, eq.preset)
+                putString(EqualizerCommands.EXTRA_OVERRIDE_BANDS, encodeEqBands(eq.bandLevelsMb))
+                putString(EqualizerCommands.EXTRA_OVERRIDE_NAME, playlist?.name.orEmpty())
+            }
+        }
+        player.sendCustomCommand(EqualizerCommands.setOverride, extras)
     }
 
     private fun sendToolsCommand(command: SessionCommand, extras: Bundle = Bundle.EMPTY) {
