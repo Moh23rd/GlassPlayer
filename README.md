@@ -32,7 +32,7 @@ accounts, no ads, no analytics.
 - `GlassMediaControls` for play/pause, previous (restarts the track after 3
   seconds) and next.
 - Shuffle and repeat (off / all / one) toggles in a `GlassButtonGroup`, next
-  to lyrics, sleep timer, playback speed and A-B repeat
+  to lyrics, sleep timer, playback speed, A-B repeat and equaliser
   `GlassIconButton`s. Shuffle follows the saved scope and rules.
 - A heart button beside the artist likes or unlikes the song.
 - Sleep timer sheet (from the glass bedtime button): 15, 30, 45 or 60 minute
@@ -45,8 +45,10 @@ accounts, no ads, no analytics.
 - Playback speed sheet (from the speed button): presets, a fine-tune slider
   and a typed value from 0.25x to 3x in 0.05 steps, with a "This song only"
   switch. A-B repeat sheet (from the loop button): set A, set B (at least
-  half a second after A), move or clear the marks, and the live position. A
-  small dot marks each button while its tool is active.
+  half a second after A), move or clear the marks, and the live position.
+  Equaliser sheet (from the equaliser button): on/off, the phone's presets
+  plus Custom, one slider per band and Reset to flat. A small dot marks each
+  button while its tool is active.
 
 **Queue**
 - A modal bottom sheet, opened from the queue button in Now Playing. Plain
@@ -130,6 +132,27 @@ accounts, no ads, no analytics.
   250 ms, 500 ms or 1 s (or Off), chosen in Settings. It applies to the app,
   the notification, the lock screen and headset buttons, and Pause answers at
   once.
+- ReplayGain (Settings → Playback → Loudness): Off, Track or Album mode
+  sets each song's volume from its loudness. Gain, album gain and peak are
+  read from the file's tags (ID3 TXXX, Vorbis comments, MP4 freeform atoms)
+  while the library loads. The pre-amp adds -12 to +12 dB in 0.5 dB steps,
+  and Prevent clipping (on by default) lowers the gain when a song's peak
+  would pass full scale. The gain is applied inside each deck's audio sink,
+  so quiet songs can be made louder as well as loud ones quieter, and it
+  works together with the crossfade, play/pause fade and sleep fade.
+- Local loudness analysis: for songs without ReplayGain tags, EBU R128
+  integrated loudness is measured on the phone (no FFmpeg, no network).
+  Settings → Playback → Loudness has "Analyze songs now" with a progress bar
+  and Stop, and "Analyze while charging" (on by default) measures missing
+  songs in the background while the phone charges and stops on unplug.
+  Results are saved with the song and the file's size and change time, are
+  reused after a restart, and are measured again when the file changed.
+- Equaliser: the platform equaliser (bands, band range and presets from the
+  device) runs in `PlaybackService` on both decks' audio sessions, so it
+  survives crossfades and keeps working with the app closed. On/off, preset
+  and band levels are saved; Reset puts every band at 0 dB. A phone without a
+  system equaliser shows an explanation. Controls are in Settings → Playback
+  tools → Equaliser and in the Now Playing equaliser sheet.
 - Circular queue (in Settings): with repeat off, the queue wraps from the last
   song back to the first. Next on the last song goes to the first and Previous
   on the first song goes to the last; the repeat button keeps showing Off.
@@ -146,8 +169,9 @@ accounts, no ads, no analytics.
 
 **Settings**
 - Organised into sections, each with a heading and one or more cards:
-  Appearance (Theme), Playback (Playback, Crossfade, Shuffle), Playback tools
-  and About. New settings go into the section they belong to.
+  Appearance (Theme), Playback (Playback, Crossfade, Shuffle, Loudness),
+  Playback tools (Playback tools, Equaliser) and About. New settings go into
+  the section they belong to.
 - Appearance: light / dark switch, a seed color picker (the Material Glass
   seed list, plus the wallpaper's dynamic colors) and a palette style picker
   (Calm, Expressive, Vibrant, Mono). The default seed is blue. Choices are
@@ -156,9 +180,11 @@ accounts, no ads, no analytics.
 - Playback: play/pause fade length, circular queue switch and playback notes;
   Crossfade: switch, length, curve, smart crossfade and song-pair transitions;
   Shuffle: scope, Favor liked songs, Spread out artists and Persistent
-  shuffle.
+  shuffle; Loudness: ReplayGain mode, pre-amp, Prevent clipping, Analyze while
+  charging, analysis progress and "Analyze songs now".
 - Playback tools: skip silence, the Previous button choice, auto-play on skip
-  and queue history. Choices are saved.
+  and queue history; Equaliser: on/off, presets, band sliders and Reset to
+  flat. Choices are saved.
 
 ## All 7 glass components
 
@@ -167,7 +193,7 @@ accounts, no ads, no analytics.
 | `GlassMediaControls` | Now Playing: play/pause, previous, next |
 | `GlassSplitButton` | Library: "Play all" with a shuffle toggle side |
 | `GlassButtonGroup` | Now Playing: shuffle and repeat toggles |
-| `GlassIconButton` | Library: search, settings, clear search; Now Playing: lyrics, sleep timer, playback speed, A-B repeat |
+| `GlassIconButton` | Library: search, settings, clear search; Now Playing: lyrics, sleep timer, playback speed, A-B repeat, equaliser |
 | `GlassFloatingToolbar` | Top bars: Now Playing (back, title, queue); Lyrics; Settings |
 | `GlassFabMenu` | Library: sort options (Title, Artist, Recently added) |
 | `GlassRadialMenu` | Library: long-press a song (Play next, Add to queue, Share, Details) |
@@ -184,10 +210,11 @@ Upcoming features are split into 18 segments in [docs/roadmap.md](docs/roadmap.m
 Segments 1 (gapless playback, play/pause fade and circular queue), 2 (crossfade
 and song-pair transitions), 3 (tempo-matched smart crossfade) and 4 (playback
 tools: skip silence, A-B repeat, playback speed, Previous button, auto-play on
-skip and queue history) and 5 (Shuffle 2.0: scope, rules, liked songs and
-persistent shuffle; categorised Settings; the queue as a bottom sheet) are
-done; each later segment starts only after the one before it has a green CI
-run.
+skip and queue history), 5 (Shuffle 2.0: scope, rules, liked songs and
+persistent shuffle; categorised Settings; the queue as a bottom sheet) and
+6 (loudness: ReplayGain from tags, local EBU R128 analysis and the equaliser
+in the service with a Now Playing shortcut) are done; each later segment
+starts only after the one before it has a green CI run.
 
 ## Project layout
 
@@ -225,7 +252,7 @@ Requires JDK 17+ (CI uses 21), `curl` or `wget` and `unzip` on the first run
 downloads Gradle 9.5.0 into `~/.gradle`.
 
 ```sh
-./gradlew :app:testDebugUnitTest     # unit tests for time formatting, library sort/filter, queue logic, playback fades, crossfade curves and pair rules, smart crossfade and BPM tag reading, playback tools (Previous button, auto-play on skip, speed, A-B repeat, queue history), shuffle 2.0 (scope, rules, liked weight, saved ids), lyrics parsing, tag reading and sleep timer logic
+./gradlew :app:testDebugUnitTest     # unit tests for time formatting, library sort/filter, queue logic, playback fades, crossfade curves and pair rules, smart crossfade and BPM tag reading, playback tools (Previous button, auto-play on skip, speed, A-B repeat, queue history), shuffle 2.0 (scope, rules, liked weight, saved ids), loudness (ReplayGain tags and gain, EBU R128 meter, analysis storage, gain processor), equaliser logic, lyrics parsing, tag reading and sleep timer logic
 ./gradlew :app:assembleDebug         # debug APK at app/build/outputs/apk/debug/app-debug.apk
 ```
 
