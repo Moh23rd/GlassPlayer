@@ -12,6 +12,12 @@ import androidx.media3.common.Player
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionCommand
 import dev.moh23rd.glassplayer.data.Track
+import dev.moh23rd.glassplayer.playback.PlaybackToolsCommands
+import dev.moh23rd.glassplayer.playback.PreviousAction
+import dev.moh23rd.glassplayer.playback.addToHistory
+import dev.moh23rd.glassplayer.playback.previousAction
+import dev.moh23rd.glassplayer.playback.removeFromHistory
+import dev.moh23rd.glassplayer.playback.shouldPlayAfterSkip
 import dev.moh23rd.glassplayer.settings.AppSettings
 import dev.moh23rd.glassplayer.sleep.SleepTimerCommands
 import kotlin.random.Random
@@ -39,6 +45,14 @@ class PlayerController(private val player: MediaController, context: Context) {
     /** Whether the queue wraps from the last song back to the first with repeat off. */
     var circularQueue by mutableStateOf(false)
         private set
+
+    /** Whether the Queue screen shows the songs played before the current one. */
+    var historyEnabled by mutableStateOf(false)
+        private set
+
+    /** Songs played before the current one, oldest first. */
+    var history by mutableStateOf<List<Track>>(emptyList())
+        private set
     var isPlaying by mutableStateOf(false)
         private set
     var positionMs by mutableLongStateOf(0L)
@@ -57,9 +71,21 @@ class PlayerController(private val player: MediaController, context: Context) {
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
             val index = player.currentMediaItemIndex
             if (index in queue.items.indices && index != queue.currentIndex) {
+                // The track changed from outside the app's buttons: a natural
+                // auto-advance, a crossfade in the service, or a skip from the
+                // notification, the lock screen or headphones.
+                recordLeavingCurrent()
                 queue = moveTo(queue, index)
                 refreshProgress()
             }
+        }
+
+        override fun onPositionDiscontinuity(
+            oldPosition: Player.PositionInfo,
+            newPosition: Player.PositionInfo,
+            reason: Int,
+        ) {
+            refreshProgress()
         }
 
         override fun onPlaybackStateChanged(playbackState: Int) {
@@ -70,6 +96,7 @@ class PlayerController(private val player: MediaController, context: Context) {
     init {
         circularQueue = AppSettings.circularQueue(appContext)
         repeatMode = AppSettings.repeatMode(appContext)
+        historyEnabled = AppSettings.queueHistoryEnabled(appContext)
         player.addListener(listener)
         syncFromPlayer()
         applyRepeatMode()
@@ -122,6 +149,7 @@ class PlayerController(private val player: MediaController, context: Context) {
     /** Jumps to the queue entry at [index] and plays it. */
     fun playAt(index: Int) {
         if (index !in queue.items.indices) return
+        if (index != queue.currentIndex) recordLeavingCurrent()
         queue = moveTo(queue, index)
         player.seekTo(index, 0L)
         player.play()
@@ -131,6 +159,7 @@ class PlayerController(private val player: MediaController, context: Context) {
     private fun start(state: QueueState) {
         if (state.isEmpty) return
         queue = state
+        history = emptyList()
         player.setMediaItems(state.items.map(TrackMediaItem::from), state.currentIndex, 0L)
         player.prepare()
         player.play()
@@ -154,34 +183,49 @@ class PlayerController(private val player: MediaController, context: Context) {
         if (player.isPlaying || player.playWhenReady) player.pause()
     }
 
+    /**
+     * The Next button. While paused it starts playback only when auto-play on
+     * skip is on; with it off the next song stays paused.
+     */
     fun next() {
         val target = nextIndex(queue, repeatMode, auto = false, circular = circularQueue) ?: return
+        val shouldPlay = shouldPlayAfterSkip(AppSettings.autoPlayOnSkip(appContext), player.playWhenReady)
         if (target == queue.currentIndex) {
             player.seekTo(0L)
         } else {
+            recordLeavingCurrent()
             queue = moveTo(queue, target)
             player.seekTo(target, 0L)
         }
-        player.play()
+        if (shouldPlay) player.play()
         refreshProgress()
     }
 
-    /** Goes back a track, or restarts the current one when it has played past [RESTART_THRESHOLD_MS]. */
+    /**
+     * The Previous button. In Restart track mode a press past the first few
+     * seconds restarts the current song, and pressing again goes back. In
+     * Previous track mode it always goes back a song. While paused it starts
+     * playback only when auto-play on skip is on.
+     */
     fun previous() {
         if (queue.isEmpty) return
-        if (player.currentPosition > RESTART_THRESHOLD_MS) {
+        val shouldPlay = shouldPlayAfterSkip(AppSettings.autoPlayOnSkip(appContext), player.playWhenReady)
+        val mode = AppSettings.previousButtonMode(appContext)
+        if (previousAction(mode, player.currentPosition) == PreviousAction.RestartTrack) {
             player.seekTo(0L)
+            if (shouldPlay) player.play()
             refreshProgress()
             return
         }
         val target = previousIndex(queue, repeatMode, circular = circularQueue)
-        if (target == null) {
+        if (target == null || target == queue.currentIndex) {
             player.seekTo(0L)
         } else {
+            recordLeavingCurrent()
             queue = moveTo(queue, target)
             player.seekTo(target, 0L)
         }
-        player.play()
+        if (shouldPlay) player.play()
         refreshProgress()
     }
 
@@ -220,7 +264,9 @@ class PlayerController(private val player: MediaController, context: Context) {
     /** Removes the queue entry at [index], stopping playback if nothing is left. */
     fun removeAt(index: Int) {
         if (index !in queue.items.indices) return
+        val removed = queue.items[index]
         val updated = removeFromQueue(queue, index)
+        history = removeFromHistory(history, removed.id)
         if (updated.isEmpty) {
             clear()
             return
@@ -233,6 +279,7 @@ class PlayerController(private val player: MediaController, context: Context) {
     /** Empties the queue and stops playback. */
     fun clear() {
         queue = QueueState()
+        history = emptyList()
         isPlaying = false
         positionMs = 0L
         durationMs = 0L
@@ -277,6 +324,33 @@ class PlayerController(private val player: MediaController, context: Context) {
         circularQueue = enabled
         AppSettings.setCircularQueue(appContext, enabled)
         applyRepeatMode()
+    }
+
+    /**
+     * Turns the queue history on or off and saves the choice. When it is on,
+     * the Queue screen shows the songs played before the current one.
+     */
+    fun updateHistoryEnabled(enabled: Boolean) {
+        if (enabled == historyEnabled) return
+        historyEnabled = enabled
+        AppSettings.setQueueHistoryEnabled(appContext, enabled)
+    }
+
+    /** Empties the played history. The queue keeps playing. */
+    fun clearHistory() {
+        history = emptyList()
+    }
+
+    /** Plays a song from the history again: jumps to it while it is still in the queue. */
+    fun playFromHistory(track: Track) {
+        val index = queue.items.indexOfFirst { it.id == track.id }
+        if (index >= 0) playAt(index) else playTrack(track)
+    }
+
+    /** Adds the current song to the played history. */
+    private fun recordLeavingCurrent() {
+        val current = queue.current ?: return
+        history = addToHistory(history, current)
     }
 
     /**
@@ -339,9 +413,56 @@ class PlayerController(private val player: MediaController, context: Context) {
         player.sendCustomCommand(command, extras)
     }
 
+    // --- Playback tools ----------------------------------------------------------
+    // Skip silence, speed and A-B repeat loop in PlaybackService (see
+    // PlaybackToolsController). These methods send custom session commands.
+
+    /** Turns skip silence on or off and saves the choice. */
+    fun setSkipSilence(enabled: Boolean) {
+        sendToolsCommand(
+            PlaybackToolsCommands.setSkipSilence,
+            Bundle().apply { putBoolean(PlaybackToolsCommands.EXTRA_ENABLED, enabled) },
+        )
+    }
+
+    /**
+     * Sets the playback speed: for every song by default, or only for the
+     * current song when [thisSongOnly] is true. The speed snaps to 0.05x steps
+     * in 0.25x..3x.
+     */
+    fun setPlaybackSpeed(speed: Float, thisSongOnly: Boolean) {
+        sendToolsCommand(
+            PlaybackToolsCommands.setSpeed,
+            Bundle().apply {
+                putFloat(PlaybackToolsCommands.EXTRA_SPEED, speed)
+                putBoolean(PlaybackToolsCommands.EXTRA_THIS_SONG_ONLY, thisSongOnly)
+            },
+        )
+    }
+
+    /** Marks the current position as A of an A-B repeat. */
+    fun setABStart() {
+        sendToolsCommand(PlaybackToolsCommands.abSetA)
+    }
+
+    /** Marks the current position as B, at least half a second after A. */
+    fun setABEnd() {
+        sendToolsCommand(PlaybackToolsCommands.abSetB)
+    }
+
+    /** Turns A-B repeat off. */
+    fun clearABRepeat() {
+        sendToolsCommand(PlaybackToolsCommands.abClear)
+    }
+
+    private fun sendToolsCommand(command: SessionCommand, extras: Bundle = Bundle.EMPTY) {
+        player.sendCustomCommand(command, extras)
+    }
+
     /** Called when ExoPlayer reaches the end of the playlist. */
     private fun onTrackEnded() {
         val target = nextIndex(queue, repeatMode, auto = true, circular = circularQueue) ?: return
+        if (target != queue.currentIndex) recordLeavingCurrent()
         queue = moveTo(queue, target)
         player.seekTo(target, 0L)
         player.play()
@@ -352,11 +473,6 @@ class PlayerController(private val player: MediaController, context: Context) {
     fun release() {
         player.removeListener(listener)
         player.release()
-    }
-
-    private companion object {
-        /** Pressing previous after this long restarts the current track, like most players. */
-        const val RESTART_THRESHOLD_MS = 3_000L
     }
 }
 
