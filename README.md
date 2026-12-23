@@ -19,6 +19,8 @@ accounts, no ads, no analytics.
   "Play all" / "Shuffle all" `GlassSplitButton`, a sort `GlassFabMenu`
   (Title, Artist, Recently added), and a long-press `GlassRadialMenu` on each
   song (Play next, Add to queue, Share, Details).
+- Each song row has a heart to like or unlike the song. Liked songs are saved
+  and feed the Favor liked songs shuffle rule.
 - Calm theme gradient backdrop with soft blurred color blobs, so the glass
   reads well. The list itself is not glass.
 
@@ -26,12 +28,13 @@ accounts, no ads, no analytics.
 - Large album art with a blurred, darkened copy of the art as the full-screen
   backdrop.
 - Top bar: `GlassHorizontalFloatingToolbar` with a back FAB, the track title
-  and a queue button.
+  and a queue button that opens the queue as a modal bottom sheet.
 - `GlassMediaControls` for play/pause, previous (restarts the track after 3
   seconds) and next.
 - Shuffle and repeat (off / all / one) toggles in a `GlassButtonGroup`, next
   to lyrics, sleep timer, playback speed and A-B repeat
-  `GlassIconButton`s.
+  `GlassIconButton`s. Shuffle follows the saved scope and rules.
+- A heart button beside the artist likes or unlikes the song.
 - Sleep timer sheet (from the glass bedtime button): 15, 30, 45 or 60 minute
   presets, a custom time (1 to 1440 minutes), and "stop at end of this song".
   A countdown shows the time left and lets you pause or resume the timer, add
@@ -46,13 +49,17 @@ accounts, no ads, no analytics.
   small dot marks each button while its tool is active.
 
 **Queue**
-- Its own screen on a calm gradient backdrop. Tap a song to jump to it, or
-  remove it with the close button on the row. Clear the whole queue from the
-  top bar. The playing track is marked in the primary color.
+- A modal bottom sheet, opened from the queue button in Now Playing. Plain
+  Material controls only: no glass inside a bottom sheet. It shows the song
+  count and which song is playing. Tap a song to jump to it (the sheet then
+  closes), remove it with the close button on the row, or clear the whole
+  queue with the clear button in the sheet header. The playing track is marked
+  in the primary color.
 - Queue history (in Settings): with the switch on, the songs played before the
-  current one show above it under "Played". Tap one to play it again, or clear
-  the history. The list keeps the newest 50 songs, skips an immediate repeat
-  and drops a song when it is removed from the queue.
+  current one show above the queue under "Played". Tap one to play it again
+  (the sheet then closes), or clear the history. The list keeps the newest 50
+  songs, skips an immediate repeat and drops a song when it is removed from
+  the queue.
 
 **Lyrics**
 - Its own screen over the blurred album art. It reads lyrics embedded in the
@@ -93,6 +100,20 @@ accounts, no ads, no analytics.
 - Previous button (in Settings): Restart track restarts the current song
   after the first three seconds and goes back on a second press; Previous
   track always goes back. It applies everywhere.
+- Shuffle 2.0 (Settings → Playback → Shuffle): shuffle scope is Current queue
+  (mix the songs queued after the current one) or Whole library (keep the
+  playing song, then put the whole library after it, shuffled). Shuffle rules
+  can favor liked songs (liked songs come earlier and more often) and spread
+  out artists (no two songs by the same artist back to back when an order
+  allows it). Scope and rules apply the next time shuffle is turned on. While
+  shuffle is on, Play all, a song tap and Shuffle all use the rules and keep
+  the chosen song first.
+- Persistent shuffle (on by default, in Settings → Playback → Shuffle): the
+  shuffle on/off state and the original queue order are saved, so they survive
+  an app restart and a service restart. Turning shuffle off restores the
+  original queue order, with any library songs added by the Whole library
+  scope at the end. With Persistent shuffle off, the next start begins with
+  shuffle off. Liked songs (the hearts) are saved too.
 - Song pair transitions: in Settings pick a first song and the song that
   follows it, then choose a length and curve or "No crossfade". A pair rule
   applies only when the first song ends by itself and the second one follows,
@@ -124,16 +145,20 @@ accounts, no ads, no analytics.
   the service stops.
 
 **Settings**
-- Its own screen with appearance, playback notes and about.
-- Light / dark switch, a seed color picker (the Material Glass seed list,
-  plus the wallpaper's dynamic colors) and a palette style picker (Calm,
-  Expressive, Vibrant, Mono). The default seed is blue. Choices are saved.
+- Organised into sections, each with a heading and one or more cards:
+  Appearance (Theme), Playback (Playback, Crossfade, Shuffle), Playback tools
+  and About. New settings go into the section they belong to.
+- Appearance: light / dark switch, a seed color picker (the Material Glass
+  seed list, plus the wallpaper's dynamic colors) and a palette style picker
+  (Calm, Expressive, Vibrant, Mono). The default seed is blue. Choices are
+  saved.
 - Material 3 Expressive via Material Kolor, animated color roles.
-- Playback settings: play/pause fade length, the crossfade switch, length,
-  curve, the smart crossfade switch and song-pair transitions, and the circular
-  queue switch.
-- Playback tools card: skip silence, the Previous button choice, auto-play on
-  skip and queue history. Choices are saved.
+- Playback: play/pause fade length, circular queue switch and playback notes;
+  Crossfade: switch, length, curve, smart crossfade and song-pair transitions;
+  Shuffle: scope, Favor liked songs, Spread out artists and Persistent
+  shuffle.
+- Playback tools: skip silence, the Previous button choice, auto-play on skip
+  and queue history. Choices are saved.
 
 ## All 7 glass components
 
@@ -142,8 +167,8 @@ accounts, no ads, no analytics.
 | `GlassMediaControls` | Now Playing: play/pause, previous, next |
 | `GlassSplitButton` | Library: "Play all" with a shuffle toggle side |
 | `GlassButtonGroup` | Now Playing: shuffle and repeat toggles |
-| `GlassIconButton` | Library: search, settings, clear search; Now Playing: lyrics, sleep timer |
-| `GlassFloatingToolbar` | Top bars: Now Playing (back, title, queue); Queue (back, clear); Lyrics; Settings |
+| `GlassIconButton` | Library: search, settings, clear search; Now Playing: lyrics, sleep timer, playback speed, A-B repeat |
+| `GlassFloatingToolbar` | Top bars: Now Playing (back, title, queue); Lyrics; Settings |
 | `GlassFabMenu` | Library: sort options (Title, Artist, Recently added) |
 | `GlassRadialMenu` | Library: long-press a song (Play next, Add to queue, Share, Details) |
 
@@ -159,8 +184,10 @@ Upcoming features are split into 18 segments in [docs/roadmap.md](docs/roadmap.m
 Segments 1 (gapless playback, play/pause fade and circular queue), 2 (crossfade
 and song-pair transitions), 3 (tempo-matched smart crossfade) and 4 (playback
 tools: skip silence, A-B repeat, playback speed, Previous button, auto-play on
-skip and queue history) are done; each later segment starts only after the one
-before it has a green CI run.
+skip and queue history) and 5 (Shuffle 2.0: scope, rules, liked songs and
+persistent shuffle; categorised Settings; the queue as a bottom sheet) are
+done; each later segment starts only after the one before it has a green CI
+run.
 
 ## Project layout
 
@@ -198,7 +225,7 @@ Requires JDK 17+ (CI uses 21), `curl` or `wget` and `unzip` on the first run
 downloads Gradle 9.5.0 into `~/.gradle`.
 
 ```sh
-./gradlew :app:testDebugUnitTest     # unit tests for time formatting, library sort/filter, queue logic, playback fades, crossfade curves and pair rules, smart crossfade and BPM tag reading, playback tools (Previous button, auto-play on skip, speed, A-B repeat, queue history), lyrics parsing, tag reading and sleep timer logic
+./gradlew :app:testDebugUnitTest     # unit tests for time formatting, library sort/filter, queue logic, playback fades, crossfade curves and pair rules, smart crossfade and BPM tag reading, playback tools (Previous button, auto-play on skip, speed, A-B repeat, queue history), shuffle 2.0 (scope, rules, liked weight, saved ids), lyrics parsing, tag reading and sleep timer logic
 ./gradlew :app:assembleDebug         # debug APK at app/build/outputs/apk/debug/app-debug.apk
 ```
 
