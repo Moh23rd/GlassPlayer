@@ -37,6 +37,7 @@ class SleepTimerController(
     private val player: ExoPlayer,
     private val scope: CoroutineScope,
     private val clock: () -> Long = SystemClock::elapsedRealtime,
+    private val baseVolume: () -> Float = { player.volume },
 ) {
     private val context = context.applicationContext
 
@@ -207,7 +208,7 @@ class SleepTimerController(
     private fun beginFadeOut() {
         cancelCountdownJob()
         fadeJob?.cancel()
-        fadeStartVolume = player.volume.takeIf { it > 0f } ?: 1f
+        fadeStartVolume = baseVolume().takeIf { it > 0f } ?: 1f
         val durationMs = SLEEP_FADE_DURATION_MS
         state = SleepTimerState.Fading(clock() + durationMs)
         publish()

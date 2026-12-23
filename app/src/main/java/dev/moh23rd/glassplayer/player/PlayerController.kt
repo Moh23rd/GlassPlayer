@@ -1,5 +1,6 @@
 package dev.moh23rd.glassplayer.player
 
+import android.content.Context
 import android.os.Bundle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
@@ -11,6 +12,7 @@ import androidx.media3.common.Player
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionCommand
 import dev.moh23rd.glassplayer.data.Track
+import dev.moh23rd.glassplayer.settings.AppSettings
 import dev.moh23rd.glassplayer.sleep.SleepTimerCommands
 import kotlin.random.Random
 
@@ -25,10 +27,17 @@ import kotlin.random.Random
  * seek) goes through the session, so the notification and the lock screen
  * always match these controls.
  */
-class PlayerController(private val player: MediaController) {
+class PlayerController(private val player: MediaController, context: Context) {
+    private val appContext = context.applicationContext
     var queue by mutableStateOf(QueueState())
         private set
+
+    /** The repeat choice shown on the repeat button. */
     var repeatMode by mutableStateOf(RepeatMode.Off)
+        private set
+
+    /** Whether the queue wraps from the last song back to the first with repeat off. */
+    var circularQueue by mutableStateOf(false)
         private set
     var isPlaying by mutableStateOf(false)
         private set
@@ -56,15 +65,14 @@ class PlayerController(private val player: MediaController) {
         override fun onPlaybackStateChanged(playbackState: Int) {
             if (playbackState == Player.STATE_ENDED) onTrackEnded()
         }
-
-        override fun onRepeatModeChanged(repeatMode: Int) {
-            this@PlayerController.repeatMode = repeatMode.toRepeatMode()
-        }
     }
 
     init {
+        circularQueue = AppSettings.circularQueue(appContext)
+        repeatMode = AppSettings.repeatMode(appContext)
         player.addListener(listener)
         syncFromPlayer()
+        applyRepeatMode()
     }
 
     /** Rebuilds the queue, repeat mode and playing state from a session that is already active. */
@@ -75,7 +83,6 @@ class PlayerController(private val player: MediaController) {
         if (items.isEmpty()) return
         val index = player.currentMediaItemIndex.coerceIn(0, items.lastIndex)
         queue = QueueState(items = items, currentIndex = index)
-        repeatMode = player.repeatMode.toRepeatMode()
         isPlaying = player.isPlaying
         refreshProgress()
     }
@@ -148,7 +155,7 @@ class PlayerController(private val player: MediaController) {
     }
 
     fun next() {
-        val target = nextIndex(queue, repeatMode, auto = false) ?: return
+        val target = nextIndex(queue, repeatMode, auto = false, circular = circularQueue) ?: return
         if (target == queue.currentIndex) {
             player.seekTo(0L)
         } else {
@@ -167,7 +174,7 @@ class PlayerController(private val player: MediaController) {
             refreshProgress()
             return
         }
-        val target = previousIndex(queue, repeatMode)
+        val target = previousIndex(queue, repeatMode, circular = circularQueue)
         if (target == null) {
             player.seekTo(0L)
         } else {
@@ -253,17 +260,34 @@ class PlayerController(private val player: MediaController) {
 
     fun setRepeat(mode: RepeatMode) {
         repeatMode = mode
-        // The player repeats on its own, so repeat keeps working when the app
-        // is closed and only the service is playing.
-        player.repeatMode = when (mode) {
-            RepeatMode.Off -> Player.REPEAT_MODE_OFF
-            RepeatMode.All -> Player.REPEAT_MODE_ALL
-            RepeatMode.One -> Player.REPEAT_MODE_ONE
-        }
+        AppSettings.setRepeatMode(appContext, mode)
+        applyRepeatMode()
     }
 
     fun cycleRepeat() {
         setRepeat(repeatMode.next())
+    }
+
+    /**
+     * Turns the circular queue on or off and saves the choice. When it is on,
+     * the player wraps from the last song to the first even with repeat off.
+     */
+    fun updateCircularQueue(enabled: Boolean) {
+        if (enabled == circularQueue) return
+        circularQueue = enabled
+        AppSettings.setCircularQueue(appContext, enabled)
+        applyRepeatMode()
+    }
+
+    /**
+     * The player repeats on its own, so repeat and circular queue keep working
+     * when the app is closed and only the service is playing. With circular
+     * queue on, Repeat Off is raised to Repeat All in the player; the repeat
+     * button still shows the listener's own choice.
+     */
+    private fun applyRepeatMode() {
+        val effective = effectiveRepeatMode(repeatMode, circularQueue).toPlayerRepeatMode()
+        if (player.repeatMode != effective) player.repeatMode = effective
     }
 
     // --- Sleep timer -----------------------------------------------------------
@@ -317,7 +341,7 @@ class PlayerController(private val player: MediaController) {
 
     /** Called when ExoPlayer reaches the end of the playlist. */
     private fun onTrackEnded() {
-        val target = nextIndex(queue, repeatMode, auto = true) ?: return
+        val target = nextIndex(queue, repeatMode, auto = true, circular = circularQueue) ?: return
         queue = moveTo(queue, target)
         player.seekTo(target, 0L)
         player.play()
@@ -330,14 +354,15 @@ class PlayerController(private val player: MediaController) {
         player.release()
     }
 
-    private fun Int.toRepeatMode(): RepeatMode = when (this) {
-        Player.REPEAT_MODE_ONE -> RepeatMode.One
-        Player.REPEAT_MODE_ALL -> RepeatMode.All
-        else -> RepeatMode.Off
-    }
-
     private companion object {
         /** Pressing previous after this long restarts the current track, like most players. */
         const val RESTART_THRESHOLD_MS = 3_000L
     }
+}
+
+/** Maps the app's repeat choice to media3's player constant. */
+internal fun RepeatMode.toPlayerRepeatMode(): Int = when (this) {
+    RepeatMode.Off -> Player.REPEAT_MODE_OFF
+    RepeatMode.All -> Player.REPEAT_MODE_ALL
+    RepeatMode.One -> Player.REPEAT_MODE_ONE
 }
