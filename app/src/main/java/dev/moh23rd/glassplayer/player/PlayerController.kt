@@ -12,6 +12,7 @@ import androidx.media3.common.Player
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionCommand
 import dev.moh23rd.glassplayer.data.Track
+import dev.moh23rd.glassplayer.library.LibraryCache
 import dev.moh23rd.glassplayer.playback.PlaybackToolsCommands
 import dev.moh23rd.glassplayer.playback.PreviousAction
 import dev.moh23rd.glassplayer.playback.addToHistory
@@ -19,6 +20,7 @@ import dev.moh23rd.glassplayer.playback.previousAction
 import dev.moh23rd.glassplayer.playback.removeFromHistory
 import dev.moh23rd.glassplayer.playback.shouldPlayAfterSkip
 import dev.moh23rd.glassplayer.settings.AppSettings
+import dev.moh23rd.glassplayer.settings.LikedStore
 import dev.moh23rd.glassplayer.sleep.SleepTimerCommands
 import kotlin.random.Random
 
@@ -32,6 +34,10 @@ import kotlin.random.Random
  * reopening the app shows the right track. Every call (play, pause, next,
  * seek) goes through the session, so the notification and the lock screen
  * always match these controls.
+ *
+ * Shuffle follows the saved scope and rules. With Persistent shuffle on, the
+ * shuffle switch and the original queue order are saved, so a reconnected app
+ * keeps shuffle on and turning it off puts the original order back.
  */
 class PlayerController(private val player: MediaController, context: Context) {
     private val appContext = context.applicationContext
@@ -46,7 +52,11 @@ class PlayerController(private val player: MediaController, context: Context) {
     var circularQueue by mutableStateOf(false)
         private set
 
-    /** Whether the Queue screen shows the songs played before the current one. */
+    /** Whether shuffle on/off and the original queue order survive an app or service restart. */
+    var shufflePersistent by mutableStateOf(AppSettings.shufflePersistent(appContext))
+        private set
+
+    /** Whether the queue sheet shows the songs played before the current one. */
     var historyEnabled by mutableStateOf(false)
         private set
 
@@ -97,9 +107,11 @@ class PlayerController(private val player: MediaController, context: Context) {
         circularQueue = AppSettings.circularQueue(appContext)
         repeatMode = AppSettings.repeatMode(appContext)
         historyEnabled = AppSettings.queueHistoryEnabled(appContext)
+        shufflePersistent = AppSettings.shufflePersistent(appContext)
         player.addListener(listener)
         syncFromPlayer()
         applyRepeatMode()
+        restoreShuffleState()
     }
 
     /** Rebuilds the queue, repeat mode and playing state from a session that is already active. */
@@ -114,6 +126,23 @@ class PlayerController(private val player: MediaController, context: Context) {
         refreshProgress()
     }
 
+    /**
+     * Brings a persistent shuffle back when the app reconnects to a running
+     * session: the shuffle switch stays on, and the saved original queue order
+     * is rebuilt from the songs now in the player's playlist.
+     */
+    private fun restoreShuffleState() {
+        if (!shufflePersistent || !AppSettings.shuffleEnabled(appContext)) return
+        if (queue.isEmpty) {
+            // Nothing is queued yet (a fresh session). Shuffle stays on for the
+            // next queue that starts.
+            queue = QueueState(shuffled = true)
+            return
+        }
+        val original = restoreOriginalOrder(queue.items, AppSettings.shuffleOriginalOrder(appContext))
+        queue = queue.copy(shuffled = true, originalOrder = original)
+    }
+
     /** Reads the player's position and duration into Compose state. Poll from the UI while visible. */
     fun refreshProgress() {
         positionMs = player.currentPosition.coerceAtLeast(0L)
@@ -125,24 +154,50 @@ class PlayerController(private val player: MediaController, context: Context) {
         }
     }
 
-    /** Plays [tracks] in their current order from the first one. */
+    /** Plays [tracks] in their current order from the first one, shuffled when shuffle is on. */
     fun playAll(tracks: List<Track>) {
         if (tracks.isEmpty()) return
-        start(startQueue(tracks, 0))
+        start(prepareQueue(tracks, 0))
     }
 
-    /** Plays every track in random order, starting with a random one. */
+    /** Plays every track in random order with the shuffle rules, starting with a random one. */
     fun shuffleAll(tracks: List<Track>) {
         if (tracks.isEmpty()) return
-        start(startShuffledQueue(tracks, Random.Default))
+        start(
+            shuffleAllQueue(
+                tracks = tracks,
+                scope = shuffleScope(),
+                rules = shuffleRules(),
+                likedIds = LikedStore.ids,
+                library = libraryForShuffle(),
+                random = Random.Default,
+            ),
+        )
     }
 
-    /** Plays [track] and makes [library] the queue after it. */
+    /** Plays [track] and makes [library] the queue after it, shuffled when shuffle is on. */
     fun playTrack(track: Track, library: List<Track> = emptyList()) {
         val source = library.ifEmpty { listOf(track) }
         val index = source.indexOfFirst { it.id == track.id }
         start(
-            if (index >= 0) startQueue(source, index) else QueueState(items = listOf(track), currentIndex = 0),
+            if (index >= 0) prepareQueue(source, index) else prepareQueue(listOf(track), 0),
+        )
+    }
+
+    /**
+     * The queue for a new list: in order, or shuffled with the saved scope and
+     * rules when shuffle is on. The chosen song plays first either way.
+     */
+    private fun prepareQueue(tracks: List<Track>, startIndex: Int): QueueState {
+        if (!queue.shuffled) return startQueue(tracks, startIndex)
+        return shuffleStartQueue(
+            tracks = tracks,
+            startIndex = startIndex,
+            scope = shuffleScope(),
+            rules = shuffleRules(),
+            likedIds = LikedStore.ids,
+            library = libraryForShuffle(),
+            random = Random.Default,
         )
     }
 
@@ -160,6 +215,7 @@ class PlayerController(private val player: MediaController, context: Context) {
         if (state.isEmpty) return
         queue = state
         history = emptyList()
+        persistShuffleState()
         player.setMediaItems(state.items.map(TrackMediaItem::from), state.currentIndex, 0L)
         player.prepare()
         player.play()
@@ -248,6 +304,7 @@ class PlayerController(private val player: MediaController, context: Context) {
         }
         val insertAt = (queue.currentIndex + 1).coerceIn(0, queue.items.size)
         queue = playNext(queue, track)
+        persistShuffleState()
         player.addMediaItem(insertAt, TrackMediaItem.from(track))
     }
 
@@ -258,6 +315,7 @@ class PlayerController(private val player: MediaController, context: Context) {
             return
         }
         queue = addToQueue(queue, track)
+        persistShuffleState()
         player.addMediaItem(TrackMediaItem.from(track))
     }
 
@@ -272,6 +330,7 @@ class PlayerController(private val player: MediaController, context: Context) {
             return
         }
         queue = updated
+        persistShuffleState()
         player.removeMediaItem(index)
         refreshProgress()
     }
@@ -279,6 +338,7 @@ class PlayerController(private val player: MediaController, context: Context) {
     /** Empties the queue and stops playback. */
     fun clear() {
         queue = QueueState()
+        persistShuffleState()
         history = emptyList()
         isPlaying = false
         positionMs = 0L
@@ -287,18 +347,37 @@ class PlayerController(private val player: MediaController, context: Context) {
         player.stop()
     }
 
-    /** Turns shuffle on or off, keeping the current track playing from where it is. */
+    /**
+     * Turns shuffle on or off, keeping the current song playing from where it
+     * is. Turning it on mixes the songs after the current one with the saved
+     * shuffle scope and rules; turning it off puts the original queue order
+     * back. When Persistent shuffle is on, the choice is saved.
+     */
     fun setShuffle(enabled: Boolean) {
         if (enabled == queue.shuffled) return
-        val updated = withShuffle(queue, enabled, Random.Default)
+        val updated = if (enabled) {
+            withShuffle(
+                state = queue,
+                enabled = true,
+                random = Random.Default,
+                scope = shuffleScope(),
+                rules = shuffleRules(),
+                likedIds = LikedStore.ids,
+                library = libraryForShuffle(),
+            )
+        } else {
+            withShuffle(queue, enabled = false)
+        }
         if (updated.isEmpty) {
             queue = updated
+            persistShuffleState()
             return
         }
-        val keepPosition = updated.currentIndex == queue.currentIndex
-        val position = if (keepPosition) player.currentPosition.coerceAtLeast(0L) else 0L
+        // The current song stays the current song, so its position is kept.
+        val position = player.currentPosition.coerceAtLeast(0L)
         val wasPlaying = player.playWhenReady
         queue = updated
+        persistShuffleState()
         player.setMediaItems(updated.items.map(TrackMediaItem::from), updated.currentIndex, position)
         player.prepare()
         player.playWhenReady = wasPlaying
@@ -327,8 +406,35 @@ class PlayerController(private val player: MediaController, context: Context) {
     }
 
     /**
+     * Turns Persistent shuffle on or off and saves the choice. When it is on,
+     * the shuffle switch and the original queue order are saved, so shuffle
+     * stays as it is across app and service restarts. Turning it off forgets
+     * the saved state; the next restart starts with shuffle off.
+     */
+    fun updateShufflePersistent(enabled: Boolean) {
+        if (enabled == shufflePersistent) return
+        shufflePersistent = enabled
+        AppSettings.setShufflePersistent(appContext, enabled)
+        if (enabled) persistShuffleState() else AppSettings.clearShuffleState(appContext)
+    }
+
+    /** Saves the shuffle switch and the original queue order when Persistent shuffle is on. */
+    private fun persistShuffleState() {
+        if (!shufflePersistent) return
+        AppSettings.setShuffleEnabled(appContext, queue.shuffled)
+        AppSettings.setShuffleOriginalOrder(appContext, queue.originalOrder?.map { it.id }.orEmpty())
+    }
+
+    private fun shuffleScope(): ShuffleScope = AppSettings.shuffleScope(appContext)
+
+    private fun shuffleRules(): ShuffleRules = AppSettings.shuffleRules(appContext)
+
+    /** The songs loaded from the library, used by the Whole library shuffle scope. */
+    private fun libraryForShuffle(): List<Track> = LibraryCache.tracks
+
+    /**
      * Turns the queue history on or off and saves the choice. When it is on,
-     * the Queue screen shows the songs played before the current one.
+     * the queue sheet shows the songs played before the current one.
      */
     fun updateHistoryEnabled(enabled: Boolean) {
         if (enabled == historyEnabled) return
