@@ -77,6 +77,8 @@ sealed interface LibraryDetail {
     data class Folder(val path: String) : LibraryDetail
     data object Liked : LibraryDetail
     data object Playlists : LibraryDetail
+    data class Playlist(val id: String) : LibraryDetail
+    data class SmartPlaylist(val id: String) : LibraryDetail
 }
 
 /** The subtitle of a folder row: song and folder counts; with [withCounts] also the total length. */
@@ -104,12 +106,14 @@ fun GlassScope.LibraryDetailScreen(
         is LibraryDetail.Genre -> GenreDetail(controller, tracks, detail.name, onBack, onOpenNowPlaying, onOpenSettings, onOpenSidebar)
         is LibraryDetail.Folder -> FolderDetail(controller, tracks, detail.path, onBack, onOpenDetail, onOpenNowPlaying, onOpenSettings, onOpenSidebar)
         LibraryDetail.Liked -> LikedDetail(controller, tracks, onBack, onOpenNowPlaying, onOpenSettings, onOpenSidebar)
-        LibraryDetail.Playlists -> PlaylistDetail(onBack, onOpenSettings, onOpenSidebar)
+        LibraryDetail.Playlists -> PlaylistsDetailScreen(controller, tracks, onBack, onOpenDetail, onOpenNowPlaying, onOpenSettings, onOpenSidebar)
+        is LibraryDetail.Playlist -> PlaylistDetailScreen(controller, tracks, detail.id, onBack, onOpenNowPlaying, onOpenSettings, onOpenSidebar)
+        is LibraryDetail.SmartPlaylist -> SmartPlaylistDetailScreen(controller, tracks, detail.id, onBack, onOpenNowPlaying, onOpenSettings, onOpenSidebar)
     }
 }
 
 @Composable
-private fun GlassScope.DetailHeader(
+fun GlassScope.DetailHeader(
     title: String,
     subtitle: String,
     onBack: () -> Unit,
@@ -534,7 +538,7 @@ private fun GlassScope.FolderDetail(
 
 // --- Liked and playlists -----------------------------------------------------
 
-/** The Liked songs list, used by the Liked section and the Liked detail screen. */
+/** The Liked songs content, used by the Liked section and the Liked detail screen. */
 @Composable
 fun GlassScope.LikedContent(controller: PlayerController, tracks: List<Track>, onOpenNowPlaying: () -> Unit) {
     val likedIds = LikedStore.ids
@@ -582,19 +586,9 @@ fun GlassScope.LikedContent(controller: PlayerController, tracks: List<Track>, o
     }
 }
 
-/** The Playlists section for now: playlists arrive in Segment 9. */
+/** The Playlists content, used by the Playlists section and the Playlists detail screen. */
 @Composable
-fun PlaylistsContent(modifier: Modifier = Modifier) {
-    EmptyState(
-        icon = Icons.Rounded.PlaylistPlay,
-        title = "Playlists are coming next",
-        body = "Playlists, smart playlists and M3U imports arrive in Segment 9. Your liked songs are in Liked.",
-        modifier = modifier.fillMaxSize(),
-    )
-}
-
-@Composable
-private fun GlassScope.LikedDetail(
+fun GlassScope.LikedDetail(
     controller: PlayerController,
     tracks: List<Track>,
     onBack: () -> Unit,
@@ -614,26 +608,6 @@ private fun GlassScope.LikedDetail(
         )
         Box(modifier = Modifier.fillMaxWidth().weight(1f)) {
             LikedContent(controller = controller, tracks = tracks, onOpenNowPlaying = onOpenNowPlaying)
-        }
-    }
-}
-
-@Composable
-private fun GlassScope.PlaylistDetail(
-    onBack: () -> Unit,
-    onOpenSettings: () -> Unit,
-    onOpenSidebar: (() -> Unit)?,
-) {
-    Column(modifier = Modifier.fillMaxSize()) {
-        DetailHeader(
-            title = "Playlists",
-            subtitle = "Coming in Segment 9",
-            onBack = onBack,
-            onOpenSettings = onOpenSettings,
-            onOpenSidebar = onOpenSidebar,
-        )
-        Box(modifier = Modifier.fillMaxWidth().weight(1f)) {
-            PlaylistsContent()
         }
     }
 }
