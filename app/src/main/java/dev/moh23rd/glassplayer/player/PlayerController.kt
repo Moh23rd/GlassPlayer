@@ -9,6 +9,7 @@ import androidx.compose.runtime.setValue
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
+import androidx.media3.common.Timeline
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionCommand
 import dev.moh23rd.glassplayer.data.Track
@@ -23,6 +24,7 @@ import dev.moh23rd.glassplayer.playback.shouldPlayAfterSkip
 import dev.moh23rd.glassplayer.settings.AppSettings
 import dev.moh23rd.glassplayer.settings.LikedStore
 import dev.moh23rd.glassplayer.sleep.SleepTimerCommands
+import dev.moh23rd.glassplayer.system.SystemCommands
 import kotlin.random.Random
 
 /**
@@ -104,6 +106,22 @@ class PlayerController(private val player: MediaController, context: Context) {
 
         override fun onPlaybackStateChanged(playbackState: Int) {
             if (playbackState == Player.STATE_ENDED) onTrackEnded()
+        }
+
+        override fun onTimelineChanged(timeline: Timeline, reason: Int) {
+            // The queue can also change from outside the app: a Quick Settings
+            // tile, Bluetooth auto-play or playback resumption in the service.
+            if (player.mediaItemCount != queue.items.size) {
+                repeatMode = AppSettings.repeatMode(appContext)
+                circularQueue = AppSettings.circularQueue(appContext)
+                if (player.mediaItemCount == 0) {
+                    queue = QueueState()
+                    history = emptyList()
+                } else {
+                    syncFromPlayer()
+                    restoreShuffleState()
+                }
+            }
         }
     }
 
@@ -607,6 +625,39 @@ class PlayerController(private val player: MediaController, context: Context) {
     }
 
     private fun sendToolsCommand(command: SessionCommand, extras: Bundle = Bundle.EMPTY) {
+        player.sendCustomCommand(command, extras)
+    }
+
+    // --- System integration --------------------------------------------------------
+    // Audio outputs and rhythm haptics run in PlaybackService (see
+    // SystemIntegrationController). These methods send custom session commands.
+
+    /**
+     * Plays on one connected audio output by its id, or lets the phone route
+     * audio again with [SystemCommands.DEVICE_SYSTEM_DEFAULT]. Android decides
+     * the final route and may ignore the choice for some outputs.
+     */
+    fun selectAudioOutput(deviceId: Int) {
+        sendSystemCommand(
+            SystemCommands.selectOutput,
+            Bundle().apply { putInt(SystemCommands.EXTRA_DEVICE_ID, deviceId) },
+        )
+    }
+
+    /** Lets the phone route audio again (for example to headphones that connect later). */
+    fun followSystemOutput() {
+        selectAudioOutput(SystemCommands.DEVICE_SYSTEM_DEFAULT)
+    }
+
+    /** Turns rhythm haptics on or off. */
+    fun setRhythmHaptics(enabled: Boolean) {
+        sendSystemCommand(
+            SystemCommands.setHaptics,
+            Bundle().apply { putBoolean(SystemCommands.EXTRA_ENABLED, enabled) },
+        )
+    }
+
+    private fun sendSystemCommand(command: SessionCommand, extras: Bundle = Bundle.EMPTY) {
         player.sendCustomCommand(command, extras)
     }
 
