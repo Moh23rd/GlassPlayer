@@ -34,7 +34,7 @@ not start before that.
 | 1 | Playback basics: gapless, play/pause fade, circular queue | Done | - |
 | 2 | Crossfade and custom transitions for song pairs | Done | 1 |
 | 3 | Tempo-matched smart crossfade | Done | 2 |
-| 4 | Playback tools: skip silence, A-B repeat, speed, skips, history | Planned | 1 |
+| 4 | Playback tools: skip silence, A-B repeat, speed, skips, history | Done | 1 |
 | 5 | Shuffle 2.0: scope, rules, likes, persistence | Planned | 1 |
 | 6 | Loudness: ReplayGain, EBU R128 analysis, equaliser | Planned | 1 |
 | 7 | System integration: outputs, haptics, tiles, auto-play, restore | Planned | 1, 5 |
@@ -187,22 +187,56 @@ loads quickly on a phone with many songs.
 
 ## Segment 4: Playback tools
 
-- **Skip silence** toggle using ExoPlayer's skip-silence support.
-- **A-B repeat** inside the current song: set A, set B (at least half a second
-  after A), loop between them, clear, seek while looping, reset when the song
-  changes; controls in Now Playing.
-- **Playback speed** from 0.25x to 3x in 0.05 steps, with presets, a typed
-  value and a "This song only" choice; a speed sheet in Now Playing; the
-  speed applies per song when chosen and otherwise as the default.
-- **Auto-play on skip** switch: pressing next or previous while paused starts
-  playback, from the app, notification, lock screen or headphones.
-- **Previous button** choice: Restart track (after the first few seconds
-  previous restarts; press again to go back) or Previous track (always goes
-  back). Applies everywhere.
-- **Queue history** switch: played songs show above the current song in the
-  Queue screen; tap to play again, clear history, cap its size, keep it valid
-  when songs are removed.
-- Settings, persistence and unit tests for the pure rules.
+Status: done in this change.
+
+- **Skip silence.** Settings → Playback tools has a Skip silence switch,
+  saved with the other playback settings. `CrossfadePlayer` turns ExoPlayer's
+  skip silence support on for both audio decks, so silent parts are jumped
+  over while a song plays.
+- **A-B repeat.** From the loop button in Now Playing, a sheet sets A, sets B
+  (at least half a second after A) and clears the marks, with the live
+  position and the range shown. While both marks are set,
+  `PlaybackToolsController` in `PlaybackService` jumps back from B to A,
+  crossfades are suspended so a loop near the end of a song still repeats,
+  seeking still works (landing past B returns to A), and a new song clears
+  the marks. The loop runs in the service, so it keeps working with the app
+  closed and the screen off.
+- **Playback speed.** The speed button in Now Playing opens a sheet with
+  presets, a fine-tune slider in 0.05 steps and a typed value, from 0.25x to
+  3x, plus a "This song only" switch. A speed chosen as the default is
+  saved; a speed chosen for one song applies to that song only for the life
+  of the service. The service applies each song's speed when it becomes
+  current, on both audio decks.
+- **Previous button.** Settings → Playback tools chooses Restart track
+  (after the first three seconds Previous restarts the current song; press
+  it again to go back) or Previous track (always goes back). The rule lives
+  in `CrossfadePlayer` for the Next and Previous buttons from the
+  notification, the lock screen and the headphones, and the app's own button
+  uses the same pure rule.
+- **Auto-play on skip.** Settings → Playback tools has an Auto-play on skip
+  switch (on by default, matching the earlier app behavior). With it on, a
+  Next or Previous press while paused starts playback, from the app, the
+  notification, the lock screen or the headphones, through the play/pause
+  fade. With it off, the new song stays paused.
+- **Queue history.** With the Queue history switch on, the Queue screen
+  shows the songs played before the current one under a "Played" heading;
+  tap one to play it again or clear the list. The history is capped at 50
+  songs, skips an immediate repeat of the same song, drops a song when it is
+  removed from the queue, and starts fresh with a new queue.
+- **Tests.** Unit tests in `PlaybackToolsTest` cover the Previous button
+  mode and threshold, auto-play on skip, Next and Previous index rules on a
+  playlist, speed clamping, snapping, parsing, labels and every 0.05 step,
+  A-B repeat marks, the 500 ms gap, clamping and loop target, and the queue
+  history (order, repeats, cap, removal). The player-level behavior, the
+  sheets, skip silence and the audible loop need a device.
+
+Check on device: skip silence jumps over gaps without cutting music; A-B
+repeat loops a part cleanly, including with the screen off, and seeking while
+looping behaves as described; a speed change applies to the right songs and
+keeps pitch; Previous behaves as chosen from the app, notification, lock
+screen and headphones; with auto-play on skip off, skipping while paused stays
+paused; the queue history shows, replays and clears songs and stays correct
+after removing a song.
 
 ## Segment 5: Shuffle 2.0
 
