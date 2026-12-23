@@ -33,7 +33,7 @@ not start before that.
 |---|---|---|---|
 | 1 | Playback basics: gapless, play/pause fade, circular queue | Done | - |
 | 2 | Crossfade and custom transitions for song pairs | Done | 1 |
-| 3 | Tempo-matched smart crossfade | Planned | 2 |
+| 3 | Tempo-matched smart crossfade | Done | 2 |
 | 4 | Playback tools: skip silence, A-B repeat, speed, skips, history | Planned | 1 |
 | 5 | Shuffle 2.0: scope, rules, likes, persistence | Planned | 1 |
 | 6 | Loudness: ReplayGain, EBU R128 analysis, equaliser | Planned | 1 |
@@ -139,17 +139,51 @@ with crossfade on.
 
 ## Segment 3: Tempo-matched smart crossfade
 
-- Read BPM from file tags (ID3 `TBPM`, Vorbis `BPM`, MP4 `tmpo`) in our tag
-  reader and cache it with the track. No network and no DSP analysis yet.
-- Smart crossfade switch: when the outgoing and incoming tracks have
-  compatible tempos (after folding half/double time, within a small
-  tolerance), the fade length rounds up to whole bars of the outgoing tempo,
-  capped by the configured length, 12 seconds and the end of the track, with
-  smooth S-curves. Tempos that clash or are missing fall back to the normal
-  crossfade. The planner is pure Kotlin with unit tests.
+Status: done in this change.
 
-Check on device: smart mode picks longer or shorter musical blends only when
-tempos match, and still sounds clean when a BPM tag is wrong.
+- **BPM from tags.** A pure-Kotlin tag reader (`TagBpm`) reads the tempo from
+  the ID3v2.3 / v2.4 `TBPM` frame (MP3), the Vorbis comment `BPM` field (FLAC)
+  and the MP4 `tmpo` atom (M4A); `TagBpmSource` feeds it from the file's
+  content URI, reading only the tag blocks and skipping the audio data. The
+  value is stored on the track (`Track.bpm`, 0.0 when the file has no usable
+  tempo tag) and carried in the media item's extras, so the player never reads
+  the file again for a transition. No network and no DSP analysis: a song
+  without a tempo tag has no tempo. Junk text and values outside 30..300 BPM
+  count as missing.
+- **Smart crossfade switch.** Settings → Playback has a Smart crossfade
+  switch, saved with the other crossfade settings. It only shapes the normal
+  crossfade: the main Crossfade switch still has to be on, and a saved
+  song-pair rule still wins with its own length, curve or "No crossfade".
+- **Tempo matching.** Two songs are compatible when their tempos match after
+  folding half or double time (a 120 BPM song matches 60 or 240 BPM), within
+  5%. Missing or clashing tempos fall back to the normal crossfade with the
+  chosen length and curve.
+- **Whole-bar fade length.** With compatible tempos the fade becomes the
+  longest whole number of 4/4 bars of the outgoing song's tempo that fits
+  within the chosen crossfade length (1 to 12 seconds). That is capped by 12
+  seconds, half of the outgoing song and half of the incoming song, the same
+  short-track guard as the normal fade, so the fade never runs past the end of
+  the song. If not even one whole bar fits (for example a 1 s choice at
+  160 BPM), the normal crossfade is used. A smart fade always uses the Smooth
+  S-curve.
+- **Player.** `CrossfadePlayer` passes both tracks' tempos to
+  `crossfadeDecision`. Because a smart fade is never longer than the chosen
+  length, the preload lead and fade timing work as before.
+- **Tests.** Unit tests in `SmartCrossfadeTest` cover BPM text parsing and the
+  accepted range, tempo matching (small differences, clashes, half and double
+  time, missing tempos), bar length and rounding, whole-bar planning with the
+  chosen length, the 12 second cap and the short-song guard, smart decisions
+  (Smooth curve, fallback to normal, main switch off, pair rules winning) and
+  the tag reader (ID3v2.3 and v2.4 `TBPM`, FLAC Vorbis comment `BPM`, MP4
+  `tmpo`, junk and out-of-range values). The planner and the tag parsing are
+  pure Kotlin; the Android tag reader and the audible result need a device.
+
+Check on device: with two songs that share a BPM tag (including half or double
+time) the fade lasts a whole number of bars with a smooth curve and ends at
+the song end; a song without a BPM tag, or with a clashing tempo, keeps the
+normal fade; a saved pair rule still overrides smart mode; a wrong BPM tag
+makes the blend shorter or longer but still sounds clean; the library still
+loads quickly on a phone with many songs.
 
 ## Segment 4: Playback tools
 
