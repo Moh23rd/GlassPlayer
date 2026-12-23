@@ -49,9 +49,11 @@ import dev.supergooey.materialglass.ui.theme.ThemeSettings
  * - Appearance: dark mode, seed colour swatches and palette style chips.
  * - Playback: playback notes, play/pause fade and the circular queue; the
  *   crossfade controls ([CrossfadeSection]); the shuffle controls
- *   ([ShuffleSection]: scope, rules and Persistent shuffle).
+ *   ([ShuffleSection]: scope, rules and Persistent shuffle); the loudness
+ *   controls ([LoudnessSection]: ReplayGain mode, pre-amp, clipping guard and
+ *   the local EBU R128 analysis).
  * - Playback tools: skip silence, Previous button, auto-play on skip and queue
- *   history ([PlaybackToolsSection]).
+ *   history ([PlaybackToolsSection]); the equaliser ([EqualizerSection]).
  * - About: version and credits.
  * Theme and playback choices are saved, so they carry over to the next launch.
  */
@@ -213,6 +215,10 @@ fun SettingsScreen(controller: PlayerController, onBack: () -> Unit) {
                             SettingsCard(title = "Shuffle") {
                                 ShuffleSection(controller)
                             }
+
+                            SettingsCard(title = "Loudness") {
+                                LoudnessSection()
+                            }
                         }
                     }
 
@@ -221,6 +227,10 @@ fun SettingsScreen(controller: PlayerController, onBack: () -> Unit) {
                         SettingsSection(title = "Playback tools") {
                             SettingsCard(title = "Playback tools") {
                                 PlaybackToolsSection(controller)
+                            }
+
+                            SettingsCard(title = "Equaliser") {
+                                EqualizerSection(controller)
                             }
                         }
                     }
