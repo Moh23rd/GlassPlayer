@@ -20,6 +20,9 @@ import dev.moh23rd.glassplayer.settings.AppSettings
 import dev.moh23rd.glassplayer.settings.LoudnessStore
 import dev.moh23rd.glassplayer.sleep.SleepTimerCommands
 import dev.moh23rd.glassplayer.sleep.SleepTimerController
+import dev.moh23rd.glassplayer.system.LastQueueKeeper
+import dev.moh23rd.glassplayer.system.SystemCommands
+import dev.moh23rd.glassplayer.system.SystemIntegrationController
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -61,6 +64,14 @@ import kotlinx.coroutines.cancel
  * crossfade and with the app closed. ReplayGain gain is read for each song
  * from the saved settings and the song's tags or saved local loudness result
  * and set in the decks' audio sink.
+ *
+ * The system integration ([SystemIntegrationController]) lives here too: the
+ * audio output picker's preferred output, headset resume, Bluetooth
+ * auto-play, rhythm haptics and the Quick Settings tile actions.
+ * [LastQueueKeeper] saves the queue, current song, position and playback
+ * modes, so the system media resume card and the headset Play button can
+ * bring the last queue back through Media3 playback resumption
+ * ([PlaybackSessionCallback.onPlaybackResumption]).
  */
 class PlaybackService : MediaSessionService() {
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -69,6 +80,8 @@ class PlaybackService : MediaSessionService() {
     private var sleepTimer: SleepTimerController? = null
     private var playbackTools: PlaybackToolsController? = null
     private var equalizer: EqualizerController? = null
+    private var systemIntegration: SystemIntegrationController? = null
+    private var lastQueueKeeper: LastQueueKeeper? = null
 
     @OptIn(UnstableApi::class)
     override fun onCreate() {
@@ -120,6 +133,19 @@ class PlaybackService : MediaSessionService() {
         )
         // A skip that starts playback goes through the play/pause fade too.
         crossfadePlayer.startPlaybackAction = { fadePlayer.play() }
+        // Outputs, headset resume, Bluetooth auto-play, rhythm haptics and the
+        // Quick Settings tile actions.
+        val system = SystemIntegrationController(
+            context = this,
+            player = fadePlayer,
+            engine = crossfadePlayer,
+            scope = serviceScope,
+            sessionIdA = crossfadePlayer.deckAAudioSessionId,
+            sessionIdB = crossfadePlayer.deckBAudioSessionId,
+        )
+        systemIntegration = system
+        // Saves the last queue for the system resume card and the tiles.
+        lastQueueKeeper = LastQueueKeeper(this, fadePlayer, serviceScope)
         // The sleep timer fades the same logical volume the play/pause fader
         // rests at, and routes its pause-at-end hold through the crossfade
         // player so both agree on which deck is playing.
@@ -134,7 +160,7 @@ class PlaybackService : MediaSessionService() {
         mediaSession = MediaSession.Builder(this, fadePlayer)
             .setSessionActivity(sessionActivity)
             .setBitmapLoader(loader)
-            .setCallback(PlaybackSessionCallback(timer, tools, eq))
+            .setCallback(PlaybackSessionCallback(timer, tools, eq, system))
             .build()
     }
 
@@ -158,6 +184,10 @@ class PlaybackService : MediaSessionService() {
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? = mediaSession
 
     override fun onDestroy() {
+        lastQueueKeeper?.release()
+        lastQueueKeeper = null
+        systemIntegration?.release()
+        systemIntegration = null
         sleepTimer?.release()
         sleepTimer = null
         playbackTools?.release()
@@ -177,14 +207,17 @@ class PlaybackService : MediaSessionService() {
 }
 
 /**
- * Advertises the sleep timer, playback tools and equaliser commands and
- * passes them to [SleepTimerController], [PlaybackToolsController] and
- * [EqualizerController].
+ * Advertises the sleep timer, playback tools, equaliser and system commands
+ * and passes them to [SleepTimerController], [PlaybackToolsController],
+ * [EqualizerController] and [SystemIntegrationController]. Also answers Media3
+ * playback resumption (the system media resume card and the headset Play
+ * button) with the last saved queue.
  */
 private class PlaybackSessionCallback(
     private val sleepTimer: SleepTimerController,
     private val playbackTools: PlaybackToolsController,
     private val equalizer: EqualizerController,
+    private val system: SystemIntegrationController,
 ) : MediaSession.Callback {
     override fun onConnect(
         session: MediaSession,
@@ -195,6 +228,7 @@ private class PlaybackSessionCallback(
             .addSessionCommands(SleepTimerCommands.all)
             .addSessionCommands(PlaybackToolsCommands.all)
             .addSessionCommands(EqualizerCommands.all)
+            .addSessionCommands(SystemCommands.all)
             .build()
         return MediaSession.ConnectionResult.AcceptedResultBuilder(session, controller)
             .setAvailableSessionCommands(sessionCommands)
@@ -214,8 +248,19 @@ private class PlaybackSessionCallback(
                 playbackTools.handleCommand(customCommand.customAction, args)
             EqualizerCommands.isEqualizerCommand(customCommand) ->
                 equalizer.handleCommand(customCommand.customAction, args)
+            SystemCommands.isSystemCommand(customCommand) ->
+                system.handleCommand(customCommand.customAction, args)
             else -> return Futures.immediateFuture(SessionResult(SessionResult.RESULT_ERROR_NOT_SUPPORTED))
         }
         return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
+    }
+
+    override fun onPlaybackResumption(
+        session: MediaSession,
+        controller: MediaSession.ControllerInfo,
+        isForPlayback: Boolean,
+    ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> {
+        val request = system.resumptionRequest() ?: return Futures.immediateFuture(null)
+        return Futures.immediateFuture(request)
     }
 }
