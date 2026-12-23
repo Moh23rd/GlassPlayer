@@ -37,19 +37,21 @@ data class QueueState(
 /**
  * Starts a queue from [tracks]. Without shuffle, plays [tracks] in order from
  * [startIndex]. With shuffle, the track at [startIndex] plays first and the
- * rest follow in random order.
+ * rest follow shuffled with [rules] (see [shuffledWithRules]).
  */
 fun startQueue(
     tracks: List<Track>,
     startIndex: Int = 0,
     shuffle: Boolean = false,
     random: Random = Random.Default,
+    rules: ShuffleRules = ShuffleRules(),
+    likedIds: Set<Long> = emptySet(),
 ): QueueState {
     if (tracks.isEmpty()) return QueueState()
     val start = startIndex.coerceIn(0, tracks.lastIndex)
     if (!shuffle) return QueueState(items = tracks, currentIndex = start)
     val first = tracks[start]
-    val rest = tracks.filterIndexed { index, _ -> index != start }.shuffled(random)
+    val rest = shuffledWithRules(tracks.filterIndexed { index, _ -> index != start }, likedIds, rules, random)
     return QueueState(
         items = listOf(first) + rest,
         currentIndex = 0,
@@ -59,13 +61,22 @@ fun startQueue(
 }
 
 /**
- * Starts a shuffled queue over every track, with a random first track. The
- * last element of [random] picks the first track, so a seeded [random] gives
- * a repeatable order.
+ * Starts a shuffled queue over every track with [rules]. The first song of the
+ * new order plays first, so a seeded [random] gives a repeatable order.
  */
-fun startShuffledQueue(tracks: List<Track>, random: Random = Random.Default): QueueState {
+fun startShuffledQueue(
+    tracks: List<Track>,
+    random: Random = Random.Default,
+    rules: ShuffleRules = ShuffleRules(),
+    likedIds: Set<Long> = emptySet(),
+): QueueState {
     if (tracks.isEmpty()) return QueueState()
-    return startQueue(tracks, startIndex = random.nextInt(tracks.size), shuffle = true, random = random)
+    return QueueState(
+        items = shuffledWithRules(tracks, likedIds, rules, random),
+        currentIndex = 0,
+        shuffled = true,
+        originalOrder = tracks,
+    )
 }
 
 /** Inserts [track] right after the current track. An empty queue starts playing [track]. */
@@ -181,31 +192,6 @@ fun previousIndex(
  */
 fun effectiveRepeatMode(repeat: RepeatMode, circular: Boolean): RepeatMode =
     if (circular && repeat == RepeatMode.Off) RepeatMode.All else repeat
-
-/**
- * Turns shuffle on or off without interrupting the current track.
- *
- * Turning it on keeps the tracks already played in place and shuffles only
- * what is still ahead. Turning it off restores [QueueState.originalOrder],
- * keeps the current track current, and leaves tracks added while shuffled at
- * the end.
- */
-fun withShuffle(state: QueueState, enabled: Boolean, random: Random = Random.Default): QueueState {
-    if (enabled == state.shuffled) return state
-    if (state.items.isEmpty()) return state.copy(shuffled = enabled)
-    val current = state.current
-    if (enabled) {
-        val played = state.items.take((state.currentIndex + 1).coerceAtLeast(0))
-        val upcoming = state.items.drop((state.currentIndex + 1).coerceAtLeast(0)).shuffled(random)
-        return state.copy(items = played + upcoming, shuffled = true, originalOrder = state.items)
-    }
-    val order = state.originalOrder ?: return state.copy(shuffled = false)
-    val knownIds = order.map { it.id }.toSet()
-    val extras = state.items.filter { it.id !in knownIds }
-    val restored = order + extras
-    val index = restored.indexOfFirst { it.id == current?.id }.coerceAtLeast(0)
-    return QueueState(items = restored, currentIndex = index, shuffled = false, originalOrder = null)
-}
 
 /** The queue with [index] as current and, if needed, a new position. */
 fun seekToIndex(state: QueueState, index: Int): QueueState = moveTo(state, index)
