@@ -40,7 +40,7 @@ not start before that.
 | 4 | Playback tools: skip silence, A-B repeat, speed, skips, history | Done | 1 |
 | 5 | Shuffle 2.0: scope, rules, likes, persistence | Done | 1 |
 | 6 | Loudness: ReplayGain, EBU R128 analysis, equaliser | Done | 1 |
-| 7 | System integration: outputs, haptics, tiles, auto-play, restore | Planned | 1, 5 |
+| 7 | System integration: outputs, haptics, tiles, auto-play, restore | Done | 1, 5 |
 | 8 | App shell, tabs, library sections, folders, search | Planned | 1, 5 |
 | 9 | Playlists, smart playlists and imports | Planned | 6, 8 |
 | 10 | Library tools and metadata editor | Planned | 8 |
@@ -373,25 +373,97 @@ setting survives closing the app, and the dot shows while it is active.
 
 ## Segment 7: System integration
 
-- **Audio output picker**: list the current route and available outputs (phone
-  speaker, wired, USB, Bluetooth) and switch where Android allows it. Android
-  limits app-level routing; the picker explains when a route cannot be chosen.
-- **Rhythm haptics**: vibration that follows the music, with a device
-  capability check and an on/off switch.
-- **Keep screen awake** while playing (switch).
-- **Battery-optimisation prompt** with a clear explanation and the system
-  dialog link, shown from Settings when background playback may be limited.
-- **Headset resume**: resume playback when a headset connects again, if the
-  option is on.
-- **Bluetooth auto-play**: on Bluetooth audio connect, choose Last queue,
-  Library shuffle, or a chosen playlist.
-- **Quick Settings tiles**: Play music, Shuffle all, Last playlist and Sleep
-  timer.
-- **Last queue restore**: save the queue, current song, position, shuffle,
-  repeat and circular queue; restore it for the system media resume card and
-  the headset Play button, and when the service restarts (Media3
-  `onPlaybackResumption`).
-- Pure snapshot and rule tests.
+Status: done in this change.
+
+- **Audio output picker.** Now Playing gets a glass output button that opens a
+  plain Material "Play on" sheet. It lists Automatic (follow the phone's
+  routing) and the connected outputs from `AudioManager` (phone speaker, wired
+  headphones, USB audio, Bluetooth, hearing aids), marks the one in use and
+  sends a choice to `PlaybackService`. `SystemIntegrationController` sets the
+  chosen output as ExoPlayer's preferred audio device on both decks, so only
+  Glass Player's own sound moves; picking Automatic, picking the phone's own
+  route, or losing the chosen device hands routing back to Android. Android
+  still decides the final route and may ignore a hint for some outputs, so the
+  sheet says so and links to the system output switcher
+  (`MediaRouter2.showSystemOutputSwitcher()`, else Bluetooth settings). The
+  output kinds, names, priority and active-output rules are pure Kotlin
+  (`AudioOutputLogic`).
+- **Rhythm haptics.** Settings → Playback tools → Device has a Rhythm haptics
+  switch. On phones that support haptic audio (`HapticGenerator.isAvailable()`),
+  `SystemIntegrationController` attaches Android's `HapticGenerator` to both
+  decks' audio sessions, so the haptic motor follows the music. On other
+  phones the switch is disabled and says the phone does not support it. The
+  choice is saved.
+- **Keep screen awake.** A saved switch in the same Device card keeps the
+  screen on while music plays (`keepScreenOn` on the app's view).
+- **Battery optimisation.** The Device card shows whether Android is allowed
+  to put Glass Player to sleep. When it is not unrestricted, the card explains
+  that background playback and the sleep timer may stop, and a button opens
+  the system prompt to run without battery optimisation (falling back to the
+  system battery optimisation list).
+- **Headset resume.** On by default. When playback pauses because a headset
+  went away (the audio became noisy or the headset output disappeared while
+  playing), a headset connecting back within 5 minutes plays again. A
+  deliberate play or pause clears this, and turning the option off stops it.
+  `SystemIntegrationController` watches audio devices with an
+  `AudioDeviceCallback` and the player's becoming-noisy pause; the rule is
+  pure Kotlin (`headsetResumeDecision`).
+- **Bluetooth auto-play.** The Device card picks Off, Last queue or Library
+  shuffle. When a Bluetooth audio output connects while nothing is playing,
+  Last queue plays the current queue or the saved last queue, and Library
+  shuffle loads the phone's songs and plays them shuffled with the saved
+  shuffle scope and rules. A chosen-playlist option arrives with playlists in
+  Segment 9.
+- **Quick Settings tiles.** Four tiles: Play music (active while music plays;
+  toggles play/pause and plays the saved last queue when nothing is queued),
+  Shuffle all (needs music access), Last queue (shows the saved song; plays it
+  again) and Sleep timer (starts a 30 minute timer, tap again to cancel). The
+  tiles connect a short-lived `MediaController` to the session and use the
+  custom system and sleep timer commands.
+- **Last queue restore.** `LastQueueKeeper` saves the queue, the current song
+  and its position, shuffle (with the original order), repeat and the
+  circular queue as plain text in the settings (`QueueSnapshot`,
+  `encodeQueueSnapshot` / `decodeQueueSnapshot`: every track field is kept,
+  the position is saved every 5 seconds while playing, and clearing the queue
+  clears the snapshot). `PlaybackService` answers Media3 playback resumption
+  (`onPlaybackResumption`) with the saved items and start position, so the
+  system media resume card and a headset Play button bring the last queue
+  back after the service has gone away; the Last queue tile and Bluetooth
+  auto-play restore it the same way.
+- **Settings.** The new "Device" card sits in the Playback tools section
+  (`DeviceSection`): Keep screen awake, Rhythm haptics, Headset resume,
+  Bluetooth auto-play and Battery optimisation. The output picker is a sheet
+  from Now Playing. Settings stay in their sections.
+- **Tests.** Unit tests in `SystemLogicTest` (22) cover output kinds, the
+  media output filter, names, priority, duplicate Bluetooth profiles, the
+  active output choice, clearing the preference on the phone's own route,
+  headset and Bluetooth output types, headset resume (disconnect, noisy
+  pause, reconnect within and after the window, option off, no queue,
+  already playing, deliberate play and pause, a second disconnect) and
+  Bluetooth auto-play (labels, parsing, every start and no-start case),
+  rhythm haptics support states and the tile states (play, shuffle all, last
+  queue, sleep timer). `LastQueueLogicTest` (8) covers building a snapshot,
+  shuffle and original order, a full text round trip with special characters
+  and every track field, clamping on decode, skipping bad lines, rejecting
+  malformed text and unknown original-order ids. The device APIs (preferred
+  output, haptic generator, device callbacks, tiles, Media3 resumption) need
+  a phone.
+
+Check on device: the output button opens the "Play on" sheet with the
+connected outputs and the active one marked; choosing another output moves
+this app's sound where Android allows it, Automatic returns to the phone's
+routing, losing headphones clears the choice, and the system output picker
+opens; turning on Rhythm haptics makes a supported phone vibrate with the
+music and the switch is disabled on a phone without support; Keep screen
+awake keeps the display on only while music plays; the battery prompt opens
+and the card shows unrestricted after allowing it; unplugging headphones and
+plugging them back in within 5 minutes resumes, a longer wait or a manual play
+or pause does not, and turning Headset resume off stops it; a Bluetooth
+connect plays the last queue or a library shuffle as chosen and does nothing
+while music is already playing; all four tiles appear in Quick Settings and
+work with the app closed; and the system media resume card and a headset Play
+button bring back the last queue, song, position, shuffle, repeat and
+circular queue after the service has stopped.
 
 ## Segment 8: App shell, tabs, library sections, folders and search
 
