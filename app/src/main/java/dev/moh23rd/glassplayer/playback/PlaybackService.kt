@@ -4,6 +4,7 @@ import android.app.PendingIntent
 import android.content.Intent
 import android.os.Bundle
 import androidx.annotation.OptIn
+import androidx.media3.common.MediaItem
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
@@ -12,9 +13,11 @@ import androidx.media3.session.SessionResult
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 import dev.moh23rd.glassplayer.MainActivity
+import dev.moh23rd.glassplayer.player.TrackMediaItem
 import dev.moh23rd.glassplayer.player.effectiveRepeatMode
 import dev.moh23rd.glassplayer.player.toPlayerRepeatMode
 import dev.moh23rd.glassplayer.settings.AppSettings
+import dev.moh23rd.glassplayer.settings.LoudnessStore
 import dev.moh23rd.glassplayer.sleep.SleepTimerCommands
 import dev.moh23rd.glassplayer.sleep.SleepTimerController
 import kotlinx.coroutines.CoroutineScope
@@ -52,6 +55,12 @@ import kotlinx.coroutines.cancel
  * with the app closed and the screen off, and the Previous button and
  * auto-play on skip settings are read from the saved settings on every skip,
  * so they apply to the notification, the lock screen and headphones too.
+ *
+ * The equaliser ([EqualizerController]) also lives here: its audio effects
+ * attach to the two decks' audio sessions, so it keeps working across a
+ * crossfade and with the app closed. ReplayGain gain is read for each song
+ * from the saved settings and the song's tags or saved local loudness result
+ * and set in the decks' audio sink.
  */
 class PlaybackService : MediaSessionService() {
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -59,6 +68,7 @@ class PlaybackService : MediaSessionService() {
     private var artworkLoader: TrackArtworkLoader? = null
     private var sleepTimer: SleepTimerController? = null
     private var playbackTools: PlaybackToolsController? = null
+    private var equalizer: EqualizerController? = null
 
     @OptIn(UnstableApi::class)
     override fun onCreate() {
@@ -73,6 +83,7 @@ class PlaybackService : MediaSessionService() {
                     autoPlayOnSkip = AppSettings.autoPlayOnSkip(this),
                 )
             },
+            replayGainFor = { item -> replayGainVolumeFor(item) },
         )
         crossfadePlayer.repeatMode = effectiveRepeatMode(
             AppSettings.repeatMode(this),
@@ -84,6 +95,13 @@ class PlaybackService : MediaSessionService() {
             scope = serviceScope,
         )
         playbackTools = tools
+        LoudnessStore.load(this)
+        val eq = EqualizerController(
+            context = this,
+            sessionIdA = crossfadePlayer.deckAAudioSessionId,
+            sessionIdB = crossfadePlayer.deckBAudioSessionId,
+        )
+        equalizer = eq
 
         val sessionActivity = PendingIntent.getActivity(
             this,
@@ -116,8 +134,25 @@ class PlaybackService : MediaSessionService() {
         mediaSession = MediaSession.Builder(this, fadePlayer)
             .setSessionActivity(sessionActivity)
             .setBitmapLoader(loader)
-            .setCallback(PlaybackSessionCallback(timer, tools))
+            .setCallback(PlaybackSessionCallback(timer, tools, eq))
             .build()
+    }
+
+    /** The ReplayGain volume for [item]'s song, from its tags or its saved local loudness result. */
+    private fun replayGainVolumeFor(item: MediaItem?): Float {
+        val track = item?.let { TrackMediaItem.toTrack(it) } ?: return 1f
+        val settings = AppSettings.replayGainSettings(this)
+        if (settings.mode == ReplayGainMode.Off) return 1f
+        val analysed = LoudnessStore.get(track)
+        val info = LoudnessInfo(
+            trackGainDb = track.rgTrackGainDb,
+            albumGainDb = track.rgAlbumGainDb,
+            trackPeak = track.rgTrackPeak,
+            albumPeak = track.rgAlbumPeak,
+            analysedLufs = analysed?.lufs,
+            analysedPeak = analysed?.peak,
+        )
+        return replayGainVolume(info, settings)
     }
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? = mediaSession
@@ -127,6 +162,8 @@ class PlaybackService : MediaSessionService() {
         sleepTimer = null
         playbackTools?.release()
         playbackTools = null
+        equalizer?.release()
+        equalizer = null
         serviceScope.cancel()
         mediaSession?.run {
             player.release()
@@ -140,12 +177,14 @@ class PlaybackService : MediaSessionService() {
 }
 
 /**
- * Advertises the sleep timer and playback tools commands and passes them to
- * [SleepTimerController] and [PlaybackToolsController].
+ * Advertises the sleep timer, playback tools and equaliser commands and
+ * passes them to [SleepTimerController], [PlaybackToolsController] and
+ * [EqualizerController].
  */
 private class PlaybackSessionCallback(
     private val sleepTimer: SleepTimerController,
     private val playbackTools: PlaybackToolsController,
+    private val equalizer: EqualizerController,
 ) : MediaSession.Callback {
     override fun onConnect(
         session: MediaSession,
@@ -155,6 +194,7 @@ private class PlaybackSessionCallback(
             .buildUpon()
             .addSessionCommands(SleepTimerCommands.all)
             .addSessionCommands(PlaybackToolsCommands.all)
+            .addSessionCommands(EqualizerCommands.all)
             .build()
         return MediaSession.ConnectionResult.AcceptedResultBuilder(session, controller)
             .setAvailableSessionCommands(sessionCommands)
@@ -172,6 +212,8 @@ private class PlaybackSessionCallback(
                 sleepTimer.handleCommand(customCommand.customAction, args)
             PlaybackToolsCommands.isPlaybackToolsCommand(customCommand) ->
                 playbackTools.handleCommand(customCommand.customAction, args)
+            EqualizerCommands.isEqualizerCommand(customCommand) ->
+                equalizer.handleCommand(customCommand.customAction, args)
             else -> return Futures.immediateFuture(SessionResult(SessionResult.RESULT_ERROR_NOT_SUPPORTED))
         }
         return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
