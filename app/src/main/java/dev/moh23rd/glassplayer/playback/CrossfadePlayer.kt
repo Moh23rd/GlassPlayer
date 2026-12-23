@@ -18,6 +18,8 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import dev.moh23rd.glassplayer.player.RepeatMode
 import dev.moh23rd.glassplayer.player.TrackMediaItem
+import dev.moh23rd.glassplayer.player.nextIndex
+import dev.moh23rd.glassplayer.player.previousIndex
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -44,7 +46,12 @@ import kotlinx.coroutines.launch
  * Manual skips, seeks and queue edits end any fade at once (the incoming song
  * stays the current one) and drop any preload, so every control keeps
  * answering. Short songs and songs with unknown lengths play without a fade.
- * Repeat one loops the same song without a crossfade.
+ * Repeat one loops the same song without a crossfade. The Next and Previous
+ * buttons from the notification, the lock screen and the headphones go
+ * through [seekToNext] and [seekToPrevious] here, which apply the saved
+ * Previous button choice and auto-play on skip. Skip silence is set on both
+ * decks through [setSkipSilenceEnabled], and [crossfadesSuspended] lets the
+ * A-B repeat loop hold crossfades back.
  *
  * Audio focus is handled here for both decks, because two ExoPlayers that
  * both request focus would interrupt each other: play requests focus, a
@@ -59,6 +66,7 @@ class CrossfadePlayer(
     context: Context,
     private val scope: CoroutineScope,
     private val config: () -> CrossfadeConfig,
+    private val toolsConfig: () -> PlaybackToolsConfig = { PlaybackToolsConfig() },
     private val clock: () -> Long = SystemClock::elapsedRealtime,
 ) : DelegatingPlayer() {
 
@@ -75,6 +83,8 @@ class CrossfadePlayer(
     private var watchedIndex = -1
     private var skipIndex = -1
     private var holdAtEnd = false
+    private var skipSilence = false
+    private var crossfadeSuspended = false
     private var released = false
     private var cachedConfig: CrossfadeConfig? = null
     private var cachedConfigAtMs = 0L
@@ -112,6 +122,30 @@ class CrossfadePlayer(
             activeDeck.pauseAtEndOfMediaItems = value
             otherDeck().pauseAtEndOfMediaItems = false
         }
+
+    /**
+     * While true no crossfade starts and any preload or fade is dropped. The
+     * A-B repeat loop in the playback tools uses this so it can loop a part
+     * near the end of a song.
+     */
+    var crossfadesSuspended: Boolean
+        get() = crossfadeSuspended
+        set(value) {
+            if (crossfadeSuspended == value) return
+            crossfadeSuspended = value
+            if (released) return
+            if (value) {
+                if (fade != null) endFadeEarly()
+                if (preload != null) cancelPreload()
+            }
+        }
+
+    /**
+     * How a skip starts playback when auto-play on skip is on. PlaybackService
+     * points this at the play/pause fade player, so playback starts with the
+     * chosen fade like any other play. On its own it plays the deck directly.
+     */
+    var startPlaybackAction: () -> Unit = { play() }
 
     override fun delegate(): Player = activeDeck
 
@@ -352,13 +386,15 @@ class CrossfadePlayer(
     override fun setPlaybackParameters(playbackParameters: androidx.media3.common.PlaybackParameters) {
         if (released) return
         activeDeck.playbackParameters = playbackParameters
-        otherDeck().playbackParameters = playbackParameters
+        // During a fade the other deck is the outgoing song finishing its
+        // tail; a change meant for the new song must not change it.
+        if (fade == null) otherDeck().playbackParameters = playbackParameters
     }
 
     override fun setPlaybackSpeed(speed: Float) {
         if (released) return
         activeDeck.setPlaybackSpeed(speed)
-        otherDeck().setPlaybackSpeed(speed)
+        if (fade == null) otherDeck().setPlaybackSpeed(speed)
     }
 
     override fun setAudioAttributes(audioAttributes: AudioAttributes, handleAudioFocus: Boolean) {
@@ -367,6 +403,19 @@ class CrossfadePlayer(
         activeDeck.setAudioAttributes(audioAttributes, false)
         otherDeck().setAudioAttributes(audioAttributes, false)
     }
+
+    // --- Playback tools -----------------------------------------------------------
+
+    /** Turns ExoPlayer's skip silence on or off on both decks. */
+    fun setSkipSilenceEnabled(enabled: Boolean) {
+        skipSilence = enabled
+        if (released) return
+        deckA.setSkipSilenceEnabled(enabled)
+        deckB.setSkipSilenceEnabled(enabled)
+    }
+
+    /** Whether skip silence is on. */
+    fun isSkipSilenceEnabled(): Boolean = skipSilence
 
     // --- Skipping and seeking ---------------------------------------------------
 
@@ -406,28 +455,82 @@ class CrossfadePlayer(
         afterManualChange()
     }
 
-    override fun seekToPreviousMediaItem() {
-        beforeManualChange()
-        super.seekToPreviousMediaItem()
-        afterManualChange()
+    // Next and Previous as buttons: from the app, the notification, the lock
+    // screen and the headphones. They move through the queue the same way the
+    // app's own buttons do.
+
+    /**
+     * The Next button: moves to the next song, wrapping at the end when repeat
+     * or the circular queue is on, and starts playback when auto-play on skip
+     * is on and the player is paused.
+     */
+    override fun seekToNext() = skipNext()
+
+    override fun seekToNextMediaItem() = skipNext()
+
+    /**
+     * The Previous button: restarts the current song when the Previous button
+     * setting says so, otherwise goes back a song; and starts playback when
+     * auto-play on skip is on and the player is paused.
+     */
+    override fun seekToPrevious() = skipPrevious(fromButton = true)
+
+    /** Moves to the previous song, without the restart-first behaviour of the Previous button. */
+    override fun seekToPreviousMediaItem() = skipPrevious(fromButton = false)
+
+    private fun skipNext() {
+        if (released) return
+        val active = activeDeck
+        val count = active.mediaItemCount
+        val index = active.currentMediaItemIndex
+        if (index !in 0 until count) return
+        if (active.shuffleModeEnabled) {
+            val next = active.nextMediaItemIndex
+            if (next == C.INDEX_UNSET || next == index) return
+            seekTo(next, 0L)
+        } else {
+            val target = nextIndex(index, count, repeatModeOf(active), auto = false) ?: return
+            seekTo(target, 0L)
+        }
+        playAfterSkip()
     }
 
-    override fun seekToPrevious() {
-        beforeManualChange()
-        super.seekToPrevious()
-        afterManualChange()
+    private fun skipPrevious(fromButton: Boolean) {
+        if (released) return
+        val active = activeDeck
+        val count = active.mediaItemCount
+        val index = active.currentMediaItemIndex
+        if (index !in 0 until count) return
+        val position = active.currentPosition.coerceAtLeast(0L)
+        val mode = toolsConfig().previousButtonMode
+        val restart = fromButton && previousAction(mode, position) == PreviousAction.RestartTrack
+        if (restart) {
+            seekTo(index, 0L)
+            playAfterSkip()
+            return
+        }
+        val target = if (active.shuffleModeEnabled) {
+            val previous = active.previousMediaItemIndex
+            if (previous == C.INDEX_UNSET || previous == index) index else previous
+        } else {
+            previousIndex(index, count, repeatModeOf(active)) ?: index
+        }
+        seekTo(target, 0L)
+        playAfterSkip()
     }
 
-    override fun seekToNextMediaItem() {
-        beforeManualChange()
-        super.seekToNextMediaItem()
-        afterManualChange()
+    /** Starts playback after a skip when auto-play on skip is on or playback already runs. */
+    private fun playAfterSkip() {
+        if (released) return
+        val tools = toolsConfig()
+        if (!shouldPlayAfterSkip(tools.autoPlayOnSkip, activeDeck.playWhenReady)) return
+        if (!activeDeck.playWhenReady) startPlaybackAction()
     }
 
-    override fun seekToNext() {
-        beforeManualChange()
-        super.seekToNext()
-        afterManualChange()
+    private fun repeatModeOf(deck: ExoPlayer): RepeatMode = when (deck.repeatMode) {
+        Player.REPEAT_MODE_ONE -> RepeatMode.One
+        Player.REPEAT_MODE_ALL -> RepeatMode.All
+        else -> RepeatMode.Off
     }
 
     /**
@@ -462,6 +565,10 @@ class CrossfadePlayer(
         }
         if (active.playbackState == Player.STATE_IDLE) return
         if (holdAtEnd) {
+            if (preload != null) cancelPreload()
+            return
+        }
+        if (crossfadeSuspended) {
             if (preload != null) cancelPreload()
             return
         }
@@ -601,12 +708,7 @@ class CrossfadePlayer(
             val next = active.nextMediaItemIndex
             return if (next == C.INDEX_UNSET || next == index) null else next
         }
-        val repeat = when (active.repeatMode) {
-            Player.REPEAT_MODE_ONE -> RepeatMode.One
-            Player.REPEAT_MODE_ALL -> RepeatMode.All
-            else -> RepeatMode.Off
-        }
-        return autoNextIndex(index, count, repeat)
+        return autoNextIndex(index, count, repeatModeOf(active))
     }
 
     private fun startPreload(toIndex: Int): Boolean {
