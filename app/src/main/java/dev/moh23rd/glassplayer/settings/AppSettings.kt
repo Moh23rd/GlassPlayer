@@ -27,6 +27,12 @@ import dev.moh23rd.glassplayer.playback.sanitizePreampDb
 import dev.moh23rd.glassplayer.playback.sanitizeCrossfadeMs
 import dev.moh23rd.glassplayer.playback.sanitizePlayPauseFadeMs
 import dev.moh23rd.glassplayer.playback.sanitizePlaybackSpeed
+import dev.moh23rd.glassplayer.library.decodeFolderList
+import dev.moh23rd.glassplayer.library.decodeSearchHistory
+import dev.moh23rd.glassplayer.library.encodeFolderList
+import dev.moh23rd.glassplayer.library.encodeSearchHistory
+import dev.moh23rd.glassplayer.library.folderPathOf
+import dev.moh23rd.glassplayer.library.nextSearchHistory
 import dev.moh23rd.glassplayer.player.RepeatMode
 import dev.moh23rd.glassplayer.player.ShuffleConfig
 import dev.moh23rd.glassplayer.player.ShuffleRules
@@ -36,6 +42,14 @@ import dev.moh23rd.glassplayer.player.decodeQueueSnapshot
 import dev.moh23rd.glassplayer.player.decodeTrackIds
 import dev.moh23rd.glassplayer.player.encodeQueueSnapshot
 import dev.moh23rd.glassplayer.player.encodeTrackIds
+import dev.moh23rd.glassplayer.shell.AppTab
+import dev.moh23rd.glassplayer.shell.DEFAULT_TABS
+import dev.moh23rd.glassplayer.shell.decodeDefaultTab
+import dev.moh23rd.glassplayer.shell.decodeTabs
+import dev.moh23rd.glassplayer.shell.encodeTabs
+import dev.moh23rd.glassplayer.shell.resolveDefaultTab
+import dev.moh23rd.glassplayer.shell.withMovedTab
+import dev.moh23rd.glassplayer.shell.withTabVisible
 import dev.moh23rd.glassplayer.system.BluetoothAutoPlay
 import dev.moh23rd.glassplayer.system.parseBluetoothAutoPlay
 import dev.supergooey.materialglass.ui.theme.Seeds
@@ -85,9 +99,34 @@ object AppSettings {
     private const val KEY_HEADSET_RESUME = "headset_resume"
     private const val KEY_BLUETOOTH_AUTOPLAY = "bluetooth_autoplay"
     private const val KEY_LAST_QUEUE = "last_queue"
+    private const val KEY_TABS = "shell_tabs"
+    private const val KEY_DEFAULT_TAB = "shell_default_tab"
+    private const val KEY_SIDEBAR_SHORTCUTS = "shell_sidebar_shortcuts"
+    private const val KEY_EXCLUDED_FOLDERS = "excluded_folders"
+    private const val KEY_SEARCH_HISTORY = "search_history"
 
     /** In-process copy of the Keep screen awake switch, so the player screen reacts at once. */
     var keepScreenAwakeState by mutableStateOf(false)
+        private set
+
+    /** The visible bottom tabs, in their order. Compose state, so the shell and Settings agree. */
+    var visibleTabsState by mutableStateOf(DEFAULT_TABS)
+        private set
+
+    /** The tab that opens when the app starts. Always one of [visibleTabsState]. */
+    var defaultTabState by mutableStateOf(AppTab.Home)
+        private set
+
+    /** Whether the top corner of each tab shows the sidebar shortcuts button. */
+    var sidebarShortcutsState by mutableStateOf(true)
+        private set
+
+    /** Folders the listener hid from folder browsing (the folder and its subfolders). */
+    var excludedFoldersState by mutableStateOf<Set<String>>(emptySet())
+        private set
+
+    /** Recent search queries, newest first. */
+    var searchHistoryState by mutableStateOf<List<String>>(emptyList())
         private set
 
     /** The palette styles offered in Settings, with plain names. */
@@ -107,6 +146,11 @@ object AppSettings {
         val styleName = prefs.getString(KEY_STYLE, null)
         PaletteStyle.entries.firstOrNull { it.name == styleName }?.let { ThemeSettings.style = it }
         keepScreenAwakeState = prefs.getBoolean(KEY_KEEP_SCREEN_AWAKE, false)
+        visibleTabsState = decodeTabs(prefs.getString(KEY_TABS, null))
+        defaultTabState = resolveDefaultTab(decodeDefaultTab(prefs.getString(KEY_DEFAULT_TAB, null)), visibleTabsState)
+        sidebarShortcutsState = prefs.getBoolean(KEY_SIDEBAR_SHORTCUTS, true)
+        excludedFoldersState = decodeFolderList(prefs.getString(KEY_EXCLUDED_FOLDERS, null))
+        searchHistoryState = decodeSearchHistory(prefs.getString(KEY_SEARCH_HISTORY, null))
     }
 
     fun setDark(context: Context, dark: Boolean) {
@@ -464,6 +508,71 @@ object AppSettings {
     /** Forgets the saved last queue (the queue was cleared). */
     fun clearLastQueue(context: Context) {
         prefs(context).edit().remove(KEY_LAST_QUEUE).apply()
+    }
+
+    /** Shows or hides a bottom tab and saves the visible tabs. The last visible tab stays visible. */
+    fun setTabVisible(context: Context, tab: AppTab, visible: Boolean) {
+        val updated = withTabVisible(visibleTabsState, tab, visible)
+        if (updated == visibleTabsState) return
+        visibleTabsState = updated
+        defaultTabState = resolveDefaultTab(defaultTabState, updated)
+        prefs(context).edit()
+            .putString(KEY_TABS, encodeTabs(updated))
+            .putString(KEY_DEFAULT_TAB, defaultTabState.name)
+            .apply()
+    }
+
+    /** Moves a visible tab one place up (towards the start) or down and saves the order. */
+    fun moveVisibleTab(context: Context, tab: AppTab, up: Boolean) {
+        val updated = withMovedTab(visibleTabsState, tab, up)
+        if (updated == visibleTabsState) return
+        visibleTabsState = updated
+        prefs(context).edit().putString(KEY_TABS, encodeTabs(updated)).apply()
+    }
+
+    /** Chooses the tab that opens when the app starts. A hidden tab falls back to the first visible tab. */
+    fun setDefaultTab(context: Context, tab: AppTab) {
+        val resolved = resolveDefaultTab(tab, visibleTabsState)
+        if (resolved == defaultTabState) return
+        defaultTabState = resolved
+        prefs(context).edit().putString(KEY_DEFAULT_TAB, resolved.name).apply()
+    }
+
+    /** Turns the sidebar shortcuts button in the tab headers on or off and saves the choice. */
+    fun setSidebarShortcuts(context: Context, enabled: Boolean) {
+        sidebarShortcutsState = enabled
+        prefs(context).edit().putBoolean(KEY_SIDEBAR_SHORTCUTS, enabled).apply()
+    }
+
+    /** Hides a folder (and its subfolders) from folder browsing and saves the choice. */
+    fun excludeFolder(context: Context, path: String) {
+        val folder = folderPathOf(path)
+        if (folder.isEmpty() || folder in excludedFoldersState) return
+        excludedFoldersState = excludedFoldersState + folder
+        prefs(context).edit().putString(KEY_EXCLUDED_FOLDERS, encodeFolderList(excludedFoldersState)).apply()
+    }
+
+    /** Shows a hidden folder in folder browsing again and saves the choice. */
+    fun includeFolder(context: Context, path: String) {
+        val folder = folderPathOf(path)
+        if (folder !in excludedFoldersState) return
+        excludedFoldersState = excludedFoldersState - folder
+        prefs(context).edit().putString(KEY_EXCLUDED_FOLDERS, encodeFolderList(excludedFoldersState)).apply()
+    }
+
+    /** Adds a query to the recent searches (newest first, no duplicates) and saves it. */
+    fun addSearchHistory(context: Context, query: String) {
+        val updated = nextSearchHistory(searchHistoryState, query)
+        if (updated == searchHistoryState) return
+        searchHistoryState = updated
+        prefs(context).edit().putString(KEY_SEARCH_HISTORY, encodeSearchHistory(updated)).apply()
+    }
+
+    /** Forgets the recent searches. */
+    fun clearSearchHistory(context: Context) {
+        if (searchHistoryState.isEmpty()) return
+        searchHistoryState = emptyList()
+        prefs(context).edit().remove(KEY_SEARCH_HISTORY).apply()
     }
 
     private fun prefs(context: Context) =
