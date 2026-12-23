@@ -142,6 +142,7 @@ class PlaybackService : MediaSessionService() {
             scope = serviceScope,
             sessionIdA = crossfadePlayer.deckAAudioSessionId,
             sessionIdB = crossfadePlayer.deckBAudioSessionId,
+            equalizer = eq,
         )
         systemIntegration = system
         // Saves the last queue for the system resume card and the tiles.
