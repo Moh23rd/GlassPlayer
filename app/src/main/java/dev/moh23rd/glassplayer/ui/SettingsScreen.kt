@@ -1,0 +1,202 @@
+package dev.moh23rd.glassplayer.ui
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import dev.moh23rd.glassplayer.settings.AppSettings
+import dev.supergooey.materialglass.components.GlassHorizontalFloatingToolbar
+import dev.supergooey.materialglass.glass.GlassScope
+import dev.supergooey.materialglass.ui.theme.Seeds
+import dev.supergooey.materialglass.ui.theme.ThemeSettings
+
+/**
+ * Settings: appearance, playback and about, on a calm gradient backdrop.
+ *
+ * Glass sits only on the fixed top bar ([GlassHorizontalFloatingToolbar]).
+ * The sections are plain Material cards with a dark mode switch, the seed
+ * colour swatches, the palette style chips, short notes on playback, and the
+ * credits. Theme choices are saved, so they carry over to the next launch.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun SettingsScreen(onBack: () -> Unit) {
+    val context = LocalContext.current
+
+    GlassScope(modifier = Modifier.fillMaxSize()) {
+        Box(Modifier.fillMaxSize()) {
+            CalmBackdrop(Modifier.matchParentSize())
+
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .windowInsetsPadding(WindowInsets.statusBars)
+                    .windowInsetsPadding(WindowInsets.navigationBars),
+            ) {
+                // Room for the floating toolbar above.
+                androidx.compose.foundation.layout.Spacer(Modifier.padding(top = 96.dp))
+
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 40.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                ) {
+                    item {
+                        SettingsCard(title = "Appearance") {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = "Dark theme",
+                                        style = MaterialTheme.typography.titleMedium,
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                    )
+                                    Text(
+                                        text = "Use dark colours",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                                Switch(
+                                    checked = ThemeSettings.dark,
+                                    onCheckedChange = { AppSettings.setDark(context, it) },
+                                )
+                            }
+
+                            Text(
+                                text = "Seed colour",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                verticalArrangement = Arrangement.spacedBy(10.dp),
+                            ) {
+                                Seeds.forEach { seed ->
+                                    SeedSwatch(
+                                        seed = seed,
+                                        selected = seed == ThemeSettings.seed,
+                                        onClick = { AppSettings.setSeed(context, seed) },
+                                    )
+                                }
+                            }
+
+                            Text(
+                                text = "Palette style",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                AppSettings.styles.forEach { (style, label) ->
+                                    FilterChip(
+                                        selected = ThemeSettings.style == style,
+                                        onClick = { AppSettings.setStyle(context, style) },
+                                        label = { Text(label) },
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    item {
+                        SettingsCard(title = "Playback") {
+                            InfoRow(
+                                title = "Background playback",
+                                body = "Music keeps playing when you leave the app or lock the screen. " +
+                                    "Pause or skip from the notification, the lock screen, or your headphones.",
+                            )
+                            InfoRow(
+                                title = "Audio focus",
+                                body = "Glass Player pauses or lowers its volume for calls and other apps, " +
+                                    "and pauses when you unplug your headphones.",
+                            )
+                        }
+                    }
+
+                    item {
+                        SettingsCard(title = "About") {
+                            InfoRow(
+                                title = "Glass Player",
+                                body = "Version 1.0. A local, offline music player. " +
+                                    "No network, no accounts, no ads.",
+                            )
+                            InfoRow(
+                                title = "Material Glass",
+                                body = "The glass engine and components come from Material Glass " +
+                                    "by Rikin Marfatia, under the MIT licence.",
+                            )
+                            InfoRow(
+                                title = "MOH",
+                                body = "Built by MOH (@Moh23rd).",
+                            )
+                        }
+                    }
+                }
+            }
+
+            // The top bar: back FAB and the title.
+            GlassHorizontalFloatingToolbar(
+                showFab = true,
+                onFabClick = onBack,
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .windowInsetsPadding(WindowInsets.statusBars)
+                    .padding(top = 8.dp),
+                fabIcon = {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                        contentDescription = "Back",
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                },
+            ) {
+                Text(
+                    text = "Settings",
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.padding(start = 20.dp, end = 20.dp),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun InfoRow(title: String, body: String) {
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+        Text(
+            text = body,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
