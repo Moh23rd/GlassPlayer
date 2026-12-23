@@ -37,6 +37,7 @@ import androidx.compose.material.icons.rounded.Lyrics
 import androidx.compose.material.icons.rounded.Repeat
 import androidx.compose.material.icons.rounded.RepeatOne
 import androidx.compose.material.icons.rounded.Shuffle
+import androidx.compose.material.icons.rounded.Speaker
 import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -105,12 +106,13 @@ private val ThumbTrackGap = 6.dp
  *   unlikes the song (liked songs feed the Favor liked songs shuffle rule).
  * - Bottom: the wavy Material seek bar with current and total time, the
  *   shuffle / repeat [GlassButtonGroup] next to the lyrics, sleep timer,
- *   speed, A-B repeat and equaliser [GlassIconButton]s, and
+ *   speed, A-B repeat, equaliser and audio output [GlassIconButton]s, and
  *   [GlassMediaControls] for play/pause, previous and next.
  *
  * The sleep timer button opens [SleepTimerSheet], the speed button opens
  * [SpeedSheet], the A-B button opens [ABRepeatSheet], the equaliser button
- * opens [EqualizerSheet] and the queue button opens [QueueSheet]. A button
+ * opens [EqualizerSheet], the output button opens [OutputSheet] and the queue
+ * button opens [QueueSheet]. A button
  * gets a small dot while its tool is active (a timer is on, the speed is not
  * 1x, A-B repeat has a mark set, or the equaliser is on with a band moved),
  * so the state is visible after the sheet is closed.
@@ -140,6 +142,7 @@ fun NowPlayingScreen(
     var showSpeedSheet by rememberSaveable { mutableStateOf(false) }
     var showABSheet by rememberSaveable { mutableStateOf(false) }
     var showEqualizer by rememberSaveable { mutableStateOf(false) }
+    var showOutputSheet by rememberSaveable { mutableStateOf(false) }
     val sleepTimer by SleepTimerSession.state.collectAsState()
     val sleepTimerActive = sleepTimer.timer != SleepTimerState.Off
     val tools by PlaybackToolsSession.state.collectAsState()
@@ -341,6 +344,17 @@ fun NowPlayingScreen(
                             if (equalizerActive) ActiveDot(Modifier.align(Alignment.TopEnd))
                         }
                     }
+                    GlassIconButton(
+                        onClick = { showOutputSheet = true },
+                        size = GlassButtonSize.Medium,
+                        width = GlassIconButtonWidth.Default,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Speaker,
+                            contentDescription = "Audio output",
+                            modifier = Modifier.size(24.dp),
+                        )
+                    }
                 }
 
                 Spacer(Modifier.height(16.dp))
@@ -404,6 +418,9 @@ fun NowPlayingScreen(
     }
     if (showEqualizer) {
         EqualizerSheet(controller = controller, onDismiss = { showEqualizer = false })
+    }
+    if (showOutputSheet) {
+        OutputSheet(controller = controller, onDismiss = { showOutputSheet = false })
     }
     if (showQueueSheet) {
         QueueSheet(controller = controller, onDismiss = { showQueueSheet = false })
