@@ -41,16 +41,19 @@ import dev.supergooey.materialglass.ui.theme.Seeds
 import dev.supergooey.materialglass.ui.theme.ThemeSettings
 
 /**
- * Settings: appearance, playback and about, on a calm gradient backdrop.
+ * Settings, organised into sections: Appearance, Playback, Playback tools and
+ * About. Each section has a heading ([SettingsSection]) and one or more plain
+ * Material cards. New settings go into the section they belong to.
  *
  * Glass sits only on the fixed top bar ([GlassHorizontalFloatingToolbar]).
- * The sections are plain Material cards with a dark mode switch, the seed
- * colour swatches, the palette style chips, the play/pause fade choices, the
- * crossfade controls and song-pair transitions ([CrossfadeSection]), the
- * circular queue switch, the playback tools ([PlaybackToolsSection]: skip
- * silence, Previous button, auto-play on skip and queue history), short notes
- * on playback, and the credits. Theme and playback choices are saved, so they
- * carry over to the next launch.
+ * - Appearance: dark mode, seed colour swatches and palette style chips.
+ * - Playback: playback notes, play/pause fade and the circular queue; the
+ *   crossfade controls ([CrossfadeSection]); the shuffle controls
+ *   ([ShuffleSection]: scope, rules and Persistent shuffle).
+ * - Playback tools: skip silence, Previous button, auto-play on skip and queue
+ *   history ([PlaybackToolsSection]).
+ * - About: version and credits.
+ * Theme and playback choices are saved, so they carry over to the next launch.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -74,154 +77,173 @@ fun SettingsScreen(controller: PlayerController, onBack: () -> Unit) {
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 40.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(20.dp),
                 ) {
+                    // --- Appearance ---------------------------------------------------
                     item {
-                        SettingsCard(title = "Appearance") {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = "Dark theme",
-                                        style = MaterialTheme.typography.titleMedium,
-                                        color = MaterialTheme.colorScheme.onSurface,
-                                    )
-                                    Text(
-                                        text = "Use dark colours",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
-                                }
-                                Switch(
-                                    checked = ThemeSettings.dark,
-                                    onCheckedChange = { AppSettings.setDark(context, it) },
-                                )
-                            }
-
-                            Text(
-                                text = "Seed colour",
-                                style = MaterialTheme.typography.labelLarge,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                            FlowRow(
-                                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                                verticalArrangement = Arrangement.spacedBy(10.dp),
-                            ) {
-                                Seeds.forEach { seed ->
-                                    SeedSwatch(
-                                        seed = seed,
-                                        selected = seed == ThemeSettings.seed,
-                                        onClick = { AppSettings.setSeed(context, seed) },
+                        SettingsSection(title = "Appearance") {
+                            SettingsCard(title = "Theme") {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = "Dark theme",
+                                            style = MaterialTheme.typography.titleMedium,
+                                            color = MaterialTheme.colorScheme.onSurface,
+                                        )
+                                        Text(
+                                            text = "Use dark colours",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                    }
+                                    Switch(
+                                        checked = ThemeSettings.dark,
+                                        onCheckedChange = { AppSettings.setDark(context, it) },
                                     )
                                 }
-                            }
 
-                            Text(
-                                text = "Palette style",
-                                style = MaterialTheme.typography.labelLarge,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                            FlowRow(
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                verticalArrangement = Arrangement.spacedBy(8.dp),
-                            ) {
-                                AppSettings.styles.forEach { (style, label) ->
-                                    FilterChip(
-                                        selected = ThemeSettings.style == style,
-                                        onClick = { AppSettings.setStyle(context, style) },
-                                        label = { Text(label) },
-                                    )
-                                }
-                            }
-                        }
-                    }
-
-                    item {
-                        SettingsCard(title = "Playback") {
-                            InfoRow(
-                                title = "Background playback",
-                                body = "Music keeps playing when you leave the app or lock the screen. " +
-                                    "Pause or skip from the notification, the lock screen, or your headphones.",
-                            )
-                            InfoRow(
-                                title = "Audio focus",
-                                body = "Glass Player pauses or lowers its volume for calls and other apps, " +
-                                    "and pauses when you unplug your headphones.",
-                            )
-                            InfoRow(
-                                title = "Gapless playback",
-                                body = "Songs in the queue play as one continuous list, with no pause between tracks.",
-                            )
-                            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 Text(
-                                    text = "Play/pause fade",
-                                    style = MaterialTheme.typography.titleMedium,
-                                    color = MaterialTheme.colorScheme.onSurface,
+                                    text = "Seed colour",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
+                                FlowRow(
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                                ) {
+                                    Seeds.forEach { seed ->
+                                        SeedSwatch(
+                                            seed = seed,
+                                            selected = seed == ThemeSettings.seed,
+                                            onClick = { AppSettings.setSeed(context, seed) },
+                                        )
+                                    }
+                                }
+
                                 Text(
-                                    text = "Fade the volume in and out when you play or pause.",
-                                    style = MaterialTheme.typography.bodyMedium,
+                                    text = "Palette style",
+                                    style = MaterialTheme.typography.labelLarge,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                                 FlowRow(
                                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                                     verticalArrangement = Arrangement.spacedBy(8.dp),
                                 ) {
-                                    PLAY_PAUSE_FADE_OPTIONS_MS.forEach { option ->
+                                    AppSettings.styles.forEach { (style, label) ->
                                         FilterChip(
-                                            selected = option == fadeMs,
-                                            onClick = {
-                                                fadeMs = option
-                                                AppSettings.setPlayPauseFadeMs(context, option)
-                                            },
-                                            label = { Text(playPauseFadeLabel(option)) },
+                                            selected = ThemeSettings.style == style,
+                                            onClick = { AppSettings.setStyle(context, style) },
+                                            label = { Text(label) },
                                         )
                                     }
                                 }
                             }
-                            CrossfadeSection()
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Column(modifier = Modifier.weight(1f)) {
+                        }
+                    }
+
+                    // --- Playback -----------------------------------------------------
+                    item {
+                        SettingsSection(title = "Playback") {
+                            SettingsCard(title = "Playback") {
+                                InfoRow(
+                                    title = "Background playback",
+                                    body = "Music keeps playing when you leave the app or lock the screen. " +
+                                        "Pause or skip from the notification, the lock screen, or your headphones.",
+                                )
+                                InfoRow(
+                                    title = "Audio focus",
+                                    body = "Glass Player pauses or lowers its volume for calls and other apps, " +
+                                        "and pauses when you unplug your headphones.",
+                                )
+                                InfoRow(
+                                    title = "Gapless playback",
+                                    body = "Songs in the queue play as one continuous list, with no pause between tracks.",
+                                )
+                                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                     Text(
-                                        text = "Circular queue",
+                                        text = "Play/pause fade",
                                         style = MaterialTheme.typography.titleMedium,
                                         color = MaterialTheme.colorScheme.onSurface,
                                     )
                                     Text(
-                                        text = "When the queue ends, keep playing from the first song.",
-                                        style = MaterialTheme.typography.bodySmall,
+                                        text = "Fade the volume in and out when you play or pause.",
+                                        style = MaterialTheme.typography.bodyMedium,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     )
+                                    FlowRow(
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                                    ) {
+                                        PLAY_PAUSE_FADE_OPTIONS_MS.forEach { option ->
+                                            FilterChip(
+                                                selected = option == fadeMs,
+                                                onClick = {
+                                                    fadeMs = option
+                                                    AppSettings.setPlayPauseFadeMs(context, option)
+                                                },
+                                                label = { Text(playPauseFadeLabel(option)) },
+                                            )
+                                        }
+                                    }
                                 }
-                                Switch(
-                                    checked = controller.circularQueue,
-                                    onCheckedChange = { controller.updateCircularQueue(it) },
-                                )
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = "Circular queue",
+                                            style = MaterialTheme.typography.titleMedium,
+                                            color = MaterialTheme.colorScheme.onSurface,
+                                        )
+                                        Text(
+                                            text = "When the queue ends, keep playing from the first song.",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                    }
+                                    Switch(
+                                        checked = controller.circularQueue,
+                                        onCheckedChange = { controller.updateCircularQueue(it) },
+                                    )
+                                }
+                            }
+
+                            SettingsCard(title = "Crossfade") {
+                                CrossfadeSection()
+                            }
+
+                            SettingsCard(title = "Shuffle") {
+                                ShuffleSection(controller)
                             }
                         }
                     }
 
+                    // --- Playback tools -----------------------------------------------
                     item {
-                        SettingsCard(title = "Playback tools") {
-                            PlaybackToolsSection(controller)
+                        SettingsSection(title = "Playback tools") {
+                            SettingsCard(title = "Playback tools") {
+                                PlaybackToolsSection(controller)
+                            }
                         }
                     }
 
+                    // --- About ----------------------------------------------------------
                     item {
-                        SettingsCard(title = "About") {
-                            InfoRow(
-                                title = "Glass Player",
-                                body = "Version 1.0. A local, offline music player. " +
-                                    "No network, no accounts, no ads.",
-                            )
-                            InfoRow(
-                                title = "Material Glass",
-                                body = "The glass engine and components come from Material Glass " +
-                                    "by Rikin Marfatia, under the MIT licence.",
-                            )
-                            InfoRow(
-                                title = "MOH",
-                                body = "Built by MOH (@Moh23rd).",
-                            )
+                        SettingsSection(title = "About") {
+                            SettingsCard(title = "About") {
+                                InfoRow(
+                                    title = "Glass Player",
+                                    body = "Version 1.0. A local, offline music player. " +
+                                        "No network, no accounts, no ads.",
+                                )
+                                InfoRow(
+                                    title = "Material Glass",
+                                    body = "The glass engine and components come from Material Glass " +
+                                        "by Rikin Marfatia, under the MIT licence.",
+                                )
+                                InfoRow(
+                                    title = "MOH",
+                                    body = "Built by MOH (@Moh23rd).",
+                                )
+                            }
                         }
                     }
                 }
