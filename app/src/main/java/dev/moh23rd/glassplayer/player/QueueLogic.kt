@@ -115,27 +115,47 @@ fun moveTo(state: QueueState, index: Int): QueueState =
  * listener pressed next. Auto-play repeats the same track in [RepeatMode.One];
  * a manual next always moves on, and wraps at the last track when repeat is on
  * ([RepeatMode.All] or [RepeatMode.One]).
+ * @param circular true when the circular queue setting is on. With repeat off,
+ * the queue then wraps from the last track back to the first.
  */
-fun nextIndex(state: QueueState, repeat: RepeatMode, auto: Boolean): Int? {
+fun nextIndex(
+    state: QueueState,
+    repeat: RepeatMode,
+    auto: Boolean,
+    circular: Boolean = false,
+): Int? {
     if (state.currentIndex !in state.items.indices) return null
     if (repeat == RepeatMode.One && auto) return state.currentIndex
-    val repeatAll = repeat == RepeatMode.All || (repeat == RepeatMode.One && !auto)
+    val wraps = circular || repeat == RepeatMode.All || (repeat == RepeatMode.One && !auto)
     return when {
         state.currentIndex < state.items.lastIndex -> state.currentIndex + 1
-        repeatAll -> 0
+        wraps -> 0
         else -> null
     }
 }
 
-/** The previous track, or null when there is none (the caller restarts the current one). */
-fun previousIndex(state: QueueState, repeat: RepeatMode): Int? {
+/**
+ * The previous track, or null when there is none (the caller restarts the
+ * current one). With [circular] on, Previous on the first track wraps to the
+ * last track even when repeat is off.
+ */
+fun previousIndex(state: QueueState, repeat: RepeatMode, circular: Boolean = false): Int? {
     if (state.currentIndex !in state.items.indices) return null
     return when {
         state.currentIndex > 0 -> state.currentIndex - 1
-        repeat == RepeatMode.All || repeat == RepeatMode.One -> state.items.lastIndex
+        circular || repeat == RepeatMode.All || repeat == RepeatMode.One -> state.items.lastIndex
         else -> null
     }
 }
+
+/**
+ * The repeat mode the player should really use. With the circular queue on,
+ * Repeat Off plays like Repeat All so the player wraps at the end of the queue,
+ * and the queue also wraps when the app is closed and the screen is off. The
+ * repeat button still shows the listener's choice from [repeat].
+ */
+fun effectiveRepeatMode(repeat: RepeatMode, circular: Boolean): RepeatMode =
+    if (circular && repeat == RepeatMode.Off) RepeatMode.All else repeat
 
 /**
  * Turns shuffle on or off without interrupting the current track.

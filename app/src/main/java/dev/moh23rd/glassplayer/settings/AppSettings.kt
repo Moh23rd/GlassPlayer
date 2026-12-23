@@ -3,6 +3,9 @@ package dev.moh23rd.glassplayer.settings
 import android.content.Context
 import androidx.compose.ui.graphics.Color
 import com.materialkolor.PaletteStyle
+import dev.moh23rd.glassplayer.playback.DEFAULT_PLAY_PAUSE_FADE_MS
+import dev.moh23rd.glassplayer.playback.sanitizePlayPauseFadeMs
+import dev.moh23rd.glassplayer.player.RepeatMode
 import dev.supergooey.materialglass.ui.theme.Seeds
 import dev.supergooey.materialglass.ui.theme.ThemeSettings
 
@@ -17,6 +20,9 @@ object AppSettings {
     private const val KEY_SEED = "seed_index"
     private const val KEY_STYLE = "palette_style"
     private const val KEY_SLEEP_FADE = "sleep_fade_out"
+    private const val KEY_PLAY_PAUSE_FADE_MS = "play_pause_fade_ms"
+    private const val KEY_CIRCULAR_QUEUE = "circular_queue"
+    private const val KEY_REPEAT_MODE = "repeat_mode"
 
     /** The palette styles offered in Settings, with plain names. */
     val styles: List<Pair<PaletteStyle, String>> = listOf(
@@ -57,6 +63,33 @@ object AppSettings {
 
     fun setSleepFadeOut(context: Context, enabled: Boolean) {
         prefs(context).edit().putBoolean(KEY_SLEEP_FADE, enabled).apply()
+    }
+
+    /** How long the play/pause volume fade lasts, in milliseconds. Zero turns it off. */
+    fun playPauseFadeMs(context: Context): Int = sanitizePlayPauseFadeMs(
+        prefs(context).getInt(KEY_PLAY_PAUSE_FADE_MS, DEFAULT_PLAY_PAUSE_FADE_MS),
+    )
+
+    fun setPlayPauseFadeMs(context: Context, ms: Int) {
+        prefs(context).edit().putInt(KEY_PLAY_PAUSE_FADE_MS, sanitizePlayPauseFadeMs(ms)).apply()
+    }
+
+    /** Whether the queue wraps from the last song back to the first with repeat off. */
+    fun circularQueue(context: Context): Boolean =
+        prefs(context).getBoolean(KEY_CIRCULAR_QUEUE, false)
+
+    fun setCircularQueue(context: Context, enabled: Boolean) {
+        prefs(context).edit().putBoolean(KEY_CIRCULAR_QUEUE, enabled).apply()
+    }
+
+    /** The repeat choice on the repeat button. Missing or unknown values mean Off. */
+    fun repeatMode(context: Context): RepeatMode {
+        val name = prefs(context).getString(KEY_REPEAT_MODE, null)
+        return RepeatMode.entries.firstOrNull { it.name == name } ?: RepeatMode.Off
+    }
+
+    fun setRepeatMode(context: Context, mode: RepeatMode) {
+        prefs(context).edit().putString(KEY_REPEAT_MODE, mode.name).apply()
     }
 
     private fun prefs(context: Context) =
