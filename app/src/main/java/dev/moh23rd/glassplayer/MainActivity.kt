@@ -5,7 +5,6 @@ import android.content.ComponentName
 import android.content.pm.PackageManager
 import android.os.Bundle
 import androidx.activity.ComponentActivity
-import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -18,10 +17,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -36,14 +32,8 @@ import dev.moh23rd.glassplayer.player.PlayerController
 import dev.moh23rd.glassplayer.settings.AppSettings
 import dev.moh23rd.glassplayer.settings.LikedStore
 import dev.moh23rd.glassplayer.settings.LoudnessStore
-import dev.moh23rd.glassplayer.ui.LibraryScreen
-import dev.moh23rd.glassplayer.ui.LyricsScreen
-import dev.moh23rd.glassplayer.ui.NowPlayingScreen
-import dev.moh23rd.glassplayer.ui.SettingsScreen
+import dev.moh23rd.glassplayer.ui.AppShell
 import dev.supergooey.materialglass.ui.theme.SharedTheme
-
-/** The app's screens. Now Playing and Lyrics need a current track; the queue is a sheet in Now Playing. */
-private enum class Screen { Library, NowPlaying, Lyrics, Settings }
 
 class MainActivity : ComponentActivity() {
     private var controller: PlayerController? = null
@@ -91,7 +81,7 @@ class MainActivity : ComponentActivity() {
                         CircularProgressIndicator()
                     }
                 } else {
-                    AppNavigation(player)
+                    AppRoot(player)
                 }
             }
         }
@@ -119,46 +109,18 @@ private fun NotificationPermission() {
     }
 }
 
+/**
+ * The app root once the player is connected: keeps the screen on while music
+ * plays when the setting is on, then hands over to the app shell (tabs,
+ * persistent mini-player, Now Playing, Lyrics and Settings).
+ */
 @Composable
-private fun AppNavigation(player: PlayerController) {
-    // Keep the screen on while music plays when the setting is on.
+private fun AppRoot(player: PlayerController) {
     val view = LocalView.current
     val keepScreenAwake = AppSettings.keepScreenAwakeState && player.isPlaying
     DisposableEffect(keepScreenAwake) {
         view.keepScreenOn = keepScreenAwake
         onDispose { view.keepScreenOn = false }
     }
-
-    var screen by rememberSaveable { mutableStateOf(Screen.Library) }
-    // Now Playing and Lyrics need a track; fall back to the library when the queue is empty.
-    val shown = if (player.currentTrack == null && (screen == Screen.NowPlaying || screen == Screen.Lyrics)) {
-        Screen.Library
-    } else {
-        screen
-    }
-
-    BackHandler(enabled = shown != Screen.Library) {
-        screen = when (shown) {
-            Screen.Lyrics -> if (player.currentTrack == null) Screen.Library else Screen.NowPlaying
-            else -> Screen.Library
-        }
-    }
-
-    when (shown) {
-        Screen.Library -> LibraryScreen(
-            controller = player,
-            onOpenNowPlaying = { screen = Screen.NowPlaying },
-            onOpenSettings = { screen = Screen.Settings },
-        )
-        Screen.NowPlaying -> NowPlayingScreen(
-            controller = player,
-            onBack = { screen = Screen.Library },
-            onOpenLyrics = { screen = Screen.Lyrics },
-        )
-        Screen.Lyrics -> LyricsScreen(
-            controller = player,
-            onBack = { screen = Screen.NowPlaying },
-        )
-        Screen.Settings -> SettingsScreen(controller = player, onBack = { screen = Screen.Library })
-    }
+    AppShell(player)
 }
