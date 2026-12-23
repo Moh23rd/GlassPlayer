@@ -2,162 +2,147 @@ package dev.moh23rd.glassplayer.playback
 
 import android.app.PendingIntent
 import android.content.Intent
+import android.os.Bundle
 import androidx.annotation.OptIn
-import androidx.media3.common.AudioAttributes
-import androidx.media3.common.C
 import androidx.media3.common.util.UnstableApi
-import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
-import dev.moh23rd.glassplayer.player.QueueController
-import dev.moh23rd.glassplayer.player.TrackMediaItem
+import androidx.media3.session.SessionCommand
+import androidx.media3.session.SessionResult
+import com.google.common.util.concurrent.Futures
+import com.google.common.util.concurrent.ListenableFuture
+import dev.moh23rd.glassplayer.MainActivity
+import dev.moh23rd.glassplayer.player.effectiveRepeatMode
+import dev.moh23rd.glassplayer.player.toPlayerRepeatMode
 import dev.moh23rd.glassplayer.settings.AppSettings
 import dev.moh23rd.glassplayer.sleep.SleepTimerCommands
 import dev.moh23rd.glassplayer.sleep.SleepTimerController
-import dev.moh23rd.glassplayer.ui.MainActivity
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 
 /**
- * Hosts playback in the background.
+ * Holds the playback engine and its MediaSession, so playback keeps going
+ * when the app is in the background or the screen is off.
  *
- * A [MediaSessionService] keeps the app playing when the screen is off or the
- * app's screens are closed, and exposes the session to the system media
- * controls: the media notification, the lock screen and Bluetooth/headset
- * buttons all talk to this one session. The session's player is the
- * [CrossfadePlayer], which runs two audio decks behind a single Player so
- * crossfades and song-pair transitions work while the service runs in the
- * background (including with the screen off).
+ * The session talks to [PlayPauseFadePlayer], which ramps the volume on play
+ * and pause. Under it sits [CrossfadePlayer], which owns two ExoPlayer decks
+ * behind one logical Player: it crossfades natural song changes, handles
+ * audio focus for both decks, and pauses when headphones are unplugged.
+ * [CrossfadeConfig] is read from the saved settings for every transition, so
+ * changing the crossfade switch, length, curve or a song-pair rule applies
+ * without a service restart. Repeat and the circular queue are saved settings
+ * too; the player gets the effective repeat mode as soon as it is built, so
+ * wrapping at the end of the queue also works with the app closed.
  *
- * The play/pause fade wraps the crossfade player: the service body fades the
- * session volume through [PlayPauseFadePlayer], and the crossfade player
- * takes the current volume back out of the fade (`restedVolume`) as its base
- * level. Volume the sleep timer sets is therefore applied on top of the
- * crossfade without either fade overwriting the other.
+ * MediaSessionService shows the media notification (play/pause, previous,
+ * next) and the lock screen controls, and keeps them in sync with the player.
+ * The session's [TrackArtworkLoader] gives both the cover from the audio
+ * file's embedded picture.
+ *
+ * The sleep timer runs here too ([SleepTimerController]). The UI changes it
+ * through custom session commands, but the countdown and fade-out jobs live
+ * in the service, so the timer keeps working when the app is closed and the
+ * screen is off. Its end-of-track hold goes through the crossfade player, so
+ * no crossfade starts while the hold is armed.
  */
-@OptIn(UnstableApi::class)
 class PlaybackService : MediaSessionService() {
-
-    private lateinit var serviceScope: kotlinx.coroutines.CoroutineScope
-    private lateinit var crossfadePlayer: CrossfadePlayer
-    private lateinit var fadePlayer: PlayPauseFadePlayer
-    private lateinit var queueController: QueueController
-    private lateinit var sleepTimer: SleepTimerController
+    private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var mediaSession: MediaSession? = null
+    private var artworkLoader: TrackArtworkLoader? = null
+    private var sleepTimer: SleepTimerController? = null
 
+    @OptIn(UnstableApi::class)
     override fun onCreate() {
         super.onCreate()
-        serviceScope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.Main.immediate)
-        val settings = AppSettings(this)
-        // The two-deck player under the session. It reads the crossfade
-        // settings and song-pair rules from AppSettings and answers to the
-        // same PlayPauseFadePlayer as before.
-        crossfadePlayer = CrossfadePlayer(
+        val crossfadePlayer = CrossfadePlayer(
             context = this,
             scope = serviceScope,
-            config = { settings.crossfadeConfig },
+            config = { AppSettings.crossfadeConfig(this) },
         )
-        fadePlayer = PlayPauseFadePlayer(
+        crossfadePlayer.repeatMode = effectiveRepeatMode(
+            AppSettings.repeatMode(this),
+            AppSettings.circularQueue(this),
+        ).toPlayerRepeatMode()
+
+        val sessionActivity = PendingIntent.getActivity(
+            this,
+            0,
+            Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+        // The notification and the lock screen load the cover through this
+        // loader, using each item's artworkUri (its audio file).
+        val loader = TrackArtworkLoader(this)
+        artworkLoader = loader
+        val fadePlayer = PlayPauseFadePlayer(
             engine = crossfadePlayer,
             scope = serviceScope,
-            baseVolume = { crossfadePlayer.restedVolume() },
-            beforeFade = { crossfadePlayer.releaseAudioFocusForFade() },
+            fadeDurationMs = { AppSettings.playPauseFadeMs(this) },
         )
-        queueController = QueueController(
-            player = crossfadePlayer,
-            scope = serviceScope,
-            loadTracks = { TrackMediaItem.loadAll(this) },
-        )
-        sleepTimer = SleepTimerController(
+        // The sleep timer fades the same logical volume the play/pause fader
+        // rests at, and routes its pause-at-end hold through the crossfade
+        // player so both agree on which deck is playing.
+        val timer = SleepTimerController(
             context = this,
             player = crossfadePlayer,
             scope = serviceScope,
-            baseVolume = { crossfadePlayer.restedVolume() },
-            setPauseAtEnd = { hold -> crossfadePlayer.holdAtEndOfMediaItems = hold },
+            baseVolume = { fadePlayer.restedVolume() },
+            setPauseAtEnd = { crossfadePlayer.holdAtEndOfMediaItems = it },
         )
-        val session = MediaSession.Builder(this, crossfadePlayer)
-            .setId(SESSION_ID)
-            .setSessionActivity(
-                PendingIntent.getActivity(
-                    this,
-                    0,
-                    Intent(this, MainActivity::class.java).apply {
-                        flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
-                    },
-                    PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
-                ),
-            )
-            .setCallback(SessionCallback())
+        sleepTimer = timer
+        mediaSession = MediaSession.Builder(this, fadePlayer)
+            .setSessionActivity(sessionActivity)
+            .setBitmapLoader(loader)
+            .setCallback(SleepTimerSessionCallback(timer))
             .build()
-        mediaSession = session
-        addSession(session)
-        session.setSessionExtras(SleepTimerCommands.extras())
     }
 
-    override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? {
-        val session = mediaSession ?: return null
-        if (controllerInfo.packageName == packageName) return session
-        if (session.isMediaNotificationController(controllerInfo)) return session
-        if (session.isMediaButtonController(controllerInfo)) return session
-        return null
-    }
-
-    override fun onTaskRemoved(rootIntent: Intent?) {
-        val player = mediaSession?.player
-        if (player == null || !player.playWhenReady) {
-            stopSelf()
-        }
-        super.onTaskRemoved(rootIntent)
-    }
+    override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? = mediaSession
 
     override fun onDestroy() {
-        sleepTimer.release()
-        mediaSession?.run {
-            release()
-            mediaSession = null
-        }
+        sleepTimer?.release()
+        sleepTimer = null
         serviceScope.cancel()
+        mediaSession?.run {
+            player.release()
+            release()
+        }
+        mediaSession = null
+        artworkLoader?.release()
+        artworkLoader = null
         super.onDestroy()
     }
+}
 
-    /**
-     * Stops the service when the system removes the session. This fires after
-     * [onDestroy], when the session is already released.
-     */
-    override fun onSessionRemoved(session: MediaSession, controller: MediaSession.ControllerInfo) {
-        stopSelf()
-        super.onSessionRemoved(session, controller)
+/** Advertises the sleep timer commands and passes them to [SleepTimerController]. */
+private class SleepTimerSessionCallback(
+    private val sleepTimer: SleepTimerController,
+) : MediaSession.Callback {
+    override fun onConnect(
+        session: MediaSession,
+        controller: MediaSession.ControllerInfo,
+    ): MediaSession.ConnectionResult {
+        val sessionCommands = MediaSession.ConnectionResult.DEFAULT_SESSION_COMMANDS
+            .buildUpon()
+            .addSessionCommands(SleepTimerCommands.all)
+            .build()
+        return MediaSession.ConnectionResult.AcceptedResultBuilder(session, controller)
+            .setAvailableSessionCommands(sessionCommands)
+            .build()
     }
 
-    /** Handles the app's own sleep-timer commands and queue replacement. */
-    private inner class SessionCallback : MediaSession.Callback {
-        override fun onConnect(
-            session: MediaSession,
-            controller: MediaSession.ControllerInfo,
-        ): MediaSession.ConnectionResult {
-            return MediaSession.ConnectionResult.Accept(MEDIA_SESSION_FLAGS_MASK)
+    override fun onCustomCommand(
+        session: MediaSession,
+        controller: MediaSession.ControllerInfo,
+        customCommand: SessionCommand,
+        args: Bundle,
+    ): ListenableFuture<SessionResult> {
+        if (!SleepTimerCommands.isSleepCommand(customCommand)) {
+            return Futures.immediateFuture(SessionResult(SessionResult.RESULT_ERROR_NOT_SUPPORTED))
         }
-
-        override fun onCustomCommand(
-            session: MediaSession,
-            controller: MediaSession.ControllerInfo,
-            customCommand: androidx.media3.session.SessionCommand,
-            args: android.os.Bundle,
-        ): com.google.common.util.concurrent.ListenableFuture<android.os.Bundle> {
-            return when (customCommand.customAction) {
-                SleepTimerCommands.ACTION_PREFIX -> {
-                    sleepTimer.handleCommand(args.getString(SleepTimerCommands.EXTRA_ACTION).orEmpty(), args)
-                    com.google.common.util.concurrent.Futures.immediateFuture(android.os.Bundle())
-                }
-                QueueCommands.ACTION_SET_QUEUE -> {
-                    val items = TrackMediaItem.fromTrackIds(args.getStringArrayList(QueueCommands.EXTRA_TRACK_IDS).orEmpty())
-                    queueController.replaceQueue(items, args.getInt(QueueCommands.EXTRA_START_INDEX, 0), args.getLong(QueueCommands.EXTRA_START_POSITION_MS, 0L))
-                    com.google.common.util.concurrent.Futures.immediateFuture(android.os.Bundle())
-                }
-                else -> super.onCustomCommand(session, controller, customCommand, args)
-            }
-        }
-    }
-
-    private companion object {
-        const val SESSION_ID = "glass_player"
+        sleepTimer.handleCommand(customCommand.customAction, args)
+        return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
     }
 }
