@@ -21,10 +21,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
+import androidx.compose.material.icons.rounded.Bedtime
 import androidx.compose.material.icons.rounded.Lyrics
 import androidx.compose.material.icons.rounded.Repeat
 import androidx.compose.material.icons.rounded.RepeatOne
@@ -41,10 +43,12 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -60,6 +64,8 @@ import androidx.compose.ui.unit.dp
 import dev.moh23rd.glassplayer.library.formatTime
 import dev.moh23rd.glassplayer.player.PlayerController
 import dev.moh23rd.glassplayer.player.RepeatMode
+import dev.moh23rd.glassplayer.sleep.SleepTimerSession
+import dev.moh23rd.glassplayer.sleep.SleepTimerState
 import dev.supergooey.materialglass.components.GlassButtonGroup
 import dev.supergooey.materialglass.components.GlassButtonSize
 import dev.supergooey.materialglass.components.GlassHorizontalFloatingToolbar
@@ -82,8 +88,12 @@ private val ThumbTrackGap = 6.dp
  *   the queue button.
  * - Middle: large album art, title and artist.
  * - Bottom: the wavy Material seek bar with current and total time, the
- *   shuffle / repeat [GlassButtonGroup] next to a lyrics [GlassIconButton],
- *   and [GlassMediaControls] for play/pause, previous and next.
+ *   shuffle / repeat [GlassButtonGroup] next to lyrics and sleep timer
+ *   [GlassIconButton]s, and [GlassMediaControls] for play/pause, previous and
+ *   next.
+ *
+ * The sleep timer button opens [SleepTimerSheet]. It gets a small dot while a
+ * timer is on, so the state is visible after the sheet is closed.
  */
 @Composable
 fun NowPlayingScreen(
@@ -104,6 +114,9 @@ fun NowPlayingScreen(
 
     val shuffled = controller.queue.shuffled
     val repeat = controller.repeatMode
+    var showSleepTimer by rememberSaveable { mutableStateOf(false) }
+    val sleepTimer by SleepTimerSession.state.collectAsState()
+    val sleepTimerActive = sleepTimer.timer != SleepTimerState.Off
 
     GlassScope(modifier = Modifier.fillMaxSize()) {
         Box(modifier = Modifier.fillMaxSize()) {
@@ -212,6 +225,27 @@ fun NowPlayingScreen(
                             modifier = Modifier.size(24.dp),
                         )
                     }
+                    GlassIconButton(
+                        onClick = { showSleepTimer = true },
+                        size = GlassButtonSize.Medium,
+                        width = GlassIconButtonWidth.Default,
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = Icons.Rounded.Bedtime,
+                                contentDescription = if (sleepTimerActive) "Sleep timer on" else "Sleep timer",
+                                modifier = Modifier.size(24.dp),
+                            )
+                            if (sleepTimerActive) {
+                                Box(
+                                    modifier = Modifier
+                                        .align(Alignment.TopEnd)
+                                        .size(7.dp)
+                                        .background(Color.White, CircleShape),
+                                )
+                            }
+                        }
+                    }
                 }
 
                 Spacer(Modifier.height(16.dp))
@@ -262,6 +296,10 @@ fun NowPlayingScreen(
                 }
             }
         }
+    }
+
+    if (showSleepTimer) {
+        SleepTimerSheet(controller = controller, onDismiss = { showSleepTimer = false })
     }
 }
 
