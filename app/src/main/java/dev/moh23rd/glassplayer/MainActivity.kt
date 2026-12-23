@@ -60,7 +60,7 @@ class MainActivity : ComponentActivity() {
             {
                 if (isDestroyed) return@addListener
                 runCatching { future.get() }.onSuccess { mediaController ->
-                    val player = PlayerController(mediaController)
+                    val player = PlayerController(mediaController, applicationContext)
                     controller = player
                     playerState.value = player
                 }
@@ -147,6 +147,6 @@ private fun AppNavigation(player: PlayerController) {
             controller = player,
             onBack = { screen = Screen.NowPlaying },
         )
-        Screen.Settings -> SettingsScreen(onBack = { screen = Screen.Library })
+        Screen.Settings -> SettingsScreen(controller = player, onBack = { screen = Screen.Library })
     }
 }

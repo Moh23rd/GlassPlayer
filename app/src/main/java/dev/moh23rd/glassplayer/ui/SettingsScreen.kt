@@ -23,10 +23,17 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import dev.moh23rd.glassplayer.playback.PLAY_PAUSE_FADE_OPTIONS_MS
+import dev.moh23rd.glassplayer.playback.playPauseFadeLabel
+import dev.moh23rd.glassplayer.player.PlayerController
 import dev.moh23rd.glassplayer.settings.AppSettings
 import dev.supergooey.materialglass.components.GlassHorizontalFloatingToolbar
 import dev.supergooey.materialglass.glass.GlassScope
@@ -38,16 +45,18 @@ import dev.supergooey.materialglass.ui.theme.ThemeSettings
  *
  * Glass sits only on the fixed top bar ([GlassHorizontalFloatingToolbar]).
  * The sections are plain Material cards with a dark mode switch, the seed
- * colour swatches, the palette style chips, short notes on playback, and the
- * credits. Theme choices are saved, so they carry over to the next launch.
+ * colour swatches, the palette style chips, the play/pause fade choices, the
+ * circular queue switch, short notes on playback, and the credits. Theme and
+ * playback choices are saved, so they carry over to the next launch.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun SettingsScreen(onBack: () -> Unit) {
+fun SettingsScreen(controller: PlayerController, onBack: () -> Unit) {
     val context = LocalContext.current
+    var fadeMs by remember { mutableIntStateOf(AppSettings.playPauseFadeMs(context)) }
 
     GlassScope(modifier = Modifier.fillMaxSize()) {
-        Box(Modifier.fillMaxSize()) {
+        Box(modifier = Modifier.fillMaxSize()) {
             CalmBackdrop(Modifier.matchParentSize())
 
             Column(
@@ -135,6 +144,55 @@ fun SettingsScreen(onBack: () -> Unit) {
                                 body = "Glass Player pauses or lowers its volume for calls and other apps, " +
                                     "and pauses when you unplug your headphones.",
                             )
+                            InfoRow(
+                                title = "Gapless playback",
+                                body = "Songs in the queue play as one continuous list, with no pause between tracks.",
+                            )
+                            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Text(
+                                    text = "Play/pause fade",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                )
+                                Text(
+                                    text = "Fade the volume in and out when you play or pause.",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                                FlowRow(
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                                ) {
+                                    PLAY_PAUSE_FADE_OPTIONS_MS.forEach { option ->
+                                        FilterChip(
+                                            selected = option == fadeMs,
+                                            onClick = {
+                                                fadeMs = option
+                                                AppSettings.setPlayPauseFadeMs(context, option)
+                                            },
+                                            label = { Text(playPauseFadeLabel(option)) },
+                                        )
+                                    }
+                                }
+                            }
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = "Circular queue",
+                                        style = MaterialTheme.typography.titleMedium,
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                    )
+                                    Text(
+                                        text = "When the queue ends, keep playing from the first song.",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                                Switch(
+                                    checked = controller.circularQueue,
+                                    onCheckedChange = { controller.updateCircularQueue(it) },
+                                )
+                            }
                         }
                     }
 

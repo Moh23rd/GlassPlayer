@@ -15,6 +15,9 @@ import androidx.media3.session.SessionResult
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 import dev.moh23rd.glassplayer.MainActivity
+import dev.moh23rd.glassplayer.player.effectiveRepeatMode
+import dev.moh23rd.glassplayer.player.toPlayerRepeatMode
+import dev.moh23rd.glassplayer.settings.AppSettings
 import dev.moh23rd.glassplayer.sleep.SleepTimerCommands
 import dev.moh23rd.glassplayer.sleep.SleepTimerController
 import kotlinx.coroutines.CoroutineScope
@@ -38,6 +41,11 @@ import kotlinx.coroutines.cancel
  * through custom session commands, but the countdown and fade-out jobs live
  * in the service, so the timer keeps working when the app is closed and the
  * screen is off.
+ *
+ * The session talks to [PlayPauseFadePlayer], which wraps the ExoPlayer and
+ * ramps the volume on play and pause. Repeat and the circular queue are saved
+ * settings; the player gets the effective repeat mode as soon as it is built,
+ * so wrapping at the end of the queue also works with the app closed.
  */
 class PlaybackService : MediaSessionService() {
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -61,6 +69,10 @@ class PlaybackService : MediaSessionService() {
             // fires on time with the screen off.
             .setWakeMode(C.WAKE_MODE_LOCAL)
             .build()
+        player.repeatMode = effectiveRepeatMode(
+            AppSettings.repeatMode(this),
+            AppSettings.circularQueue(this),
+        ).toPlayerRepeatMode()
 
         val sessionActivity = PendingIntent.getActivity(
             this,
@@ -72,9 +84,16 @@ class PlaybackService : MediaSessionService() {
         // loader, using each item's artworkUri (its audio file).
         val loader = TrackArtworkLoader(this)
         artworkLoader = loader
-        val timer = SleepTimerController(this, player, serviceScope)
+        val fadePlayer = PlayPauseFadePlayer(
+            engine = player,
+            scope = serviceScope,
+            fadeDurationMs = { AppSettings.playPauseFadeMs(this) },
+        )
+        // The sleep timer fades the same engine volume, so it starts from and
+        // returns to the volume the play/pause fader rests at.
+        val timer = SleepTimerController(this, player, serviceScope, baseVolume = { fadePlayer.restedVolume() })
         sleepTimer = timer
-        mediaSession = MediaSession.Builder(this, player)
+        mediaSession = MediaSession.Builder(this, fadePlayer)
             .setSessionActivity(sessionActivity)
             .setBitmapLoader(loader)
             .setCallback(SleepTimerSessionCallback(timer))
