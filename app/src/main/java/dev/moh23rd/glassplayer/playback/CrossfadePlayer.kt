@@ -72,7 +72,7 @@ class CrossfadePlayer(
     private val config: () -> CrossfadeConfig,
     private val toolsConfig: () -> PlaybackToolsConfig = { PlaybackToolsConfig() },
     private val replayGainFor: (MediaItem?) -> Float = { 1f },
-    private val clock: () -> Long = SystemClock.elapsedRealtime,
+    private val clock: () -> Long = SystemClock::elapsedRealtime,
 ) : DelegatingPlayer() {
 
     /** The audio session of the first deck; PlaybackService attaches an equaliser effect to it. */
