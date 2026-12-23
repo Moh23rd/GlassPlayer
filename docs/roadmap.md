@@ -42,7 +42,7 @@ not start before that.
 | 6 | Loudness: ReplayGain, EBU R128 analysis, equaliser | Done | 1 |
 | 7 | System integration: outputs, haptics, tiles, auto-play, restore | Done | 1, 5 |
 | 8 | App shell, tabs, library sections, folders, search | Done | 1, 5 |
-| 9 | Playlists, smart playlists and imports | Planned | 6, 8 |
+| 9 | Playlists, smart playlists and imports | Done | 6, 8 |
 | 10 | Library tools and metadata editor | Planned | 8 |
 | 11 | Home cards, bookmarks, listening stats and Recaps | Planned | 4, 8 |
 | 12 | Mixes, radio, Keep playing and share cards | Planned | 5, 11 |
@@ -258,8 +258,8 @@ Status: done in this change.
   Both rules are saved and use seeded randomness, so tests can repeat them.
 - **Liked songs.** Every song row in the Library and the current song in Now
   Playing have a heart. Liked songs are saved in the settings as track ids and
-  feed the Favor liked songs rule. The Liked tab and playlist come in Segment
-  8.
+  feed the Favor liked songs rule. The Liked tab comes in Segment 8 and
+  playlists in Segment 9.
 - **Persistent shuffle.** A switch in Settings (on by default) saves the
   shuffle on/off state and the original queue order. When the app reconnects
   to a running session, shuffle stays on and turning it off restores the
@@ -387,7 +387,7 @@ Status: done in this change.
   sheet says so and links to the system output switcher
   (`MediaRouter2.showSystemOutputSwitcher()`, else Bluetooth settings). The
   output kinds, names, priority and active-output rules are pure Kotlin
-  (`AudioOutputLogic`).
+  (`AudioOutputLogic.kt`).
 - **Rhythm haptics.** Settings → Playback tools → Device has a Rhythm haptics
   switch. On phones that support haptic audio (`HapticGenerator.isAvailable()`),
   `SystemIntegrationController` attaches Android's `HapticGenerator` to both
@@ -408,12 +408,13 @@ Status: done in this change.
   `SystemIntegrationController` watches audio devices with an
   `AudioDeviceCallback` and the player's becoming-noisy pause; the rule is
   pure Kotlin (`headsetResumeDecision`).
-- **Bluetooth auto-play.** The Device card picks Off, Last queue or Library
-  shuffle. When a Bluetooth audio output connects while nothing is playing,
-  Last queue plays the current queue or the saved last queue, and Library
-  shuffle loads the phone's songs and plays them shuffled with the saved
-  shuffle scope and rules. A chosen-playlist option arrives with playlists in
-  Segment 9.
+- **Bluetooth auto-play.** The Device card picks Off, Last queue, Library
+  shuffle or Playlist. When a Bluetooth audio output connects while nothing
+  is playing, Last queue plays the current queue or the saved last queue,
+  Library shuffle loads the phone's songs and plays them shuffled with the
+  saved shuffle scope and rules, and Playlist plays the chosen playlist
+  (from Segment 9) with its own equaliser. The Playlist row lists the saved
+  playlists and its choice is saved.
 - **Quick Settings tiles.** Four tiles: Play music (active while music plays;
   toggles play/pause and plays the saved last queue when nothing is queued),
   Shuffle all (needs music access), Last queue (shows the saved song; plays it
@@ -489,14 +490,15 @@ Status: done in this change.
   stay out of the tree and are listed under "Show hidden" for Restore.
   Hidden folders are saved.
 - **Global Search** (`SearchLogic.kt`): songs, albums, artists, genres and
-  playlists (empty until Segment 9); a filter chip per kind; recent searches
+  playlists (names from the saved and smart playlists); a filter chip per
+  kind; recent searches
   (newest first, up to 8, saved) while the box is empty; multi-select on song
   hits with Play, Play next and Add to queue; tapping a song plays it with
   the song hits as the queue; Locate current song scrolls to or reports the
   playing song; album, artist and genre hits open their detail screen and
   Back returns to Search.
-- **Liked** uses `LikedStore`; **Playlists** shows an empty state until
-  Segment 9.
+- **Liked** uses `LikedStore`; **Playlists** hosts the Playlists section
+  (grid or list, smart playlists and imports, filled in by Segment 9).
 - **Tabs and sidebar** (`ShellLogic.kt`): Settings → Appearance → App shell
   hides and reorders the bottom tabs, picks the default tab and turns the
   sidebar shortcuts button on or off. The sidebar is a plain Material panel
@@ -528,17 +530,113 @@ track number and folder path read correctly from the phone's files.
 
 ## Segment 9: Playlists, smart playlists and imports
 
-- Create, rename and delete playlists; reorder songs; add and remove songs;
-  multi-select; search inside a playlist; grid and list views.
-- Cover collage built from the songs' art; cover colour picker; per-playlist
-  EQ using the Segment 6 engine.
-- Rule-based **smart playlists** (rules on artist, genre, liked, duration,
-  date added, play count and so on) that update themselves.
-- **M3U / M3U8** sync (write on change and refresh paths) and import; import
-  **Exportify CSV**; import a pasted **"Artist - Title"** list with a match
-  review step for missing or ambiguous matches.
-- Unit tests for playlist order, smart rules, M3U/M3U8 parsing and writers,
-  CSV parsing and list matching.
+Status: done in this change.
+
+- **Playlists** (`playlist/PlaylistLogic.kt`, `PlaylistStore.kt`): create,
+  rename and delete playlists; add songs from the library (multi-select with
+  search, skipping songs the playlist already has); remove songs one by one
+  or in select mode; move songs up and down; search inside a playlist; a
+  grid or list view saved in the settings. Names are cleaned, blank names
+  become "New playlist" and a taken name gets a number ("Road Trip 2").
+  Playlists are saved as text in the settings (`encodePlaylists` /
+  `decodePlaylists`), each with its id, name, songs in order, cover colour,
+  M3U8 URI and optional equaliser.
+- **Playlists section and detail** (`ui/PlaylistUI.kt`, `ui/PlaylistDetail.kt`):
+  Library → Playlists shows the regular and smart playlists as cards (grid)
+  or rows (list) with a collage cover built from the first four songs' art
+  over the playlist's cover colour (one song fills the square, two split it,
+  three or four make a 2×2 grid; a playlist with no colour uses the theme
+  colour, and one with no songs shows a playlist icon). New playlist,
+  Import, New smart playlist and the grid/list toggle sit above. The detail
+  screen has the collage header, Add songs, Select mode (Remove, Play next,
+  Add to queue, Done), a per-song menu (Play next, Add to queue, Move up,
+  Move down, Remove from playlist), Rename, Cover colour (eight colours or
+  the theme default), Export M3U8 / Update M3U8, Delete (with a confirm
+  dialog) and Play all / Shuffle all. Glass stays on the fixed header
+  buttons (back, playlist equaliser, shortcuts, settings) and the Play all /
+  Shuffle all split button; dialogs and the equaliser sheet are plain
+  Material.
+- **Smart playlists** (`playlist/SmartPlaylistLogic.kt`): rules on artist,
+  genre, album and title (contains, ignoring case), liked songs only, a
+  length range in minutes, "added in the last N days" and a song limit, with
+  an order (Title, Artist, Recently added, Longest). The rules pick and sort
+  songs from the library each time the playlist is shown, so a smart
+  playlist updates itself when songs are added or liked. The smart playlist
+  screen shows a one-line rule summary, how many songs match now, the songs
+  with hearts, Play all / Shuffle all, Edit rules (name and the rule
+  editor), Rename and Delete. A play count rule waits for the listening
+  stats in Segment 11.
+- **Per-playlist equaliser.** A playlist can carry its own equaliser (switch,
+  preset and band levels), edited in a plain Material bottom sheet opened
+  from the equaliser glass button in its header: turning Own equaliser on
+  seeds it from what the app equaliser shows now; presets, band sliders and
+  Reset to flat edit the playlist's values; Save stores them on the
+  playlist. `PlayerController` sends the playlist equaliser to the service
+  as an override command when that playlist starts (in order or shuffled)
+  and clears it for any other start or when the queue is cleared.
+  `EqualizerController` applies the override instead of the app equaliser
+  while it is active, publishes the playlist name in the snapshot so the
+  controls say which playlist is active, and when a control is changed
+  mid-override it takes the override's values over as the app equaliser
+  first, so the sound stays the same and the change applies at once. The
+  override is not saved; the app equaliser is unchanged by a playlist.
+- **M3U / M3U8 sync and import.** `PlaylistStore` keeps an M3U8 copy of a
+  playlist up to date: when a playlist has a linked file in
+  `Download/GlassPlayer`, or Settings → Playback → Playlists → "Sync M3U8
+  files" is on, every change (tracks, order, name, cover, equaliser) rewrites
+  that file through MediaStore (`M3uFiles`), renaming it when the playlist is
+  renamed and deleting it with the playlist. Export M3U8 in the playlist menu
+  writes or refreshes the copy. The writer emits `#EXTM3U`,
+  `#PLAYLIST:<name>`, `#EXTINF:<seconds>,<artist> - <title>` and the song's
+  URI; the parser reads `#EXTINF` info and plain locations (taking a title
+  from the file name with leading track numbers stripped) and `#PLAYLIST`
+  names. Import matches M3U entries to library songs by exact file URI
+  first, then title, then artist, with the folder as a tie-breaker.
+- **Exportify CSV and pasted lists.** `parseCsv` follows RFC 4180 (quoted
+  cells, commas, newlines, doubled quotes, BOM, CRLF). `parseExportifyCsv`
+  needs a "Track Name" column and uses "Artist Name(s)" (first artist) and
+  "Duration (ms)" when present. A pasted list takes one song per line as
+  "Artist - Title" (dash, en/em dash or tab; a line without a separator is a
+  title alone). `matchImport` marks a clear match as Matched, a title that
+  fits several songs (or only songs by another artist) as Ambiguous with its
+  candidates, and no match as Missing. The review dialog lets you edit the
+  playlist name, shows the found / need-a-choice / not-found counts, offers
+  the candidates as chips for ambiguous rows and adds the chosen songs in
+  the list order.
+- **Search and Bluetooth auto-play.** Search finds saved and smart playlists
+  by name and opens their detail screen. Bluetooth auto-play gets a fourth
+  choice, Playlist: pick a playlist in the Device card and connecting
+  Bluetooth while nothing is playing starts it with its own equaliser.
+- **Settings.** Settings → Playback gets a "Playlists" card with the Sync
+  M3U8 files switch and a note that per-playlist equalisers and cover colours
+  live on each playlist's screen. Settings stay in their sections.
+- **Tests.** `PlaylistLogicTest` (18) covers name cleaning, unique names,
+  creating, renaming, deleting, adding (no duplicates), removing one or
+  many, moving, updating, resolving songs, cover songs, subtitles, colours
+  and the saved text round trip with special characters and broken records.
+  `SmartPlaylistLogicTest` (13) covers rule sanitising, every rule, liked
+  songs, length limits, days added, ordering (title, artist, recently added,
+  longest), the limit, the rule summary and the saved smart playlist text.
+  `PlaylistImportTest` (18) covers "Artist - Title" splitting, file name
+  stems, M3U/M3U8 parsing and writing, `#PLAYLIST`, CSV parsing, Exportify
+  columns and errors, pasted lists, matching (URI, title, artist, folder
+  tie-break, ambiguous, missing), resolving choices and the summary.
+  `SystemLogicTest` also covers the Playlist Bluetooth option. The file
+  pickers, MediaStore writes, the sheets and the audible playlist equaliser
+  need a device.
+
+Check on device: creating, renaming and deleting playlists and smart
+playlists; adding, removing, reordering and selecting songs and searching
+inside a playlist; the collage cover and colour picker; the grid/list toggle
+staying after a restart; Export M3U8 appearing in Download/GlassPlayer and
+updating on change (and with Sync M3U8 files on); importing an M3U8 file, an
+Exportify CSV and a pasted list, with clear, ambiguous and missing matches in
+the review dialog; smart playlists updating when songs are added or liked;
+the per-playlist equaliser changing the sound while its playlist plays and
+the app equaliser returning for other queues; changing a control mid-override
+keeping the sound and turning the playlist equaliser off; Bluetooth auto-play
+with a chosen playlist; playlists appearing in Search and opening their
+detail screen.
 
 ## Segment 10: Library tools and metadata editor
 
