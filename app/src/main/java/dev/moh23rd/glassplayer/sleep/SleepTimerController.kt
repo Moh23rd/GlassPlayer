@@ -236,7 +236,8 @@ class SleepTimerController(
         fadeJob?.cancel()
         fadeJob = null
         if (restoreVolume) player.volume = fadeStartVolume
-        consumeFadeCancel()
+        state = SleepTimerState.Off
+        publish()
     }
 
     private fun stopFadeAndRestoreVolume() {
