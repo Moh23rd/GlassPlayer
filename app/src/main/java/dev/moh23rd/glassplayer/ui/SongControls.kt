@@ -51,6 +51,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.moh23rd.glassplayer.data.Track
 import dev.moh23rd.glassplayer.library.formatTime
+import dev.moh23rd.glassplayer.playlist.Playlist
 import dev.moh23rd.glassplayer.player.PlayerController
 import dev.moh23rd.glassplayer.settings.LikedStore
 import dev.supergooey.materialglass.components.GlassButtonSize
@@ -287,6 +288,8 @@ fun LeadingIcon(icon: ImageVector, modifier: Modifier = Modifier, size: Dp = 56.
 /**
  * The floating "Play all / Shuffle all" glass split button used over the
  * lists: it plays [tracks] in order or shuffles them with the saved rules.
+ * With [playlist] set, playback starts as that playlist and uses its own
+ * equaliser when it has one.
  */
 @Composable
 fun GlassScope.PlayAllButton(
@@ -296,11 +299,22 @@ fun GlassScope.PlayAllButton(
     onShuffleChange: (Boolean) -> Unit,
     onPlayed: () -> Unit,
     modifier: Modifier = Modifier,
+    playlist: Playlist? = null,
 ) {
     GlassSplitButton(
         onLeadingClick = {
             if (tracks.isNotEmpty()) {
-                if (shuffleMode) controller.shuffleAll(tracks) else controller.playAll(tracks)
+                if (playlist != null) {
+                    if (shuffleMode) {
+                        controller.playPlaylistShuffled(playlist, tracks)
+                    } else {
+                        controller.playPlaylist(playlist, tracks)
+                    }
+                } else if (shuffleMode) {
+                    controller.shuffleAll(tracks)
+                } else {
+                    controller.playAll(tracks)
+                }
                 onPlayed()
             }
         },

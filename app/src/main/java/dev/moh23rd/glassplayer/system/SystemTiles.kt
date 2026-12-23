@@ -160,8 +160,7 @@ class ShuffleAllTileService : TileService() {
 /**
  * "Last queue" Quick Settings tile: plays the saved last queue again (the
  * queue, song, position, shuffle, repeat and circular queue from the last
- * session). The "Last playlist" tile takes over when playlists arrive in
- * Segment 9.
+ * session).
  */
 class LastQueueTileService : TileService() {
     override fun onStartListening() {

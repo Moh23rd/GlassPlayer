@@ -6,8 +6,8 @@ import java.net.URLEncoder
 
 /**
  * Global search: the kinds of result it can show, and the filter chips on the
- * Search tab. Playlists are searched by name; playlists themselves arrive in
- * Segment 9, so for now the playlist list is empty.
+ * Search tab. Playlists are searched by name; the caller passes the names of
+ * the saved and smart playlists.
  */
 enum class SearchKind(val label: String) {
     Songs("Songs"),
