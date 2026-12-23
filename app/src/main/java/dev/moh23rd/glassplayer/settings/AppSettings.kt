@@ -1,6 +1,9 @@
 package dev.moh23rd.glassplayer.settings
 
 import android.content.Context
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import com.materialkolor.PaletteStyle
 import dev.moh23rd.glassplayer.playback.CrossfadeConfig
@@ -28,8 +31,13 @@ import dev.moh23rd.glassplayer.player.RepeatMode
 import dev.moh23rd.glassplayer.player.ShuffleConfig
 import dev.moh23rd.glassplayer.player.ShuffleRules
 import dev.moh23rd.glassplayer.player.ShuffleScope
+import dev.moh23rd.glassplayer.player.QueueSnapshot
+import dev.moh23rd.glassplayer.player.decodeQueueSnapshot
 import dev.moh23rd.glassplayer.player.decodeTrackIds
+import dev.moh23rd.glassplayer.player.encodeQueueSnapshot
 import dev.moh23rd.glassplayer.player.encodeTrackIds
+import dev.moh23rd.glassplayer.system.BluetoothAutoPlay
+import dev.moh23rd.glassplayer.system.parseBluetoothAutoPlay
 import dev.supergooey.materialglass.ui.theme.Seeds
 import dev.supergooey.materialglass.ui.theme.ThemeSettings
 
@@ -72,6 +80,15 @@ object AppSettings {
     private const val KEY_EQUALIZER_ENABLED = "equalizer_enabled"
     private const val KEY_EQUALIZER_PRESET = "equalizer_preset"
     private const val KEY_EQUALIZER_BANDS = "equalizer_bands"
+    private const val KEY_KEEP_SCREEN_AWAKE = "keep_screen_awake"
+    private const val KEY_RHYTHM_HAPTICS = "rhythm_haptics"
+    private const val KEY_HEADSET_RESUME = "headset_resume"
+    private const val KEY_BLUETOOTH_AUTOPLAY = "bluetooth_autoplay"
+    private const val KEY_LAST_QUEUE = "last_queue"
+
+    /** In-process copy of the Keep screen awake switch, so the player screen reacts at once. */
+    var keepScreenAwakeState by mutableStateOf(false)
+        private set
 
     /** The palette styles offered in Settings, with plain names. */
     val styles: List<Pair<PaletteStyle, String>> = listOf(
@@ -89,6 +106,7 @@ object AppSettings {
         Seeds.getOrNull(seedIndex)?.let { ThemeSettings.seed = it }
         val styleName = prefs.getString(KEY_STYLE, null)
         PaletteStyle.entries.firstOrNull { it.name == styleName }?.let { ThemeSettings.style = it }
+        keepScreenAwakeState = prefs.getBoolean(KEY_KEEP_SCREEN_AWAKE, false)
     }
 
     fun setDark(context: Context, dark: Boolean) {
@@ -398,6 +416,55 @@ object AppSettings {
         rules = crossfadeRules(context),
         smartEnabled = smartCrossfadeEnabled(context),
     )
+
+    /** Whether the screen stays on while music plays. */
+    fun keepScreenAwake(context: Context): Boolean =
+        prefs(context).getBoolean(KEY_KEEP_SCREEN_AWAKE, false)
+
+    fun setKeepScreenAwake(context: Context, enabled: Boolean) {
+        keepScreenAwakeState = enabled
+        prefs(context).edit().putBoolean(KEY_KEEP_SCREEN_AWAKE, enabled).apply()
+    }
+
+    /** Whether rhythm haptics follows the music through the phone's haptic motor. */
+    fun rhythmHaptics(context: Context): Boolean =
+        prefs(context).getBoolean(KEY_RHYTHM_HAPTICS, false)
+
+    fun setRhythmHaptics(context: Context, enabled: Boolean) {
+        prefs(context).edit().putBoolean(KEY_RHYTHM_HAPTICS, enabled).apply()
+    }
+
+    /** Whether playback resumes when a headset connects again after a headset pause (on by default). */
+    fun headsetResume(context: Context): Boolean =
+        prefs(context).getBoolean(KEY_HEADSET_RESUME, true)
+
+    fun setHeadsetResume(context: Context, enabled: Boolean) {
+        prefs(context).edit().putBoolean(KEY_HEADSET_RESUME, enabled).apply()
+    }
+
+    /** What starts when a Bluetooth audio device connects. Missing or unknown values mean Off. */
+    fun bluetoothAutoPlay(context: Context): BluetoothAutoPlay =
+        parseBluetoothAutoPlay(prefs(context).getString(KEY_BLUETOOTH_AUTOPLAY, null))
+
+    fun setBluetoothAutoPlay(context: Context, option: BluetoothAutoPlay) {
+        prefs(context).edit().putString(KEY_BLUETOOTH_AUTOPLAY, option.name).apply()
+    }
+
+    /** The last saved queue for playback resumption and the Last queue tile, or null when there is none. */
+    fun lastQueue(context: Context): QueueSnapshot? =
+        decodeQueueSnapshot(prefs(context).getString(KEY_LAST_QUEUE, null))
+
+    fun setLastQueue(context: Context, snapshot: QueueSnapshot?) {
+        val text = snapshot?.let { encodeQueueSnapshot(it) }.orEmpty()
+        prefs(context).edit().apply {
+            if (text.isEmpty()) remove(KEY_LAST_QUEUE) else putString(KEY_LAST_QUEUE, text)
+        }.apply()
+    }
+
+    /** Forgets the saved last queue (the queue was cleared). */
+    fun clearLastQueue(context: Context) {
+        prefs(context).edit().remove(KEY_LAST_QUEUE).apply()
+    }
 
     private fun prefs(context: Context) =
         context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
