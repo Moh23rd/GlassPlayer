@@ -104,6 +104,11 @@ object AppSettings {
     private const val KEY_SIDEBAR_SHORTCUTS = "shell_sidebar_shortcuts"
     private const val KEY_EXCLUDED_FOLDERS = "excluded_folders"
     private const val KEY_SEARCH_HISTORY = "search_history"
+    private const val KEY_PLAYLISTS = "playlists"
+    private const val KEY_SMART_PLAYLISTS = "smart_playlists"
+    private const val KEY_PLAYLISTS_GRID = "playlists_grid_view"
+    private const val KEY_M3U_SYNC = "playlists_m3u_sync"
+    private const val KEY_BLUETOOTH_PLAYLIST = "bluetooth_playlist_id"
 
     /** In-process copy of the Keep screen awake switch, so the player screen reacts at once. */
     var keepScreenAwakeState by mutableStateOf(false)
@@ -129,6 +134,18 @@ object AppSettings {
     var searchHistoryState by mutableStateOf<List<String>>(emptyList())
         private set
 
+    /** True when the Playlists section shows a grid of covers; false shows rows. */
+    var playlistsGridViewState by mutableStateOf(false)
+        private set
+
+    /** True when every playlist keeps an M3U8 copy in Downloads and updates it on change. */
+    var m3uSyncState by mutableStateOf(false)
+        private set
+
+    /** The playlist Bluetooth auto-play starts, when its option is chosen. */
+    var bluetoothPlaylistIdState by mutableStateOf("")
+        private set
+
     /** The palette styles offered in Settings, with plain names. */
     val styles: List<Pair<PaletteStyle, String>> = listOf(
         PaletteStyle.TonalSpot to "Calm",
@@ -151,6 +168,9 @@ object AppSettings {
         sidebarShortcutsState = prefs.getBoolean(KEY_SIDEBAR_SHORTCUTS, true)
         excludedFoldersState = decodeFolderList(prefs.getString(KEY_EXCLUDED_FOLDERS, null))
         searchHistoryState = decodeSearchHistory(prefs.getString(KEY_SEARCH_HISTORY, null))
+        playlistsGridViewState = prefs.getBoolean(KEY_PLAYLISTS_GRID, false)
+        m3uSyncState = prefs.getBoolean(KEY_M3U_SYNC, false)
+        bluetoothPlaylistIdState = prefs.getString(KEY_BLUETOOTH_PLAYLIST, "").orEmpty()
     }
 
     fun setDark(context: Context, dark: Boolean) {
@@ -573,6 +593,40 @@ object AppSettings {
         if (searchHistoryState.isEmpty()) return
         searchHistoryState = emptyList()
         prefs(context).edit().remove(KEY_SEARCH_HISTORY).apply()
+    }
+
+    /** The saved playlists as text (see encodePlaylists). */
+    fun playlistsText(context: Context): String =
+        prefs(context).getString(KEY_PLAYLISTS, "").orEmpty()
+
+    fun setPlaylistsText(context: Context, text: String) {
+        prefs(context).edit().putString(KEY_PLAYLISTS, text).apply()
+    }
+
+    /** The saved smart playlists as text (see encodeSmartPlaylists). */
+    fun smartPlaylistsText(context: Context): String =
+        prefs(context).getString(KEY_SMART_PLAYLISTS, "").orEmpty()
+
+    fun setSmartPlaylistsText(context: Context, text: String) {
+        prefs(context).edit().putString(KEY_SMART_PLAYLISTS, text).apply()
+    }
+
+    /** Switches the Playlists section between a grid of covers and a list of rows and saves the choice. */
+    fun setPlaylistsGridView(context: Context, grid: Boolean) {
+        playlistsGridViewState = grid
+        prefs(context).edit().putBoolean(KEY_PLAYLISTS_GRID, grid).apply()
+    }
+
+    /** Turns M3U8 copies in Downloads on or off and saves the choice. */
+    fun setM3uSync(context: Context, enabled: Boolean) {
+        m3uSyncState = enabled
+        prefs(context).edit().putBoolean(KEY_M3U_SYNC, enabled).apply()
+    }
+
+    /** Saves the playlist that Bluetooth auto-play starts (its id, or "" for none). */
+    fun setBluetoothPlaylistId(context: Context, id: String) {
+        bluetoothPlaylistIdState = id.trim()
+        prefs(context).edit().putString(KEY_BLUETOOTH_PLAYLIST, id.trim()).apply()
     }
 
     private fun prefs(context: Context) =
