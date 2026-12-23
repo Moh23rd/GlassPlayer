@@ -5,7 +5,6 @@ import android.os.Bundle
 import android.os.SystemClock
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
-import androidx.media3.exoplayer.ExoPlayer
 import dev.moh23rd.glassplayer.settings.AppSettings
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -22,10 +21,12 @@ import kotlinx.coroutines.launch
  *   the volume drops from 1 to 0 over ten seconds, then playback pauses and the
  *   volume goes back to full for the next time play is pressed. Cancelling
  *   during the fade restores the volume and leaves the music playing.
- * - End of track: ExoPlayer's pauseAtEndOfMediaItems holds at the end of the
- *   current track. When it pauses there, the queue is parked at the start of
- *   the next track (or the start of this one with repeat-one), so pressing
- *   play continues normally.
+ * - End of track: the player's pause-at-end hold ([setPauseAtEnd], which
+ *   switches on `pauseAtEndOfMediaItems` in the service's player) stops at the
+ *   end of the current track. When it pauses there, the queue is parked at
+ *   the start of the next track (or the start of this one with repeat-one),
+ *   so pressing play continues normally. While the hold is armed the service's
+ *   crossfade player starts no crossfade.
  *
  * Every change is published to [SleepTimerSession] for the UI. The countdown
  * and fade jobs live in the service, so they keep running when the app's
@@ -34,10 +35,11 @@ import kotlinx.coroutines.launch
  */
 class SleepTimerController(
     context: Context,
-    private val player: ExoPlayer,
+    private val player: Player,
     private val scope: CoroutineScope,
     private val clock: () -> Long = SystemClock::elapsedRealtime,
     private val baseVolume: () -> Float = { player.volume },
+    private val setPauseAtEnd: (Boolean) -> Unit = {},
 ) {
     private val context = context.applicationContext
 
@@ -124,7 +126,7 @@ class SleepTimerController(
         fadeJob?.cancel()
         fadeJob = null
         if (wasFading) player.volume = fadeStartVolume
-        if (state is SleepTimerState.EndOfTrack) player.pauseAtEndOfMediaItems = false
+        if (state is SleepTimerState.EndOfTrack) setPauseAtEnd(false)
         state = SleepTimerState.Off
         SleepTimerSession.reset()
     }
@@ -135,7 +137,7 @@ class SleepTimerController(
         if (minutes <= 0) return
         cancelCountdownJob()
         stopFadeAndRestoreVolume()
-        player.pauseAtEndOfMediaItems = false
+        setPauseAtEnd(false)
         state = startSleepCountdown(minutes, clock())
         publish()
         scheduleCountdownExpiry()
@@ -234,8 +236,7 @@ class SleepTimerController(
         fadeJob?.cancel()
         fadeJob = null
         if (restoreVolume) player.volume = fadeStartVolume
-        state = SleepTimerState.Off
-        publish()
+        consumeFadeCancel()
     }
 
     private fun stopFadeAndRestoreVolume() {
@@ -252,7 +253,7 @@ class SleepTimerController(
         cancelCountdownJob()
         stopFadeAndRestoreVolume()
         state = SleepTimerState.EndOfTrack(trackId)
-        player.pauseAtEndOfMediaItems = true
+        setPauseAtEnd(true)
         publish()
     }
 
@@ -269,7 +270,7 @@ class SleepTimerController(
 
     private fun clearEndOfTrackState() {
         state = SleepTimerState.Off
-        player.pauseAtEndOfMediaItems = false
+        setPauseAtEnd(false)
         publish()
     }
 
@@ -282,7 +283,7 @@ class SleepTimerController(
         fadeJob = null
         if (wasFading) player.volume = fadeStartVolume
         state = SleepTimerState.Off
-        player.pauseAtEndOfMediaItems = false
+        setPauseAtEnd(false)
         publish()
     }
 
