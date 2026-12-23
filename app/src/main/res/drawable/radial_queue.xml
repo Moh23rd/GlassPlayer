@@ -1,0 +1,10 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="256"
+    android:viewportHeight="256">
+  <!-- Add to queue: lines with a plus. -->
+  <path
+      android:pathData="M32,72 h128 v24 h-128 z M32,120 h128 v24 h-128 z M32,168 h88 v24 h-88 z M196,108 h24 v28 h28 v24 h-28 v28 h-24 v-28 h-28 v-24 h28 z"
+      android:fillColor="#000000" />
+</vector>

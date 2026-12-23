@@ -1,0 +1,42 @@
+Glass Player
+Copyright (c) 2026 MOH23RD
+
+This app is built from the code and design rules of Material Glass:
+
+  Material Glass
+  https://github.com/Rahkeen/MaterialGlass
+  Copyright (c) 2026 Rikin Marfatia
+  Licensed under the MIT License (see LICENSE).
+
+The liquid glass rendering engine (glass/), the glass components
+(components/: GlassSplitButton, GlassButtonGroup, GlassIconButton,
+GlassFabMenu, GlassFloatingToolbar, GlassMediaControls, GlassRadialMenu), the
+press geometry and springs (PressShape, PressSpring), the Material 3
+Expressive theme setup with Material Kolor (ui/theme/), and the design rules
+in docs/appearance.md and docs/motion.md come from Material Glass by Rikin
+Marfatia, under the MIT License.
+
+Changes made for Glass Player:
+- New app: library, now playing, queue, theme panel and playback code.
+- GlassMediaControls' side buttons now show previous / next track instead of
+  replay-10 / forward-10.
+- The theme's default seed is blue; the theme state is shared by the app.
+- Demo scenes, playground pages, sample media and network code were removed.
+- The bundled Google Sans Flex and IBM Plex Mono fonts were removed to keep the
+  APK small; the app uses the platform's system font instead.
+- The Gradle wrapper jar was replaced by a small, readable `gradlew` /
+  `gradlew.bat` launcher that downloads Gradle 9.5.0.
+
+Third-party work used by Material Glass and kept here:
+
+- Material Kolor (https://github.com/jordond/MaterialKolor) - Apache License 2.0.
+- Google Sans Flex and IBM Plex Mono fonts - SIL Open Font License 1.1 (not
+  bundled in Glass Player).
+- Haze (https://github.com/chrisbanes/haze) was the reference for backdrop
+  capture in Material Glass.
+- Phosphor Icons, Bold weight (radial_share.xml drawable) - MIT.
+- Material Symbols / Material Icons (in-app icons via material-icons-extended)
+  - Apache License 2.0.
+
+Jetpack Compose, Media3 ExoPlayer, Coil and AndroidX are licensed under the
+Apache License 2.0.
