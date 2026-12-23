@@ -55,8 +55,9 @@ import kotlinx.coroutines.withContext
 
 /**
  * The crossfade part of the Settings Playback card: the on/off switch, the
- * default length and curve chips, and the list of custom transitions for
- * chosen song pairs. Plain Material controls inside the Settings card; no glass.
+ * default length and curve chips, the smart crossfade switch, and the list of
+ * custom transitions for chosen song pairs. Plain Material controls inside the
+ * Settings card; no glass.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -65,6 +66,7 @@ fun CrossfadeSection() {
     var enabled by remember { mutableStateOf(AppSettings.crossfadeEnabled(context)) }
     var durationMs by remember { mutableStateOf(AppSettings.crossfadeMs(context)) }
     var curve by remember { mutableStateOf(AppSettings.crossfadeCurve(context)) }
+    var smartEnabled by remember { mutableStateOf(AppSettings.smartCrossfadeEnabled(context)) }
     var rules by remember { mutableStateOf(AppSettings.crossfadeRules(context)) }
     var adding by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf<CrossfadeRule?>(null) }
@@ -132,6 +134,29 @@ fun CrossfadeSection() {
                     label = { Text(option.label) },
                 )
             }
+        }
+
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "Smart crossfade",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                Text(
+                    text = "When both songs have a BPM tag and their tempos match, fade on whole bars " +
+                        "of the outgoing song with a smooth curve, up to the chosen length.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Switch(
+                checked = smartEnabled,
+                onCheckedChange = {
+                    smartEnabled = it
+                    AppSettings.setSmartCrossfadeEnabled(context, it)
+                },
+            )
         }
 
         Text(
@@ -250,7 +275,7 @@ private fun CrossfadeRuleDialog(
     var tracks by remember { mutableStateOf<List<Track>>(emptyList()) }
     var loading by remember { mutableStateOf(true) }
     LaunchedEffect(Unit) {
-        tracks = withContext(Dispatchers.IO) { MediaStoreSource.load(context) }
+        tracks = withContext(Dispatchers.IO) { MediaStoreSource.load(context, readBpm = false) }
         loading = false
     }
 
