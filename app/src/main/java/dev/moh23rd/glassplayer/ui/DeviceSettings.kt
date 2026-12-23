@@ -21,8 +21,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import dev.moh23rd.glassplayer.player.PlayerController
+import dev.moh23rd.glassplayer.playlist.PlaylistStore
 import dev.moh23rd.glassplayer.settings.AppSettings
 import dev.moh23rd.glassplayer.system.BLUETOOTH_AUTO_PLAY_OPTIONS
+import dev.moh23rd.glassplayer.system.BluetoothAutoPlay
 import dev.moh23rd.glassplayer.system.RhythmHapticsSession
 import dev.moh23rd.glassplayer.system.bluetoothAutoPlayLabel
 import dev.moh23rd.glassplayer.system.isIgnoringBatteryOptimizations
@@ -40,8 +42,10 @@ fun DeviceSection(controller: PlayerController) {
     val context = LocalContext.current
     val haptics by RhythmHapticsSession.state.collectAsState()
     val keepAwake = AppSettings.keepScreenAwakeState
+    val playlists = PlaylistStore.playlists
     var headsetResume by remember { mutableStateOf(AppSettings.headsetResume(context)) }
     var autoPlay by remember { mutableStateOf(AppSettings.bluetoothAutoPlay(context)) }
+    var chosenPlaylist by remember { mutableStateOf(AppSettings.bluetoothPlaylistIdState) }
     var batteryIgnored by remember { mutableStateOf(isIgnoringBatteryOptimizations(context)) }
 
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -84,7 +88,8 @@ fun DeviceSection(controller: PlayerController) {
             )
             Text(
                 text = "When Bluetooth headphones, a speaker or your car connect while nothing is playing, " +
-                    "start music: the last queue, or all songs on the phone shuffled with the saved shuffle rules.",
+                    "start music: the last queue, all songs on the phone shuffled with the saved shuffle rules, " +
+                    "or one of your playlists from its first song.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -101,6 +106,43 @@ fun DeviceSection(controller: PlayerController) {
                         },
                         label = { Text(bluetoothAutoPlayLabel(option)) },
                     )
+                }
+            }
+            if (autoPlay == BluetoothAutoPlay.Playlist) {
+                if (playlists.isEmpty()) {
+                    Text(
+                        text = "You have no playlists yet. Create one in Library → Playlists first.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                } else {
+                    Text(
+                        text = "Playlist to start",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        playlists.forEach { playlist ->
+                            FilterChip(
+                                selected = chosenPlaylist == playlist.id,
+                                onClick = {
+                                    chosenPlaylist = playlist.id
+                                    AppSettings.setBluetoothPlaylistId(context, playlist.id)
+                                },
+                                label = { Text(playlist.name) },
+                            )
+                        }
+                    }
+                    if (playlists.none { it.id == chosenPlaylist }) {
+                        Text(
+                            text = "Pick the playlist to start when Bluetooth connects.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
             }
         }

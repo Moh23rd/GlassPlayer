@@ -28,6 +28,7 @@ import androidx.media3.session.SessionToken
 import com.google.common.util.concurrent.ListenableFuture
 import dev.moh23rd.glassplayer.playback.LoudnessAnalysis
 import dev.moh23rd.glassplayer.playback.PlaybackService
+import dev.moh23rd.glassplayer.playlist.PlaylistStore
 import dev.moh23rd.glassplayer.player.PlayerController
 import dev.moh23rd.glassplayer.settings.AppSettings
 import dev.moh23rd.glassplayer.settings.LikedStore
@@ -45,6 +46,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         AppSettings.load(applicationContext)
         LikedStore.load(applicationContext)
+        PlaylistStore.load(applicationContext)
         LoudnessStore.load(applicationContext)
         if (AppSettings.analyzeWhileCharging(applicationContext)) {
             LoudnessAnalysis.setChargingWatch(applicationContext, true)

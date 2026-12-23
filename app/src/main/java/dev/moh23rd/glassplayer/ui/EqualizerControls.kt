@@ -72,6 +72,15 @@ fun EqualizerControls(controller: PlayerController, modifier: Modifier = Modifie
             )
 
             else -> {
+                val overrideName = snapshot.overrideName
+                if (overrideName != null) {
+                    Text(
+                        text = "Playlist equaliser for \"$overrideName\" is active. " +
+                            "Changing a control here makes these values the app equaliser and turns the playlist equaliser off.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
