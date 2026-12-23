@@ -67,6 +67,7 @@ import dev.moh23rd.glassplayer.library.LibraryCache
 import dev.moh23rd.glassplayer.library.LibrarySection
 import dev.moh23rd.glassplayer.library.MediaStoreSource
 import dev.moh23rd.glassplayer.player.PlayerController
+import dev.moh23rd.glassplayer.playlist.PlaylistStore
 import dev.moh23rd.glassplayer.settings.AppSettings
 import dev.moh23rd.glassplayer.shell.AppTab
 import dev.moh23rd.glassplayer.shell.DEFAULT_TABS
@@ -263,6 +264,8 @@ fun AppShell(player: PlayerController) {
                             currentTab == AppTab.Search -> SearchTab(
                                 controller = player,
                                 tracks = tracks,
+                                playlists = PlaylistStore.playlists,
+                                smartPlaylists = PlaylistStore.smartPlaylists,
                                 loading = loading,
                                 hasPermission = hasPermission,
                                 denied = denied,
@@ -272,6 +275,8 @@ fun AppShell(player: PlayerController) {
                                 onOpenAlbum = { key -> openDetail(LibraryDetail.Album(key), AppTab.Search) },
                                 onOpenArtist = { name -> openDetail(LibraryDetail.Artist(name), AppTab.Search) },
                                 onOpenGenre = { name -> openDetail(LibraryDetail.Genre(name), AppTab.Search) },
+                                onOpenPlaylist = { id -> openDetail(LibraryDetail.Playlist(id), AppTab.Search) },
+                                onOpenSmartPlaylist = { id -> openDetail(LibraryDetail.SmartPlaylist(id), AppTab.Search) },
                                 onRequestPermission = requestPermission,
                                 onOpenAppSettings = { openAppSettings(context) },
                             )
