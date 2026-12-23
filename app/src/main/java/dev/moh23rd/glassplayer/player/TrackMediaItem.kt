@@ -1,5 +1,6 @@
 package dev.moh23rd.glassplayer.player
 
+import android.net.Uri
 import android.os.Bundle
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
@@ -8,8 +9,10 @@ import dev.moh23rd.glassplayer.data.Track
 /**
  * Converts a [Track] to a media3 [MediaItem] and back.
  *
- * The title and artist go in MediaMetadata so the notification, the lock
- * screen and the media session show them. The remaining fields ride in the
+ * The title, artist and artwork URI go in MediaMetadata so the notification,
+ * the lock screen and the media session show them. The artwork URI is the
+ * audio file itself: the session's artwork loader reads its embedded picture.
+ * The remaining fields ride in the
  * metadata's extras, so a UI that connects later can rebuild the full queue
  * from the service's playlist.
  */
@@ -36,6 +39,7 @@ object TrackMediaItem {
                     .setTitle(track.title)
                     .setArtist(track.artist)
                     .setAlbumTitle(track.album)
+                    .setArtworkUri(Uri.parse(track.uri))
                     .setExtras(extras)
                     .build(),
             )

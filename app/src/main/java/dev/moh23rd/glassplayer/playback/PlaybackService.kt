@@ -20,9 +20,12 @@ import dev.moh23rd.glassplayer.MainActivity
  * pauses when headphones are unplugged (`setHandleAudioBecomingNoisy`).
  * MediaSessionService shows the media notification (play/pause, previous,
  * next) and the lock screen controls, and keeps them in sync with the player.
+ * The session's [TrackArtworkLoader] gives both the cover from the audio
+ * file's embedded picture.
  */
 class PlaybackService : MediaSessionService() {
     private var mediaSession: MediaSession? = null
+    private var artworkLoader: TrackArtworkLoader? = null
 
     @OptIn(UnstableApi::class)
     override fun onCreate() {
@@ -44,8 +47,13 @@ class PlaybackService : MediaSessionService() {
             Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
+        // The notification and the lock screen load the cover through this
+        // loader, using each item's artworkUri (its audio file).
+        val loader = TrackArtworkLoader(this)
+        artworkLoader = loader
         mediaSession = MediaSession.Builder(this, player)
             .setSessionActivity(sessionActivity)
+            .setBitmapLoader(loader)
             .build()
     }
 
@@ -57,6 +65,8 @@ class PlaybackService : MediaSessionService() {
             release()
         }
         mediaSession = null
+        artworkLoader?.release()
+        artworkLoader = null
         super.onDestroy()
     }
 }
