@@ -3,7 +3,15 @@ package dev.moh23rd.glassplayer.settings
 import android.content.Context
 import androidx.compose.ui.graphics.Color
 import com.materialkolor.PaletteStyle
+import dev.moh23rd.glassplayer.playback.CrossfadeConfig
+import dev.moh23rd.glassplayer.playback.CrossfadeCurve
+import dev.moh23rd.glassplayer.playback.CrossfadeRule
+import dev.moh23rd.glassplayer.playback.DEFAULT_CROSSFADE_CURVE
+import dev.moh23rd.glassplayer.playback.DEFAULT_CROSSFADE_MS
 import dev.moh23rd.glassplayer.playback.DEFAULT_PLAY_PAUSE_FADE_MS
+import dev.moh23rd.glassplayer.playback.decodeCrossfadeRules
+import dev.moh23rd.glassplayer.playback.encodeCrossfadeRules
+import dev.moh23rd.glassplayer.playback.sanitizeCrossfadeMs
 import dev.moh23rd.glassplayer.playback.sanitizePlayPauseFadeMs
 import dev.moh23rd.glassplayer.player.RepeatMode
 import dev.supergooey.materialglass.ui.theme.Seeds
@@ -23,6 +31,10 @@ object AppSettings {
     private const val KEY_PLAY_PAUSE_FADE_MS = "play_pause_fade_ms"
     private const val KEY_CIRCULAR_QUEUE = "circular_queue"
     private const val KEY_REPEAT_MODE = "repeat_mode"
+    private const val KEY_CROSSFADE_ENABLED = "crossfade_enabled"
+    private const val KEY_CROSSFADE_MS = "crossfade_ms"
+    private const val KEY_CROSSFADE_CURVE = "crossfade_curve"
+    private const val KEY_CROSSFADE_RULES = "crossfade_rules"
 
     /** The palette styles offered in Settings, with plain names. */
     val styles: List<Pair<PaletteStyle, String>> = listOf(
@@ -91,6 +103,49 @@ object AppSettings {
     fun setRepeatMode(context: Context, mode: RepeatMode) {
         prefs(context).edit().putString(KEY_REPEAT_MODE, mode.name).apply()
     }
+
+    /** Whether each song crossfades into the next one by default. */
+    fun crossfadeEnabled(context: Context): Boolean =
+        prefs(context).getBoolean(KEY_CROSSFADE_ENABLED, false)
+
+    fun setCrossfadeEnabled(context: Context, enabled: Boolean) {
+        prefs(context).edit().putBoolean(KEY_CROSSFADE_ENABLED, enabled).apply()
+    }
+
+    /** How long the default crossfade lasts, in milliseconds (1 to 12 seconds). */
+    fun crossfadeMs(context: Context): Int = sanitizeCrossfadeMs(
+        prefs(context).getInt(KEY_CROSSFADE_MS, DEFAULT_CROSSFADE_MS),
+    )
+
+    fun setCrossfadeMs(context: Context, ms: Int) {
+        prefs(context).edit().putInt(KEY_CROSSFADE_MS, sanitizeCrossfadeMs(ms)).apply()
+    }
+
+    /** The curve used by the default crossfade and by pair rules without their own curve. */
+    fun crossfadeCurve(context: Context): CrossfadeCurve {
+        val name = prefs(context).getString(KEY_CROSSFADE_CURVE, null)
+        return CrossfadeCurve.entries.firstOrNull { it.name == name } ?: DEFAULT_CROSSFADE_CURVE
+    }
+
+    fun setCrossfadeCurve(context: Context, curve: CrossfadeCurve) {
+        prefs(context).edit().putString(KEY_CROSSFADE_CURVE, curve.name).apply()
+    }
+
+    /** The saved custom transitions for chosen song pairs, in the order they were added. */
+    fun crossfadeRules(context: Context): List<CrossfadeRule> =
+        decodeCrossfadeRules(prefs(context).getString(KEY_CROSSFADE_RULES, "").orEmpty())
+
+    fun setCrossfadeRules(context: Context, rules: List<CrossfadeRule>) {
+        prefs(context).edit().putString(KEY_CROSSFADE_RULES, encodeCrossfadeRules(rules)).apply()
+    }
+
+    /** Everything a crossfade decision needs, read fresh for each transition. */
+    fun crossfadeConfig(context: Context): CrossfadeConfig = CrossfadeConfig(
+        enabled = crossfadeEnabled(context),
+        durationMs = crossfadeMs(context),
+        curve = crossfadeCurve(context),
+        rules = crossfadeRules(context),
+    )
 
     private fun prefs(context: Context) =
         context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
