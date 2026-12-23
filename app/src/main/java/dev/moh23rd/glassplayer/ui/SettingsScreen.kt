@@ -53,7 +53,9 @@ import dev.supergooey.materialglass.ui.theme.ThemeSettings
  *   controls ([LoudnessSection]: ReplayGain mode, pre-amp, clipping guard and
  *   the local EBU R128 analysis).
  * - Playback tools: skip silence, Previous button, auto-play on skip and queue
- *   history ([PlaybackToolsSection]); the equaliser ([EqualizerSection]).
+ *   history ([PlaybackToolsSection]); device behaviour ([DeviceSection]: keep
+ *   screen awake, rhythm haptics, headset resume, Bluetooth auto-play and the
+ *   battery optimisation prompt); the equaliser ([EqualizerSection]).
  * - About: version and credits.
  * Theme and playback choices are saved, so they carry over to the next launch.
  */
@@ -227,6 +229,10 @@ fun SettingsScreen(controller: PlayerController, onBack: () -> Unit) {
                         SettingsSection(title = "Playback tools") {
                             SettingsCard(title = "Playback tools") {
                                 PlaybackToolsSection(controller)
+                            }
+
+                            SettingsCard(title = "Device") {
+                                DeviceSection(controller)
                             }
 
                             SettingsCard(title = "Equaliser") {
