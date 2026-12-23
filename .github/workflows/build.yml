@@ -29,11 +29,19 @@ jobs:
           distribution: temurin
           java-version: "21"
 
+      # The runner image ships the Android SDK. Use its sdkmanager directly so
+      # license acceptance and package installs never wait on a prompt.
       - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-
-      - name: Install SDK platform and build tools
-        run: sdkmanager "platforms;android-37.1" "build-tools;37.0.0" "platform-tools"
+        run: |
+          set -e
+          if ! command -v sdkmanager >/dev/null 2>&1; then
+            for d in "$ANDROID_HOME/cmdline-tools"/*/bin; do
+              if [ -x "$d/sdkmanager" ]; then export PATH="$d:$PATH"; fi
+            done
+          fi
+          sdkmanager --version
+          yes | sdkmanager --licenses >/dev/null || true
+          sdkmanager "platforms;android-37.1" "build-tools;37.0.0" "platform-tools"
 
       - name: Make gradlew executable
         run: chmod +x gradlew
