@@ -46,7 +46,9 @@ import dev.supergooey.materialglass.ui.theme.ThemeSettings
  * Material cards. New settings go into the section they belong to.
  *
  * Glass sits only on the fixed top bar ([GlassHorizontalFloatingToolbar]).
- * - Appearance: dark mode, seed colour swatches and palette style chips.
+ * - Appearance: dark mode, seed colour swatches, palette style chips and the
+ *   App shell card ([AppShellSection]: bottom tabs, default tab and the
+ *   sidebar shortcuts switch).
  * - Playback: playback notes, play/pause fade and the circular queue; the
  *   crossfade controls ([CrossfadeSection]); the shuffle controls
  *   ([ShuffleSection]: scope, rules and Persistent shuffle); the loudness
@@ -141,6 +143,10 @@ fun SettingsScreen(controller: PlayerController, onBack: () -> Unit) {
                                         )
                                     }
                                 }
+                            }
+
+                            SettingsCard(title = "App shell") {
+                                AppShellSection()
                             }
                         }
                     }
