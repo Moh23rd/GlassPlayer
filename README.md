@@ -9,20 +9,69 @@ accounts, no ads, no analytics.
 
 ## What's inside
 
+**App shell**
+- Home, Search and Library tabs in a Material bottom navigation bar with a
+  persistent mini-player above it: a plain Material pill with a thin progress
+  bar, the art, title and artist, and glass play/pause and next buttons. Tap
+  the pill to open Now Playing.
+- A right-hand Shortcuts sidebar (plain Material), opened from the glass
+  shortcuts button in each tab header and detail bar: the visible tabs, every
+  Library section, Now Playing when a song is loaded, and Settings. The
+  sidebar button can be turned off in Settings.
+- Settings → Appearance → App shell: hide and reorder the bottom tabs, pick
+  the default tab (the app opens there, and Back returns there), and turn the
+  sidebar shortcuts button on or off. At least one tab stays visible.
+- System Back closes Now Playing, Lyrics and Settings first, then a library
+  detail screen, then returns to the default tab.
+- The shell owns the single MediaStore load (kept in `LibraryCache` for the
+  Whole library shuffle scope) and the `READ_MEDIA_AUDIO` runtime request.
+
+**Home**
+- Header with the playing or paused song, a "Jump back in" card (art,
+  position, play/pause, next; tap for Now Playing), shortcut chips (Shuffle
+  all, Search, Liked, Albums, Folders, Playlists), the five newest songs
+  ("Recently added") and a strip of albums. Home cards grow in Segment 11.
+
+**Search**
+- Global search over songs, albums, artists, genres and playlists, with a
+  filter chip per kind (all on by default). Song hits match title, artist or
+  album; album hits match album name or artist.
+- Recent searches (newest first, up to 8, saved) show as chips while the box
+  is empty; Clear forgets them.
+- Tapping a song plays it with the song hits as the queue. "Select" turns the
+  song hits into checkboxes with Play, Play next, Add to queue and Done.
+- "Locate current song" scrolls the results to the playing song when it is
+  among the song hits, or says it is not in these results. Album, artist and
+  genre hits open their Library detail screen; Back returns to Search.
+- Playlists search shows "No playlists yet" until Segment 9.
+
 **Library**
-- Every local audio file from MediaStore (title, artist, album art via Coil,
-  duration). Asks for `READ_MEDIA_AUDIO` at runtime on Android 13+.
-- Search field that filters by title, artist or album.
+- Every local audio file from MediaStore (title, artist, album, genre,
+  folder, track number, album art via Coil, duration).
+- Section chips: Songs, Albums, Artists, Genres, Folders, Liked and
+  Playlists. Albums, artists, genres and folders open their own detail
+  screens: an album's art header then songs in track-number order, an
+  artist's songs in album and track order, a genre's songs, and a folder's
+  subfolders and songs.
+- Songs: sort menu (Title, Artist, Recently added), Play all / Shuffle all
+  split button, long-press radial menu (Play next, Add to queue, Share,
+  Details), like hearts and "Locate current song".
+- Folders: the folder tree under "Storage", with subfolder rows (song and
+  folder counts, cover art from the first song or the first subfolder with a
+  song), "Files in Storage" for songs at the root, song rows in track order,
+  and Play all with subfolders. "Hide folder" in a folder screen hides it and
+  its subfolders from folder browsing; "N folders hidden / Show hidden"
+  lists hidden folders with Restore.
+- Liked: the songs liked with the heart button, with Play all / Shuffle all.
+  Liked songs are saved and feed the Favor liked songs shuffle rule.
+- Playlists: an empty state for now; playlists arrive in Segment 9.
 - Empty, loading and no-match states, with an "Allow access" button and a link
   to app settings when permission is missing.
-- Glass controls: search and settings `GlassIconButton`s in the header, a
-  "Play all" / "Shuffle all" `GlassSplitButton`, a sort `GlassFabMenu`
-  (Title, Artist, Recently added), and a long-press `GlassRadialMenu` on each
-  song (Play next, Add to queue, Share, Details).
-- Each song row has a heart to like or unlike the song. Liked songs are saved
-  and feed the Favor liked songs shuffle rule.
-- Calm theme gradient backdrop with soft blurred color blobs, so the glass
-  reads well. The list itself is not glass.
+- Glass controls: the sidebar and settings `GlassIconButton`s in the tab
+  headers and detail bars, Play all / Shuffle all `GlassSplitButton`s, the
+  sort `GlassFabMenu` and the long-press `GlassRadialMenu`. Lists, chips,
+  rows and the sidebar are plain Material on the calm gradient backdrop with
+  soft blurred color blobs, so the glass reads well.
 
 **Now Playing**
 - Large album art with a blurred, darkened copy of the art as the full-screen
@@ -202,13 +251,14 @@ accounts, no ads, no analytics.
 
 **Settings**
 - Organised into sections, each with a heading and one or more cards:
-  Appearance (Theme), Playback (Playback, Crossfade, Shuffle, Loudness),
-  Playback tools (Playback tools, Device, Equaliser) and About. New settings
-  go into the section they belong to.
+  Appearance (Theme, App shell), Playback (Playback, Crossfade, Shuffle,
+  Loudness), Playback tools (Playback tools, Device, Equaliser) and About.
+  New settings go into the section they belong to.
 - Appearance: light / dark switch, a seed color picker (the Material Glass
   seed list, plus the wallpaper's dynamic colors) and a palette style picker
-  (Calm, Expressive, Vibrant, Mono). The default seed is blue. Choices are
-  saved.
+  (Calm, Expressive, Vibrant, Mono). The default seed is blue. The App shell
+  card holds the bottom tabs in order (up/down buttons, show/hide switches),
+  the default tab chips and the Sidebar shortcuts switch. Choices are saved.
 - Material 3 Expressive via Material Kolor, animated color roles.
 - Playback: play/pause fade length, circular queue switch and playback notes;
   Crossfade: switch, length, curve, smart crossfade and song-pair transitions;
@@ -225,12 +275,12 @@ accounts, no ads, no analytics.
 | Component | Where it is used |
 |---|---|
 | `GlassMediaControls` | Now Playing: play/pause, previous, next |
-| `GlassSplitButton` | Library: "Play all" with a shuffle toggle side |
+| `GlassSplitButton` | Library Songs, albums, artists, genres, folders and Liked: "Play all" with a shuffle toggle side |
 | `GlassButtonGroup` | Now Playing: shuffle and repeat toggles |
-| `GlassIconButton` | Library: search, settings, clear search; Now Playing: lyrics, sleep timer, playback speed, A-B repeat, equaliser, audio output |
+| `GlassIconButton` | Tab headers and detail bars: shortcuts sidebar, settings; detail folder: hide folder; mini-player: play/pause, next; Now Playing: lyrics, sleep timer, playback speed, A-B repeat, equaliser, audio output |
 | `GlassFloatingToolbar` | Top bars: Now Playing (back, title, queue); Lyrics; Settings |
-| `GlassFabMenu` | Library: sort options (Title, Artist, Recently added) |
-| `GlassRadialMenu` | Library: long-press a song (Play next, Add to queue, Share, Details) |
+| `GlassFabMenu` | Library → Songs: sort options (Title, Artist, Recently added) |
+| `GlassRadialMenu` | Library → Songs: long-press a song (Play next, Add to queue, Share, Details) |
 
 The design rules stay as Material Glass wrote them: glass only on fixed,
 floating controls and never on scrolling list content, one press formula
@@ -247,17 +297,19 @@ tools: skip silence, A-B repeat, playback speed, Previous button, auto-play on
 skip and queue history), 5 (Shuffle 2.0: scope, rules, liked songs and
 persistent shuffle; categorised Settings; the queue as a bottom sheet) and
 6 (loudness: ReplayGain from tags, local EBU R128 analysis and the equaliser
-in the service with a Now Playing shortcut) and 7 (system integration: audio
+in the service with a Now Playing shortcut), 7 (system integration: audio
 outputs, rhythm haptics, Quick Settings tiles, Bluetooth auto-play, headset
-resume and last queue restore) are done; each later segment starts only after
-the one before it has a green CI run.
+resume and last queue restore) and 8 (app shell: Home / Search / Library tabs
+with a persistent mini-player, library sections, folder browsing, global
+search, and tab hide/reorder with sidebar shortcuts) are done; each later
+segment starts only after the one before it has a green CI run.
 
 ## Project layout
 
 ```
 app/src/main/java/
   dev/moh23rd/glassplayer/        the app: MainActivity, data/, library/, lyrics/,
-                                  playback/, player/, settings/, ui/
+                                  playback/, player/, settings/, shell/, ui/
   dev/supergooey/materialglass/   from Material Glass, unchanged packages:
     glass/                        the rendering engine: GlassScope, Modifier.glass, AGSL shader
     components/                   the 7 glass components, PressShape, PressSpring
@@ -288,7 +340,7 @@ Requires JDK 17+ (CI uses 21), `curl` or `wget` and `unzip` on the first run
 downloads Gradle 9.5.0 into `~/.gradle`.
 
 ```sh
-./gradlew :app:testDebugUnitTest     # unit tests for time formatting, library sort/filter, queue logic, playback fades, crossfade curves and pair rules, smart crossfade and BPM tag reading, playback tools (Previous button, auto-play on skip, speed, A-B repeat, queue history), shuffle 2.0 (scope, rules, liked weight, saved ids), loudness (ReplayGain tags and gain, EBU R128 meter, analysis storage, gain processor), equaliser logic, system integration (audio outputs, headset resume, Bluetooth auto-play, rhythm haptics, tiles, last queue snapshot), lyrics parsing, tag reading and sleep timer logic
+./gradlew :app:testDebugUnitTest     # unit tests for time formatting, library sort/filter, queue logic, playback fades, crossfade curves and pair rules, smart crossfade and BPM tag reading, playback tools (Previous button, auto-play on skip, speed, A-B repeat, queue history), shuffle 2.0 (scope, rules, liked weight, saved ids), loudness (ReplayGain tags and gain, EBU R128 meter, analysis storage, gain processor), equaliser logic, system integration (audio outputs, headset resume, Bluetooth auto-play, rhythm haptics, tiles, last queue snapshot), lyrics parsing, tag reading, sleep timer logic, and the app shell, library sections and search (album, artist and genre grouping, track order, folder tree and hidden folders, search hits, filters and history, tabs, default tab and saved tab order)
 ./gradlew :app:assembleDebug         # debug APK at app/build/outputs/apk/debug/app-debug.apk
 ```
 
