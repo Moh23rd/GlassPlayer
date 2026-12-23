@@ -43,7 +43,9 @@ accounts, no ads, no analytics.
 - "Locate current song" scrolls the results to the playing song when it is
   among the song hits, or says it is not in these results. Album, artist and
   genre hits open their Library detail screen; Back returns to Search.
-- Playlists search shows "No playlists yet" until Segment 9.
+- Playlist hits (saved and smart playlists, matched by name) show under
+  their own heading; tapping one opens its detail screen. With no playlists
+  yet the Playlists filter says so.
 
 **Library**
 - Every local audio file from MediaStore (title, artist, album, genre,
@@ -64,7 +66,25 @@ accounts, no ads, no analytics.
   lists hidden folders with Restore.
 - Liked: the songs liked with the heart button, with Play all / Shuffle all.
   Liked songs are saved and feed the Favor liked songs shuffle rule.
-- Playlists: an empty state for now; playlists arrive in Segment 9.
+- Playlists: a grid or list (the view choice is saved) of your playlists and
+  smart playlists, with New playlist, Import and New smart playlist actions.
+  A playlist card shows a collage cover from the first four songs over its
+  chosen colour (or the theme colour), its name, and its song count and
+  length. Playlist detail has Add songs (multi-select search over the
+  library), a search box, Select mode (Remove, Play next, Add to queue,
+  Done), a per-song menu (Play next, Add to queue, Move up, Move down,
+  Remove from playlist), Rename, Cover colour (eight colours or the theme
+  default), Export M3U8 / Update M3U8 and Delete; Play all / Shuffle all
+  play the playlist with its own equaliser when it has one. Smart playlists
+  pick songs from the library by rules on artist, genre, album, title, liked
+  songs, length in minutes, added in the last N days and a song limit, with
+  an order (Title, Artist, Recently added, Longest); their screen shows the
+  rule summary, the matching songs and Edit rules / Rename / Delete. Import
+  reads an M3U/M3U8 file, an Exportify CSV file (Track Name, Artist Name(s),
+  Duration (ms)) or a pasted "Artist - Title" list, matches every song to
+  the library (exact file URI, then title, then artist, with the folder as a
+  tie-breaker) and shows a review step: found songs are added, ambiguous
+  ones offer the candidates as chips, missing ones are skipped.
 - Empty, loading and no-match states, with an "Allow access" button and a link
   to app settings when permission is missing.
 - Glass controls: the sidebar and settings `GlassIconButton`s in the tab
@@ -203,7 +223,13 @@ accounts, no ads, no analytics.
   survives crossfades and keeps working with the app closed. On/off, preset
   and band levels are saved; Reset puts every band at 0 dB. A phone without a
   system equaliser shows an explanation. Controls are in Settings → Playback
-  tools → Equaliser and in the Now Playing equaliser sheet.
+  tools → Equaliser and in the Now Playing equaliser sheet. A playlist can
+  carry its own equaliser: while that playlist plays, the effects follow the
+  playlist's switch, preset and bands instead of the app equaliser, and the
+  controls name the playlist whose equaliser is active. Changing any
+  equaliser control while a playlist equaliser is active takes its values
+  over as the app equaliser first, and playing from anywhere else returns to
+  the app equaliser. The playlist equaliser is on the playlist's own screen.
 - Audio output picker: the output button in Now Playing opens a "Play on"
   sheet listing Automatic and the connected outputs (phone speaker, wired
   headphones, USB audio, Bluetooth, hearing aids), marks the one in use and
@@ -222,8 +248,9 @@ accounts, no ads, no analytics.
   yourself clears it.
 - Bluetooth auto-play (Settings → Playback tools → Device): when Bluetooth
   headphones, a speaker or a car stereo connect while nothing is playing,
-  start the last queue or the library shuffled with the saved shuffle rules,
-  or do nothing. The chosen-playlist choice comes with playlists in Segment 9.
+  start the last queue, shuffle the library with the saved shuffle rules,
+  play a chosen playlist (with its own equaliser), or do nothing. Pick the
+  playlist in the Device card's Playlist row.
 - Last queue restore: the queue, current song, position, shuffle (with the
   original order), repeat and circular queue are saved while you play. The
   system media resume card and the headset Play button bring the queue back
@@ -252,8 +279,8 @@ accounts, no ads, no analytics.
 **Settings**
 - Organised into sections, each with a heading and one or more cards:
   Appearance (Theme, App shell), Playback (Playback, Crossfade, Shuffle,
-  Loudness), Playback tools (Playback tools, Device, Equaliser) and About.
-  New settings go into the section they belong to.
+  Loudness, Playlists), Playback tools (Playback tools, Device, Equaliser)
+  and About. New settings go into the section they belong to.
 - Appearance: light / dark switch, a seed color picker (the Material Glass
   seed list, plus the wallpaper's dynamic colors) and a palette style picker
   (Calm, Expressive, Vibrant, Mono). The default seed is blue. The App shell
@@ -264,7 +291,10 @@ accounts, no ads, no analytics.
   Crossfade: switch, length, curve, smart crossfade and song-pair transitions;
   Shuffle: scope, Favor liked songs, Spread out artists and Persistent
   shuffle; Loudness: ReplayGain mode, pre-amp, Prevent clipping, Analyze while
-  charging, analysis progress and "Analyze songs now".
+  charging, analysis progress and "Analyze songs now"; Playlists: Sync M3U8
+  files (keep an M3U8 copy of every playlist in Download/GlassPlayer and
+  update it when a playlist changes) and a note that each playlist's
+  equaliser and cover colour are on its own screen.
 - Playback tools: skip silence, the Previous button choice, auto-play on skip
   and queue history; Device: keep screen awake, rhythm haptics, headset
   resume, Bluetooth auto-play and the battery optimisation prompt; Equaliser:
@@ -275,9 +305,9 @@ accounts, no ads, no analytics.
 | Component | Where it is used |
 |---|---|
 | `GlassMediaControls` | Now Playing: play/pause, previous, next |
-| `GlassSplitButton` | Library Songs, albums, artists, genres, folders and Liked: "Play all" with a shuffle toggle side |
+| `GlassSplitButton` | Library Songs, albums, artists, genres, folders, Liked, playlists and smart playlists: "Play all" with a shuffle toggle side |
 | `GlassButtonGroup` | Now Playing: shuffle and repeat toggles |
-| `GlassIconButton` | Tab headers and detail bars: shortcuts sidebar, settings; detail folder: hide folder; mini-player: play/pause, next; Now Playing: lyrics, sleep timer, playback speed, A-B repeat, equaliser, audio output |
+| `GlassIconButton` | Tab headers and detail bars: shortcuts sidebar, settings; detail folder: hide folder; playlist detail: playlist equaliser; mini-player: play/pause, next; Now Playing: lyrics, sleep timer, playback speed, A-B repeat, equaliser, audio output |
 | `GlassFloatingToolbar` | Top bars: Now Playing (back, title, queue); Lyrics; Settings |
 | `GlassFabMenu` | Library → Songs: sort options (Title, Artist, Recently added) |
 | `GlassRadialMenu` | Library → Songs: long-press a song (Play next, Add to queue, Share, Details) |
@@ -299,17 +329,19 @@ persistent shuffle; categorised Settings; the queue as a bottom sheet) and
 6 (loudness: ReplayGain from tags, local EBU R128 analysis and the equaliser
 in the service with a Now Playing shortcut), 7 (system integration: audio
 outputs, rhythm haptics, Quick Settings tiles, Bluetooth auto-play, headset
-resume and last queue restore) and 8 (app shell: Home / Search / Library tabs
+resume and last queue restore), 8 (app shell: Home / Search / Library tabs
 with a persistent mini-player, library sections, folder browsing, global
-search, and tab hide/reorder with sidebar shortcuts) are done; each later
-segment starts only after the one before it has a green CI run.
+search, and tab hide/reorder with sidebar shortcuts) and 9 (playlists, smart
+playlists, M3U/M3U8 sync and import, Exportify CSV and pasted list import,
+collage covers and per-playlist equaliser) are done; each later segment
+starts only after the one before it has a green CI run.
 
 ## Project layout
 
 ```
 app/src/main/java/
   dev/moh23rd/glassplayer/        the app: MainActivity, data/, library/, lyrics/,
-                                  playback/, player/, settings/, shell/, ui/
+                                  playback/, player/, playlist/, settings/, shell/, ui/
   dev/supergooey/materialglass/   from Material Glass, unchanged packages:
     glass/                        the rendering engine: GlassScope, Modifier.glass, AGSL shader
     components/                   the 7 glass components, PressShape, PressSpring
@@ -340,7 +372,7 @@ Requires JDK 17+ (CI uses 21), `curl` or `wget` and `unzip` on the first run
 downloads Gradle 9.5.0 into `~/.gradle`.
 
 ```sh
-./gradlew :app:testDebugUnitTest     # unit tests for time formatting, library sort/filter, queue logic, playback fades, crossfade curves and pair rules, smart crossfade and BPM tag reading, playback tools (Previous button, auto-play on skip, speed, A-B repeat, queue history), shuffle 2.0 (scope, rules, liked weight, saved ids), loudness (ReplayGain tags and gain, EBU R128 meter, analysis storage, gain processor), equaliser logic, system integration (audio outputs, headset resume, Bluetooth auto-play, rhythm haptics, tiles, last queue snapshot), lyrics parsing, tag reading, sleep timer logic, and the app shell, library sections and search (album, artist and genre grouping, track order, folder tree and hidden folders, search hits, filters and history, tabs, default tab and saved tab order)
+./gradlew :app:testDebugUnitTest     # unit tests for time formatting, library sort/filter, queue logic, playback fades, crossfade curves and pair rules, smart crossfade and BPM tag reading, playback tools (Previous button, auto-play on skip, speed, A-B repeat, queue history), shuffle 2.0 (scope, rules, liked weight, saved ids), loudness (ReplayGain tags and gain, EBU R128 meter, analysis storage, gain processor), equaliser logic, system integration (audio outputs, headset resume, Bluetooth auto-play, rhythm haptics, tiles, last queue snapshot), lyrics parsing, tag reading, sleep timer logic, and the app shell, library sections and search (album, artist and genre grouping, track order, folder tree and hidden folders, search hits, filters and history, tabs, default tab and saved tab order), and playlists (playlist edits and saved text, smart rules and sorting, M3U/M3U8 reading and writing, Exportify CSV, pasted lists, import matching and review)
 ./gradlew :app:assembleDebug         # debug APK at app/build/outputs/apk/debug/app-debug.apk
 ```
 
