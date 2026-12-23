@@ -328,7 +328,7 @@ class CrossfadeLogicTest {
             good,
             good.replace("4|5", "4|5"),
         ).joinToString("\n")
-        val rules = decodeCrossfadeRules("$good\n$good\nnot a rule\n2|6|7|3000|Nope|QQ==|Qg==")
+        val rules = decodeCrossfadeRules(text)
         assertEquals(1, rules.size)
         assertEquals(4L, rules[0].fromId)
         assertEquals(5L, rules[0].toId)
