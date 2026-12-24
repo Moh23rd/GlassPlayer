@@ -2,6 +2,7 @@ package dev.moh23rd.glassplayer.settings
 
 import android.content.Context
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
@@ -27,12 +28,17 @@ import dev.moh23rd.glassplayer.playback.sanitizePreampDb
 import dev.moh23rd.glassplayer.playback.sanitizeCrossfadeMs
 import dev.moh23rd.glassplayer.playback.sanitizePlayPauseFadeMs
 import dev.moh23rd.glassplayer.playback.sanitizePlaybackSpeed
+import dev.moh23rd.glassplayer.library.ArtistParsing
+import dev.moh23rd.glassplayer.library.DEFAULT_ART_CACHE_LIMIT_MB
+import dev.moh23rd.glassplayer.library.LibraryFilter
 import dev.moh23rd.glassplayer.library.decodeFolderList
 import dev.moh23rd.glassplayer.library.decodeSearchHistory
 import dev.moh23rd.glassplayer.library.encodeFolderList
 import dev.moh23rd.glassplayer.library.encodeSearchHistory
 import dev.moh23rd.glassplayer.library.folderPathOf
 import dev.moh23rd.glassplayer.library.nextSearchHistory
+import dev.moh23rd.glassplayer.library.sanitizeArtCacheLimitMb
+import dev.moh23rd.glassplayer.library.sanitizeLibraryFilter
 import dev.moh23rd.glassplayer.player.RepeatMode
 import dev.moh23rd.glassplayer.player.ShuffleConfig
 import dev.moh23rd.glassplayer.player.ShuffleRules
@@ -109,6 +115,15 @@ object AppSettings {
     private const val KEY_PLAYLISTS_GRID = "playlists_grid_view"
     private const val KEY_M3U_SYNC = "playlists_m3u_sync"
     private const val KEY_BLUETOOTH_PLAYLIST = "bluetooth_playlist_id"
+    private const val KEY_LIBRARY_MIN_DURATION = "library_min_duration_sec"
+    private const val KEY_LIBRARY_MIN_ALBUM_TRACKS = "library_min_album_tracks"
+    private const val KEY_LIBRARY_MIN_ARTIST_TRACKS = "library_min_artist_tracks"
+    private const val KEY_ARTIST_SPLIT = "artist_parsing_split"
+    private const val KEY_ARTIST_FEATURED = "artist_parsing_featured"
+    private const val KEY_ARTIST_ALBUM_GROUPING = "artist_parsing_album_grouping"
+    private const val KEY_ART_CACHE_LIMIT_MB = "art_cache_limit_mb"
+    private const val KEY_LRC_AUTO_SCAN = "lrc_auto_scan"
+    private const val KEY_LRC_FOLDER_URI = "lrc_folder_uri"
 
     /** In-process copy of the Keep screen awake switch, so the player screen reacts at once. */
     var keepScreenAwakeState by mutableStateOf(false)
@@ -146,6 +161,26 @@ object AppSettings {
     var bluetoothPlaylistIdState by mutableStateOf("")
         private set
 
+    /** The Library filters that hide short songs and small albums or artists. */
+    var libraryFilterState by mutableStateOf(LibraryFilter())
+        private set
+
+    /** How artist names are read in the Library, Search and Home. */
+    var artistParsingState by mutableStateOf(ArtistParsing())
+        private set
+
+    /** The album-art disk cache limit, in MB. */
+    var artCacheLimitMbState by mutableIntStateOf(DEFAULT_ART_CACHE_LIMIT_MB)
+        private set
+
+    /** True when the chosen lyrics folder is scanned for .lrc files when the library loads. */
+    var lrcAutoScanState by mutableStateOf(true)
+        private set
+
+    /** The SAF folder tree URI the listener chose for external .lrc files, or "". */
+    var lrcFolderUriState by mutableStateOf("")
+        private set
+
     /** The palette styles offered in Settings, with plain names. */
     val styles: List<Pair<PaletteStyle, String>> = listOf(
         PaletteStyle.TonalSpot to "Calm",
@@ -171,6 +206,23 @@ object AppSettings {
         playlistsGridViewState = prefs.getBoolean(KEY_PLAYLISTS_GRID, false)
         m3uSyncState = prefs.getBoolean(KEY_M3U_SYNC, false)
         bluetoothPlaylistIdState = prefs.getString(KEY_BLUETOOTH_PLAYLIST, "").orEmpty()
+        libraryFilterState = sanitizeLibraryFilter(
+            LibraryFilter(
+                minDurationSec = prefs.getInt(KEY_LIBRARY_MIN_DURATION, 0),
+                minAlbumTracks = prefs.getInt(KEY_LIBRARY_MIN_ALBUM_TRACKS, 0),
+                minArtistTracks = prefs.getInt(KEY_LIBRARY_MIN_ARTIST_TRACKS, 0),
+            ),
+        )
+        artistParsingState = ArtistParsing(
+            splitSeparators = prefs.getBoolean(KEY_ARTIST_SPLIT, false),
+            featuredFromTitle = prefs.getBoolean(KEY_ARTIST_FEATURED, false),
+            albumArtistGrouping = prefs.getBoolean(KEY_ARTIST_ALBUM_GROUPING, false),
+        )
+        artCacheLimitMbState = sanitizeArtCacheLimitMb(
+            prefs.getInt(KEY_ART_CACHE_LIMIT_MB, DEFAULT_ART_CACHE_LIMIT_MB),
+        )
+        lrcAutoScanState = prefs.getBoolean(KEY_LRC_AUTO_SCAN, true)
+        lrcFolderUriState = prefs.getString(KEY_LRC_FOLDER_URI, "").orEmpty()
     }
 
     fun setDark(context: Context, dark: Boolean) {
@@ -627,6 +679,52 @@ object AppSettings {
     fun setBluetoothPlaylistId(context: Context, id: String) {
         bluetoothPlaylistIdState = id.trim()
         prefs(context).edit().putString(KEY_BLUETOOTH_PLAYLIST, id.trim()).apply()
+    }
+
+    /** Saves the Library filters (song length, songs per album and songs per artist). */
+    fun setLibraryFilter(context: Context, filter: LibraryFilter) {
+        val clean = sanitizeLibraryFilter(filter)
+        if (clean == libraryFilterState) return
+        libraryFilterState = clean
+        prefs(context).edit()
+            .putInt(KEY_LIBRARY_MIN_DURATION, clean.minDurationSec)
+            .putInt(KEY_LIBRARY_MIN_ALBUM_TRACKS, clean.minAlbumTracks)
+            .putInt(KEY_LIBRARY_MIN_ARTIST_TRACKS, clean.minArtistTracks)
+            .apply()
+    }
+
+    /** Saves the artist parsing switches (separators, featured artists and album-artist grouping). */
+    fun setArtistParsing(context: Context, parsing: ArtistParsing) {
+        if (parsing == artistParsingState) return
+        artistParsingState = parsing
+        prefs(context).edit()
+            .putBoolean(KEY_ARTIST_SPLIT, parsing.splitSeparators)
+            .putBoolean(KEY_ARTIST_FEATURED, parsing.featuredFromTitle)
+            .putBoolean(KEY_ARTIST_ALBUM_GROUPING, parsing.albumArtistGrouping)
+            .apply()
+    }
+
+    /** The saved album-art cache limit, in MB. */
+    fun artCacheLimitMb(context: Context): Int =
+        sanitizeArtCacheLimitMb(prefs(context).getInt(KEY_ART_CACHE_LIMIT_MB, DEFAULT_ART_CACHE_LIMIT_MB))
+
+    fun setArtCacheLimitMb(context: Context, mb: Int) {
+        val clean = sanitizeArtCacheLimitMb(mb)
+        artCacheLimitMbState = clean
+        prefs(context).edit().putInt(KEY_ART_CACHE_LIMIT_MB, clean).apply()
+    }
+
+    /** Turns the automatic scan of the chosen lyrics folder on or off and saves the choice. */
+    fun setLrcAutoScan(context: Context, enabled: Boolean) {
+        lrcAutoScanState = enabled
+        prefs(context).edit().putBoolean(KEY_LRC_AUTO_SCAN, enabled).apply()
+    }
+
+    /** Saves the chosen lyrics folder tree URI ("" for none). */
+    fun setLrcFolderUri(context: Context, uri: String) {
+        val clean = uri.trim()
+        lrcFolderUriState = clean
+        prefs(context).edit().putString(KEY_LRC_FOLDER_URI, clean).apply()
     }
 
     private fun prefs(context: Context) =
