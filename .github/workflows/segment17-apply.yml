@@ -19,11 +19,11 @@ jobs:
       - name: Apply Segment 17 files
         run: |
           set -euo pipefail
-          cat .seg17tmp/data*.b64 | tr -d '\n' | base64 -d > /tmp/seg17_data.tar.xz
+          cat .seg17tmp/data1.b64 .seg17tmp/data2.b64 .seg17tmp/data3.b64 .seg17tmp/data4.b64 .seg17tmp/data5.b64 .seg17tmp/data6.b64 .seg17tmp/f7_*.b64 .seg17tmp/data8.b64 .seg17tmp/f9_*.b64 .seg17tmp/f10_*.b64 | tr -d '\n' | base64 -d > /tmp/seg17_data.tar.xz
           sha256sum /tmp/seg17_data.tar.xz
           tar -xJf /tmp/seg17_data.tar.xz
           python3 .seg17tmp/gen.py
-          cat .seg17tmp/docs*.b64 | tr -d '\n' | base64 -d > /tmp/seg17_docs.patch.xz
+          cat .seg17tmp/fd_*.b64 | tr -d '\n' | base64 -d > /tmp/seg17_docs.patch.xz
           sha256sum /tmp/seg17_docs.patch.xz
           xz -dc /tmp/seg17_docs.patch.xz > /tmp/seg17_docs.patch
           git apply /tmp/seg17_docs.patch
