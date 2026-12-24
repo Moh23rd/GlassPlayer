@@ -47,7 +47,7 @@ not start before that.
 | 11 | Home cards, bookmarks, listening stats and Recaps | Done | 4, 8 |
 | 12 | Mixes, radio, Keep playing and share cards | Done | 5, 11 |
 | 13 | Lyrics: files, word timing, display, editing | Done | 8, 10 |
-| 14 | Artwork, palette extraction, themes and app icons | Planned | 8, 10 |
+| 14 | Artwork, palette extraction, themes and app icons | Done | 8, 10 |
 | 15 | Now Playing and app-wide UI polish, gestures, layouts | Planned | 4, 6, 8, 9, 14 |
 | 16 | Glance widgets and live lyrics widget | Planned | 7, 13, 14 |
 | 17 | Onboarding, info panels and 15 languages | Planned | most |
@@ -1027,6 +1027,44 @@ restart; and the lyrics share card still working.
   global Now Playing theme; blur settings (master off, blur on player open,
   blur behind navigation).
 - 5 alternate app icons, themed icon support and PNG icon export.
+
+**Files:** `artwork/PaletteLogic.kt` (palette extraction, accuracy,
+palette cache text and trimming, gradients), `artwork/ArtworkLogic.kt`
+(sources, folder and artist keys, candidates, cache key, folder label),
+`artwork/ThemeLogic.kt` (Now Playing background and blur settings, theme
+presets, app icon list), `artwork/ArtCacheFiles.kt` (cache trimming),
+`artwork/ArtworkLoader.kt` (embedded, folder and artist reads, bounded
+decoding, memory cache, palette read), `artwork/ArtworkFolderScanner.kt`
+(SAF scan), `artwork/ArtThemeSession.kt` (current palette and app seed),
+`artwork/AppIcons.kt` (alias switching and PNG export),
+`library/ArtCache.kt` (disk cache with the size cap),
+`ui/ArtworkSettings.kt` (Theme, Now Playing, App icon and Artwork cards),
+`ui/Common.kt` (album art and backdrop), `ui/AppShell.kt`,
+`ui/SettingsScreen.kt`, `ui/ShareCardSheet.kt`, `share/ShareCardRenderer.kt`,
+`playback/TrackArtworkLoader.kt`, `settings/AppSettings.kt`,
+`MainActivity.kt`, five new adaptive icon XMLs and five foreground vectors,
+`AndroidManifest.xml` (six launcher aliases), `app/build.gradle.kts` and
+`gradle/libs.versions.toml` (Coil removed).
+
+Tests: `ArtworkSegment14Test` (16) covers palette extraction (dominant,
+light and dark, default fallback, High accuracy), palette text and cache
+(newest first, cap, file change time), gradients and blending, cover file
+names and priority, folder and artist keys, artwork candidates and source
+switches, cache keys, artwork and Now Playing settings round trips, theme
+mode resolution, presets and icons, and cache trimming. The existing tests
+still pass. On the JVM only the logic runs; the loaders, SAF folder picker,
+bitmap decoding, launcher aliases, PNG export and the blur need a device.
+
+Check on device: embedded covers showing from audio files; folder cover
+files and local artist images from the chosen artwork folder; each source
+switch; Low-RAM artwork; Scan now and its status; the album-art cache limit,
+used space and Clear cache; cover-art colours in the app updating with the
+song; Standard and High accuracy; every theme preset; System, Light and Dark;
+Dynamic colour; AMOLED true black; the three Now Playing backgrounds; Global
+Now Playing theme; blur off, blur on open and blur behind navigation; all six
+launcher icons (including the themed icon and the launcher delay); Export
+icon as PNG in Pictures/GlassPlayer; the share card cover; the notification
+and lock screen cover; and the Lyrics backdrop following the same choices.
 
 ## Segment 15: Now Playing and app-wide UI polish
 
