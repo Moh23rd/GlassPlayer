@@ -483,7 +483,7 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 
 CI (`.github/workflows/build.yml`) runs on every push and on manual dispatch.
 It runs the unit tests, builds the debug APK, and uploads it as the
-glass-player-apk artifact.
+`glass-player-apk` artifact.
 
 ### Optional release signing
 
@@ -497,7 +497,7 @@ builds with your own key, add these repository secrets:
 | `RELEASE_KEY_ALIAS` | key alias |
 | `RELEASE_KEY_PASSWORD` | key password |
 
-CI then also builds and uploads glass-player-release-apk.
+CI then also builds and uploads `glass-player-release-apk`.
 
 ## Credits and license
 
