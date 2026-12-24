@@ -208,8 +208,9 @@ fun GlassScope.SearchTab(
     val playlistHits = remember(playlists, smartPlaylists) {
         playlists.map { PlaylistHit(it.name, smart = false) } + smartPlaylists.map { PlaylistHit(it.name, smart = true) }
     }
-    val results = remember(tracks, query, enabled, playlistHits) {
-        searchLibrary(tracks, query, enabled, playlists = playlistHits.map { it.name })
+    val parsing = AppSettings.artistParsingState
+    val results = remember(tracks, query, enabled, playlistHits, parsing) {
+        searchLibrary(tracks, query, enabled, playlists = playlistHits.map { it.name }, parsing = parsing)
     }
     val entries = remember(results, kinds, query, playlistHits) {
         buildSearchEntries(results, kinds, query, playlistHits)
