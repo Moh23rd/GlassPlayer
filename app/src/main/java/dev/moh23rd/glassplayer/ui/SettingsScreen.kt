@@ -49,20 +49,25 @@ import dev.supergooey.materialglass.ui.theme.ThemeSettings
  * Glass sits only on the fixed top bar ([GlassHorizontalFloatingToolbar]).
  * - Appearance: dark mode, seed colour swatches, palette style chips, the
  *   App shell card ([AppShellSection]: bottom tabs, default tab and the
- *   sidebar shortcuts switch) and the Home card ([HomeCardsSection]: which
- *   Home cards show).
+ *   sidebar shortcuts switch), the Home card ([HomeCardsSection]: which
+ *   Home cards show), the Your Mix card ([CollageSettingsSection]: collage
+ *   shape, motion, spacing and auto-rotate) and the Share cards card
+ *   ([ShareCardSettingsSection]: default style and size).
  * - Playback: playback notes, play/pause fade and the circular queue; the
  *   crossfade controls ([CrossfadeSection]); the shuffle controls
- *   ([ShuffleSection]: scope, rules and Persistent shuffle); the loudness
- *   controls ([LoudnessSection]: ReplayGain mode, pre-amp, clipping guard and
- *   the local EBU R128 analysis); and the playlists card
+ *   ([ShuffleSection]: scope, rules and Persistent shuffle); the Keep
+ *   playing card ([KeepPlayingSection]); the loudness controls
+ *   ([LoudnessSection]: ReplayGain mode, pre-amp, clipping guard and the
+ *   local EBU R128 analysis); and the playlists card
  *   ([PlaylistSettingsSection]: M3U8 sync).
- * - Library: the library tools, the metadata editor, listening stats and
- *   bookmarks: Library filters ([LibraryFiltersSection]), Artist parsing
- *   ([ArtistParsingSection]), Duplicates ([DuplicatesSection]), Lyrics files
- *   ([LyricsFilesSection]), Album-art cache ([ArtCacheSection]), Metadata
- *   editor ([MetadataEditorSection]), Listening stats
- *   ([ListeningStatsSection]) and Audio bookmarks ([BookmarksSection]).
+ * - Library: the library tools, the metadata editor, listening stats,
+ *   bookmarks and mixes: Library filters ([LibraryFiltersSection]), Artist
+ *   parsing ([ArtistParsingSection]), Duplicates ([DuplicatesSection]),
+ *   Lyrics files ([LyricsFilesSection]), Album-art cache ([ArtCacheSection]),
+ *   Metadata editor ([MetadataEditorSection]), Listening stats
+ *   ([ListeningStatsSection]), Audio bookmarks ([BookmarksSection]) and
+ *   Mixes ([MixExclusionsSection]: songs and albums left out of Daily Mix and
+ *   Your Mix).
  * - Playback tools: skip silence, Previous button, auto-play on skip and queue
  *   history ([PlaybackToolsSection]); device behaviour ([DeviceSection]: keep
  *   screen awake, rhythm haptics, headset resume, Bluetooth auto-play and the
@@ -162,6 +167,14 @@ fun SettingsScreen(controller: PlayerController, onBack: () -> Unit) {
                             SettingsCard(title = "Home") {
                                 HomeCardsSection()
                             }
+
+                            SettingsCard(title = "Your Mix") {
+                                CollageSettingsSection()
+                            }
+
+                            SettingsCard(title = "Share cards") {
+                                ShareCardSettingsSection()
+                            }
                         }
                     }
 
@@ -238,6 +251,10 @@ fun SettingsScreen(controller: PlayerController, onBack: () -> Unit) {
                                 ShuffleSection(controller)
                             }
 
+                            SettingsCard(title = "Keep playing") {
+                                KeepPlayingSection()
+                            }
+
                             SettingsCard(title = "Loudness") {
                                 LoudnessSection()
                             }
@@ -281,6 +298,10 @@ fun SettingsScreen(controller: PlayerController, onBack: () -> Unit) {
 
                             SettingsCard(title = "Audio bookmarks") {
                                 BookmarksSection()
+                            }
+
+                            SettingsCard(title = "Mixes") {
+                                MixExclusionsSection()
                             }
                         }
                     }
