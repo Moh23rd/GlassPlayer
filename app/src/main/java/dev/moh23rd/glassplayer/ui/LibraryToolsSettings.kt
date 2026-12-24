@@ -79,8 +79,8 @@ import kotlinx.coroutines.launch
  * - [ArtistParsingSection]: split artist names, featured artists from titles
  *   and album-artist grouping.
  * - [DuplicatesSection]: the duplicate-song finder and its review dialog.
- * - [LyricsFilesSection]: the `.lrc` folder picker, automatic scan switch and
- *   status line.
+ * - [LyricsFilesSection]: the lyrics folder picker (`.lrc` and `.ttml`
+ *   files), automatic scan switch and status line.
  * - [ArtCacheSection]: the album-art cache limit and Clear cache.
  * - [MetadataEditorSection]: opens the song picker and the metadata editor.
  */
@@ -391,7 +391,7 @@ fun LyricsFilesSection() {
                 val matched = LyricsFolderScanner.scan(context, uri.toString(), LibraryCache.tracks)
                 if (ExternalLyricsStore.scanned) {
                     notify(
-                        if (matched > 0) "Matched lyrics for ${songCountLabel(matched)}" else "No .lrc file matched a song",
+                        if (matched > 0) "Matched lyrics for ${songCountLabel(matched)}" else "No lyrics file matched a song",
                     )
                 }
             }
@@ -407,7 +407,7 @@ fun LyricsFilesSection() {
                     color = MaterialTheme.colorScheme.onSurface,
                 )
                 Text(
-                    text = "Read the folder for .lrc files when the library loads.",
+                    text = "Read the folder for .lrc and .ttml files when the library loads.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -433,7 +433,7 @@ fun LyricsFilesSection() {
                         val matched = LyricsFolderScanner.scan(context, folderUri, LibraryCache.tracks)
                         if (ExternalLyricsStore.scanned) {
                             notify(
-                                if (matched > 0) "Matched lyrics for ${songCountLabel(matched)}" else "No .lrc file matched a song",
+                                if (matched > 0) "Matched lyrics for ${songCountLabel(matched)}" else "No lyrics file matched a song",
                             )
                         } else {
                             notify("Could not read the lyrics folder")
@@ -448,18 +448,19 @@ fun LyricsFilesSection() {
             text = when {
                 scanning -> "Scanning the lyrics folder…"
                 scanned && tracks.isEmpty() -> "No songs are loaded yet. Scan again after the Library loads."
-                scanned -> "Matched $matchedSongs of ${songCountLabel(tracks.size)} from $totalFiles .lrc " +
+                scanned -> "Matched $matchedSongs of ${songCountLabel(tracks.size)} from $totalFiles lyrics " +
                     "${if (totalFiles == 1) "file" else "files"} ($matchedFiles matched)."
-                else -> "Choose the folder that holds your .lrc files, then scan."
+                else -> "Choose the folder that holds your .lrc and .ttml files, then scan."
             },
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Text(
-            text = "Android does not let the app read .lrc files from your storage directly, so choose the folder " +
-                "that holds them. Files are matched by name: Title.lrc, Artist - Title.lrc or Title - Artist.lrc, " +
-                "with or without a leading track number. They fill in on the Lyrics screen when a song has no " +
-                "lyrics in its tags. Nothing leaves your phone.",
+            text = "Android does not let the app read .lrc and .ttml files from your storage directly, so choose " +
+                "the folder that holds them. Files are matched by name: Title.lrc, Artist - Title.lrc, Title - " +
+                "Artist.ttml and so on, with or without a leading track number. They fill in on the Lyrics screen " +
+                "when a song has no lyrics in its tags and no imported lyrics. On the Lyrics screen you can also " +
+                "import a single file or edit lyrics by hand. Nothing leaves your phone.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
