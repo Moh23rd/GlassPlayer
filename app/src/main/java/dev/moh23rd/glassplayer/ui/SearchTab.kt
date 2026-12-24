@@ -405,7 +405,9 @@ fun GlassScope.SearchTab(
                                                 controller.playTrack(track, results.songs)
                                                 onOpenNowPlaying()
                                             },
-                                            modifier = Modifier.padding(horizontal = 4.dp),
+                                            modifier = Modifier
+                                                .animateItem()
+                                                .padding(horizontal = 4.dp),
                                         )
                                     }
                                 }
