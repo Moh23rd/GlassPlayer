@@ -7,22 +7,41 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /**
- * Loads the lyrics of a track: first the lyrics embedded in the audio file's
- * tags, then, when the file has none, the `.lrc` text that the last scan of
- * the chosen lyrics folder matched to the song ([ExternalLyricsStore]). Only
- * the first block of the file is read for tags, plus the last block when an
- * MP4 file keeps its metadata at the end. Blocking work runs on
- * [Dispatchers.IO].
+ * Loads the lyrics of a track, in this order: lyrics imported or edited on
+ * this phone ([ImportedLyricsStore]), then the lyrics embedded in the audio
+ * file's tags, then the `.lrc` or `.ttml` text that the last scan of the
+ * chosen lyrics folder matched to the song ([ExternalLyricsStore]). Only the
+ * first block of the file is read for tags, plus the last block when an MP4
+ * file keeps its metadata at the end. Blocking work runs on
+ * [Dispatchers.IO]. Nothing leaves the phone: server lyrics and online
+ * lookups stay off.
  */
 object LyricsSource {
     private const val HEAD_BYTES = 1_000_000
     private const val TAIL_BYTES = 600_000
 
-    /** The track's lyrics, or null when the file and the lyrics folder have none. */
+    /** The track's lyrics, or null when there are none. */
     suspend fun load(context: Context, track: Track): Lyrics? = withContext(Dispatchers.IO) {
-        val raw = runCatching { readLyricsText(context, Uri.parse(track.uri)) }.getOrNull()
-            ?: ExternalLyricsStore.lyricsFor(track.id)
+        val raw = loadRaw(context, track)
         raw?.let { LyricsParser.parse(it) }
+    }
+
+    /**
+     * The raw lyrics text of [track] as the Lyrics screen uses it, or null
+     * when there are none. With [includeImported] false the tags and the
+     * lyrics folder file are read without the imported or edited text.
+     */
+    suspend fun loadRaw(
+        context: Context,
+        track: Track,
+        includeImported: Boolean = true,
+    ): String? = withContext(Dispatchers.IO) {
+        if (includeImported) {
+            ImportedLyricsStore.ensureLoaded(context)
+            ImportedLyricsStore.textFor(track.id)?.let { return@withContext it }
+        }
+        val tagged = runCatching { readLyricsText(context, Uri.parse(track.uri)) }.getOrNull()
+        tagged ?: ExternalLyricsStore.lyricsFor(track.id)
     }
 
     private fun readLyricsText(context: Context, uri: Uri): String? {
