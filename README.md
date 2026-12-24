@@ -275,22 +275,46 @@ accounts, no ads, no analytics.
   the queue.
 
 **Lyrics**
-- Its own screen over the blurred album art. It reads lyrics embedded in the
-  audio file: ID3v2 USLT / TXXX (MP3), Vorbis comments (FLAC) and the `©lyr`
-  atom (MP4 / M4A).
-- External `.lrc` files (Settings → Library → Lyrics files): choose the
-  folder that holds them with the system folder picker (Android only lets
-  apps read `.lrc` files that way), turn automatic scanning on or off (on by
-  default) and scan now or when the library loads. Files are matched to
-  songs by name (`Title.lrc`, `Artist - Title.lrc` or `Title - Artist.lrc`,
-  with or without a leading track number, ignoring case and punctuation).
-  Matches stay in memory for the session and fill in when a song has no
-  lyrics in its tags. TTML comes with Segment 13.
-- Timed lines (LRC) follow playback: the active line is bright and bold, the
-  list scrolls to it, and tapping a line seeks to it. Plain lyrics show as
-  left-aligned text. Songs without lyrics show a short explanation.
-- The share button in the Lyrics top bar opens the share card sheet with a
-  lyrics image (up to 6 lines around the active line for timed lyrics).
+- Its own screen over the blurred album art. Lyrics come from three sources,
+  in this order: text imported or edited on the phone (saved per song in the
+  app settings), lyrics embedded in the audio file's tags: ID3v2 USLT / TXXX
+  (MP3), Vorbis comments (FLAC) and the `©lyr` atom (MP4 / M4A), then the
+  `.lrc` or `.ttml` file matched from the chosen lyrics folder. Server lyrics
+  and online lookups stay off and nothing leaves the phone.
+- Lyrics files (Settings → Library → Lyrics files): choose the folder that
+  holds your `.lrc` and `.ttml` files with the system folder picker (Android
+  only lets apps read those files that way), turn automatic scanning on or
+  off (on by default) and scan now or when the library loads. Files are
+  matched to songs by name (`Title.lrc`, `Artist - Title.ttml`,
+  `Title - Artist.lrc`, with or without a leading track number, ignoring case
+  and punctuation). Matches stay in memory for the session.
+- Word timing: TTML files (word-by-word `<span>` timings, `ttm:agent` duet
+  singers, `ttm:role="x-bg"` background vocals, clock and offset time values)
+  and enhanced LRC (`<mm:ss.xx>` tags inside a line). Timed lines follow
+  playback: the active line stands out (bold, glow or a theme-colour tint),
+  words fill in as they are sung with an optional glow, duet lines sit on the
+  left and right, background vocals show smaller and dimmer, and lines far
+  from the active line blur out. The list scrolls to the active line and
+  tapping a line seeks to it. Plain lyrics show as left-aligned text.
+- Display settings (Settings → Appearance → Lyrics): font size (Small,
+  Medium, Large, Extra large), highlight style (Bold, Glow, Accent), switches
+  for word-by-word highlight, word glow, duet layout, background vocals,
+  animated blur and immersive mode, and the auto-hide delay (Never, 3 s, 5 s,
+  10 s). In immersive mode the controls and the title hide while a song plays
+  after the delay; tap the lyrics to show them again. All choices are saved.
+- The top bar has the edit and share buttons. Edit opens a plain Material
+  bottom sheet (glass stays on the top bar): import a local `.lrc`, `.ttml`
+  or text file, edit the text and timings by hand, shift every time with the
+  sync offset buttons (plus and minus, 0.5 s and 0.1 s steps), search inside
+  the lyrics and tap a match to seek to it, copy the text, reset the imported
+  lyrics (the tag or folder lyrics come back) and save. Saved text is the
+  song's imported lyrics on this phone. The share button opens the share card
+  sheet with a lyrics image (up to 6 lines around the active line for timed
+  lyrics).
+- When a song has no lyrics, the screen offers "Import lyrics file" (system
+  file picker, saved as the song's imported lyrics) and "Search lyrics
+  folder" (rescans the chosen folder), with a note that online lookups stay
+  off.
 
 **Playback**
 - media3 ExoPlayer inside a media3 `MediaSessionService`, so music keeps
@@ -428,7 +452,7 @@ accounts, no ads, no analytics.
 
 **Settings**
 - Organised into sections, each with a heading and one or more cards:
-  Appearance (Theme, App shell, Home, Your Mix, Share cards), Playback
+  Appearance (Theme, App shell, Home, Your Mix, Share cards, Lyrics), Playback
   (Playback, Crossfade, Shuffle, Keep playing, Loudness, Playlists), Library
   (Library filters, Artist parsing, Duplicates, Lyrics files, Album-art
   cache, Metadata editor, Listening stats, Audio bookmarks, Mixes), Playback
@@ -442,7 +466,10 @@ accounts, no ads, no analytics.
   switch per Home card (Jump back in, Continue listening, Smart Mix, Daily
   Mix, Your Mix, Listening stats, Recently played, Recently added). The Your
   Mix card holds the collage shape style, motion, spacing and auto-rotate; the
-  Share cards card holds the default style and size. Choices are saved.
+  Share cards card holds the default style and size; the Lyrics card holds the
+  font size, highlight style, word-by-word highlight and glow, duet layout,
+  background vocals, animated blur, immersive mode and the auto-hide delay.
+  Choices are saved.
 - Material 3 Expressive via Material Kolor, animated color roles.
 - Playback: play/pause fade length, circular queue switch and playback notes;
   Crossfade: switch, length, curve, smart crossfade and song-pair transitions;
@@ -457,7 +484,8 @@ accounts, no ads, no analytics.
   per artist, with how many songs are hidden); Artist parsing (Split artist
   names, Featured artists from titles, Group albums by album artist);
   Duplicates (how many duplicate groups were found and Find duplicates);
-  Lyrics files (automatic scan switch, folder picker, Scan now and status);
+  Lyrics files (automatic scan switch for `.lrc` and `.ttml` files, folder
+  picker, Scan now and status);
   Album-art cache (100 MB / 250 MB / 500 MB / 1 GB limit, used space and
   Clear cache; Coil's disk cache in `cacheDir/art_cache` follows the limit);
   Metadata editor (Edit a song); Listening stats (Record listening stats
@@ -478,7 +506,7 @@ accounts, no ads, no analytics.
 | `GlassSplitButton` | Library Songs, albums, artists, genres, folders, Liked, playlists and smart playlists: "Play all" with a shuffle toggle side; Home: "Play Smart Mix" with a shuffle side; Recaps: "Play replay mix" with a shuffle side; Daily Mix: "Play Daily Mix"; Your Mix: "Play Your Mix" |
 | `GlassButtonGroup` | Now Playing: shuffle and repeat toggles |
 | `GlassIconButton` | Tab headers and detail bars: shortcuts sidebar, settings; detail folder: hide folder; playlist detail: playlist equaliser; mini-player: play/pause, next; Now Playing: lyrics, bookmarks, sleep timer, playback speed, A-B repeat, equaliser, audio output |
-| `GlassFloatingToolbar` | Bottom tab bar (Home / Search / Library, with `GlassToolbarItem`s); top bars: Now Playing (back, title, queue), Lyrics (back, title, share), Settings, Listening stats, Recap, Daily Mix, Your Mix |
+| `GlassFloatingToolbar` | Bottom tab bar (Home / Search / Library, with `GlassToolbarItem`s); top bars: Now Playing (back, title, queue), Lyrics (back, title, edit, share), Settings, Listening stats, Recap, Daily Mix, Your Mix |
 | `GlassFabMenu` | Library → Songs: sort options (Title, Artist, Recently added) |
 | `GlassRadialMenu` | Library → Songs: long-press a song (Play next, Add to queue, Share, Details) |
 
@@ -507,9 +535,11 @@ collage covers and per-playlist equaliser), 10 (library tools: filters,
 artist parsing, duplicate finder, album-art cache limit, `.lrc` folder
 scanning and the metadata editor), 11 (Home cards, audio bookmarks, local
 listening stats, monthly and yearly Recaps, the floating glass tab bar and the
-UI layout and motion pass) and 12 (Daily Mix, Your Mix collage with shape
+UI layout and motion pass), 12 (Daily Mix, Your Mix collage with shape
 styles and motion, Keep playing, Start radio, the Why this song panel, share
-cards and their settings) are done; each later segment starts only after the
+cards and their settings) and 13 (lyrics: `.lrc` and word-timed TTML files,
+import and the lyrics editor with sync offset and search, and the lyrics
+display settings) are done; each later segment starts only after the
 one before it has a green CI run.
 
 ## Project layout
@@ -549,7 +579,7 @@ Requires JDK 17+ (CI uses 21), `curl` or `wget` and `unzip` on the first run
 downloads Gradle 9.5.0 into `~/.gradle`.
 
 ```sh
-./gradlew :app:testDebugUnitTest     # unit tests for time formatting, library sort/filter, queue logic, playback fades, crossfade curves and pair rules, smart crossfade and BPM tag reading, playback tools (Previous button, auto-play on skip, speed, A-B repeat, queue history), shuffle 2.0 (scope, rules, liked weight, saved ids), loudness (ReplayGain tags and gain, EBU R128 meter, analysis storage, gain processor), equaliser logic, system integration (audio outputs, headset resume, Bluetooth auto-play, rhythm haptics, tiles, last queue snapshot), lyrics parsing, tag reading, sleep timer logic, and the app shell, library sections and search (album, artist and genre grouping, track order, folder tree and hidden folders, search hits, filters and history, tabs, default tab and saved tab order), and playlists (playlist edits and saved text, smart rules and sorting, M3U/M3U8 reading and writing, Exportify CSV, pasted lists, import matching and review), library tools and the metadata editor (filters, duplicate groups, artist parsing, `.lrc` matching, cleanup suggestions, tag editing for MP3, FLAC and M4A), and listening stats, bookmarks and Home cards (outcomes, Continue listening, Smart Mix, top lists, Recaps, saved text, bookmark rules), and mixes, radio, Keep playing, collage settings and share cards (exclusions, mix scores and Daily Mix / Your Mix, similar songs and Keep playing, radio seeds, pools, queues and next batches, Why this song reasons, collage shapes, motion, spacing, pages and auto-rotate, share card styles, sizes, lyric lines, receipts, file names and share text)
+./gradlew :app:testDebugUnitTest     # unit tests for time formatting, library sort/filter, queue logic, playback fades, crossfade curves and pair rules, smart crossfade and BPM tag reading, playback tools (Previous button, auto-play on skip, speed, A-B repeat, queue history), shuffle 2.0 (scope, rules, liked weight, saved ids), loudness (ReplayGain tags and gain, EBU R128 meter, analysis storage, gain processor), equaliser logic, system integration (audio outputs, headset resume, Bluetooth auto-play, rhythm haptics, tiles, last queue snapshot), lyrics parsing, tag reading, TTML word timing, enhanced LRC, the lyrics editor (timing shifts, search, imported text round trip) and lyrics display settings, sleep timer logic, and the app shell, library sections and search (album, artist and genre grouping, track order, folder tree and hidden folders, search hits, filters and history, tabs, default tab and saved tab order), and playlists (playlist edits and saved text, smart rules and sorting, M3U/M3U8 reading and writing, Exportify CSV, pasted lists, import matching and review), library tools and the metadata editor (filters, duplicate groups, artist parsing, `.lrc` and `.ttml` matching, cleanup suggestions, tag editing for MP3, FLAC and M4A), and listening stats, bookmarks and Home cards (outcomes, Continue listening, Smart Mix, top lists, Recaps, saved text, bookmark rules), and mixes, radio, Keep playing, collage settings and share cards (exclusions, mix scores and Daily Mix / Your Mix, similar songs and Keep playing, radio seeds, pools, queues and next batches, Why this song reasons, collage shapes, motion, spacing, pages and auto-rotate, share card styles, sizes, lyric lines, receipts, file names and share text)
 ./gradlew :app:assembleDebug         # debug APK at app/build/outputs/apk/debug/app-debug.apk
 ```
 
