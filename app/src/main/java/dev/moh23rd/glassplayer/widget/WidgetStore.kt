@@ -41,6 +41,19 @@ object WidgetSettingsStore {
         prefs(context).edit().putString(KEY_SETTINGS, encodeWidgetSettings(clean)).apply()
     }
 
+    /** The saved widget look settings text for backups, or "" when none are saved. */
+    fun backupText(context: Context): String =
+        prefs(context).getString(KEY_SETTINGS, null).orEmpty()
+
+    /** Restores the widget look settings text from a backup ("" resets to defaults) and applies it. */
+    fun restoreBackupText(context: Context, text: String) {
+        val app = context.applicationContext
+        prefs(app).edit().apply {
+            if (text.isEmpty()) remove(KEY_SETTINGS) else putString(KEY_SETTINGS, text)
+        }.apply()
+        load(app)
+    }
+
     private fun prefs(context: Context): SharedPreferences =
         context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 }

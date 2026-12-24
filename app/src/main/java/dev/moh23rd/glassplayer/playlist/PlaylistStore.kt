@@ -40,6 +40,14 @@ object PlaylistStore {
 
     private fun allNames(): List<String> = playlists.map { it.name } + smartPlaylists.map { it.name }
 
+    /** Replaces every regular and smart playlist (after a backup restore) and saves both lists. */
+    fun replaceAll(context: Context, regular: List<Playlist>, smart: List<SmartPlaylist>) {
+        playlists = regular
+        smartPlaylists = smart
+        AppSettings.setPlaylistsText(context, encodePlaylists(regular))
+        AppSettings.setSmartPlaylistsText(context, encodeSmartPlaylists(smart))
+    }
+
     private fun savePlaylists(context: Context, updated: List<Playlist>) {
         playlists = updated
         AppSettings.setPlaylistsText(context, encodePlaylists(updated))

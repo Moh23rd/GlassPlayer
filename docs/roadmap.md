@@ -51,7 +51,7 @@ not start before that.
 | 15 | Now Playing and app-wide UI polish, gestures, layouts | Done | 4, 6, 8, 9, 14 |
 | 16 | Glance widgets and live lyrics widget | Done | 7, 13, 14 |
 | 17 | Onboarding, info panels and 15 languages | Done | most |
-| 18 | Backup and restore | Planned | all data segments |
+| 18 | Backup and restore | Done | all data segments |
 
 ## Segment 1: Playback basics
 
@@ -1333,3 +1333,105 @@ Copy report copies; and the device capabilities values match the phone.
   playlists, favourites, bookmarks, lyrics, transitions and stats.
 - Validation, grouped warnings and restore history; likes are restored by
   matching title, artist and album.
+- **Backup file and Settings card** (`backup/BackupJson.kt`,
+  `backup/BackupLogic.kt`, `backup/BackupStore.kt`, `ui/BackupSettings.kt`,
+  `ui/SettingsScreen.kt`): the Backup and restore card sits in Settings →
+  About after the About card (plain Material, English text like the other
+  older Settings cards; the 15 Segment 17 locales are unchanged). Export and
+  Import use Android's system file picker (`CreateDocument` and
+  `OpenDocument`). A plain backup is indented, readable JSON with format
+  marker `glass-player-backup`, version 1 and the groups `preferences`,
+  `playlists`, `favourites`, `bookmarks`, `lyrics`, `transitions` and `stats`.
+  The suggested file name is `glass-player-backup-YYYYMMDD-HHmmss.json`. No
+  network code is used; the backup goes only to the file the listener picks.
+- **What is saved**: preferences are the main settings file by value type
+  (strings, ints, longs, floats, booleans) plus the look / gesture / layout
+  settings, experimental settings, widget look settings and app language.
+  Caches (`art_palette_cache`, `analysed_loudness`), playback session state
+  (`last_queue`, `shuffle_enabled`, `shuffle_original_order`) and the data
+  groups with their own sections (`playlists`, `smart_playlists`,
+  `listening_stats`, `bookmarks`, `imported_lyrics`, `crossfade_rules`) are
+  left out of the preference buckets (`AppSettings.backupExcludedKeys`).
+  Playlists and smart playlists, bookmarks, imported and edited lyrics,
+  custom song-pair transitions and listening stats use their existing text
+  codecs. Favourites are saved as title, artist, album and original track id.
+- **Likes restored by song details**: every favourite with a title and artist
+  is matched against the current library by title, artist and album, ignoring
+  case and extra spaces. Every local song with that triple is liked,
+  duplicates included. Favourites without a title or artist, and favourites
+  with no local match, are skipped and counted in the Favourites warnings.
+  The matched likes replace the saved likes.
+- **Passphrase protection** (`backup/BackupCrypto.kt`): with a passphrase the
+  plain backup JSON is encrypted with AES-256-GCM (128-bit tag) under a
+  256-bit key derived with PBKDF2-HMAC-SHA256 (120,000 iterations) and a fresh
+  random 16-byte salt and 12-byte IV. The outer file is JSON with format
+  marker `glass-player-backup-protected`, version 1, the cipher and KDF
+  names, iteration count and Base64 salt, IV and ciphertext. A wrong
+  passphrase and damaged data both fail the GCM check; an unusable envelope
+  is an invalid format. A lost passphrase cannot be recovered. An empty
+  passphrase writes a plain backup; a plain backup ignores a typed passphrase.
+- **Validation and grouped warnings**: opening checks the JSON, format
+  marker, version 1, the encrypted envelope and the required sections. Errors
+  are `InvalidFormat`, `NotBackup`, `UnsupportedVersion`, `PassphraseRequired`
+  and `WrongPassphraseOrDamaged`, each with a message. Skipped or missing
+  items become `BackupWarning` counts grouped by category (Preferences,
+  Playlists, Favourites, Bookmarks, Lyrics, Transitions, Stats): skipped
+  preference values, invalid playlist / bookmark / lyric / transition / stat
+  records, duplicate playlists, invalid favourite entries, likes without a
+  title or artist, unmatched likes, and songs not in the library for
+  playlists, bookmarks, lyrics, transitions and stats. Import first shows a
+  preview dialog with the restore counts and the grouped warnings; nothing
+  changes until Restore is tapped, and Cancel closes the preview.
+- **Restore behaviour and history** (`backup/BackupStore.kt`,
+  `settings/AppSettings.kt`, `settings/LikedStore.kt`,
+  `playlist/PlaylistStore.kt`, `bookmarks/BookmarkStore.kt`,
+  `lyrics/ImportedLyricsStore.kt`, `stats/StatsStore.kt`,
+  `ux/UxSettingsStore.kt`, `info/ExperimentalStore.kt`,
+  `widget/WidgetStore.kt`): restore replaces the saved preference values,
+  likes, playlists, bookmarks, imported lyrics, transitions and stats, reloads
+  the stores, saves a history entry, then applies the backup language last
+  through Android's per-app locale manager (which can recreate the activity).
+  Restore history is kept in the `glass_player_backup` preferences file as
+  JSON, newest first, at most 20 entries: time, file name, plain or protected,
+  restore counts per group and skipped or missing item count. The card lists
+  the history and has Clear history.
+
+**Files:** `backup/BackupJson.kt`, `backup/BackupCrypto.kt`,
+`backup/BackupLogic.kt`, `backup/BackupStore.kt`, `ui/BackupSettings.kt`,
+`ui/SettingsScreen.kt`, `settings/AppSettings.kt`, `settings/LikedStore.kt`,
+`playlist/PlaylistStore.kt`, `bookmarks/BookmarkStore.kt`,
+`lyrics/ImportedLyricsStore.kt`, `stats/StatsStore.kt`,
+`ux/UxSettingsStore.kt`, `info/ExperimentalStore.kt`,
+`widget/WidgetStore.kt`, `README.md` and `docs/roadmap.md`.
+
+Tests: `Segment18Test` (32) covers the JSON reader and writer (escapes, numbers,
+nesting, byte-order mark, malformed text), the plain backup round trip with
+every group and counts, the empty backup, plain backups ignoring a passphrase,
+the protected backup round trip with fresh salt / IV, the missing passphrase,
+wrong passphrase and damaged data, bad encrypted envelopes, payload validation
+and crypto round trip, invalid files and versions, title / artist / album like
+matching (case and spaces, duplicates, blank album, missing details, unmatched,
+unknown songs), building favourites from liked ids, missing-song warnings for
+every group, skipped and invalid record warnings, duplicate playlists, invalid
+preference buckets, warning grouping and ordering, warning and error text,
+preference buckets by type with exclusions, backup excluded keys, file name
+formatting, restore history limits and round trip, broken history entries and
+the restore counts summary. The existing tests still pass. On the JVM only the
+pure logic runs; the system file picker, file read and write, SharedPreferences
+export and restore, store reloads, activity recreation on language change, the
+preview dialog, history list and the Settings card layout need a device.
+
+Check on device: open Settings → About → Backup and restore; export a plain
+backup, change some settings, playlists, likes, bookmarks, lyrics, a
+transition and listening stats, then import the file, check the preview counts
+and warnings, tap Restore and confirm every group came back; like a song on
+another device or after a library rescan and confirm the like returns by
+title, artist and album; export with a passphrase, confirm the file has no
+readable song titles, import with no passphrase (asks for one), with a wrong
+passphrase (error) and with the right one (restores); tamper a protected file
+and confirm it is rejected; import a bad or newer-version file and confirm
+the error; confirm missing songs are grouped under the right headings in the
+preview and nothing changes on Cancel; restore twice and check the restore
+history entries and Clear history; set the backup language to another
+language and confirm the app switches and returns to Settings; confirm there
+is no network use and no INTERNET permission.

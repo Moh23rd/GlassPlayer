@@ -98,7 +98,9 @@ import dev.supergooey.materialglass.glass.GlassScope
  *   local performance recorder).
  * - About: version, credits ([AboutSection]) and buttons for What's New, the
  *   changelog, open-source licences, device capabilities ([InfoPanelScreen])
- *   and the setup wizard ([SetupWizard]).
+ *   and the setup wizard ([SetupWizard]); the Backup and restore card
+ *   ([BackupSection]) exports and imports plain or passphrase-protected
+ *   backups and shows restore history.
  * Theme, playback and library choices are saved, so they carry over to the
  * next launch.
  */
@@ -374,6 +376,10 @@ fun SettingsScreen(controller: PlayerController, onBack: () -> Unit) {
                                     onOpenCapabilities = { panelKey = InfoPanel.Capabilities.name },
                                     onOpenSetup = { showSetup = true },
                                 )
+                            }
+
+                            SettingsCard(title = "Backup and restore") {
+                                BackupSection()
                             }
                         }
                     }

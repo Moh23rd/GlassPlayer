@@ -56,6 +56,12 @@ object StatsStore {
         AppSettings.setListeningStatsEnabled(context, enabled)
     }
 
+    /** Replaces the saved listening stats (after a backup restore) and keeps the recording switch. */
+    fun replaceAll(context: Context, updated: ListeningStats) {
+        stats = updated
+        AppSettings.setListeningStatsText(context, if (updated.isEmpty) "" else encodeListeningStats(updated))
+    }
+
     /** Forgets every saved listen, song total and recap. */
     fun clear(context: Context) {
         if (stats.isEmpty) return

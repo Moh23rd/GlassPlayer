@@ -49,6 +49,13 @@ object ImportedLyricsStore {
         AppSettings.setImportedLyricsText(context, encodeImportedLyrics(updated))
     }
 
+    /** Replaces every imported or edited lyric (after a backup restore) and saves the map. */
+    fun replaceAll(context: Context, updated: Map<Long, String>) {
+        loaded = true
+        lyrics = updated
+        AppSettings.setImportedLyricsText(context, encodeImportedLyrics(updated))
+    }
+
     /** Forgets every imported lyric and clears the saved text. */
     fun clear(context: Context) {
         loaded = true

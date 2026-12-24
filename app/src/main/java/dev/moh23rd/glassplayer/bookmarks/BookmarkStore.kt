@@ -53,6 +53,12 @@ object BookmarkStore {
         save(context, emptyList())
     }
 
+    /** Replaces every bookmark (after a backup restore) and saves the list. */
+    fun replaceAll(context: Context, updated: List<Bookmark>) {
+        bookmarks = updated
+        AppSettings.setBookmarksText(context, encodeBookmarks(updated))
+    }
+
     private fun save(context: Context, updated: List<Bookmark>) {
         if (updated == bookmarks) return
         bookmarks = updated

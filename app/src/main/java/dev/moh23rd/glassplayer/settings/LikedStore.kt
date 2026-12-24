@@ -32,6 +32,12 @@ object LikedStore {
         setLiked(context, trackId, trackId !in ids)
     }
 
+    /** Replaces every liked song id (after a backup restore) and saves the set. */
+    fun replaceAll(context: Context, newIds: Set<Long>) {
+        ids = newIds
+        AppSettings.setLikedTrackIds(context, newIds)
+    }
+
     /** Hearts ([liked] true) or unhearts [trackId] and saves the change. */
     fun setLiked(context: Context, trackId: Long, liked: Boolean) {
         val updated = if (liked) ids + trackId else ids - trackId

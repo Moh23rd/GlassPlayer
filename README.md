@@ -616,6 +616,62 @@ accounts, no ads, no analytics.
 - Still fully offline: no network code, no accounts, and no `INTERNET` or
   `ACCESS_NETWORK_STATE` permission. Server lyrics and LRCLIB stay off.
 
+**Backup and restore**
+- Settings → About → Backup and restore card (plain Material; English text
+  like the other older Settings cards). An optional passphrase field sits
+  above Export backup and Import backup. Export opens the system file picker
+  (`CreateDocument`) with a suggested name
+  `glass-player-backup-YYYYMMDD-HHmmss.json`; Import opens the system file
+  picker (`OpenDocument`). No network code is used and nothing leaves the
+  phone except the file the listener picks.
+- Plain backups are indented, readable JSON with format marker
+  `glass-player-backup`, version 1 and the groups `preferences`, `playlists`,
+  `favourites`, `bookmarks`, `lyrics`, `transitions` and `stats`. Preferences
+  hold the main settings by value type (strings, ints, longs, floats,
+  booleans), the look / gesture / layout settings, experimental settings,
+  widget look settings and the app language. Caches (`art_palette_cache`,
+  `analysed_loudness`), playback session state (`last_queue`,
+  `shuffle_enabled`, `shuffle_original_order`) and the data groups with their
+  own sections are left out of the preference buckets. Playlists and smart
+  playlists, bookmarks, imported and edited lyrics, custom song-pair
+  transitions and listening stats are saved in their existing text codecs.
+- Favourites (liked songs) are saved as title, artist, album and the original
+  track id. On restore, every favourite with a title and artist is matched to
+  the current library by title, artist and album, ignoring case and extra
+  spaces; every local song with that triple is liked, duplicates included.
+  Favourites without a title or artist, and favourites not found in the
+  library, are skipped and counted in the Favourites warnings. The matched
+  likes replace the old ones.
+- Passphrase-protected backups encrypt the plain backup JSON with AES-256-GCM
+  (128-bit tag) under a 256-bit key derived with PBKDF2-HMAC-SHA256 (120,000
+  iterations) and a fresh random 16-byte salt and 12-byte IV. The file is JSON
+  with format marker `glass-player-backup-protected`, version 1, the cipher
+  and KDF names, iteration count and Base64 salt, IV and ciphertext. A wrong
+  passphrase and damaged data both fail the GCM check. A lost passphrase
+  cannot be recovered. An empty passphrase writes a plain backup; a plain
+  backup ignores any typed passphrase.
+- Validation checks the JSON, format marker, version 1, encrypted envelope
+  fields and required sections, with clear errors for a bad format, another
+  app's file, an unsupported version, a missing passphrase and a wrong
+  passphrase or damaged file. Import first shows a preview dialog with what
+  will be restored and grouped warnings by category (Preferences, Playlists,
+  Favourites, Bookmarks, Lyrics, Transitions, Stats): skipped preference
+  values, invalid playlist / bookmark / lyric / transition / stat records,
+  duplicate playlists, invalid favourite entries, likes without a title or
+  artist, unmatched likes, and songs not in the library for playlists,
+  bookmarks, lyrics, transitions and stats. Nothing changes until Restore is
+  tapped; Cancel closes the preview.
+- Restore replaces the saved preferences, likes, playlists, bookmarks,
+  imported lyrics, transitions and stats, reloads the stores, saves a history
+  entry and applies the backup language last through Android's per-app locale
+  manager (which can recreate the activity). Restore history is kept in the
+  `glass_player_backup` preferences file as JSON, newest first, at most 20
+  entries: time, file name, plain or protected, restore counts per group and
+  skipped or missing item count. The card lists the history with Clear
+  history.
+- Still fully offline for backups: no network code, no accounts and no
+  `INTERNET` permission.
+
 **Settings**
 - Organised into sections, each with a heading and one or more cards:
   Appearance (Theme, Language, Now Playing, Now Playing look, Now Playing
@@ -626,7 +682,8 @@ accounts, no ads, no analytics.
   Listening stats, Audio bookmarks, Mixes), Playback tools (Playback tools,
   Device, Equaliser, Experimental) and About (About, with buttons and panels
   for What's New, Changelog, Open-source licences, Device capabilities and the
-  setup wizard). New settings go into the section they belong to.
+  setup wizard, and Backup and restore, with export, import, preview warnings
+  and restore history). New settings go into the section they belong to.
 - Appearance: the Theme card has theme mode (System, Light, Dark), Dynamic
   colour, AMOLED true black, theme presets (Default, Ocean, Forest, Sunset,
   Berry, Mono), the seed color picker (the Material Glass seed list, plus the
@@ -718,7 +775,7 @@ progress. See [docs/appearance.md](docs/appearance.md) and
 
 ## Roadmap
 
-Upcoming features are split into 18 segments in [docs/roadmap.md](docs/roadmap.md).
+Glass Player is built in 18 segments, described in [docs/roadmap.md](docs/roadmap.md).
 Segments 1 (gapless playback, play/pause fade and circular queue), 2 (crossfade
 and song-pair transitions), 3 (tempo-matched smart crossfade) and 4 (playback
 tools: skip silence, A-B repeat, playback speed, Previous button, auto-play on
@@ -747,19 +804,22 @@ swipe; navigation rail, sidebar and split layouts; gestures; and the new
 Appearance cards), 16 (five offline home-screen Glance widgets: Bar,
 Controls, Grid, Pill and Live lyrics; cover-palette colours, live synced lyric
 lines, widget controls through `PlaybackService`, and the Appearance Widgets
-card) and 17 (onboarding: splash screen, five-step setup wizard, What's New,
+card), 17 (onboarding: splash screen, five-step setup wizard, What's New,
 About, changelog, open-source licences, device capabilities, experimental
 settings, local performance recorder, and 15 languages with an in-app picker
-and CLDR plural forms) are done; each later segment starts only after the one
-before it has a green CI run.
+and CLDR plural forms) and 18 (plain or passphrase-protected backup files for
+preferences, playlists, favourites, bookmarks, imported lyrics, custom
+transitions and listening stats, with validation, grouped warnings, restore
+history and likes matched by title, artist and album) are done; each segment
+started only after the one before it had a green CI run.
 
 ## Project layout
 
 ```
 app/src/main/java/
-  dev/moh23rd/glassplayer/        the app: MainActivity, artwork/, bookmarks/, data/, i18n/, info/,
-                                  library/, lyrics/, mixes/, onboarding/, playback/, player/, playlist/,
-                                  settings/, share/, shell/, stats/, ui/, ux/, widget/
+  dev/moh23rd/glassplayer/        the app: MainActivity, artwork/, backup/, bookmarks/, data/, i18n/,
+                                  info/, library/, lyrics/, mixes/, onboarding/, playback/, player/,
+                                  playlist/, settings/, share/, shell/, stats/, ui/, ux/, widget/
   dev/supergooey/materialglass/   from Material Glass, unchanged packages:
     glass/                        the rendering engine: GlassScope, Modifier.glass, AGSL shader
     components/                   the 7 glass components, PressShape, PressSpring
@@ -821,7 +881,12 @@ downloads Gradle 9.5.0 into `~/.gradle`.
 # What's New transitions, splash timing, changelog release matching, licences, byte and sample-rate
 # formatters, decoder format order, experimental settings, the performance recorder, and every
 # locale strings file (strings, placeholders, changelog arrays, plural categories), locales_config
-# and the manifest (localeConfig present, no INTERNET permission).
+# and the manifest (localeConfig present, no INTERNET permission). Segment 18 tests cover the JSON
+# reader and writer, plain and passphrase-protected backup round trips, AES-256-GCM payload
+# encryption and bad envelopes, invalid files and versions, likes matched by title / artist /
+# album, building favourites from liked ids, missing-song and skipped-record warnings for every
+# group, grouped warning order, preference buckets and excluded keys, restore history and the
+# restore counts summary.
 ./gradlew :app:testDebugUnitTest
 ./gradlew :app:assembleDebug         # debug APK at app/build/outputs/apk/debug/app-debug.apk
 ```

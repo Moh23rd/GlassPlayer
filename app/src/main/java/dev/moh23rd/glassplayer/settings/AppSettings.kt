@@ -99,7 +99,7 @@ import dev.supergooey.materialglass.ui.theme.decodeThemeMode
  * live in [ThemeSettings]; this only writes and reads them.
  */
 object AppSettings {
-    private const val PREFS = "glass_player_settings"
+    internal const val PREFS_NAME = "glass_player_settings"
     private const val KEY_DARK = "dark"
     private const val KEY_SEED = "seed_index"
     private const val KEY_STYLE = "palette_style"
@@ -1078,6 +1078,27 @@ object AppSettings {
         }.apply()
     }
 
+    /**
+     * Preference keys that backups leave out: caches, playback session state,
+     * likes (restored separately by matching song details) and the data groups
+     * that have their own backup sections (playlists, bookmarks, lyrics,
+     * transitions and stats).
+     */
+    val backupExcludedKeys: Set<String> = setOf(
+        KEY_LAST_QUEUE,
+        KEY_ART_PALETTE_CACHE,
+        KEY_ANALYSED_LOUDNESS,
+        KEY_LIKED_TRACKS,
+        KEY_SHUFFLE_ENABLED,
+        KEY_SHUFFLE_ORIGINAL_ORDER,
+        KEY_PLAYLISTS,
+        KEY_SMART_PLAYLISTS,
+        KEY_LISTENING_STATS,
+        KEY_BOOKMARKS,
+        KEY_IMPORTED_LYRICS,
+        KEY_CROSSFADE_RULES,
+    )
+
     private fun prefs(context: Context) =
-        context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 }

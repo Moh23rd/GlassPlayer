@@ -40,6 +40,19 @@ object UxSettingsStore {
         applyTheme()
     }
 
+    /** The saved look, gesture and layout settings text for backups, or "" when none are saved. */
+    fun backupText(context: Context): String =
+        prefs(context.applicationContext).getString(KEY_SETTINGS, null).orEmpty()
+
+    /** Restores the look, gesture and layout settings text from a backup ("" resets to defaults) and applies it. */
+    fun restoreBackupText(context: Context, text: String) {
+        val app = context.applicationContext
+        prefs(app).edit().apply {
+            if (text.isEmpty()) remove(KEY_SETTINGS) else putString(KEY_SETTINGS, text)
+        }.apply()
+        load(app)
+    }
+
     private fun applyTheme() {
         ThemeSettings.interfaceScale = settings.interfaceScale.scale
         ThemeSettings.systemFont = settings.systemFont
