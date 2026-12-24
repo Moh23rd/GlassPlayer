@@ -23,6 +23,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -45,6 +46,7 @@ import dev.moh23rd.glassplayer.bookmarks.BookmarkStore
 import dev.moh23rd.glassplayer.bookmarks.sortedBookmarks
 import dev.moh23rd.glassplayer.data.Track
 import dev.moh23rd.glassplayer.player.PlayerController
+import dev.moh23rd.glassplayer.share.ShareCardKind
 import dev.moh23rd.glassplayer.stats.RecapPeriod
 import dev.moh23rd.glassplayer.stats.StatsStore
 import dev.moh23rd.glassplayer.stats.formatListeningMinutes
@@ -66,7 +68,8 @@ import java.time.ZoneId
  * Glass sits on the fixed top bar ([GlassHorizontalFloatingToolbar] with the
  * back button) only; the cards and lists are plain Material on the calm
  * backdrop. Tapping a top song plays the top songs from it; tapping a recap
- * opens [RecapScreen]; tapping a bookmark plays its song from the mark.
+ * opens [RecapScreen]; tapping a bookmark plays its song from the mark, and
+ * "Share listening receipt" opens [ShareCardSheet] for this month's receipt.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -87,6 +90,7 @@ fun StatsScreen(
     val allTime = remember(stats, tracks) { periodStats(stats, tracks, 0L, Long.MAX_VALUE, limit = 10) }
     var editing by remember { mutableStateOf<Bookmark?>(null) }
     var deleting by remember { mutableStateOf<Bookmark?>(null) }
+    var showReceipt by remember { mutableStateOf(false) }
 
     GlassScope(modifier = Modifier.fillMaxSize()) {
         Box(modifier = Modifier.fillMaxSize()) {
@@ -146,6 +150,15 @@ fun StatsScreen(
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
+                                FilledTonalButton(onClick = { showReceipt = true }) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Share,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(18.dp),
+                                    )
+                                    Spacer(Modifier.width(8.dp))
+                                    Text("Share listening receipt")
+                                }
                             }
                         }
                     }
@@ -340,6 +353,14 @@ fun StatsScreen(
                 BookmarkStore.delete(context, bookmark.id)
                 deleting = null
             },
+        )
+    }
+    if (showReceipt) {
+        ShareCardSheet(
+            tracks = tracks,
+            initialKind = ShareCardKind.Receipt,
+            track = null,
+            onDismiss = { showReceipt = false },
         )
     }
 }

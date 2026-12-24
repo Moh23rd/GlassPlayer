@@ -22,6 +22,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Lyrics
+import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -43,9 +44,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.moh23rd.glassplayer.lyrics.Lyrics
 import dev.moh23rd.glassplayer.lyrics.LyricsParser
+import dev.moh23rd.glassplayer.library.LibraryCache
 import dev.moh23rd.glassplayer.lyrics.LyricsSource
 import dev.moh23rd.glassplayer.player.PlayerController
+import dev.moh23rd.glassplayer.share.ShareCardKind
 import dev.supergooey.materialglass.components.GlassHorizontalFloatingToolbar
+import dev.supergooey.materialglass.components.GlassToolbarItem
 import dev.supergooey.materialglass.glass.GlassScope
 import kotlinx.coroutines.delay
 
@@ -57,7 +61,8 @@ import kotlinx.coroutines.delay
  * Settings → Library → Lyrics files is used (see [LyricsSource]). Timed lines
  * (LRC) follow playback: the active line is bright and bold, the list scrolls
  * to keep it in view, and tapping a line seeks to it. Plain lyrics show as
- * left-aligned text.
+ * left-aligned text. The share button in the top bar opens [ShareCardSheet] to
+ * save a lyrics image (up to six lines around the active line) as a PNG.
  */
 @Composable
 fun LyricsScreen(controller: PlayerController, onBack: () -> Unit) {
@@ -65,6 +70,7 @@ fun LyricsScreen(controller: PlayerController, onBack: () -> Unit) {
     val context = LocalContext.current
     var lyrics by remember(track.id) { mutableStateOf<Lyrics?>(null) }
     var loading by remember(track.id) { mutableStateOf(true) }
+    var showShare by remember { mutableStateOf(false) }
 
     LaunchedEffect(track.id) {
         loading = true
@@ -205,10 +211,28 @@ fun LyricsScreen(controller: PlayerController, onBack: () -> Unit) {
                 Text(
                     text = "Lyrics",
                     style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.padding(start = 20.dp, end = 20.dp),
+                    modifier = Modifier.padding(start = 20.dp, end = 4.dp),
                 )
+                GlassToolbarItem(
+                    selected = false,
+                    onClick = { showShare = true },
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Share,
+                        contentDescription = "Share lyrics card",
+                    )
+                }
             }
         }
+    }
+
+    if (showShare) {
+        ShareCardSheet(
+            tracks = LibraryCache.tracks,
+            initialKind = ShareCardKind.Lyrics,
+            track = track,
+            onDismiss = { showShare = false },
+        )
     }
 }
 
