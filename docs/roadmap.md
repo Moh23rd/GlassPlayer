@@ -27,8 +27,8 @@ not start before that.
 - **No half-wired features.** A setting without its control, or a control
   without its storage, is not merged.
 - **Categorised settings.** Settings is split into sections (Appearance,
-  Playback, Playback tools, About), each with a heading and cards. Every new
-  setting goes into the section it belongs to; no loose cards.
+  Playback, Library, Playback tools, About), each with a heading and cards.
+  Every new setting goes into the section it belongs to; no loose cards.
 
 ## Status
 
@@ -43,7 +43,7 @@ not start before that.
 | 7 | System integration: outputs, haptics, tiles, auto-play, restore | Done | 1, 5 |
 | 8 | App shell, tabs, library sections, folders, search | Done | 1, 5 |
 | 9 | Playlists, smart playlists and imports | Done | 6, 8 |
-| 10 | Library tools and metadata editor | Planned | 8 |
+| 10 | Library tools and metadata editor | Done | 8 |
 | 11 | Home cards, bookmarks, listening stats and Recaps | Planned | 4, 8 |
 | 12 | Mixes, radio, Keep playing and share cards | Planned | 5, 11 |
 | 13 | Lyrics: files, word timing, display, editing | Planned | 8, 10 |
@@ -640,15 +640,96 @@ detail screen.
 
 ## Segment 10: Library tools and metadata editor
 
-- Duplicate-song finder with a review list.
-- Library filters: minimum song duration, minimum tracks per album and artist.
-- Album-art cache size limit and clear-cache control.
-- Auto-scan for `.lrc` (and later TTML) files and external lyrics.
-- Artist parsing: separators, featured artists from titles, grouping by album
-  artist; album grouping rules.
-- **Metadata editor**: title, artist, album, lyrics and cover; cleanup
-  suggestions (extra spaces, all caps); export the original cover; safe
-  write-back with a backup copy, verification and rollback on failure.
+Status: done in this change.
+
+- **Library filters** (`library/LibraryTools.kt`): minimum song length (Off,
+  30 s, 1 min, 2 min, 5 min) and minimum songs per album and per artist
+  (Off, 2, 3, 5), saved in the settings. The steps run in order — length,
+  then the songs left in each album, then the songs left by each artist —
+  and count again after each step. Songs, Albums, Artists, Genres and
+  Folders use the filtered songs; the Library tab shows "N songs hidden by
+  library filters" with Change opening Settings, and an empty state when
+  nothing passes. Liked songs, playlists, Home and Search stay unfiltered.
+- **Artist parsing** (`library/ArtistParsing.kt`): three switches, all off
+  by default. Split artist names on `;` `,` `&` `feat.` `ft.` `featuring`
+  `with` `vs.` and `x` (a slash stays, so "AC/DC" is one artist). Reading
+  featured artists from titles ("(feat. Name)", "[ft. Name]", "feat. Name")
+  adds them to the song's artists. Group albums by album artist keeps
+  same-named albums by different main artists apart. `groupAlbums`,
+  `groupArtists` and `searchLibrary` take the parsing; Library, detail
+  screens, Home and Search read the saved switches.
+- **Duplicate finder** (Settings → Library → Duplicates): songs with the
+  same normalised title (ignoring case, punctuation and extra spaces) and
+  the same artist, or a length within 2 seconds, are grouped transitively.
+  The review dialog shows each group with its reason, a radio button per
+  copy (the largest file, lowest id on a tie, is suggested and marked) and
+  "Remove N songs"; Android's delete request asks for confirmation, then the
+  library reloads.
+- **Album-art cache** (`library/ArtCache.kt`): Coil's shared image loader
+  gets a `DiskCache` in `cacheDir/art_cache` with a limit of 100 MB, 250 MB
+  (default), 500 MB or 1 GB. Changing the limit saves it, clears the cache
+  and rebuilds the loader. Settings → Library → Album-art cache shows the
+  used space and has Clear cache (memory and disk cache).
+- **Lyrics files** (`lyrics/LyricsFilesLogic.kt`, `LyricsFolderScanner.kt`):
+  `.lrc` is not a media type, so Android only lets the app read it through
+  the system folder picker. Settings → Library → Lyrics files has Choose
+  lyrics folder (persisted read permission), an automatic-scan switch (on by
+  default) and Scan now, with a status line. The scan walks the folder and
+  its subfolders and matches files by name (`Title.lrc`,
+  `Artist - Title.lrc`, `Title - Artist.lrc`, with or without a leading
+  track number, ignoring case and punctuation). Matches are kept in memory
+  per song and the Lyrics screen falls back to them when a song has no
+  lyrics in its tags. TTML waits for Segment 13.
+- **Metadata editor** (`library/TagEditor.kt`, `MetadataLogic.kt`,
+  `MetadataWriter.kt`, `ui/MetadataEditorDialog.kt`): edits title, artist,
+  album, lyrics and cover of MP3 (ID3v2.3 / v2.4; a bare MP3 gets a new
+  ID3v2.3 tag), FLAC (Vorbis comments and PICTURE) and MP4/M4A
+  (`moov/udta/meta/ilst`), keeping other tags and the audio data; when a
+  `moov` box before the audio grows, `stco` / `co64` chunk offsets move by
+  the same amount. Other formats are reported as not editable. Cleanup
+  suggestions cover extra spaces and all-capitals text (Apply, Apply all).
+  The cover can be replaced (JPEG, PNG or WebP up to 10 MB), removed or
+  undone, and the original cover exports to Download/GlassPlayer. Save keeps
+  a backup copy in the app's files (`metadata_backups/<id>.bak`), writes the
+  file, reads it back and checks it, and restores the original when the
+  check fails; when Android asks for write permission the system request is
+  shown and the save runs again. The editor opens from Details → Edit tags
+  in Library → Songs and from Settings → Library → Metadata editor (Edit a
+  song). Saved tags reload the library through `LibraryEvents`.
+- **Settings.** Settings gets a fifth section, **Library**, between Playback
+  and Playback tools, with the cards Library filters, Artist parsing,
+  Duplicates, Lyrics files, Album-art cache and Metadata editor.
+- **Tests.** `LibraryToolsTest` (18) covers the filters (length, album
+  count after the length step, artist count after the album step, case,
+  order, sanitising, labels, hidden count), duplicate groups (same artist,
+  close length, 2-second boundary, transitive links, blank titles, keeper
+  choice, removal list, order and summary) and the cache limit and size
+  helpers. `ArtistParsingTest` (14) covers every separator (and the slash
+  that stays), featured artists and title stripping, `artistNamesFor`,
+  grouping by split and featured artists, album-artist grouping and search.
+  `MetadataLogicTest` (8) covers cleanup suggestions, space collapsing, caps
+  detection, title case, image type sniffing and cover file names.
+  `LyricsFilesTest` (10) covers file stems, keys, track-number prefixes,
+  matching by title and both artist forms, punctuation, folder labels and
+  the in-memory store. `TagEditorTest` (17) builds MP3, FLAC and M4A bytes in
+  memory and checks reading, editing, keeping other tags and the audio,
+  cover replace/remove, bare MP3, ID3v2.4, ID3v2.2 replacement, TXXX lyrics,
+  FLAC vendor and picture blocks, M4A boxes created from scratch, `stco`
+  offsets when `moov` moves, empty values, unsupported formats and verify.
+  The folder picker, MediaStore reads and writes, the delete request, the
+  write-permission request and the art cache need a device.
+
+Check on device: library filters hiding songs and the hidden row with Change;
+filtering in album, artist, genre and folder screens; artist parsing
+switches changing Artists, Albums, Home and Search; Find duplicates with the
+suggested keeper and Android's delete confirmation; choosing a lyrics folder,
+the persisted permission, automatic scan on start and Scan now, and `.lrc`
+lyrics showing when the file has none embedded; the album-art cache limit
+applying, Clear cache, and covers still loading; opening the metadata editor
+from Details → Edit tags and from Settings, cleanup suggestions, replacing,
+removing, undoing and exporting the cover, saving MP3, FLAC and M4A files
+with the write-permission request, the backup copy, tags updating in the
+Library after save, and playback still working after an edit.
 
 ## Segment 11: Home cards, bookmarks, listening stats and Recaps
 
