@@ -42,9 +42,9 @@ import dev.supergooey.materialglass.ui.theme.Seeds
 import dev.supergooey.materialglass.ui.theme.ThemeSettings
 
 /**
- * Settings, organised into sections: Appearance, Playback, Playback tools and
- * About. Each section has a heading ([SettingsSection]) and one or more plain
- * Material cards. New settings go into the section they belong to.
+ * Settings, organised into sections: Appearance, Playback, Library, Playback
+ * tools and About. Each section has a heading ([SettingsSection]) and one or
+ * more plain Material cards. New settings go into the section they belong to.
  *
  * Glass sits only on the fixed top bar ([GlassHorizontalFloatingToolbar]).
  * - Appearance: dark mode, seed colour swatches, palette style chips and the
@@ -56,12 +56,18 @@ import dev.supergooey.materialglass.ui.theme.ThemeSettings
  *   controls ([LoudnessSection]: ReplayGain mode, pre-amp, clipping guard and
  *   the local EBU R128 analysis); and the playlists card
  *   ([PlaylistSettingsSection]: M3U8 sync).
+ * - Library: the library tools and the metadata editor: Library filters
+ *   ([LibraryFiltersSection]), Artist parsing ([ArtistParsingSection]),
+ *   Duplicates ([DuplicatesSection]), Lyrics files ([LyricsFilesSection]),
+ *   Album-art cache ([ArtCacheSection]) and Metadata editor
+ *   ([MetadataEditorSection]).
  * - Playback tools: skip silence, Previous button, auto-play on skip and queue
  *   history ([PlaybackToolsSection]); device behaviour ([DeviceSection]: keep
  *   screen awake, rhythm haptics, headset resume, Bluetooth auto-play and the
  *   battery optimisation prompt); the equaliser ([EqualizerSection]).
  * - About: version and credits.
- * Theme and playback choices are saved, so they carry over to the next launch.
+ * Theme, playback and library choices are saved, so they carry over to the
+ * next launch.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -232,6 +238,35 @@ fun SettingsScreen(controller: PlayerController, onBack: () -> Unit) {
 
                             SettingsCard(title = "Playlists") {
                                 PlaylistSettingsSection()
+                            }
+                        }
+                    }
+
+                    // --- Library -------------------------------------------------------
+                    item {
+                        SettingsSection(title = "Library") {
+                            SettingsCard(title = "Library filters") {
+                                LibraryFiltersSection()
+                            }
+
+                            SettingsCard(title = "Artist parsing") {
+                                ArtistParsingSection()
+                            }
+
+                            SettingsCard(title = "Duplicates") {
+                                DuplicatesSection()
+                            }
+
+                            SettingsCard(title = "Lyrics files") {
+                                LyricsFilesSection()
+                            }
+
+                            SettingsCard(title = "Album-art cache") {
+                                ArtCacheSection()
+                            }
+
+                            SettingsCard(title = "Metadata editor") {
+                                MetadataEditorSection()
                             }
                         }
                     }
