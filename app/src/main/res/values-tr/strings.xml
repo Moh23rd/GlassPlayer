@@ -1,0 +1,149 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="common_back">Geri</string>
+    <string name="common_next">İleri</string>
+    <string name="common_close">Kapat</string>
+    <string name="common_done">Tamam</string>
+    <string name="settings_title">Ayarlar</string>
+    <string name="section_appearance">Görünüm</string>
+    <string name="section_playback">Oynatma</string>
+    <string name="section_library">Kitaplık</string>
+    <string name="section_playback_tools">Oynatma araçları</string>
+    <string name="section_about">Hakkında</string>
+    <string name="card_theme">Tema</string>
+    <string name="card_now_playing">Şimdi çalıyor</string>
+    <string name="card_now_playing_look">Şimdi çalıyor görünümü</string>
+    <string name="card_now_playing_buttons">Şimdi çalıyor düğmeleri</string>
+    <string name="card_mini_player">Mini oynatıcı</string>
+    <string name="card_gestures">Hareketler</string>
+    <string name="card_layout">Düzen</string>
+    <string name="card_app_icon">Uygulama simgesi</string>
+    <string name="card_app_shell">Uygulama kabuğu</string>
+    <string name="card_home">Ana sayfa</string>
+    <string name="card_your_mix">Mix\'iniz</string>
+    <string name="card_share_cards">Paylaşım kartları</string>
+    <string name="card_lyrics">Şarkı sözleri</string>
+    <string name="card_widgets">Widget\'lar</string>
+    <string name="card_language">Dil</string>
+    <string name="language_body">Uygulama dilini seçin. Sistem varsayılanı telefonunuzu izler.</string>
+    <string name="language_system">Sistem varsayılanı</string>
+    <string name="card_experimental">Deneysel</string>
+    <string name="card_crossfade">Çapraz geçiş</string>
+    <string name="card_shuffle">Karıştır</string>
+    <string name="card_keep_playing">Çalmaya devam et</string>
+    <string name="card_loudness">Ses yüksekliği</string>
+    <string name="card_playlists">Çalma listeleri</string>
+    <string name="card_library_filters">Kitaplık filtreleri</string>
+    <string name="card_artist_parsing">Sanatçı ayrıştırma</string>
+    <string name="card_duplicates">Yinelenenler</string>
+    <string name="card_lyrics_files">Şarkı sözü dosyaları</string>
+    <string name="card_artwork">Kapak resimleri</string>
+    <string name="card_album_art_cache">Albüm kapağı önbelleği</string>
+    <string name="card_metadata_editor">Meta veri düzenleyici</string>
+    <string name="card_listening_stats">Dinleme istatistikleri</string>
+    <string name="card_audio_bookmarks">Ses yer imleri</string>
+    <string name="card_mixes">Mix\'ler</string>
+    <string name="card_device">Cihaz</string>
+    <string name="card_equaliser">Ekolayzer</string>
+    <string name="splash_tagline">Müziğiniz, çevrimdışı.</string>
+    <string name="setup_title">Glass Player kurulumu</string>
+    <string name="setup_skip">Atla</string>
+    <string name="setup_step">%1$d / %2$d adım</string>
+    <string name="setup_welcome_title">Glass Player\'a hoş geldiniz</string>
+    <string name="setup_welcome_body">Müziğiniz telefonunuzda. Ağ yok, hesap yok, reklam yok.</string>
+    <string name="setup_language_title">Dilinizi seçin</string>
+    <string name="setup_language_body">Uygulama dilini seçin. Daha sonra Ayarlar\'dan değiştirebilirsiniz.</string>
+    <string name="setup_look_title">Görünüm seçin</string>
+    <string name="setup_look_body">Açık, Koyu veya Sistem\'i seçin. Diğer görünümler Ayarlar\'da.</string>
+    <string name="setup_theme_system">Sistem</string>
+    <string name="setup_theme_light">Açık</string>
+    <string name="setup_theme_dark">Koyu</string>
+    <string name="setup_music_title">Müziğiniz ve bildirimler</string>
+    <string name="setup_music_body">Glass Player\'ın şarkılarınızı göstermesi ve çalması için telefonunuzdaki ses dosyalarına erişmesi gerekir. Bildirimler oynatma kontrollerini gösterir.</string>
+    <string name="setup_allow_music">Müzik erişimine izin ver</string>
+    <string name="setup_music_allowed">Müzik erişimi açık</string>
+    <string name="setup_allow_notifications">Bildirimlere izin ver</string>
+    <string name="setup_notifications_allowed">Bildirimler açık</string>
+    <string name="setup_ready_title">Hazırsınız</string>
+    <string name="setup_ready_body">Glass Player kuruldu. Uygulamayı açın ve müziğinizi çalın.</string>
+    <string name="setup_finish">Glass Player\'ı aç</string>
+    <string name="about_title">Glass Player hakkında</string>
+    <string name="about_tagline">Yerel, çevrimdışı müzik oynatıcı. Ağ yok, hesap yok, reklam yok.</string>
+    <string name="about_version">Sürüm %1$s (%2$d)</string>
+    <string name="about_built_by">MOH (@Moh23rd) tarafından yapıldı.</string>
+    <string name="about_licence">MIT lisansıyla açık kaynak.</string>
+    <string name="about_setup_body">İlk kullanım adımlarını yeniden izleyin. Müziğiniz ve ayarlarınız değişmez.</string>
+    <string name="about_open_setup">Kurulum sihirbazını aç</string>
+    <string name="info_whats_new">Yenilikler</string>
+    <string name="info_changelog">Değişiklik günlüğü</string>
+    <string name="info_licences">Açık kaynak lisansları</string>
+    <string name="info_capabilities">Cihaz özellikleri</string>
+    <string name="whats_new_title">%1$s sürümündeki yenilikler</string>
+    <string name="whats_new_full">Tam değişiklik günlüğü</string>
+    <string name="changelog_version_heading">Sürüm %1$s · %2$s</string>
+    <string name="licences_intro">Glass Player açık kaynak yazılımlarla yapılmıştır. Her proje kendi lisansını korur.</string>
+    <string name="licences_mit">MIT Lisansı</string>
+    <string name="licences_apache">Apache Lisansı 2.0</string>
+    <string name="licences_full_note">Tam lisans metinleri projedeki LICENSE ve NOTICE dosyalarındadır.</string>
+    <string name="capabilities_intro">Bu telefonun yerel oynatma için destekledikleri. Ağ olmadan telefondan okunur.</string>
+    <string name="cap_device">Cihaz</string>
+    <string name="cap_android">Android</string>
+    <string name="cap_audio_outputs">Ses çıkışları</string>
+    <string name="cap_output_sample_rate">Çıkış örnekleme hızı</string>
+    <string name="cap_frames_per_buffer">Tampon başına kare</string>
+    <string name="cap_low_latency">Düşük gecikmeli ses</string>
+    <string name="cap_haptics">Ritim dokunsal geri bildirimi</string>
+    <string name="cap_equalizer">Sistem ekolayzeri</string>
+    <string name="cap_formats">Ses biçimleri</string>
+    <string name="cap_decoders">Ses kod çözücüleri</string>
+    <string name="cap_battery">Pil optimizasyonu</string>
+    <string name="cap_memory">Bellek</string>
+    <string name="cap_storage">Depolama</string>
+    <string name="cap_yes">Evet</string>
+    <string name="cap_no">Hayır</string>
+    <string name="cap_battery_unrestricted">Sınırsız</string>
+    <string name="cap_battery_limited">Sınırlanabilir</string>
+    <string name="cap_storage_value">%2$s alanından %1$s boş</string>
+    <string name="experimental_intro">Bu ayarlar deneyseldir ve değişebilir.</string>
+    <string name="experimental_waveform_title">Ayrıntılı dalga formu</string>
+    <string name="experimental_waveform_body">Dalga formu arama çubuğunda iki kat fazla çubuk çizer.</string>
+    <string name="experimental_recorder_title">Performans kaydedici</string>
+    <string name="experimental_recorder_body">Performans paneli için yerel uygulama sürelerini ve sayımlarını ölçer. Hiçbir şey telefonunuzdan çıkmaz.</string>
+    <string name="experimental_open_recorder">Performans kaydediciyi aç</string>
+    <string name="recorder_active">Kayıt açık. Ayarlar → Oynatma araçları → Deneysel bölümünden değiştirin.</string>
+    <string name="recorder_inactive">Kayıt kapalı. Ayarlar → Oynatma araçları → Deneysel bölümünden açın.</string>
+    <string name="recorder_timings">Süreler</string>
+    <string name="recorder_empty">Henüz veri kaydedilmedi.</string>
+    <string name="recorder_reset">Sıfırla</string>
+    <string name="recorder_copy">Raporu kopyala</string>
+    <string name="recorder_copied">Rapor kopyalandı</string>
+    <string name="perf_app_start">Uygulama başlangıcı</string>
+    <string name="perf_library_load">Kitaplık yükleme</string>
+    <string name="perf_artwork_load">Kapak resmi yükleme</string>
+    <string name="perf_palette_load">Kapak paleti</string>
+    <string name="recorder_avg">Ortalama</string>
+    <string name="recorder_max">En uzun</string>
+    <string name="recorder_last">Son</string>
+    <string name="recorder_counters">Sayaçlar</string>
+    <string-array name="changelog_1_1">
+        <item>Yeni kurulum sihirbazı, açılış ekranı ve Yenilikler paneli.</item>
+        <item>Hakkında, açık kaynak lisansları, cihaz özellikleri ve değişiklik günlüğü panelleri.</item>
+        <item>Deneysel ayarlar ve yerel performans kaydedici.</item>
+        <item>Uygulama içi seçici ve doğru çoğul biçimleriyle 15 dil.</item>
+        <item>Hâlâ tamamen çevrimdışı: ağ kodu ve internet izni yok.</item>
+    </string-array>
+    <string-array name="changelog_1_0">
+        <item>Çevrimdışı müzik çalma, çalma listeleri, şarkı sözleri, temalar, istatistikler, mix\'ler ve ana ekran widget\'larıyla ilk sürüm.</item>
+        <item>Cam kontroller yalnızca sabit yüzen kontrollerde.</item>
+        <item>Yerel kitaplık, yerel kapak resimleri ve yerel şarkı sözleri.</item>
+        <item>Hesap yok, reklam yok, analiz yok.</item>
+    </string-array>
+    <plurals name="plural_runs">
+        <item quantity="one">%d çalıştırma</item>
+        <item quantity="other">%d çalıştırma</item>
+    </plurals>
+    <plurals name="plural_audio_outputs">
+        <item quantity="one">%d ses çıkışı</item>
+        <item quantity="other">%d ses çıkışı</item>
+    </plurals>
+</resources>

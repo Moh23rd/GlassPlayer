@@ -1,3 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Glass Player</string>
     <string name="tile_play_music">Play music</string>
@@ -14,4 +15,150 @@
     <string name="widget_pill_description">2 × 1 or 4 × 1 pill with the cover, song and playback controls.</string>
     <string name="widget_lyrics_name">Glass Player live lyrics</string>
     <string name="widget_lyrics_description">Live lyrics widget with the current and next synced line.</string>
+    <string name="common_back">Back</string>
+    <string name="common_next">Next</string>
+    <string name="common_close">Close</string>
+    <string name="common_done">Done</string>
+    <string name="settings_title">Settings</string>
+    <string name="section_appearance">Appearance</string>
+    <string name="section_playback">Playback</string>
+    <string name="section_library">Library</string>
+    <string name="section_playback_tools">Playback tools</string>
+    <string name="section_about">About</string>
+    <string name="card_theme">Theme</string>
+    <string name="card_now_playing">Now Playing</string>
+    <string name="card_now_playing_look">Now Playing look</string>
+    <string name="card_now_playing_buttons">Now Playing buttons</string>
+    <string name="card_mini_player">Mini-player</string>
+    <string name="card_gestures">Gestures</string>
+    <string name="card_layout">Layout</string>
+    <string name="card_app_icon">App icon</string>
+    <string name="card_app_shell">App shell</string>
+    <string name="card_home">Home</string>
+    <string name="card_your_mix">Your Mix</string>
+    <string name="card_share_cards">Share cards</string>
+    <string name="card_lyrics">Lyrics</string>
+    <string name="card_widgets">Widgets</string>
+    <string name="card_language">Language</string>
+    <string name="language_body">Choose the language for the app. System default follows your phone.</string>
+    <string name="language_system">System default</string>
+    <string name="card_experimental">Experimental</string>
+    <string name="card_crossfade">Crossfade</string>
+    <string name="card_shuffle">Shuffle</string>
+    <string name="card_keep_playing">Keep playing</string>
+    <string name="card_loudness">Loudness</string>
+    <string name="card_playlists">Playlists</string>
+    <string name="card_library_filters">Library filters</string>
+    <string name="card_artist_parsing">Artist parsing</string>
+    <string name="card_duplicates">Duplicates</string>
+    <string name="card_lyrics_files">Lyrics files</string>
+    <string name="card_artwork">Artwork</string>
+    <string name="card_album_art_cache">Album-art cache</string>
+    <string name="card_metadata_editor">Metadata editor</string>
+    <string name="card_listening_stats">Listening stats</string>
+    <string name="card_audio_bookmarks">Audio bookmarks</string>
+    <string name="card_mixes">Mixes</string>
+    <string name="card_device">Device</string>
+    <string name="card_equaliser">Equaliser</string>
+    <string name="splash_tagline">Your music, offline.</string>
+    <string name="setup_title">Set up Glass Player</string>
+    <string name="setup_skip">Skip</string>
+    <string name="setup_step">Step %1$d of %2$d</string>
+    <string name="setup_welcome_title">Welcome to Glass Player</string>
+    <string name="setup_welcome_body">Your music, on your phone. No network, no accounts, no ads.</string>
+    <string name="setup_language_title">Choose your language</string>
+    <string name="setup_language_body">Pick the language for the app. You can change it later in Settings.</string>
+    <string name="setup_look_title">Pick a look</string>
+    <string name="setup_look_body">Choose Light, Dark or System. More looks are in Settings.</string>
+    <string name="setup_theme_system">System</string>
+    <string name="setup_theme_light">Light</string>
+    <string name="setup_theme_dark">Dark</string>
+    <string name="setup_music_title">Your music and alerts</string>
+    <string name="setup_music_body">Glass Player needs access to the audio files on your phone to show and play your songs. Notifications show the playback controls.</string>
+    <string name="setup_allow_music">Allow music access</string>
+    <string name="setup_music_allowed">Music access is on</string>
+    <string name="setup_allow_notifications">Allow notifications</string>
+    <string name="setup_notifications_allowed">Notifications are on</string>
+    <string name="setup_ready_title">You are ready</string>
+    <string name="setup_ready_body">Glass Player is set up. Open the app and play your music.</string>
+    <string name="setup_finish">Open Glass Player</string>
+    <string name="about_title">About Glass Player</string>
+    <string name="about_tagline">A local, offline music player. No network, no accounts, no ads.</string>
+    <string name="about_version">Version %1$s (%2$d)</string>
+    <string name="about_built_by">Built by MOH (@Moh23rd).</string>
+    <string name="about_licence">Open source under the MIT licence.</string>
+    <string name="about_setup_body">Go through the first-run steps again. Your music and settings stay as they are.</string>
+    <string name="about_open_setup">Open setup wizard</string>
+    <string name="info_whats_new">What\'s new</string>
+    <string name="info_changelog">Changelog</string>
+    <string name="info_licences">Open-source licences</string>
+    <string name="info_capabilities">Device capabilities</string>
+    <string name="whats_new_title">What\'s new in %1$s</string>
+    <string name="whats_new_full">Full changelog</string>
+    <string name="changelog_version_heading">Version %1$s · %2$s</string>
+    <string name="licences_intro">Glass Player is built with open-source software. Each project keeps its own licence.</string>
+    <string name="licences_mit">MIT License</string>
+    <string name="licences_apache">Apache License 2.0</string>
+    <string name="licences_full_note">The full licence texts are in the LICENSE and NOTICE files in the project.</string>
+    <string name="capabilities_intro">What this phone supports for local playback. Read from the phone, with no network.</string>
+    <string name="cap_device">Device</string>
+    <string name="cap_android">Android</string>
+    <string name="cap_audio_outputs">Audio outputs</string>
+    <string name="cap_output_sample_rate">Output sample rate</string>
+    <string name="cap_frames_per_buffer">Frames per buffer</string>
+    <string name="cap_low_latency">Low-latency audio</string>
+    <string name="cap_haptics">Rhythm haptics</string>
+    <string name="cap_equalizer">System equaliser</string>
+    <string name="cap_formats">Audio formats</string>
+    <string name="cap_decoders">Audio decoders</string>
+    <string name="cap_battery">Battery optimisation</string>
+    <string name="cap_memory">Memory</string>
+    <string name="cap_storage">Storage</string>
+    <string name="cap_yes">Yes</string>
+    <string name="cap_no">No</string>
+    <string name="cap_battery_unrestricted">Unrestricted</string>
+    <string name="cap_battery_limited">May be limited</string>
+    <string name="cap_storage_value">%1$s free of %2$s</string>
+    <string name="experimental_intro">These settings are experimental and can change.</string>
+    <string name="experimental_waveform_title">High-detail waveform</string>
+    <string name="experimental_waveform_body">Draw twice as many bars on the Waveform seek bar.</string>
+    <string name="experimental_recorder_title">Performance recorder</string>
+    <string name="experimental_recorder_body">Measure local app times and counts for the performance panel. Nothing leaves your phone.</string>
+    <string name="experimental_open_recorder">Open performance recorder</string>
+    <string name="recorder_active">Recording is on. Change it in Settings → Playback tools → Experimental.</string>
+    <string name="recorder_inactive">Recording is off. Turn it on in Settings → Playback tools → Experimental.</string>
+    <string name="recorder_timings">Timings</string>
+    <string name="recorder_empty">No data recorded yet.</string>
+    <string name="recorder_reset">Reset</string>
+    <string name="recorder_copy">Copy report</string>
+    <string name="recorder_copied">Report copied</string>
+    <string name="perf_app_start">App start</string>
+    <string name="perf_library_load">Library load</string>
+    <string name="perf_artwork_load">Artwork load</string>
+    <string name="perf_palette_load">Cover palette</string>
+    <string name="recorder_avg">Average</string>
+    <string name="recorder_max">Longest</string>
+    <string name="recorder_last">Last</string>
+    <string name="recorder_counters">Counters</string>
+    <string-array name="changelog_1_1">
+        <item>New setup wizard, splash screen and What\'s New panel.</item>
+        <item>About, open-source licences, device capabilities and changelog panels.</item>
+        <item>Experimental settings and a local performance recorder.</item>
+        <item>15 languages with an in-app picker and correct plural forms.</item>
+        <item>Still fully offline: no network code and no internet permission.</item>
+    </string-array>
+    <string-array name="changelog_1_0">
+        <item>First release with offline music playback, playlists, lyrics, themes, stats, mixes and home-screen widgets.</item>
+        <item>Glass controls only on fixed floating controls.</item>
+        <item>Local library, local cover art and local lyrics.</item>
+        <item>No accounts, no ads and no analytics.</item>
+    </string-array>
+    <plurals name="plural_runs">
+        <item quantity="one">%d run</item>
+        <item quantity="other">%d runs</item>
+    </plurals>
+    <plurals name="plural_audio_outputs">
+        <item quantity="one">%d audio output</item>
+        <item quantity="other">%d audio outputs</item>
+    </plurals>
 </resources>

@@ -1,0 +1,153 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="common_back">Назад</string>
+    <string name="common_next">Далее</string>
+    <string name="common_close">Закрыть</string>
+    <string name="common_done">Готово</string>
+    <string name="settings_title">Настройки</string>
+    <string name="section_appearance">Оформление</string>
+    <string name="section_playback">Воспроизведение</string>
+    <string name="section_library">Библиотека</string>
+    <string name="section_playback_tools">Инструменты воспроизведения</string>
+    <string name="section_about">О программе</string>
+    <string name="card_theme">Тема</string>
+    <string name="card_now_playing">Сейчас играет</string>
+    <string name="card_now_playing_look">Вид экрана «Сейчас играет»</string>
+    <string name="card_now_playing_buttons">Кнопки экрана «Сейчас играет»</string>
+    <string name="card_mini_player">Мини-плеер</string>
+    <string name="card_gestures">Жесты</string>
+    <string name="card_layout">Макет</string>
+    <string name="card_app_icon">Значок приложения</string>
+    <string name="card_app_shell">Оболочка приложения</string>
+    <string name="card_home">Главная</string>
+    <string name="card_your_mix">Ваш микс</string>
+    <string name="card_share_cards">Карточки для публикации</string>
+    <string name="card_lyrics">Тексты песен</string>
+    <string name="card_widgets">Виджеты</string>
+    <string name="card_language">Язык</string>
+    <string name="language_body">Выберите язык приложения. Системный вариант следует настройкам телефона.</string>
+    <string name="language_system">Как в системе</string>
+    <string name="card_experimental">Экспериментальные</string>
+    <string name="card_crossfade">Плавный переход</string>
+    <string name="card_shuffle">Перемешивание</string>
+    <string name="card_keep_playing">Продолжать воспроизведение</string>
+    <string name="card_loudness">Громкость</string>
+    <string name="card_playlists">Плейлисты</string>
+    <string name="card_library_filters">Фильтры библиотеки</string>
+    <string name="card_artist_parsing">Разбор исполнителей</string>
+    <string name="card_duplicates">Дубликаты</string>
+    <string name="card_lyrics_files">Файлы текстов</string>
+    <string name="card_artwork">Обложки</string>
+    <string name="card_album_art_cache">Кэш обложек</string>
+    <string name="card_metadata_editor">Редактор метаданных</string>
+    <string name="card_listening_stats">Статистика прослушивания</string>
+    <string name="card_audio_bookmarks">Аудиозакладки</string>
+    <string name="card_mixes">Миксы</string>
+    <string name="card_device">Устройство</string>
+    <string name="card_equaliser">Эквалайзер</string>
+    <string name="splash_tagline">Ваша музыка, офлайн.</string>
+    <string name="setup_title">Настройка Glass Player</string>
+    <string name="setup_skip">Пропустить</string>
+    <string name="setup_step">Шаг %1$d из %2$d</string>
+    <string name="setup_welcome_title">Добро пожаловать в Glass Player</string>
+    <string name="setup_welcome_body">Ваша музыка на телефоне. Без сети, аккаунтов и рекламы.</string>
+    <string name="setup_language_title">Выберите язык</string>
+    <string name="setup_language_body">Выберите язык приложения. Его можно изменить позже в настройках.</string>
+    <string name="setup_look_title">Выберите оформление</string>
+    <string name="setup_look_body">Выберите «Светлая», «Тёмная» или «Системная». Другие варианты — в настройках.</string>
+    <string name="setup_theme_system">Системная</string>
+    <string name="setup_theme_light">Светлая</string>
+    <string name="setup_theme_dark">Тёмная</string>
+    <string name="setup_music_title">Музыка и уведомления</string>
+    <string name="setup_music_body">Glass Player нужен доступ к аудиофайлам на телефоне, чтобы показывать и воспроизводить песни. В уведомлениях отображаются элементы управления воспроизведением.</string>
+    <string name="setup_allow_music">Разрешить доступ к музыке</string>
+    <string name="setup_music_allowed">Доступ к музыке включён</string>
+    <string name="setup_allow_notifications">Разрешить уведомления</string>
+    <string name="setup_notifications_allowed">Уведомления включены</string>
+    <string name="setup_ready_title">Всё готово</string>
+    <string name="setup_ready_body">Glass Player настроен. Откройте приложение и включите музыку.</string>
+    <string name="setup_finish">Открыть Glass Player</string>
+    <string name="about_title">О Glass Player</string>
+    <string name="about_tagline">Локальный офлайн-плеер. Без сети, аккаунтов и рекламы.</string>
+    <string name="about_version">Версия %1$s (%2$d)</string>
+    <string name="about_built_by">Создано MOH (@Moh23rd).</string>
+    <string name="about_licence">Открытый код по лицензии MIT.</string>
+    <string name="about_setup_body">Пройдите шаги первого запуска снова. Музыка и настройки останутся прежними.</string>
+    <string name="about_open_setup">Открыть мастер настройки</string>
+    <string name="info_whats_new">Что нового</string>
+    <string name="info_changelog">Список изменений</string>
+    <string name="info_licences">Лицензии открытого кода</string>
+    <string name="info_capabilities">Возможности устройства</string>
+    <string name="whats_new_title">Что нового в %1$s</string>
+    <string name="whats_new_full">Полный список изменений</string>
+    <string name="changelog_version_heading">Версия %1$s · %2$s</string>
+    <string name="licences_intro">Glass Player создан на открытом коде. У каждого проекта своя лицензия.</string>
+    <string name="licences_mit">Лицензия MIT</string>
+    <string name="licences_apache">Лицензия Apache 2.0</string>
+    <string name="licences_full_note">Полные тексты лицензий находятся в файлах LICENSE и NOTICE проекта.</string>
+    <string name="capabilities_intro">Что этот телефон поддерживает для локального воспроизведения. Данные с телефона, без сети.</string>
+    <string name="cap_device">Устройство</string>
+    <string name="cap_android">Android</string>
+    <string name="cap_audio_outputs">Аудиовыходы</string>
+    <string name="cap_output_sample_rate">Частота дискретизации вывода</string>
+    <string name="cap_frames_per_buffer">Кадров в буфере</string>
+    <string name="cap_low_latency">Звук с низкой задержкой</string>
+    <string name="cap_haptics">Ритмическая вибрация</string>
+    <string name="cap_equalizer">Системный эквалайзер</string>
+    <string name="cap_formats">Аудиоформаты</string>
+    <string name="cap_decoders">Аудиодекодеры</string>
+    <string name="cap_battery">Оптимизация батареи</string>
+    <string name="cap_memory">Память</string>
+    <string name="cap_storage">Хранилище</string>
+    <string name="cap_yes">Да</string>
+    <string name="cap_no">Нет</string>
+    <string name="cap_battery_unrestricted">Без ограничений</string>
+    <string name="cap_battery_limited">Может быть ограничено</string>
+    <string name="cap_storage_value">%1$s свободно из %2$s</string>
+    <string name="experimental_intro">Эти настройки экспериментальные и могут измениться.</string>
+    <string name="experimental_waveform_title">Подробная волновая форма</string>
+    <string name="experimental_waveform_body">Рисует вдвое больше столбцов на полосе поиска в виде волны.</string>
+    <string name="experimental_recorder_title">Запись производительности</string>
+    <string name="experimental_recorder_body">Измеряет локальное время и счётчики приложения для панели производительности. Данные не покидают телефон.</string>
+    <string name="experimental_open_recorder">Открыть запись производительности</string>
+    <string name="recorder_active">Запись включена. Измените это в разделе «Настройки → Инструменты воспроизведения → Экспериментальные».</string>
+    <string name="recorder_inactive">Запись выключена. Включите её в разделе «Настройки → Инструменты воспроизведения → Экспериментальные».</string>
+    <string name="recorder_timings">Время</string>
+    <string name="recorder_empty">Данных пока нет.</string>
+    <string name="recorder_reset">Сбросить</string>
+    <string name="recorder_copy">Копировать отчёт</string>
+    <string name="recorder_copied">Отчёт скопирован</string>
+    <string name="perf_app_start">Запуск приложения</string>
+    <string name="perf_library_load">Загрузка библиотеки</string>
+    <string name="perf_artwork_load">Загрузка обложек</string>
+    <string name="perf_palette_load">Палитра обложки</string>
+    <string name="recorder_avg">Среднее</string>
+    <string name="recorder_max">Максимум</string>
+    <string name="recorder_last">Последнее</string>
+    <string name="recorder_counters">Счётчики</string>
+    <string-array name="changelog_1_1">
+        <item>Новый мастер настройки, экран запуска и панель «Что нового».</item>
+        <item>Разделы «О программе», «Лицензии открытого кода», «Возможности устройства» и «Список изменений».</item>
+        <item>Экспериментальные настройки и локальная запись производительности.</item>
+        <item>15 языков с выбором в приложении и правильными формами множественного числа.</item>
+        <item>По-прежнему полностью офлайн: без сетевого кода и разрешения на интернет.</item>
+    </string-array>
+    <string-array name="changelog_1_0">
+        <item>Первый выпуск с офлайн-воспроизведением, плейлистами, текстами, темами, статистикой, миксами и виджетами главного экрана.</item>
+        <item>Стеклянные элементы управления только на фиксированных плавающих кнопках.</item>
+        <item>Локальная библиотека, обложки и тексты.</item>
+        <item>Без аккаунтов, рекламы и аналитики.</item>
+    </string-array>
+    <plurals name="plural_runs">
+        <item quantity="one">%d запуск</item>
+        <item quantity="few">%d запуска</item>
+        <item quantity="many">%d запусков</item>
+        <item quantity="other">%d запуска</item>
+    </plurals>
+    <plurals name="plural_audio_outputs">
+        <item quantity="one">%d аудиовыход</item>
+        <item quantity="few">%d аудиовыхода</item>
+        <item quantity="many">%d аудиовыходов</item>
+        <item quantity="other">%d аудиовыхода</item>
+    </plurals>
+</resources>

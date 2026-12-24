@@ -1,0 +1,147 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="common_back">返回</string>
+    <string name="common_next">下一步</string>
+    <string name="common_close">关闭</string>
+    <string name="common_done">完成</string>
+    <string name="settings_title">设置</string>
+    <string name="section_appearance">外观</string>
+    <string name="section_playback">播放</string>
+    <string name="section_library">音乐库</string>
+    <string name="section_playback_tools">播放工具</string>
+    <string name="section_about">关于</string>
+    <string name="card_theme">主题</string>
+    <string name="card_now_playing">正在播放</string>
+    <string name="card_now_playing_look">正在播放外观</string>
+    <string name="card_now_playing_buttons">正在播放按钮</string>
+    <string name="card_mini_player">迷你播放器</string>
+    <string name="card_gestures">手势</string>
+    <string name="card_layout">布局</string>
+    <string name="card_app_icon">应用图标</string>
+    <string name="card_app_shell">应用框架</string>
+    <string name="card_home">首页</string>
+    <string name="card_your_mix">你的混音</string>
+    <string name="card_share_cards">分享卡片</string>
+    <string name="card_lyrics">歌词</string>
+    <string name="card_widgets">小组件</string>
+    <string name="card_language">语言</string>
+    <string name="language_body">选择应用语言。系统默认跟随手机设置。</string>
+    <string name="language_system">系统默认</string>
+    <string name="card_experimental">实验性</string>
+    <string name="card_crossfade">交叉淡化</string>
+    <string name="card_shuffle">随机播放</string>
+    <string name="card_keep_playing">继续播放</string>
+    <string name="card_loudness">响度</string>
+    <string name="card_playlists">播放列表</string>
+    <string name="card_library_filters">音乐库筛选</string>
+    <string name="card_artist_parsing">艺术家解析</string>
+    <string name="card_duplicates">重复项</string>
+    <string name="card_lyrics_files">歌词文件</string>
+    <string name="card_artwork">封面</string>
+    <string name="card_album_art_cache">专辑封面缓存</string>
+    <string name="card_metadata_editor">元数据编辑器</string>
+    <string name="card_listening_stats">收听统计</string>
+    <string name="card_audio_bookmarks">音频书签</string>
+    <string name="card_mixes">混音</string>
+    <string name="card_device">设备</string>
+    <string name="card_equaliser">均衡器</string>
+    <string name="splash_tagline">你的音乐，离线播放。</string>
+    <string name="setup_title">设置 Glass Player</string>
+    <string name="setup_skip">跳过</string>
+    <string name="setup_step">第 %1$d 步，共 %2$d 步</string>
+    <string name="setup_welcome_title">欢迎使用 Glass Player</string>
+    <string name="setup_welcome_body">你的音乐，就在手机上。无网络、无账户、无广告。</string>
+    <string name="setup_language_title">选择语言</string>
+    <string name="setup_language_body">选择应用语言。之后可在设置中更改。</string>
+    <string name="setup_look_title">选择外观</string>
+    <string name="setup_look_body">选择浅色、深色或系统。更多外观在设置中。</string>
+    <string name="setup_theme_system">系统</string>
+    <string name="setup_theme_light">浅色</string>
+    <string name="setup_theme_dark">深色</string>
+    <string name="setup_music_title">音乐与通知</string>
+    <string name="setup_music_body">Glass Player 需要访问手机上的音频文件，才能显示和播放你的歌曲。通知中会显示播放控件。</string>
+    <string name="setup_allow_music">允许访问音乐</string>
+    <string name="setup_music_allowed">音乐访问已开启</string>
+    <string name="setup_allow_notifications">允许通知</string>
+    <string name="setup_notifications_allowed">通知已开启</string>
+    <string name="setup_ready_title">准备就绪</string>
+    <string name="setup_ready_body">Glass Player 已设置完成。打开应用并播放你的音乐。</string>
+    <string name="setup_finish">打开 Glass Player</string>
+    <string name="about_title">关于 Glass Player</string>
+    <string name="about_tagline">本地离线音乐播放器。无网络、无账户、无广告。</string>
+    <string name="about_version">版本 %1$s (%2$d)</string>
+    <string name="about_built_by">由 MOH（@Moh23rd）制作。</string>
+    <string name="about_licence">基于 MIT 许可证的开源软件。</string>
+    <string name="about_setup_body">再次完成首次使用步骤。你的音乐和设置保持不变。</string>
+    <string name="about_open_setup">打开设置向导</string>
+    <string name="info_whats_new">新功能</string>
+    <string name="info_changelog">更新日志</string>
+    <string name="info_licences">开源许可证</string>
+    <string name="info_capabilities">设备功能</string>
+    <string name="whats_new_title">%1$s 的新功能</string>
+    <string name="whats_new_full">完整更新日志</string>
+    <string name="changelog_version_heading">版本 %1$s · %2$s</string>
+    <string name="licences_intro">Glass Player 使用开源软件构建。每个项目保留自己的许可证。</string>
+    <string name="licences_mit">MIT 许可证</string>
+    <string name="licences_apache">Apache 许可证 2.0</string>
+    <string name="licences_full_note">完整许可证文本位于项目的 LICENSE 和 NOTICE 文件中。</string>
+    <string name="capabilities_intro">此手机支持的本地播放功能。直接从手机读取，无需网络。</string>
+    <string name="cap_device">设备</string>
+    <string name="cap_android">Android</string>
+    <string name="cap_audio_outputs">音频输出</string>
+    <string name="cap_output_sample_rate">输出采样率</string>
+    <string name="cap_frames_per_buffer">每缓冲区帧数</string>
+    <string name="cap_low_latency">低延迟音频</string>
+    <string name="cap_haptics">节奏触感</string>
+    <string name="cap_equalizer">系统均衡器</string>
+    <string name="cap_formats">音频格式</string>
+    <string name="cap_decoders">音频解码器</string>
+    <string name="cap_battery">电池优化</string>
+    <string name="cap_memory">内存</string>
+    <string name="cap_storage">存储</string>
+    <string name="cap_yes">是</string>
+    <string name="cap_no">否</string>
+    <string name="cap_battery_unrestricted">不受限制</string>
+    <string name="cap_battery_limited">可能受限</string>
+    <string name="cap_storage_value">共 %2$s，可用 %1$s</string>
+    <string name="experimental_intro">这些设置是实验性的，可能会发生变化。</string>
+    <string name="experimental_waveform_title">高细节波形</string>
+    <string name="experimental_waveform_body">在波形进度条上绘制两倍的柱条。</string>
+    <string name="experimental_recorder_title">性能记录器</string>
+    <string name="experimental_recorder_body">为性能面板测量本机应用耗时和次数。数据不会离开手机。</string>
+    <string name="experimental_open_recorder">打开性能记录器</string>
+    <string name="recorder_active">记录已开启。可在设置 → 播放工具 → 实验性中更改。</string>
+    <string name="recorder_inactive">记录已关闭。可在设置 → 播放工具 → 实验性中开启。</string>
+    <string name="recorder_timings">耗时</string>
+    <string name="recorder_empty">尚未记录数据。</string>
+    <string name="recorder_reset">重置</string>
+    <string name="recorder_copy">复制报告</string>
+    <string name="recorder_copied">报告已复制</string>
+    <string name="perf_app_start">应用启动</string>
+    <string name="perf_library_load">音乐库加载</string>
+    <string name="perf_artwork_load">封面加载</string>
+    <string name="perf_palette_load">封面配色</string>
+    <string name="recorder_avg">平均</string>
+    <string name="recorder_max">最长</string>
+    <string name="recorder_last">最近</string>
+    <string name="recorder_counters">计数</string>
+    <string-array name="changelog_1_1">
+        <item>新的设置向导、启动画面和新功能面板。</item>
+        <item>关于、开源许可证、设备功能和更新日志面板。</item>
+        <item>实验性设置和本地性能记录器。</item>
+        <item>15 种语言，提供应用内选择器和正确的复数形式。</item>
+        <item>依然完全离线：没有网络代码，也没有互联网权限。</item>
+    </string-array>
+    <string-array name="changelog_1_0">
+        <item>首个版本，包含离线音乐播放、播放列表、歌词、主题、统计、混音和主屏幕小组件。</item>
+        <item>玻璃控件仅用于固定悬浮控件。</item>
+        <item>本地音乐库、本地封面和本地歌词。</item>
+        <item>无账户、无广告、无分析。</item>
+    </string-array>
+    <plurals name="plural_runs">
+        <item quantity="other">%d 次运行</item>
+    </plurals>
+    <plurals name="plural_audio_outputs">
+        <item quantity="other">%d 个音频输出</item>
+    </plurals>
+</resources>

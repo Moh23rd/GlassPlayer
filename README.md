@@ -563,15 +563,70 @@ accounts, no ads, no analytics.
 - Closing the app from recents keeps playing while music is on; when paused,
   the service stops.
 
+**Setup, info and languages**
+- Splash screen: plain Material with the app icon, name, tagline and a small
+  progress ring. It stays up for at least 650 ms and until the playback service
+  connects. The launch theme uses the same dark splash background
+  (`#0B1B2B`) and animated icon.
+- First-run setup wizard (plain Material, five steps): Welcome, Language, Look
+  (System / Light / Dark theme chips), Music (Allow music access and Allow
+  notifications with runtime permission prompts and a tick when granted) and
+  Ready, with a step counter, progress bar, Back, Next, Skip and Finish. The
+  current page is saved, so a language change (which recreates the activity)
+  resumes on the same page. Finish and Skip mark setup done. A fresh install
+  sees the wizard; an existing install without a saved flag counts as set up,
+  so an upgrade from 1.0 goes straight to the app. The wizard can be opened
+  again from Settings → About → Open setup wizard, and system Back from a
+  panel or the wizard returns to Settings.
+- Version 1.1 (version code 2). After an upgrade, What's New opens once with
+  the translated highlights of the installed version, Done and a Full
+  changelog button; closing it notes the version so it does not open again.
+- Settings → About → About card: app name, version (from the package),
+  tagline, credit, licence note, and buttons for What's New, Changelog,
+  Open-source licences, Device capabilities and Open setup wizard.
+- Changelog panel: releases 1.1 (2026-12-24) and 1.0 (2026-12-23) with
+  translated bullet lists. `releaseFor` matches exact versions, a `v` prefix
+  and build suffixes such as `-beta` or `+debug`.
+- Open-source licences panel: Glass Player and Material Glass (MIT), Material
+  Kolor, Jetpack Compose / Media3 / Glance / AndroidX, Material Icons,
+  Phosphor Icons and Kotlin (Apache 2.0 or MIT as listed), each with its
+  copyright line, plus a note that the full texts are in LICENSE and NOTICE.
+- Device capabilities panel, read from the phone with no network: device and
+  Android version, connected media audio outputs, output sample rate, frames
+  per buffer, low-latency audio, rhythm haptics, system equaliser, common
+  decoder formats (MP3, AAC, FLAC, Opus, Vorbis, WAV, ALAC), audio decoder
+  count, battery optimisation state, total memory and free/total storage.
+- Experimental card in Settings → Playback tools: High-detail waveform (96 bars
+  on the Waveform seek bar instead of 48; clearing the decoded cache) and
+  Performance recorder (off by default). The recorder keeps in-memory timings
+  for app start, library load, artwork load and cover palette load, and
+  counters for artwork loaded, palettes computed, palette cache hits and
+  library loads. Its panel refreshes live, shows run counts with correct plural
+  forms, average / longest / last times, Reset and Copy report (plain text to
+  the clipboard). Nothing leaves the phone.
+- Languages: System default, English and 15 translated languages — Arabic
+  (right-to-left), Chinese Simplified, Czech, French, German, Indonesian,
+  Italian, Korean, Norwegian Bokmål, Portuguese (Brazil), Russian, Slovak,
+  Spanish, Turkish and Vietnamese. The picker is in Settings → Appearance →
+  Language and in the setup wizard; `res/xml/locales_config.xml` and
+  `android:localeConfig` expose the same 16 tags to Android. Plural rules
+  follow CLDR for `plural_runs` and `plural_audio_outputs`. Segment 17 screens,
+  Settings section headings and card titles are translated in all 15 locales;
+  older screens outside Segment 17 still use English text.
+- Still fully offline: no network code, no accounts, and no `INTERNET` or
+  `ACCESS_NETWORK_STATE` permission. Server lyrics and LRCLIB stay off.
+
 **Settings**
 - Organised into sections, each with a heading and one or more cards:
-  Appearance (Theme, Now Playing, Now Playing look, Now Playing buttons,
-  Mini-player, App icon, App shell, Home, Your Mix, Share cards, Lyrics,
-  Widgets, Gestures, Layout), Playback (Playback, Crossfade, Shuffle, Keep
-  playing, Loudness, Playlists), Library (Library filters, Artist parsing, Duplicates,
-  Lyrics files, Artwork, Album-art cache, Metadata editor, Listening stats,
-  Audio bookmarks, Mixes), Playback tools (Playback tools, Device, Equaliser)
-  and About. New settings go into the section they belong to.
+  Appearance (Theme, Language, Now Playing, Now Playing look, Now Playing
+  buttons, Mini-player, Gestures, Layout, App icon, App shell, Home, Your Mix,
+  Share cards, Lyrics, Widgets), Playback (Playback, Crossfade, Shuffle, Keep
+  playing, Loudness, Playlists), Library (Library filters, Artist parsing,
+  Duplicates, Lyrics files, Artwork, Album-art cache, Metadata editor,
+  Listening stats, Audio bookmarks, Mixes), Playback tools (Playback tools,
+  Device, Equaliser, Experimental) and About (About, with buttons and panels
+  for What's New, Changelog, Open-source licences, Device capabilities and the
+  setup wizard). New settings go into the section they belong to.
 - Appearance: the Theme card has theme mode (System, Light, Dark), Dynamic
   colour, AMOLED true black, theme presets (Default, Ocean, Forest, Sunset,
   Berry, Mono), the seed color picker (the Material Glass seed list, plus the
@@ -604,6 +659,13 @@ accounts, no ads, no analytics.
   compact mode, interface scale, navigation bar corner radius, smooth corners,
   scrollbar and system font. Choices are saved.
 - Material 3 Expressive via Material Kolor, animated color roles.
+- Language: System default, English and 15 translated languages (Arabic,
+  Chinese Simplified, Czech, French, German, Indonesian, Italian, Korean,
+  Norwegian Bokmål, Portuguese Brazil, Russian, Slovak, Spanish, Turkish and
+  Vietnamese) in a radio list, with Arabic right-to-left. Choosing a language
+  saves the tag and applies it with Android's per-app locale manager, which
+  recreates the activity; Settings stays open. Segment 17 screens, Settings
+  headings and card titles are translated; older screen text stays English.
 - Playback: play/pause fade length, circular queue switch and playback notes;
   Crossfade: switch, length, curve, smart crossfade and song-pair transitions;
   Shuffle: scope, Favor liked songs, Spread out artists and Persistent
@@ -631,7 +693,10 @@ accounts, no ads, no analytics.
 - Playback tools: skip silence, the Previous button choice, auto-play on skip
   and queue history; Device: keep screen awake, rhythm haptics, headset
   resume, Bluetooth auto-play and the battery optimisation prompt; Equaliser:
-  on/off, presets, band sliders and Reset to flat. Choices are saved.
+  on/off, presets, band sliders and Reset to flat; Experimental: High-detail
+  waveform (96 seek-bar bars instead of 48) and Performance recorder (off by
+  default; local timings and counters in memory only, with a panel for Reset
+  and Copy report). Choices are saved.
 
 ## All 7 glass components
 
@@ -679,19 +744,22 @@ themes, Now Playing backgrounds and blur switches, and six launcher icons
 with PNG export), 15 (Now Playing carousel, chips and file info, seek bar
 styles, configurable buttons and play/pause halo; mini-player styles and
 swipe; navigation rail, sidebar and split layouts; gestures; and the new
-Appearance cards) and 16 (five offline home-screen Glance widgets: Bar,
+Appearance cards), 16 (five offline home-screen Glance widgets: Bar,
 Controls, Grid, Pill and Live lyrics; cover-palette colours, live synced lyric
 lines, widget controls through `PlaybackService`, and the Appearance Widgets
-card) are done; each later segment starts only after the one before it has a
-green CI run.
+card) and 17 (onboarding: splash screen, five-step setup wizard, What's New,
+About, changelog, open-source licences, device capabilities, experimental
+settings, local performance recorder, and 15 languages with an in-app picker
+and CLDR plural forms) are done; each later segment starts only after the one
+before it has a green CI run.
 
 ## Project layout
 
 ```
 app/src/main/java/
-  dev/moh23rd/glassplayer/        the app: MainActivity, artwork/, bookmarks/, data/, library/,
-                                  lyrics/, mixes/, playback/, player/, playlist/, settings/, share/,
-                                  shell/, stats/, ui/, ux/, widget/
+  dev/moh23rd/glassplayer/        the app: MainActivity, artwork/, bookmarks/, data/, i18n/, info/,
+                                  library/, lyrics/, mixes/, onboarding/, playback/, player/, playlist/,
+                                  settings/, share/, shell/, stats/, ui/, ux/, widget/
   dev/supergooey/materialglass/   from Material Glass, unchanged packages:
     glass/                        the rendering engine: GlassScope, Modifier.glass, AGSL shader
     components/                   the 7 glass components, PressShape, PressSpring
@@ -748,7 +816,12 @@ downloads Gradle 9.5.0 into `~/.gradle`.
 # builder and 16-bit PCM decoding, swipe thresholds, double-tap seek, navigation layouts, sidebar
 # width, smooth corners, segmented progress and interface scales. Segment 16 tests cover
 # widget kinds, widget settings and snapshot encode/decode, widget colours from the cover
-# palette, live lyric lines and pill width.
+# palette, live lyric lines and pill width. Segment 17 tests cover the language catalog and tag
+# matching, CLDR plural categories and counts for all languages, onboarding state, setup and
+# What's New transitions, splash timing, changelog release matching, licences, byte and sample-rate
+# formatters, decoder format order, experimental settings, the performance recorder, and every
+# locale strings file (strings, placeholders, changelog arrays, plural categories), locales_config
+# and the manifest (localeConfig present, no INTERNET permission).
 ./gradlew :app:testDebugUnitTest
 ./gradlew :app:assembleDebug         # debug APK at app/build/outputs/apk/debug/app-debug.apk
 ```

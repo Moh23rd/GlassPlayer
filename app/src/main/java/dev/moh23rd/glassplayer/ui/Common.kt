@@ -53,6 +53,9 @@ import dev.moh23rd.glassplayer.artwork.ArtworkLoader
 import dev.moh23rd.glassplayer.artwork.NowPlayingBackground
 import dev.moh23rd.glassplayer.artwork.artGradient
 import dev.moh23rd.glassplayer.data.Track
+import dev.moh23rd.glassplayer.info.PerfCounter
+import dev.moh23rd.glassplayer.info.PerfMetric
+import dev.moh23rd.glassplayer.info.PerformanceRecorder
 import dev.moh23rd.glassplayer.settings.AppSettings
 import dev.supergooey.materialglass.ui.theme.ThemeSettings
 import kotlinx.coroutines.Dispatchers
@@ -72,7 +75,10 @@ fun rememberArtworkBitmap(track: Track, maxSizePx: Int): ImageBitmap? {
         mutableStateOf<ImageBitmap?>(null)
     }
     LaunchedEffect(track.uri, track.fileModifiedSec, settings, maxSizePx, index) {
+        val started = System.nanoTime()
         val loaded = withContext(Dispatchers.IO) { ArtworkLoader.loadBitmap(context, track, maxSizePx) }
+        PerformanceRecorder.record(PerfMetric.ArtworkLoad, (System.nanoTime() - started) / 1_000_000.0)
+        if (loaded != null) PerformanceRecorder.increment(PerfCounter.ArtworkLoaded)
         bitmap = loaded?.asImageBitmap()
     }
     return bitmap

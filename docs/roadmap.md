@@ -50,7 +50,7 @@ not start before that.
 | 14 | Artwork, palette extraction, themes and app icons | Done | 8, 10 |
 | 15 | Now Playing and app-wide UI polish, gestures, layouts | Done | 4, 6, 8, 9, 14 |
 | 16 | Glance widgets and live lyrics widget | Done | 7, 13, 14 |
-| 17 | Onboarding, info panels and 15 languages | Planned | most |
+| 17 | Onboarding, info panels and 15 languages | Done | most |
 | 18 | Backup and restore | Planned | all data segments |
 
 ## Segment 1: Playback basics
@@ -1197,10 +1197,135 @@ lyric notes; and widget updates after a restart.
 
 ## Segment 17: Onboarding, info and languages
 
+Status: done in this change.
+
 - Setup wizard, splash screen, What's New panel, About, open-source licences,
   changelog, device capabilities, experimental settings and performance
   recorder.
 - 15 languages with an in-app picker and correct plural forms.
+- **Onboarding and splash** (`onboarding/OnboardingLogic.kt`,
+  `onboarding/OnboardingStore.kt`, `ui/SplashScreen.kt`, `ui/SetupWizard.kt`,
+  `MainActivity.kt`): the in-app splash screen (app icon, name, tagline and a
+  progress ring) stays up for at least 650 ms and until the playback service
+  connects. Fresh installs then see a plain Material five-step setup wizard:
+  Welcome, Language, Look (System / Light / Dark theme chips saved through
+  `AppSettings.setThemeMode`), Music (runtime buttons for `READ_MEDIA_AUDIO`
+  and `POST_NOTIFICATIONS` with granted marks) and Ready, with a step counter,
+  progress bar, Back, Next, Skip and Finish. The wizard page is saved so a
+  language change (which recreates the activity) resumes on the same page.
+  Finishing or skipping marks setup done and notes the installed version; an
+  existing install without a saved flag counts as set up, so an upgrade from
+  1.0 goes straight to the app and shows What's New once. The wizard can be
+  reopened from Settings → About, and Back from the wizard or an info panel
+  returns to Settings. `AppShell` and `SettingsScreen` keep the tab, overlay
+  and panel state across the language-change recreation with
+  `rememberSaveable`.
+- **Version, What's New and changelog** (`app/build.gradle.kts`: versionCode
+  2 / versionName "1.1"; `info/InfoLogic.kt`, `ui/InfoPanels.kt`):
+  `APP_CHANGELOG` lists 1.1 (2026-12-24) and 1.0 (2026-12-23); `releaseFor`
+  matches exact, `v`-prefixed and build-suffixed versions. The What's New
+  dialog shows the translated highlights of the installed release with Done
+  and Full changelog; closing it notes the version so it does not open again.
+  The changelog panel lists every release with translated bullet arrays
+  (`changelog_1_1`, `changelog_1_0`).
+- **About, licences and device capabilities** (`ui/InfoPanels.kt`,
+  `info/DeviceCapabilitiesCollector.kt`, `info/InfoLogic.kt`): the About card
+  shows the app name, version (from the package), tagline, credit and licence
+  note, plus buttons for What's New, Changelog, Open-source licences, Device
+  capabilities and Open setup wizard. The licences panel lists Glass Player,
+  Material Glass, Material Kolor, Jetpack Compose / Media3 / Glance / AndroidX,
+  Material Icons, Phosphor Icons and Kotlin with their licence family (MIT or
+  Apache 2.0) and copyright line, and points to the LICENSE and NOTICE files.
+  The device capabilities panel reads everything locally: device and Android
+  version, media audio outputs (reusing the Segment 7 output helpers), output
+  sample rate, frames per buffer, low-latency audio feature, rhythm haptics
+  and equaliser support, common decoder formats (MP3, AAC, FLAC, Opus, Vorbis,
+  WAV, ALAC) and decoder count, battery optimisation state, memory and
+  storage. No network code is used.
+- **Experimental settings and performance recorder**
+  (`info/ExperimentalLogic.kt`, `info/ExperimentalStore.kt`,
+  `info/PerformanceRecorder.kt`, `ui/ExperimentalSettings.kt`,
+  `ui/InfoPanels.kt`, `ux/WaveformStore.kt`, `ui/NowPlayingScreen.kt`,
+  `ui/Common.kt`, `ui/AppShell.kt`, `artwork/ArtThemeSession.kt`): the
+  Experimental card sits in Settings → Playback tools after Equaliser. It has
+  High-detail waveform (96 bars instead of 48; clears the decoded waveform
+  cache and bumps the store version) and Performance recorder (off by default,
+  saved in `glass_player_experimental`). The recorder keeps timings for app
+  start, library load, artwork load and cover palette load, and counters for
+  artwork loaded, palettes computed, palette cache hits and library loads, in
+  memory only. Turning it off keeps recorded data but stops new records;
+  Reset clears it. The recorder panel refreshes every second, shows localized
+  timing names, run counts (`plural_runs`) and average / longest / last times,
+  and has Reset and Copy report (plain text to the clipboard). Nothing leaves
+  the phone.
+- **Languages and plurals** (`i18n/LanguageLogic.kt`, `i18n/AppLocaleStore.kt`,
+  `ui/LanguageSettings.kt`, `ui/SetupWizard.kt`, `res/xml/locales_config.xml`,
+  `AndroidManifest.xml`, `res/values*/strings.xml`): the picker offers System
+  default, English and 15 translated languages: Arabic (RTL), Chinese
+  Simplified, Czech, French, German, Indonesian, Italian, Korean, Norwegian
+  Bokmål, Portuguese (Brazil), Russian, Slovak, Spanish, Turkish and
+  Vietnamese. The Language card sits in Settings → Appearance after Theme and
+  the same picker is in the setup wizard. `AppLocaleStore` saves the tag and
+  applies it through Android's per-app `LocaleManager`; `locales_config.xml`
+  and `android:localeConfig` expose the same 16 tags to the system. The 125
+  Segment 17 strings (including Settings section headings and card titles),
+  two changelog arrays and `plural_runs` / `plural_audio_outputs` live in the
+  base file and all 15 locale folders. Plural categories follow CLDR:
+  one/other for English, German, Norwegian and Turkish; all six for Arabic;
+  one/few/many/other for Czech, Slovak and Russian; one/many/other for
+  Spanish, French, Italian and Portuguese; other only for Indonesian, Korean,
+  Vietnamese and Chinese. Arabic RTL comes from the existing
+  `supportsRtl="true"`. Older screens outside Segment 17 still use English
+  text; translating them is left for a later pass.
+- **Offline and splash theme** (`AndroidManifest.xml`, `res/values/themes.xml`,
+  `res/values/colors.xml`): no network code and no `INTERNET` or
+  `ACCESS_NETWORK_STATE` permission; server lyrics and LRCLIB stay off. The
+  launch theme sets the splash window background `#0B1B2B` and the animated
+  icon to `ic_launcher_foreground`; the in-app splash uses plain Material.
+
+**Files:** `i18n/LanguageLogic.kt`, `i18n/AppLocaleStore.kt`,
+`onboarding/OnboardingLogic.kt`, `onboarding/OnboardingStore.kt`,
+`info/InfoLogic.kt`, `info/ExperimentalLogic.kt`, `info/PerformanceRecorder.kt`,
+`info/ExperimentalStore.kt`, `info/DeviceCapabilitiesCollector.kt`,
+`ui/SplashScreen.kt`, `ui/SetupWizard.kt`, `ui/LanguageSettings.kt`,
+`ui/ExperimentalSettings.kt`, `ui/InfoPanels.kt`, `ui/SettingsScreen.kt`,
+`ui/AppShell.kt`, `ui/NowPlayingScreen.kt`, `ui/Common.kt`,
+`artwork/ArtThemeSession.kt`, `ux/WaveformStore.kt`, `MainActivity.kt`,
+`AndroidManifest.xml`, `app/build.gradle.kts`, `res/values/colors.xml`,
+`res/values/themes.xml`, `res/values/strings.xml`, `res/xml/locales_config.xml`
+and the 15 `res/values-*/strings.xml` files.
+
+Tests: `Segment17Test` (34) covers the language catalog and tag matching
+(including regional, legacy `id` / `no` and unknown tags), plural categories
+and quantity samples for every language, onboarding state for fresh installs,
+upgrades and explicit flags, What's New and setup transitions, splash timing,
+changelog release matching, licence coverage, byte / sample-rate formatters
+and decoder format order, experimental encode/decode/defaults, waveform bar
+count, performance recorder timing statistics, counters, reset,
+ enabled/disabled behaviour, `timed` and report text, plus resource checks for
+all 16 locales: every new string is present with the same placeholders as
+English, both changelog arrays have the right item counts, both plurals
+include every CLDR category for the locale, `locales_config.xml` lists all 16
+tags and the manifest has no `INTERNET` permission and declares the locale
+config. The existing tests still pass. On the JVM only the logic and resource
+files run; the splash, wizard pages, permission prompts, theme chips, live
+language switch and Activity recreation, About / What's New dialogs, panels,
+recorder panel, clipboard copy, RTL layout and Settings navigation need a
+device.
+
+Check on device: fresh install shows splash then the five-step wizard; Skip
+and Finish open the app without What's New; upgrading from version 1.0 shows
+What's New once and not again; language change from Settings and from the
+wizard switches language at once, keeps Settings open and resumes the wizard
+on the same step; Arabic lays out right to left; System default follows the
+phone language; each Settings → Appearance → Language entry shows its native
+name; both permission buttons in the wizard and the notification prompt after
+setup; About version reads 1.1 (2); What's New, Changelog, licences, device
+capabilities and setup wizard open and close from Settings → About; Android
+Back from a panel returns to Settings; the Experimental waveform switch
+changes the seek bar from 48 to 96 bars; performance recorder off/on, timings
+appear after start / library load / artwork load / palette load, Reset clears,
+Copy report copies; and the device capabilities values match the phone.
 
 ## Segment 18: Backup and restore
 

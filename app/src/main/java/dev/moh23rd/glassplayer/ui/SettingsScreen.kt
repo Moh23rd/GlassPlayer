@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
@@ -27,12 +26,17 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import dev.moh23rd.glassplayer.R
+import dev.moh23rd.glassplayer.onboarding.OnboardingStore
 import dev.moh23rd.glassplayer.playback.PLAY_PAUSE_FADE_OPTIONS_MS
 import dev.moh23rd.glassplayer.playback.playPauseFadeLabel
 import dev.moh23rd.glassplayer.playlist.PlaylistStore
@@ -40,8 +44,6 @@ import dev.moh23rd.glassplayer.player.PlayerController
 import dev.moh23rd.glassplayer.settings.AppSettings
 import dev.supergooey.materialglass.components.GlassHorizontalFloatingToolbar
 import dev.supergooey.materialglass.glass.GlassScope
-import dev.supergooey.materialglass.ui.theme.Seeds
-import dev.supergooey.materialglass.ui.theme.ThemeSettings
 
 /**
  * Settings, organised into sections: Appearance, Playback, Library, Playback
@@ -51,7 +53,9 @@ import dev.supergooey.materialglass.ui.theme.ThemeSettings
  * Glass sits only on the fixed top bar ([GlassHorizontalFloatingToolbar]).
  * - Appearance: the Theme card ([ThemeSection]: theme mode, dynamic colour,
  *   AMOLED true black, theme presets, seed colour swatches, palette style,
- *   cover-art colours and palette accuracy), the Now Playing card
+ *   cover-art colours and palette accuracy), the Language card
+ *   ([LanguageSection]: system default, English and 15 languages with the
+ *   in-app picker), the Now Playing card
  *   ([NowPlayingStyleSection]: background, global Now Playing theme and the
  *   blur switches), the Now Playing look card ([NowPlayingLookSection]: seek
  *   bar, play/pause shape and spin, album carousel), the Now Playing buttons
@@ -89,8 +93,12 @@ import dev.supergooey.materialglass.ui.theme.ThemeSettings
  * - Playback tools: skip silence, Previous button, auto-play on skip and queue
  *   history ([PlaybackToolsSection]); device behaviour ([DeviceSection]: keep
  *   screen awake, rhythm haptics, headset resume, Bluetooth auto-play and the
- *   battery optimisation prompt); the equaliser ([EqualizerSection]).
- * - About: version and credits.
+ *   battery optimisation prompt); the equaliser ([EqualizerSection]); the
+ *   Experimental card ([ExperimentalSection]: high-detail waveform and the
+ *   local performance recorder).
+ * - About: version, credits ([AboutSection]) and buttons for What's New, the
+ *   changelog, open-source licences, device capabilities ([InfoPanelScreen])
+ *   and the setup wizard ([SetupWizard]).
  * Theme, playback and library choices are saved, so they carry over to the
  * next launch.
  */
@@ -100,6 +108,20 @@ fun SettingsScreen(controller: PlayerController, onBack: () -> Unit) {
     val context = LocalContext.current
     var fadeMs by remember { mutableIntStateOf(AppSettings.playPauseFadeMs(context)) }
     val listState = rememberLazyListState()
+    var panelKey by rememberSaveable { mutableStateOf("") }
+    var showSetup by rememberSaveable { mutableStateOf(false) }
+    var showWhatsNew by rememberSaveable { mutableStateOf(false) }
+    val activePanel = InfoPanel.entries.firstOrNull { it.name == panelKey }
+    val versionName = remember { OnboardingStore.versionName(context) }
+
+    if (showSetup) {
+        SetupWizard(onDone = { showSetup = false }, reopen = true)
+        return
+    }
+    if (activePanel != null) {
+        InfoPanelScreen(panel = activePanel, onBack = { panelKey = "" })
+        return
+    }
 
     GlassScope(modifier = Modifier.fillMaxSize()) {
         Box(modifier = Modifier.fillMaxSize()) {
@@ -123,60 +145,64 @@ fun SettingsScreen(controller: PlayerController, onBack: () -> Unit) {
                 ) {
                     // --- Appearance ---------------------------------------------------
                     item {
-                        SettingsSection(title = "Appearance") {
-                            SettingsCard(title = "Theme") {
+                        SettingsSection(title = stringResource(R.string.section_appearance)) {
+                            SettingsCard(title = stringResource(R.string.card_theme)) {
                                 ThemeSection()
                             }
 
-                            SettingsCard(title = "Now Playing") {
+                            SettingsCard(title = stringResource(R.string.card_language)) {
+                                LanguageSection()
+                            }
+
+                            SettingsCard(title = stringResource(R.string.card_now_playing)) {
                                 NowPlayingStyleSection()
                             }
 
-                            SettingsCard(title = "Now Playing look") {
+                            SettingsCard(title = stringResource(R.string.card_now_playing_look)) {
                                 NowPlayingLookSection()
                             }
 
-                            SettingsCard(title = "Now Playing buttons") {
+                            SettingsCard(title = stringResource(R.string.card_now_playing_buttons)) {
                                 NowPlayingButtonsSection()
                             }
 
-                            SettingsCard(title = "Mini-player") {
+                            SettingsCard(title = stringResource(R.string.card_mini_player)) {
                                 MiniPlayerSection()
                             }
 
-                            SettingsCard(title = "Gestures") {
+                            SettingsCard(title = stringResource(R.string.card_gestures)) {
                                 GesturesSection()
                             }
 
-                            SettingsCard(title = "Layout") {
+                            SettingsCard(title = stringResource(R.string.card_layout)) {
                                 LayoutSection()
                             }
 
-                            SettingsCard(title = "App icon") {
+                            SettingsCard(title = stringResource(R.string.card_app_icon)) {
                                 AppIconSection()
                             }
 
-                            SettingsCard(title = "App shell") {
+                            SettingsCard(title = stringResource(R.string.card_app_shell)) {
                                 AppShellSection()
                             }
 
-                            SettingsCard(title = "Home") {
+                            SettingsCard(title = stringResource(R.string.card_home)) {
                                 HomeCardsSection()
                             }
 
-                            SettingsCard(title = "Your Mix") {
+                            SettingsCard(title = stringResource(R.string.card_your_mix)) {
                                 CollageSettingsSection()
                             }
 
-                            SettingsCard(title = "Share cards") {
+                            SettingsCard(title = stringResource(R.string.card_share_cards)) {
                                 ShareCardSettingsSection()
                             }
 
-                            SettingsCard(title = "Lyrics") {
+                            SettingsCard(title = stringResource(R.string.card_lyrics)) {
                                 LyricsDisplaySection()
                             }
 
-                            SettingsCard(title = "Widgets") {
+                            SettingsCard(title = stringResource(R.string.card_widgets)) {
                                 WidgetSection()
                             }
                         }
@@ -184,8 +210,8 @@ fun SettingsScreen(controller: PlayerController, onBack: () -> Unit) {
 
                     // --- Playback -----------------------------------------------------
                     item {
-                        SettingsSection(title = "Playback") {
-                            SettingsCard(title = "Playback") {
+                        SettingsSection(title = stringResource(R.string.section_playback)) {
+                            SettingsCard(title = stringResource(R.string.section_playback)) {
                                 InfoRow(
                                     title = "Background playback",
                                     body = "Music keeps playing when you leave the app or lock the screen. " +
@@ -247,23 +273,23 @@ fun SettingsScreen(controller: PlayerController, onBack: () -> Unit) {
                                 }
                             }
 
-                            SettingsCard(title = "Crossfade") {
+                            SettingsCard(title = stringResource(R.string.card_crossfade)) {
                                 CrossfadeSection()
                             }
 
-                            SettingsCard(title = "Shuffle") {
+                            SettingsCard(title = stringResource(R.string.card_shuffle)) {
                                 ShuffleSection(controller)
                             }
 
-                            SettingsCard(title = "Keep playing") {
+                            SettingsCard(title = stringResource(R.string.card_keep_playing)) {
                                 KeepPlayingSection()
                             }
 
-                            SettingsCard(title = "Loudness") {
+                            SettingsCard(title = stringResource(R.string.card_loudness)) {
                                 LoudnessSection()
                             }
 
-                            SettingsCard(title = "Playlists") {
+                            SettingsCard(title = stringResource(R.string.card_playlists)) {
                                 PlaylistSettingsSection()
                             }
                         }
@@ -271,44 +297,44 @@ fun SettingsScreen(controller: PlayerController, onBack: () -> Unit) {
 
                     // --- Library -------------------------------------------------------
                     item {
-                        SettingsSection(title = "Library") {
-                            SettingsCard(title = "Library filters") {
+                        SettingsSection(title = stringResource(R.string.section_library)) {
+                            SettingsCard(title = stringResource(R.string.card_library_filters)) {
                                 LibraryFiltersSection()
                             }
 
-                            SettingsCard(title = "Artist parsing") {
+                            SettingsCard(title = stringResource(R.string.card_artist_parsing)) {
                                 ArtistParsingSection()
                             }
 
-                            SettingsCard(title = "Duplicates") {
+                            SettingsCard(title = stringResource(R.string.card_duplicates)) {
                                 DuplicatesSection()
                             }
 
-                            SettingsCard(title = "Lyrics files") {
+                            SettingsCard(title = stringResource(R.string.card_lyrics_files)) {
                                 LyricsFilesSection()
                             }
 
-                            SettingsCard(title = "Artwork") {
+                            SettingsCard(title = stringResource(R.string.card_artwork)) {
                                 ArtworkSection()
                             }
 
-                            SettingsCard(title = "Album-art cache") {
+                            SettingsCard(title = stringResource(R.string.card_album_art_cache)) {
                                 ArtCacheSection()
                             }
 
-                            SettingsCard(title = "Metadata editor") {
+                            SettingsCard(title = stringResource(R.string.card_metadata_editor)) {
                                 MetadataEditorSection()
                             }
 
-                            SettingsCard(title = "Listening stats") {
+                            SettingsCard(title = stringResource(R.string.card_listening_stats)) {
                                 ListeningStatsSection()
                             }
 
-                            SettingsCard(title = "Audio bookmarks") {
+                            SettingsCard(title = stringResource(R.string.card_audio_bookmarks)) {
                                 BookmarksSection()
                             }
 
-                            SettingsCard(title = "Mixes") {
+                            SettingsCard(title = stringResource(R.string.card_mixes)) {
                                 MixExclusionsSection()
                             }
                         }
@@ -316,38 +342,37 @@ fun SettingsScreen(controller: PlayerController, onBack: () -> Unit) {
 
                     // --- Playback tools -----------------------------------------------
                     item {
-                        SettingsSection(title = "Playback tools") {
-                            SettingsCard(title = "Playback tools") {
+                        SettingsSection(title = stringResource(R.string.section_playback_tools)) {
+                            SettingsCard(title = stringResource(R.string.section_playback_tools)) {
                                 PlaybackToolsSection(controller)
                             }
 
-                            SettingsCard(title = "Device") {
+                            SettingsCard(title = stringResource(R.string.card_device)) {
                                 DeviceSection(controller)
                             }
 
-                            SettingsCard(title = "Equaliser") {
+                            SettingsCard(title = stringResource(R.string.card_equaliser)) {
                                 EqualizerSection(controller)
+                            }
+
+                            SettingsCard(title = stringResource(R.string.card_experimental)) {
+                                ExperimentalSection(
+                                    onOpenRecorder = { panelKey = InfoPanel.Recorder.name },
+                                )
                             }
                         }
                     }
 
                     // --- About ----------------------------------------------------------
                     item {
-                        SettingsSection(title = "About") {
-                            SettingsCard(title = "About") {
-                                InfoRow(
-                                    title = "Glass Player",
-                                    body = "Version 1.0. A local, offline music player. " +
-                                        "No network, no accounts, no ads.",
-                                )
-                                InfoRow(
-                                    title = "Material Glass",
-                                    body = "The glass engine and components come from Material Glass " +
-                                        "by Rikin Marfatia, under the MIT licence.",
-                                )
-                                InfoRow(
-                                    title = "MOH",
-                                    body = "Built by MOH (@Moh23rd).",
+                        SettingsSection(title = stringResource(R.string.section_about)) {
+                            SettingsCard(title = stringResource(R.string.about_title)) {
+                                AboutSection(
+                                    onOpenWhatsNew = { showWhatsNew = true },
+                                    onOpenChangelog = { panelKey = InfoPanel.Changelog.name },
+                                    onOpenLicences = { panelKey = InfoPanel.Licences.name },
+                                    onOpenCapabilities = { panelKey = InfoPanel.Capabilities.name },
+                                    onOpenSetup = { showSetup = true },
                                 )
                             }
                         }
@@ -374,18 +399,29 @@ fun SettingsScreen(controller: PlayerController, onBack: () -> Unit) {
                 fabIcon = {
                     Icon(
                         imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                        contentDescription = "Back",
+                        contentDescription = stringResource(R.string.common_back),
                         modifier = Modifier.fillMaxSize(),
                     )
                 },
             ) {
                 Text(
-                    text = "Settings",
+                    text = stringResource(R.string.settings_title),
                     style = MaterialTheme.typography.titleMedium,
                     modifier = Modifier.padding(start = 20.dp, end = 20.dp),
                 )
             }
         }
+    }
+
+    if (showWhatsNew) {
+        WhatsNewDialog(
+            versionName = versionName,
+            onDismiss = { showWhatsNew = false },
+            onOpenChangelog = {
+                showWhatsNew = false
+                panelKey = InfoPanel.Changelog.name
+            },
+        )
     }
 }
 

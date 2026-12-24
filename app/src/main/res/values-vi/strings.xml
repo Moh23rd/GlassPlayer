@@ -1,0 +1,147 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="common_back">Quay lại</string>
+    <string name="common_next">Tiếp</string>
+    <string name="common_close">Đóng</string>
+    <string name="common_done">Xong</string>
+    <string name="settings_title">Cài đặt</string>
+    <string name="section_appearance">Giao diện</string>
+    <string name="section_playback">Phát lại</string>
+    <string name="section_library">Thư viện</string>
+    <string name="section_playback_tools">Công cụ phát</string>
+    <string name="section_about">Giới thiệu</string>
+    <string name="card_theme">Chủ đề</string>
+    <string name="card_now_playing">Đang phát</string>
+    <string name="card_now_playing_look">Giao diện đang phát</string>
+    <string name="card_now_playing_buttons">Nút đang phát</string>
+    <string name="card_mini_player">Trình phát nhỏ</string>
+    <string name="card_gestures">Cử chỉ</string>
+    <string name="card_layout">Bố cục</string>
+    <string name="card_app_icon">Biểu tượng ứng dụng</string>
+    <string name="card_app_shell">Khung ứng dụng</string>
+    <string name="card_home">Trang chủ</string>
+    <string name="card_your_mix">Mix của bạn</string>
+    <string name="card_share_cards">Thẻ chia sẻ</string>
+    <string name="card_lyrics">Lời bài hát</string>
+    <string name="card_widgets">Tiện ích</string>
+    <string name="card_language">Ngôn ngữ</string>
+    <string name="language_body">Chọn ngôn ngữ cho ứng dụng. Mặc định hệ thống theo điện thoại của bạn.</string>
+    <string name="language_system">Mặc định hệ thống</string>
+    <string name="card_experimental">Thử nghiệm</string>
+    <string name="card_crossfade">Chuyển mờ</string>
+    <string name="card_shuffle">Phát ngẫu nhiên</string>
+    <string name="card_keep_playing">Tiếp tục phát</string>
+    <string name="card_loudness">Âm lượng</string>
+    <string name="card_playlists">Danh sách phát</string>
+    <string name="card_library_filters">Bộ lọc thư viện</string>
+    <string name="card_artist_parsing">Phân tích nghệ sĩ</string>
+    <string name="card_duplicates">Mục trùng lặp</string>
+    <string name="card_lyrics_files">Tệp lời bài hát</string>
+    <string name="card_artwork">Ảnh bìa</string>
+    <string name="card_album_art_cache">Bộ nhớ đệm ảnh bìa</string>
+    <string name="card_metadata_editor">Trình sửa siêu dữ liệu</string>
+    <string name="card_listening_stats">Thống kê nghe</string>
+    <string name="card_audio_bookmarks">Dấu trang âm thanh</string>
+    <string name="card_mixes">Bản mix</string>
+    <string name="card_device">Thiết bị</string>
+    <string name="card_equaliser">Bộ chỉnh âm</string>
+    <string name="splash_tagline">Nhạc của bạn, ngoại tuyến.</string>
+    <string name="setup_title">Thiết lập Glass Player</string>
+    <string name="setup_skip">Bỏ qua</string>
+    <string name="setup_step">Bước %1$d trên %2$d</string>
+    <string name="setup_welcome_title">Chào mừng đến với Glass Player</string>
+    <string name="setup_welcome_body">Nhạc của bạn, trên điện thoại. Không mạng, không tài khoản, không quảng cáo.</string>
+    <string name="setup_language_title">Chọn ngôn ngữ</string>
+    <string name="setup_language_body">Chọn ngôn ngữ cho ứng dụng. Bạn có thể đổi sau trong Cài đặt.</string>
+    <string name="setup_look_title">Chọn giao diện</string>
+    <string name="setup_look_body">Chọn Sáng, Tối hoặc Hệ thống. Giao diện khác ở trong Cài đặt.</string>
+    <string name="setup_theme_system">Hệ thống</string>
+    <string name="setup_theme_light">Sáng</string>
+    <string name="setup_theme_dark">Tối</string>
+    <string name="setup_music_title">Nhạc và thông báo</string>
+    <string name="setup_music_body">Glass Player cần quyền truy cập tệp âm thanh trên điện thoại để hiển thị và phát nhạc. Thông báo hiển thị các nút điều khiển phát.</string>
+    <string name="setup_allow_music">Cho phép truy cập nhạc</string>
+    <string name="setup_music_allowed">Đã bật quyền truy cập nhạc</string>
+    <string name="setup_allow_notifications">Cho phép thông báo</string>
+    <string name="setup_notifications_allowed">Đã bật thông báo</string>
+    <string name="setup_ready_title">Đã sẵn sàng</string>
+    <string name="setup_ready_body">Glass Player đã được thiết lập. Mở ứng dụng và phát nhạc của bạn.</string>
+    <string name="setup_finish">Mở Glass Player</string>
+    <string name="about_title">Giới thiệu Glass Player</string>
+    <string name="about_tagline">Trình phát nhạc cục bộ, ngoại tuyến. Không mạng, không tài khoản, không quảng cáo.</string>
+    <string name="about_version">Phiên bản %1$s (%2$d)</string>
+    <string name="about_built_by">Được tạo bởi MOH (@Moh23rd).</string>
+    <string name="about_licence">Mã nguồn mở theo giấy phép MIT.</string>
+    <string name="about_setup_body">Thực hiện lại các bước lần đầu. Nhạc và cài đặt của bạn vẫn giữ nguyên.</string>
+    <string name="about_open_setup">Mở trình hướng dẫn thiết lập</string>
+    <string name="info_whats_new">Có gì mới</string>
+    <string name="info_changelog">Nhật ký thay đổi</string>
+    <string name="info_licences">Giấy phép mã nguồn mở</string>
+    <string name="info_capabilities">Khả năng thiết bị</string>
+    <string name="whats_new_title">Có gì mới trong %1$s</string>
+    <string name="whats_new_full">Nhật ký thay đổi đầy đủ</string>
+    <string name="changelog_version_heading">Phiên bản %1$s · %2$s</string>
+    <string name="licences_intro">Glass Player được xây dựng bằng phần mềm mã nguồn mở. Mỗi dự án giữ giấy phép riêng.</string>
+    <string name="licences_mit">Giấy phép MIT</string>
+    <string name="licences_apache">Giấy phép Apache 2.0</string>
+    <string name="licences_full_note">Toàn văn giấy phép nằm trong tệp LICENSE và NOTICE của dự án.</string>
+    <string name="capabilities_intro">Điện thoại này hỗ trợ gì cho phát cục bộ. Đọc từ điện thoại, không cần mạng.</string>
+    <string name="cap_device">Thiết bị</string>
+    <string name="cap_android">Android</string>
+    <string name="cap_audio_outputs">Đầu ra âm thanh</string>
+    <string name="cap_output_sample_rate">Tần số lấy mẫu đầu ra</string>
+    <string name="cap_frames_per_buffer">Khung mỗi bộ đệm</string>
+    <string name="cap_low_latency">Âm thanh độ trễ thấp</string>
+    <string name="cap_haptics">Phản hồi xúc giác theo nhịp</string>
+    <string name="cap_equalizer">Bộ chỉnh âm hệ thống</string>
+    <string name="cap_formats">Định dạng âm thanh</string>
+    <string name="cap_decoders">Bộ giải mã âm thanh</string>
+    <string name="cap_battery">Tối ưu pin</string>
+    <string name="cap_memory">Bộ nhớ</string>
+    <string name="cap_storage">Bộ nhớ máy</string>
+    <string name="cap_yes">Có</string>
+    <string name="cap_no">Không</string>
+    <string name="cap_battery_unrestricted">Không giới hạn</string>
+    <string name="cap_battery_limited">Có thể bị giới hạn</string>
+    <string name="cap_storage_value">%1$s trống trên %2$s</string>
+    <string name="experimental_intro">Các cài đặt này là thử nghiệm và có thể thay đổi.</string>
+    <string name="experimental_waveform_title">Dạng sóng chi tiết</string>
+    <string name="experimental_waveform_body">Vẽ gấp đôi số vạch trên thanh tìm kiếm dạng sóng.</string>
+    <string name="experimental_recorder_title">Trình ghi hiệu năng</string>
+    <string name="experimental_recorder_body">Đo thời gian và số lần cục bộ của ứng dụng cho bảng hiệu năng. Không có gì rời khỏi điện thoại.</string>
+    <string name="experimental_open_recorder">Mở trình ghi hiệu năng</string>
+    <string name="recorder_active">Đang ghi. Đổi trong Cài đặt → Công cụ phát → Thử nghiệm.</string>
+    <string name="recorder_inactive">Đang tắt ghi. Bật trong Cài đặt → Công cụ phát → Thử nghiệm.</string>
+    <string name="recorder_timings">Thời gian</string>
+    <string name="recorder_empty">Chưa ghi dữ liệu nào.</string>
+    <string name="recorder_reset">Đặt lại</string>
+    <string name="recorder_copy">Sao chép báo cáo</string>
+    <string name="recorder_copied">Đã sao chép báo cáo</string>
+    <string name="perf_app_start">Khởi động ứng dụng</string>
+    <string name="perf_library_load">Tải thư viện</string>
+    <string name="perf_artwork_load">Tải ảnh bìa</string>
+    <string name="perf_palette_load">Bảng màu ảnh bìa</string>
+    <string name="recorder_avg">Trung bình</string>
+    <string name="recorder_max">Lâu nhất</string>
+    <string name="recorder_last">Gần nhất</string>
+    <string name="recorder_counters">Bộ đếm</string>
+    <string-array name="changelog_1_1">
+        <item>Trình hướng dẫn thiết lập mới, màn hình khởi động và bảng Có gì mới.</item>
+        <item>Các bảng Giới thiệu, Giấy phép mã nguồn mở, Khả năng thiết bị và Nhật ký thay đổi.</item>
+        <item>Cài đặt thử nghiệm và trình ghi hiệu năng cục bộ.</item>
+        <item>15 ngôn ngữ với trình chọn trong ứng dụng và dạng số nhiều đúng.</item>
+        <item>Vẫn hoàn toàn ngoại tuyến: không có mã mạng và không có quyền internet.</item>
+    </string-array>
+    <string-array name="changelog_1_0">
+        <item>Bản phát hành đầu tiên với phát nhạc ngoại tuyến, danh sách phát, lời bài hát, chủ đề, thống kê, bản mix và tiện ích màn hình chính.</item>
+        <item>Điều khiển kính chỉ trên các nút nổi cố định.</item>
+        <item>Thư viện, ảnh bìa và lời bài hát cục bộ.</item>
+        <item>Không tài khoản, không quảng cáo, không phân tích.</item>
+    </string-array>
+    <plurals name="plural_runs">
+        <item quantity="other">%d lần chạy</item>
+    </plurals>
+    <plurals name="plural_audio_outputs">
+        <item quantity="other">%d đầu ra âm thanh</item>
+    </plurals>
+</resources>

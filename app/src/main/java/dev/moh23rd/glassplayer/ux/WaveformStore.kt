@@ -9,6 +9,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
 import dev.moh23rd.glassplayer.data.Track
+import dev.moh23rd.glassplayer.info.ExperimentalStore
+import dev.moh23rd.glassplayer.info.waveformBarCount
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.util.concurrent.ConcurrentHashMap
@@ -28,19 +30,32 @@ object WaveformStore {
     var version by mutableIntStateOf(0)
         private set
 
+    /** The bar count for the saved Experimental setting: 48 standard or 96 high detail. */
+    private fun barCount(): Int = waveformBarCount(ExperimentalStore.settings)
+
     /** The real bars when decoded, otherwise a stable fallback pattern for the song. */
-    fun barsFor(track: Track): FloatArray = cache[track.id] ?: fallbackWaveform(track.id)
+    fun barsFor(track: Track): FloatArray {
+        val count = barCount()
+        return cache[track.id]?.takeIf { it.size == count } ?: fallbackWaveform(track.id, count)
+    }
 
     /** True when the bars are decoded from the file rather than the fallback. */
-    fun hasRealBars(track: Track): Boolean = cache.containsKey(track.id)
+    fun hasRealBars(track: Track): Boolean = cache[track.id]?.size == barCount()
+
+    /** Clears the decoded bars when the Experimental bar count changes. */
+    fun onBarCountChanged() {
+        cache.clear()
+        version++
+    }
 
     /** Starts decoding [track] once. Safe to call on every recomposition. */
     suspend fun ensure(context: Context, track: Track) {
-        if (cache.containsKey(track.id)) return
+        val count = barCount()
+        if (cache[track.id]?.size == count) return
         if (!loading.add(track.id)) return
         try {
             val app = context.applicationContext
-            val bars = withContext(Dispatchers.IO) { decodeWaveform(app, track) }
+            val bars = withContext(Dispatchers.IO) { decodeWaveform(app, track, count) }
             if (bars != null) cache[track.id] = bars
         } catch (_: Throwable) {
             // Keep using the fallback pattern.
@@ -51,7 +66,7 @@ object WaveformStore {
     }
 }
 
-private fun decodeWaveform(context: Context, track: Track): FloatArray? {
+private fun decodeWaveform(context: Context, track: Track, barCount: Int): FloatArray? {
     val extractor = MediaExtractor()
     var codec: MediaCodec? = null
     try {
@@ -79,7 +94,7 @@ private fun decodeWaveform(context: Context, track: Track): FloatArray? {
         val maxFrames = sampleRate.toLong() * MAX_SECONDS
         val plannedFrames = if (durationFrames > 0L) durationFrames.coerceAtMost(maxFrames) else maxFrames
         if (plannedFrames <= 0L) return null
-        val builder = WaveformBuilder(WAVEFORM_BAR_COUNT, plannedFrames)
+        val builder = WaveformBuilder(barCount, plannedFrames)
 
         codec = MediaCodec.createDecoderByType(mime)
         codec.configure(audio, null, null, 0)

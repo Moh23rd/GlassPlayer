@@ -1,0 +1,157 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="common_back">رجوع</string>
+    <string name="common_next">التالي</string>
+    <string name="common_close">إغلاق</string>
+    <string name="common_done">تم</string>
+    <string name="settings_title">الإعدادات</string>
+    <string name="section_appearance">المظهر</string>
+    <string name="section_playback">التشغيل</string>
+    <string name="section_library">المكتبة</string>
+    <string name="section_playback_tools">أدوات التشغيل</string>
+    <string name="section_about">حول</string>
+    <string name="card_theme">السمة</string>
+    <string name="card_now_playing">التشغيل الآن</string>
+    <string name="card_now_playing_look">مظهر التشغيل الآن</string>
+    <string name="card_now_playing_buttons">أزرار التشغيل الآن</string>
+    <string name="card_mini_player">المشغل المصغر</string>
+    <string name="card_gestures">الإيماءات</string>
+    <string name="card_layout">التخطيط</string>
+    <string name="card_app_icon">أيقونة التطبيق</string>
+    <string name="card_app_shell">هيكل التطبيق</string>
+    <string name="card_home">الرئيسية</string>
+    <string name="card_your_mix">مزجك</string>
+    <string name="card_share_cards">بطاقات المشاركة</string>
+    <string name="card_lyrics">الكلمات</string>
+    <string name="card_widgets">الأدوات</string>
+    <string name="card_language">اللغة</string>
+    <string name="language_body">اختر لغة التطبيق. الإعداد الافتراضي للنظام يتبع هاتفك.</string>
+    <string name="language_system">افتراضي النظام</string>
+    <string name="card_experimental">تجريبي</string>
+    <string name="card_crossfade">الدمج المتقاطع</string>
+    <string name="card_shuffle">خلط عشوائي</string>
+    <string name="card_keep_playing">الاستمرار في التشغيل</string>
+    <string name="card_loudness">مستوى الصوت</string>
+    <string name="card_playlists">قوائم التشغيل</string>
+    <string name="card_library_filters">عوامل تصفية المكتبة</string>
+    <string name="card_artist_parsing">تحليل الفنانين</string>
+    <string name="card_duplicates">العناصر المكررة</string>
+    <string name="card_lyrics_files">ملفات الكلمات</string>
+    <string name="card_artwork">الصور الفنية</string>
+    <string name="card_album_art_cache">ذاكرة التخزين المؤقت لصور الألبوم</string>
+    <string name="card_metadata_editor">محرر البيانات الوصفية</string>
+    <string name="card_listening_stats">إحصاءات الاستماع</string>
+    <string name="card_audio_bookmarks">العلامات الصوتية</string>
+    <string name="card_mixes">المزج</string>
+    <string name="card_device">الجهاز</string>
+    <string name="card_equaliser">مُعادِل الصوت</string>
+    <string name="splash_tagline">موسيقاك، دون اتصال.</string>
+    <string name="setup_title">إعداد Glass Player</string>
+    <string name="setup_skip">تخطي</string>
+    <string name="setup_step">الخطوة %1$d من %2$d</string>
+    <string name="setup_welcome_title">مرحبًا بك في Glass Player</string>
+    <string name="setup_welcome_body">موسيقاك على هاتفك. بلا شبكة، بلا حسابات، بلا إعلانات.</string>
+    <string name="setup_language_title">اختر لغتك</string>
+    <string name="setup_language_body">اختر لغة التطبيق. يمكنك تغييرها لاحقًا في الإعدادات.</string>
+    <string name="setup_look_title">اختر مظهرًا</string>
+    <string name="setup_look_body">اختر فاتح أو داكن أو النظام. المزيد من المظاهر في الإعدادات.</string>
+    <string name="setup_theme_system">النظام</string>
+    <string name="setup_theme_light">فاتح</string>
+    <string name="setup_theme_dark">داكن</string>
+    <string name="setup_music_title">موسيقاك والتنبيهات</string>
+    <string name="setup_music_body">يحتاج Glass Player إلى الوصول إلى ملفات الصوت على هاتفك لعرض أغانيك وتشغيلها. تعرض الإشعارات عناصر التحكم في التشغيل.</string>
+    <string name="setup_allow_music">السماح بالوصول إلى الموسيقى</string>
+    <string name="setup_music_allowed">الوصول إلى الموسيقى مفعّل</string>
+    <string name="setup_allow_notifications">السماح بالإشعارات</string>
+    <string name="setup_notifications_allowed">الإشعارات مفعّلة</string>
+    <string name="setup_ready_title">أنت جاهز</string>
+    <string name="setup_ready_body">تم إعداد Glass Player. افتح التطبيق وشغّل موسيقاك.</string>
+    <string name="setup_finish">فتح Glass Player</string>
+    <string name="about_title">حول Glass Player</string>
+    <string name="about_tagline">مشغل موسيقى محلي دون اتصال. بلا شبكة، بلا حسابات، بلا إعلانات.</string>
+    <string name="about_version">الإصدار %1$s (%2$d)</string>
+    <string name="about_built_by">من بناء MOH ‏(@Moh23rd).</string>
+    <string name="about_licence">مفتوح المصدر بترخيص MIT.</string>
+    <string name="about_setup_body">أعد المرور بخطوات التشغيل الأول. تبقى موسيقاك وإعداداتك كما هي.</string>
+    <string name="about_open_setup">فتح معالج الإعداد</string>
+    <string name="info_whats_new">الجديد</string>
+    <string name="info_changelog">سجل التغييرات</string>
+    <string name="info_licences">تراخيص المصادر المفتوحة</string>
+    <string name="info_capabilities">إمكانات الجهاز</string>
+    <string name="whats_new_title">الجديد في %1$s</string>
+    <string name="whats_new_full">سجل التغييرات الكامل</string>
+    <string name="changelog_version_heading">الإصدار %1$s · %2$s</string>
+    <string name="licences_intro">بُني Glass Player ببرمجيات مفتوحة المصدر. يحتفظ كل مشروع بترخيصه.</string>
+    <string name="licences_mit">ترخيص MIT</string>
+    <string name="licences_apache">ترخيص Apache 2.0</string>
+    <string name="licences_full_note">نصوص التراخيص الكاملة في ملفي LICENSE وNOTICE في المشروع.</string>
+    <string name="capabilities_intro">ما يدعمه هذا الهاتف للتشغيل المحلي. يُقرأ من الهاتف دون شبكة.</string>
+    <string name="cap_device">الجهاز</string>
+    <string name="cap_android">Android</string>
+    <string name="cap_audio_outputs">مخارج الصوت</string>
+    <string name="cap_output_sample_rate">معدل عينات الخرج</string>
+    <string name="cap_frames_per_buffer">الإطارات لكل مخزن مؤقت</string>
+    <string name="cap_low_latency">صوت منخفض التأخير</string>
+    <string name="cap_haptics">اهتزاز الإيقاع</string>
+    <string name="cap_equalizer">مُعادِل الصوت في النظام</string>
+    <string name="cap_formats">صيغ الصوت</string>
+    <string name="cap_decoders">مفككات ترميز الصوت</string>
+    <string name="cap_battery">تحسين البطارية</string>
+    <string name="cap_memory">الذاكرة</string>
+    <string name="cap_storage">التخزين</string>
+    <string name="cap_yes">نعم</string>
+    <string name="cap_no">لا</string>
+    <string name="cap_battery_unrestricted">غير مقيّد</string>
+    <string name="cap_battery_limited">قد يكون مقيّدًا</string>
+    <string name="cap_storage_value">%1$s متاح من %2$s</string>
+    <string name="experimental_intro">هذه الإعدادات تجريبية وقد تتغير.</string>
+    <string name="experimental_waveform_title">موجة عالية التفاصيل</string>
+    <string name="experimental_waveform_body">ارسم ضعف عدد الأعمدة على شريط البحث الموجي.</string>
+    <string name="experimental_recorder_title">مسجل الأداء</string>
+    <string name="experimental_recorder_body">قس أوقات التطبيق المحلية والعدادات للوحة الأداء. لا شيء يغادر هاتفك.</string>
+    <string name="experimental_open_recorder">فتح مسجل الأداء</string>
+    <string name="recorder_active">التسجيل مفعّل. غيّره في الإعدادات ← أدوات التشغيل ← تجريبي.</string>
+    <string name="recorder_inactive">التسجيل متوقف. شغّله في الإعدادات ← أدوات التشغيل ← تجريبي.</string>
+    <string name="recorder_timings">الأوقات</string>
+    <string name="recorder_empty">لم تُسجّل أي بيانات بعد.</string>
+    <string name="recorder_reset">إعادة تعيين</string>
+    <string name="recorder_copy">نسخ التقرير</string>
+    <string name="recorder_copied">تم نسخ التقرير</string>
+    <string name="perf_app_start">بدء التطبيق</string>
+    <string name="perf_library_load">تحميل المكتبة</string>
+    <string name="perf_artwork_load">تحميل الصور الفنية</string>
+    <string name="perf_palette_load">لوحة ألوان الغلاف</string>
+    <string name="recorder_avg">المتوسط</string>
+    <string name="recorder_max">الأطول</string>
+    <string name="recorder_last">الأخير</string>
+    <string name="recorder_counters">العدادات</string>
+    <string-array name="changelog_1_1">
+        <item>معالج إعداد جديد وشاشة بدء ولوحة الجديد.</item>
+        <item>لوحات حول والتراخيص مفتوحة المصدر وإمكانات الجهاز وسجل التغييرات.</item>
+        <item>إعدادات تجريبية ومسجل أداء محلي.</item>
+        <item>15 لغة مع منتقي داخل التطبيق وصيغ جمع صحيحة.</item>
+        <item>ما زال دون اتصال بالكامل: بلا شيفرة شبكة وبلا إذن الإنترنت.</item>
+    </string-array>
+    <string-array name="changelog_1_0">
+        <item>الإصدار الأول مع تشغيل الموسيقى دون اتصال وقوائم التشغيل والكلمات والسمات والإحصاءات والمزج وأدوات الشاشة الرئيسية.</item>
+        <item>عناصر تحكم زجاجية على عناصر التحكم العائمة الثابتة فقط.</item>
+        <item>مكتبة محلية وصور أغلفة محلية وكلمات محلية.</item>
+        <item>بلا حسابات، بلا إعلانات، بلا تحليلات.</item>
+    </string-array>
+    <plurals name="plural_runs">
+        <item quantity="zero">عدد مرات التشغيل: %d</item>
+        <item quantity="one">عدد مرات التشغيل: %d</item>
+        <item quantity="two">عدد مرات التشغيل: %d</item>
+        <item quantity="few">عدد مرات التشغيل: %d</item>
+        <item quantity="many">عدد مرات التشغيل: %d</item>
+        <item quantity="other">عدد مرات التشغيل: %d</item>
+    </plurals>
+    <plurals name="plural_audio_outputs">
+        <item quantity="zero">مخارج الصوت: %d</item>
+        <item quantity="one">مخارج الصوت: %d</item>
+        <item quantity="two">مخارج الصوت: %d</item>
+        <item quantity="few">مخارج الصوت: %d</item>
+        <item quantity="many">مخارج الصوت: %d</item>
+        <item quantity="other">مخارج الصوت: %d</item>
+    </plurals>
+</resources>

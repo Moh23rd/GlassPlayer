@@ -1,0 +1,151 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="common_back">Voltar</string>
+    <string name="common_next">Avançar</string>
+    <string name="common_close">Fechar</string>
+    <string name="common_done">Concluído</string>
+    <string name="settings_title">Configurações</string>
+    <string name="section_appearance">Aparência</string>
+    <string name="section_playback">Reprodução</string>
+    <string name="section_library">Biblioteca</string>
+    <string name="section_playback_tools">Ferramentas de reprodução</string>
+    <string name="section_about">Sobre</string>
+    <string name="card_theme">Tema</string>
+    <string name="card_now_playing">Reproduzindo agora</string>
+    <string name="card_now_playing_look">Aparência da reprodução</string>
+    <string name="card_now_playing_buttons">Botões da reprodução</string>
+    <string name="card_mini_player">Mini player</string>
+    <string name="card_gestures">Gestos</string>
+    <string name="card_layout">Layout</string>
+    <string name="card_app_icon">Ícone do app</string>
+    <string name="card_app_shell">Estrutura do app</string>
+    <string name="card_home">Início</string>
+    <string name="card_your_mix">Sua mix</string>
+    <string name="card_share_cards">Cartões de compartilhamento</string>
+    <string name="card_lyrics">Letras</string>
+    <string name="card_widgets">Widgets</string>
+    <string name="card_language">Idioma</string>
+    <string name="language_body">Escolha o idioma do app. O padrão do sistema segue o telefone.</string>
+    <string name="language_system">Padrão do sistema</string>
+    <string name="card_experimental">Experimental</string>
+    <string name="card_crossfade">Crossfade</string>
+    <string name="card_shuffle">Aleatório</string>
+    <string name="card_keep_playing">Continuar tocando</string>
+    <string name="card_loudness">Volume</string>
+    <string name="card_playlists">Playlists</string>
+    <string name="card_library_filters">Filtros da biblioteca</string>
+    <string name="card_artist_parsing">Análise de artistas</string>
+    <string name="card_duplicates">Duplicatas</string>
+    <string name="card_lyrics_files">Arquivos de letras</string>
+    <string name="card_artwork">Capas</string>
+    <string name="card_album_art_cache">Cache de capas</string>
+    <string name="card_metadata_editor">Editor de metadados</string>
+    <string name="card_listening_stats">Estatísticas de audição</string>
+    <string name="card_audio_bookmarks">Marcadores de áudio</string>
+    <string name="card_mixes">Mixes</string>
+    <string name="card_device">Dispositivo</string>
+    <string name="card_equaliser">Equalizador</string>
+    <string name="splash_tagline">Sua música, offline.</string>
+    <string name="setup_title">Configurar o Glass Player</string>
+    <string name="setup_skip">Pular</string>
+    <string name="setup_step">Etapa %1$d de %2$d</string>
+    <string name="setup_welcome_title">Boas-vindas ao Glass Player</string>
+    <string name="setup_welcome_body">Sua música, no seu celular. Sem rede, sem contas, sem anúncios.</string>
+    <string name="setup_language_title">Escolha o idioma</string>
+    <string name="setup_language_body">Escolha o idioma do app. Você pode mudá-lo depois em Configurações.</string>
+    <string name="setup_look_title">Escolha a aparência</string>
+    <string name="setup_look_body">Escolha Claro, Escuro ou Sistema. Mais aparências estão em Configurações.</string>
+    <string name="setup_theme_system">Sistema</string>
+    <string name="setup_theme_light">Claro</string>
+    <string name="setup_theme_dark">Escuro</string>
+    <string name="setup_music_title">Sua música e alertas</string>
+    <string name="setup_music_body">O Glass Player precisa de acesso aos arquivos de áudio do celular para mostrar e tocar suas músicas. As notificações mostram os controles de reprodução.</string>
+    <string name="setup_allow_music">Permitir acesso à música</string>
+    <string name="setup_music_allowed">O acesso à música está ativado</string>
+    <string name="setup_allow_notifications">Permitir notificações</string>
+    <string name="setup_notifications_allowed">As notificações estão ativadas</string>
+    <string name="setup_ready_title">Tudo pronto</string>
+    <string name="setup_ready_body">O Glass Player está configurado. Abra o app e toque sua música.</string>
+    <string name="setup_finish">Abrir o Glass Player</string>
+    <string name="about_title">Sobre o Glass Player</string>
+    <string name="about_tagline">Um player de música local e offline. Sem rede, sem contas, sem anúncios.</string>
+    <string name="about_version">Versão %1$s (%2$d)</string>
+    <string name="about_built_by">Criado por MOH (@Moh23rd).</string>
+    <string name="about_licence">Código aberto sob a licença MIT.</string>
+    <string name="about_setup_body">Faça as etapas da primeira vez de novo. Sua música e seus ajustes continuam iguais.</string>
+    <string name="about_open_setup">Abrir assistente de configuração</string>
+    <string name="info_whats_new">Novidades</string>
+    <string name="info_changelog">Registro de alterações</string>
+    <string name="info_licences">Licenças de código aberto</string>
+    <string name="info_capabilities">Recursos do dispositivo</string>
+    <string name="whats_new_title">Novidades da versão %1$s</string>
+    <string name="whats_new_full">Registro de alterações completo</string>
+    <string name="changelog_version_heading">Versão %1$s · %2$s</string>
+    <string name="licences_intro">O Glass Player é feito com software de código aberto. Cada projeto mantém sua própria licença.</string>
+    <string name="licences_mit">Licença MIT</string>
+    <string name="licences_apache">Licença Apache 2.0</string>
+    <string name="licences_full_note">Os textos completos das licenças estão nos arquivos LICENSE e NOTICE do projeto.</string>
+    <string name="capabilities_intro">O que este celular oferece para reprodução local. Lido do celular, sem rede.</string>
+    <string name="cap_device">Dispositivo</string>
+    <string name="cap_android">Android</string>
+    <string name="cap_audio_outputs">Saídas de áudio</string>
+    <string name="cap_output_sample_rate">Taxa de amostragem da saída</string>
+    <string name="cap_frames_per_buffer">Quadros por buffer</string>
+    <string name="cap_low_latency">Áudio de baixa latência</string>
+    <string name="cap_haptics">Háptica de ritmo</string>
+    <string name="cap_equalizer">Equalizador do sistema</string>
+    <string name="cap_formats">Formatos de áudio</string>
+    <string name="cap_decoders">Decodificadores de áudio</string>
+    <string name="cap_battery">Otimização de bateria</string>
+    <string name="cap_memory">Memória</string>
+    <string name="cap_storage">Armazenamento</string>
+    <string name="cap_yes">Sim</string>
+    <string name="cap_no">Não</string>
+    <string name="cap_battery_unrestricted">Sem restrições</string>
+    <string name="cap_battery_limited">Pode ser limitado</string>
+    <string name="cap_storage_value">%1$s livres de %2$s</string>
+    <string name="experimental_intro">Estes ajustes são experimentais e podem mudar.</string>
+    <string name="experimental_waveform_title">Forma de onda detalhada</string>
+    <string name="experimental_waveform_body">Desenha o dobro de barras na barra de busca de forma de onda.</string>
+    <string name="experimental_recorder_title">Gravador de desempenho</string>
+    <string name="experimental_recorder_body">Mede tempos e contagens locais do app para o painel de desempenho. Nada sai do seu celular.</string>
+    <string name="experimental_open_recorder">Abrir gravador de desempenho</string>
+    <string name="recorder_active">A gravação está ativada. Altere em Configurações → Ferramentas de reprodução → Experimental.</string>
+    <string name="recorder_inactive">A gravação está desativada. Ative em Configurações → Ferramentas de reprodução → Experimental.</string>
+    <string name="recorder_timings">Tempos</string>
+    <string name="recorder_empty">Nenhum dado gravado ainda.</string>
+    <string name="recorder_reset">Redefinir</string>
+    <string name="recorder_copy">Copiar relatório</string>
+    <string name="recorder_copied">Relatório copiado</string>
+    <string name="perf_app_start">Início do app</string>
+    <string name="perf_library_load">Carregamento da biblioteca</string>
+    <string name="perf_artwork_load">Carregamento de capas</string>
+    <string name="perf_palette_load">Paleta da capa</string>
+    <string name="recorder_avg">Média</string>
+    <string name="recorder_max">Mais longo</string>
+    <string name="recorder_last">Último</string>
+    <string name="recorder_counters">Contadores</string>
+    <string-array name="changelog_1_1">
+        <item>Novo assistente de configuração, tela de abertura e painel de Novidades.</item>
+        <item>Painéis Sobre, Licenças de código aberto, Recursos do dispositivo e Registro de alterações.</item>
+        <item>Ajustes experimentais e gravador de desempenho local.</item>
+        <item>15 idiomas com seletor no app e formas plurais corretas.</item>
+        <item>Continua totalmente offline: sem código de rede e sem permissão de internet.</item>
+    </string-array>
+    <string-array name="changelog_1_0">
+        <item>Primeira versão com reprodução de música offline, playlists, letras, temas, estatísticas, mixes e widgets da tela inicial.</item>
+        <item>Controles de vidro apenas em controles flutuantes fixos.</item>
+        <item>Biblioteca, capas e letras locais.</item>
+        <item>Sem contas, sem anúncios e sem análise.</item>
+    </string-array>
+    <plurals name="plural_runs">
+        <item quantity="one">%d execução</item>
+        <item quantity="many">%d execuções</item>
+        <item quantity="other">%d execuções</item>
+    </plurals>
+    <plurals name="plural_audio_outputs">
+        <item quantity="one">%d saída de áudio</item>
+        <item quantity="many">%d saídas de áudio</item>
+        <item quantity="other">%d saídas de áudio</item>
+    </plurals>
+</resources>

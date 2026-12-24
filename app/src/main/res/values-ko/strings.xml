@@ -1,0 +1,147 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="common_back">뒤로</string>
+    <string name="common_next">다음</string>
+    <string name="common_close">닫기</string>
+    <string name="common_done">완료</string>
+    <string name="settings_title">설정</string>
+    <string name="section_appearance">화면</string>
+    <string name="section_playback">재생</string>
+    <string name="section_library">라이브러리</string>
+    <string name="section_playback_tools">재생 도구</string>
+    <string name="section_about">정보</string>
+    <string name="card_theme">테마</string>
+    <string name="card_now_playing">지금 재생 중</string>
+    <string name="card_now_playing_look">지금 재생 중 모양</string>
+    <string name="card_now_playing_buttons">지금 재생 중 버튼</string>
+    <string name="card_mini_player">미니 플레이어</string>
+    <string name="card_gestures">동작</string>
+    <string name="card_layout">레이아웃</string>
+    <string name="card_app_icon">앱 아이콘</string>
+    <string name="card_app_shell">앱 셸</string>
+    <string name="card_home">홈</string>
+    <string name="card_your_mix">내 믹스</string>
+    <string name="card_share_cards">공유 카드</string>
+    <string name="card_lyrics">가사</string>
+    <string name="card_widgets">위젯</string>
+    <string name="card_language">언어</string>
+    <string name="language_body">앱 언어를 선택하세요. 시스템 기본값은 휴대전화 설정을 따릅니다.</string>
+    <string name="language_system">시스템 기본값</string>
+    <string name="card_experimental">실험적</string>
+    <string name="card_crossfade">크로스페이드</string>
+    <string name="card_shuffle">셔플</string>
+    <string name="card_keep_playing">계속 재생</string>
+    <string name="card_loudness">음량</string>
+    <string name="card_playlists">재생목록</string>
+    <string name="card_library_filters">라이브러리 필터</string>
+    <string name="card_artist_parsing">아티스트 구분</string>
+    <string name="card_duplicates">중복 항목</string>
+    <string name="card_lyrics_files">가사 파일</string>
+    <string name="card_artwork">아트워크</string>
+    <string name="card_album_art_cache">앨범 아트 캐시</string>
+    <string name="card_metadata_editor">메타데이터 편집기</string>
+    <string name="card_listening_stats">청취 통계</string>
+    <string name="card_audio_bookmarks">오디오 북마크</string>
+    <string name="card_mixes">믹스</string>
+    <string name="card_device">기기</string>
+    <string name="card_equaliser">이퀄라이저</string>
+    <string name="splash_tagline">내 음악, 오프라인.</string>
+    <string name="setup_title">Glass Player 설정</string>
+    <string name="setup_skip">건너뛰기</string>
+    <string name="setup_step">%2$d단계 중 %1$d단계</string>
+    <string name="setup_welcome_title">Glass Player에 오신 것을 환영합니다</string>
+    <string name="setup_welcome_body">내 휴대전화의 음악. 네트워크, 계정, 광고 없음.</string>
+    <string name="setup_language_title">언어 선택</string>
+    <string name="setup_language_body">앱 언어를 선택하세요. 나중에 설정에서 변경할 수 있습니다.</string>
+    <string name="setup_look_title">모양 선택</string>
+    <string name="setup_look_body">밝게, 어둡게 또는 시스템을 선택하세요. 더 많은 모양은 설정에 있습니다.</string>
+    <string name="setup_theme_system">시스템</string>
+    <string name="setup_theme_light">밝게</string>
+    <string name="setup_theme_dark">어둡게</string>
+    <string name="setup_music_title">음악과 알림</string>
+    <string name="setup_music_body">Glass Player가 노래를 표시하고 재생하려면 휴대전화의 오디오 파일에 접근해야 합니다. 알림에는 재생 컨트롤이 표시됩니다.</string>
+    <string name="setup_allow_music">음악 접근 허용</string>
+    <string name="setup_music_allowed">음악 접근이 켜져 있음</string>
+    <string name="setup_allow_notifications">알림 허용</string>
+    <string name="setup_notifications_allowed">알림이 켜져 있음</string>
+    <string name="setup_ready_title">준비 완료</string>
+    <string name="setup_ready_body">Glass Player 설정이 끝났습니다. 앱을 열고 음악을 재생하세요.</string>
+    <string name="setup_finish">Glass Player 열기</string>
+    <string name="about_title">Glass Player 정보</string>
+    <string name="about_tagline">오프라인 로컬 음악 플레이어. 네트워크, 계정, 광고 없음.</string>
+    <string name="about_version">버전 %1$s (%2$d)</string>
+    <string name="about_built_by">MOH(@Moh23rd) 제작.</string>
+    <string name="about_licence">MIT 라이선스 오픈 소스.</string>
+    <string name="about_setup_body">첫 실행 단계를 다시 진행합니다. 음악과 설정은 그대로 유지됩니다.</string>
+    <string name="about_open_setup">설정 마법사 열기</string>
+    <string name="info_whats_new">새 소식</string>
+    <string name="info_changelog">변경 기록</string>
+    <string name="info_licences">오픈 소스 라이선스</string>
+    <string name="info_capabilities">기기 기능</string>
+    <string name="whats_new_title">%1$s의 새 소식</string>
+    <string name="whats_new_full">전체 변경 기록</string>
+    <string name="changelog_version_heading">버전 %1$s · %2$s</string>
+    <string name="licences_intro">Glass Player는 오픈 소스 소프트웨어로 만들어졌습니다. 각 프로젝트는 자체 라이선스를 유지합니다.</string>
+    <string name="licences_mit">MIT 라이선스</string>
+    <string name="licences_apache">Apache 라이선스 2.0</string>
+    <string name="licences_full_note">전체 라이선스 문서는 프로젝트의 LICENSE 및 NOTICE 파일에 있습니다.</string>
+    <string name="capabilities_intro">이 휴대전화가 로컬 재생을 위해 지원하는 기능입니다. 네트워크 없이 휴대전화에서 읽습니다.</string>
+    <string name="cap_device">기기</string>
+    <string name="cap_android">Android</string>
+    <string name="cap_audio_outputs">오디오 출력</string>
+    <string name="cap_output_sample_rate">출력 샘플링 속도</string>
+    <string name="cap_frames_per_buffer">버퍼당 프레임</string>
+    <string name="cap_low_latency">저지연 오디오</string>
+    <string name="cap_haptics">리듬 햅틱</string>
+    <string name="cap_equalizer">시스템 이퀄라이저</string>
+    <string name="cap_formats">오디오 형식</string>
+    <string name="cap_decoders">오디오 디코더</string>
+    <string name="cap_battery">배터리 최적화</string>
+    <string name="cap_memory">메모리</string>
+    <string name="cap_storage">저장 공간</string>
+    <string name="cap_yes">예</string>
+    <string name="cap_no">아니요</string>
+    <string name="cap_battery_unrestricted">제한 없음</string>
+    <string name="cap_battery_limited">제한될 수 있음</string>
+    <string name="cap_storage_value">%2$s 중 %1$s 남음</string>
+    <string name="experimental_intro">이 설정은 실험적이며 변경될 수 있습니다.</string>
+    <string name="experimental_waveform_title">고해상도 파형</string>
+    <string name="experimental_waveform_body">파형 탐색 막대에 두 배 많은 막대를 표시합니다.</string>
+    <string name="experimental_recorder_title">성능 기록기</string>
+    <string name="experimental_recorder_body">성능 패널을 위해 앱의 로컬 시간과 횟수를 측정합니다. 아무것도 휴대전화를 벗어나지 않습니다.</string>
+    <string name="experimental_open_recorder">성능 기록기 열기</string>
+    <string name="recorder_active">기록이 켜져 있습니다. 설정 → 재생 도구 → 실험적에서 변경하세요.</string>
+    <string name="recorder_inactive">기록이 꺼져 있습니다. 설정 → 재생 도구 → 실험적에서 켜세요.</string>
+    <string name="recorder_timings">시간</string>
+    <string name="recorder_empty">아직 기록된 데이터가 없습니다.</string>
+    <string name="recorder_reset">재설정</string>
+    <string name="recorder_copy">보고서 복사</string>
+    <string name="recorder_copied">보고서 복사됨</string>
+    <string name="perf_app_start">앱 시작</string>
+    <string name="perf_library_load">라이브러리 로드</string>
+    <string name="perf_artwork_load">아트워크 로드</string>
+    <string name="perf_palette_load">커버 팔레트</string>
+    <string name="recorder_avg">평균</string>
+    <string name="recorder_max">최장</string>
+    <string name="recorder_last">마지막</string>
+    <string name="recorder_counters">카운터</string>
+    <string-array name="changelog_1_1">
+        <item>새 설정 마법사, 시작 화면, 새 소식 패널.</item>
+        <item>정보, 오픈 소스 라이선스, 기기 기능, 변경 기록 패널.</item>
+        <item>실험적 설정과 로컬 성능 기록기.</item>
+        <item>앱 내 선택기와 올바른 복수형을 지원하는 15개 언어.</item>
+        <item>여전히 완전 오프라인: 네트워크 코드와 인터넷 권한 없음.</item>
+    </string-array>
+    <string-array name="changelog_1_0">
+        <item>오프라인 음악 재생, 재생목록, 가사, 테마, 통계, 믹스, 홈 화면 위젯을 담은 첫 출시.</item>
+        <item>유리 컨트롤은 고정된 떠 있는 컨트롤에만 사용.</item>
+        <item>로컬 라이브러리, 로컬 커버 아트, 로컬 가사.</item>
+        <item>계정, 광고, 분석 없음.</item>
+    </string-array>
+    <plurals name="plural_runs">
+        <item quantity="other">%d회 실행</item>
+    </plurals>
+    <plurals name="plural_audio_outputs">
+        <item quantity="other">오디오 출력 %d개</item>
+    </plurals>
+</resources>

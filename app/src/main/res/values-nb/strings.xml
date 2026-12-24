@@ -1,0 +1,149 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="common_back">Tilbake</string>
+    <string name="common_next">Neste</string>
+    <string name="common_close">Lukk</string>
+    <string name="common_done">Ferdig</string>
+    <string name="settings_title">Innstillinger</string>
+    <string name="section_appearance">Utseende</string>
+    <string name="section_playback">Avspilling</string>
+    <string name="section_library">Bibliotek</string>
+    <string name="section_playback_tools">Avspillingsverktøy</string>
+    <string name="section_about">Om</string>
+    <string name="card_theme">Tema</string>
+    <string name="card_now_playing">Spilles nå</string>
+    <string name="card_now_playing_look">Utseende for avspilling</string>
+    <string name="card_now_playing_buttons">Knapper for avspilling</string>
+    <string name="card_mini_player">Miniavspiller</string>
+    <string name="card_gestures">Bevegelser</string>
+    <string name="card_layout">Oppsett</string>
+    <string name="card_app_icon">App-ikon</string>
+    <string name="card_app_shell">App-skall</string>
+    <string name="card_home">Hjem</string>
+    <string name="card_your_mix">Din mix</string>
+    <string name="card_share_cards">Delingskort</string>
+    <string name="card_lyrics">Tekster</string>
+    <string name="card_widgets">Widgeter</string>
+    <string name="card_language">Språk</string>
+    <string name="language_body">Velg språket for appen. Systemstandard følger telefonen.</string>
+    <string name="language_system">Systemstandard</string>
+    <string name="card_experimental">Eksperimentelt</string>
+    <string name="card_crossfade">Overgang</string>
+    <string name="card_shuffle">Tilfeldig</string>
+    <string name="card_keep_playing">Fortsett å spille</string>
+    <string name="card_loudness">Lydstyrke</string>
+    <string name="card_playlists">Spillelister</string>
+    <string name="card_library_filters">Biblioteksfiltre</string>
+    <string name="card_artist_parsing">Artistinndeling</string>
+    <string name="card_duplicates">Duplikater</string>
+    <string name="card_lyrics_files">Tekstfiler</string>
+    <string name="card_artwork">Omslag</string>
+    <string name="card_album_art_cache">Cache for albumomslag</string>
+    <string name="card_metadata_editor">Metadataredigering</string>
+    <string name="card_listening_stats">Lytterstatistikk</string>
+    <string name="card_audio_bookmarks">Lydbokmerker</string>
+    <string name="card_mixes">Mikser</string>
+    <string name="card_device">Enhet</string>
+    <string name="card_equaliser">Utjevner</string>
+    <string name="splash_tagline">Musikken din, frakoblet.</string>
+    <string name="setup_title">Sett opp Glass Player</string>
+    <string name="setup_skip">Hopp over</string>
+    <string name="setup_step">Trinn %1$d av %2$d</string>
+    <string name="setup_welcome_title">Velkommen til Glass Player</string>
+    <string name="setup_welcome_body">Musikken din, på telefonen. Uten nettverk, kontoer eller annonser.</string>
+    <string name="setup_language_title">Velg språk</string>
+    <string name="setup_language_body">Velg språket for appen. Du kan endre det senere i Innstillinger.</string>
+    <string name="setup_look_title">Velg et utseende</string>
+    <string name="setup_look_body">Velg Lyst, Mørkt eller System. Flere utseender er i Innstillinger.</string>
+    <string name="setup_theme_system">System</string>
+    <string name="setup_theme_light">Lyst</string>
+    <string name="setup_theme_dark">Mørkt</string>
+    <string name="setup_music_title">Musikken og varsler</string>
+    <string name="setup_music_body">Glass Player trenger tilgang til lydfilene på telefonen for å vise og spille sangene dine. Varsler viser avspillingsknappene.</string>
+    <string name="setup_allow_music">Tillat tilgang til musikk</string>
+    <string name="setup_music_allowed">Tilgang til musikk er på</string>
+    <string name="setup_allow_notifications">Tillat varsler</string>
+    <string name="setup_notifications_allowed">Varsler er på</string>
+    <string name="setup_ready_title">Alt er klart</string>
+    <string name="setup_ready_body">Glass Player er satt opp. Åpne appen og spill musikken din.</string>
+    <string name="setup_finish">Åpne Glass Player</string>
+    <string name="about_title">Om Glass Player</string>
+    <string name="about_tagline">En lokal, frakoblet musikkavspiller. Uten nettverk, kontoer eller annonser.</string>
+    <string name="about_version">Versjon %1$s (%2$d)</string>
+    <string name="about_built_by">Laget av MOH (@Moh23rd).</string>
+    <string name="about_licence">Åpen kildekode under MIT-lisensen.</string>
+    <string name="about_setup_body">Gå gjennom førstegangsstegene igjen. Musikken og innstillingene blir som de er.</string>
+    <string name="about_open_setup">Åpne oppsettveiviser</string>
+    <string name="info_whats_new">Nyheter</string>
+    <string name="info_changelog">Endringslogg</string>
+    <string name="info_licences">Åpen kildekode-lisenser</string>
+    <string name="info_capabilities">Enhetsmuligheter</string>
+    <string name="whats_new_title">Nyheter i %1$s</string>
+    <string name="whats_new_full">Full endringslogg</string>
+    <string name="changelog_version_heading">Versjon %1$s · %2$s</string>
+    <string name="licences_intro">Glass Player er bygget med åpen kildekode. Hvert prosjekt beholder sin egen lisens.</string>
+    <string name="licences_mit">MIT-lisens</string>
+    <string name="licences_apache">Apache-lisens 2.0</string>
+    <string name="licences_full_note">De fulle lisensene ligger i filene LICENSE og NOTICE i prosjektet.</string>
+    <string name="capabilities_intro">Hva denne telefonen støtter for lokal avspilling. Lest fra telefonen, uten nettverk.</string>
+    <string name="cap_device">Enhet</string>
+    <string name="cap_android">Android</string>
+    <string name="cap_audio_outputs">Lydutganger</string>
+    <string name="cap_output_sample_rate">Utgangens samplingsfrekvens</string>
+    <string name="cap_frames_per_buffer">Rammever per buffer</string>
+    <string name="cap_low_latency">Lavlatenslyd</string>
+    <string name="cap_haptics">Rytmehaptikk</string>
+    <string name="cap_equalizer">Systemutjevner</string>
+    <string name="cap_formats">Lydformater</string>
+    <string name="cap_decoders">Lyddekodere</string>
+    <string name="cap_battery">Batterioptimalisering</string>
+    <string name="cap_memory">Minne</string>
+    <string name="cap_storage">Lagring</string>
+    <string name="cap_yes">Ja</string>
+    <string name="cap_no">Nei</string>
+    <string name="cap_battery_unrestricted">Ubegrenset</string>
+    <string name="cap_battery_limited">Kan være begrenset</string>
+    <string name="cap_storage_value">%1$s ledig av %2$s</string>
+    <string name="experimental_intro">Disse innstillingene er eksperimentelle og kan endres.</string>
+    <string name="experimental_waveform_title">Detaljert bølgeform</string>
+    <string name="experimental_waveform_body">Tegner dobbelt så mange søyler på bølgeform-søkelinjen.</string>
+    <string name="experimental_recorder_title">Ytelsesopptaker</string>
+    <string name="experimental_recorder_body">Måler lokale apptider og tellinger for ytelsespanelet. Ingenting forlater telefonen.</string>
+    <string name="experimental_open_recorder">Åpne ytelsesopptaker</string>
+    <string name="recorder_active">Opptak er på. Endre det i Innstillinger → Avspillingsverktøy → Eksperimentelt.</string>
+    <string name="recorder_inactive">Opptak er av. Slå det på i Innstillinger → Avspillingsverktøy → Eksperimentelt.</string>
+    <string name="recorder_timings">Tider</string>
+    <string name="recorder_empty">Ingen data registrert ennå.</string>
+    <string name="recorder_reset">Tilbakestill</string>
+    <string name="recorder_copy">Kopier rapport</string>
+    <string name="recorder_copied">Rapport kopiert</string>
+    <string name="perf_app_start">Appstart</string>
+    <string name="perf_library_load">Biblioteklasting</string>
+    <string name="perf_artwork_load">Omslagslasting</string>
+    <string name="perf_palette_load">Omslagspalett</string>
+    <string name="recorder_avg">Gjennomsnitt</string>
+    <string name="recorder_max">Lengste</string>
+    <string name="recorder_last">Siste</string>
+    <string name="recorder_counters">Tellere</string>
+    <string-array name="changelog_1_1">
+        <item>Ny oppsettveiviser, oppstartsskjerm og Nyheter-panel.</item>
+        <item>Paneler for Om, åpen kildekode-lisenser, enhetsmuligheter og endringslogg.</item>
+        <item>Eksperimentelle innstillinger og lokal ytelsesopptaker.</item>
+        <item>15 språk med velger i appen og riktige flertallsformer.</item>
+        <item>Fortsatt helt frakoblet: ingen nettverkskode og ingen internett-tillatelse.</item>
+    </string-array>
+    <string-array name="changelog_1_0">
+        <item>Første utgave med frakoblet musikkavspilling, spillelister, tekster, temaer, statistikk, mikser og startskjermwidgeter.</item>
+        <item>Glasselementer bare på faste flytende kontroller.</item>
+        <item>Lokalt bibliotek, lokale omslag og lokale tekster.</item>
+        <item>Ingen kontoer, annonser eller analyse.</item>
+    </string-array>
+    <plurals name="plural_runs">
+        <item quantity="one">%d kjøring</item>
+        <item quantity="other">%d kjøringer</item>
+    </plurals>
+    <plurals name="plural_audio_outputs">
+        <item quantity="one">%d lydutgang</item>
+        <item quantity="other">%d lydutganger</item>
+    </plurals>
+</resources>

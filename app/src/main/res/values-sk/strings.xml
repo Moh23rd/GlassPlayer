@@ -1,0 +1,153 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="common_back">Späť</string>
+    <string name="common_next">Ďalej</string>
+    <string name="common_close">Zavrieť</string>
+    <string name="common_done">Hotovo</string>
+    <string name="settings_title">Nastavenia</string>
+    <string name="section_appearance">Vzhľad</string>
+    <string name="section_playback">Prehrávanie</string>
+    <string name="section_library">Knižnica</string>
+    <string name="section_playback_tools">Nástroje prehrávania</string>
+    <string name="section_about">O aplikácii</string>
+    <string name="card_theme">Motív</string>
+    <string name="card_now_playing">Teraz sa prehráva</string>
+    <string name="card_now_playing_look">Vzhľad prehrávania</string>
+    <string name="card_now_playing_buttons">Tlačidlá prehrávania</string>
+    <string name="card_mini_player">Miniprehrávač</string>
+    <string name="card_gestures">Gesty</string>
+    <string name="card_layout">Rozloženie</string>
+    <string name="card_app_icon">Ikona aplikácie</string>
+    <string name="card_app_shell">Rozhranie aplikácie</string>
+    <string name="card_home">Domov</string>
+    <string name="card_your_mix">Váš mix</string>
+    <string name="card_share_cards">Karty na zdieľanie</string>
+    <string name="card_lyrics">Texty</string>
+    <string name="card_widgets">Widgety</string>
+    <string name="card_language">Jazyk</string>
+    <string name="language_body">Vyberte jazyk aplikácie. Systémový predvolený sleduje telefón.</string>
+    <string name="language_system">Systémový predvolený</string>
+    <string name="card_experimental">Experimentálne</string>
+    <string name="card_crossfade">Prelínanie</string>
+    <string name="card_shuffle">Náhodné prehrávanie</string>
+    <string name="card_keep_playing">Pokračovať v prehrávaní</string>
+    <string name="card_loudness">Hlasitosť</string>
+    <string name="card_playlists">Playlisty</string>
+    <string name="card_library_filters">Filtre knižnice</string>
+    <string name="card_artist_parsing">Spracovanie interpretov</string>
+    <string name="card_duplicates">Duplikáty</string>
+    <string name="card_lyrics_files">Súbory textov</string>
+    <string name="card_artwork">Obaly</string>
+    <string name="card_album_art_cache">Vyrovnávacia pamäť obalov</string>
+    <string name="card_metadata_editor">Editor metadát</string>
+    <string name="card_listening_stats">Štatistiky počúvania</string>
+    <string name="card_audio_bookmarks">Zvukové záložky</string>
+    <string name="card_mixes">Mixy</string>
+    <string name="card_device">Zariadenie</string>
+    <string name="card_equaliser">Ekvalizér</string>
+    <string name="splash_tagline">Hudba bez pripojenia.</string>
+    <string name="setup_title">Nastaviť Glass Player</string>
+    <string name="setup_skip">Preskočiť</string>
+    <string name="setup_step">Krok %1$d z %2$d</string>
+    <string name="setup_welcome_title">Vitajte v Glass Player</string>
+    <string name="setup_welcome_body">Vaša hudba v telefóne. Bez siete, účtov a reklám.</string>
+    <string name="setup_language_title">Vyberte jazyk</string>
+    <string name="setup_language_body">Vyberte jazyk aplikácie. Neskôr ho zmeníte v nastaveniach.</string>
+    <string name="setup_look_title">Vyberte vzhľad</string>
+    <string name="setup_look_body">Vyberte Svetlý, Tmavý alebo Systém. Ďalšie vzhľady sú v nastaveniach.</string>
+    <string name="setup_theme_system">Systém</string>
+    <string name="setup_theme_light">Svetlý</string>
+    <string name="setup_theme_dark">Tmavý</string>
+    <string name="setup_music_title">Hudba a upozornenia</string>
+    <string name="setup_music_body">Glass Player potrebuje prístup k zvukovým súborom v telefóne, aby mohol zobraziť a prehrať vaše piesne. Upozornenia zobrazujú ovládanie prehrávania.</string>
+    <string name="setup_allow_music">Povoliť prístup k hudbe</string>
+    <string name="setup_music_allowed">Prístup k hudbe je povolený</string>
+    <string name="setup_allow_notifications">Povoliť upozornenia</string>
+    <string name="setup_notifications_allowed">Upozornenia sú povolené</string>
+    <string name="setup_ready_title">Všetko je pripravené</string>
+    <string name="setup_ready_body">Glass Player je nastavený. Otvorte aplikáciu a prehrajte svoju hudbu.</string>
+    <string name="setup_finish">Otvoriť Glass Player</string>
+    <string name="about_title">O aplikácii Glass Player</string>
+    <string name="about_tagline">Miestny prehrávač hudby bez pripojenia. Bez siete, účtov a reklám.</string>
+    <string name="about_version">Verzia %1$s (%2$d)</string>
+    <string name="about_built_by">Vytvoril MOH (@Moh23rd).</string>
+    <string name="about_licence">Open source pod licenciou MIT.</string>
+    <string name="about_setup_body">Prejdite znova krokmi prvého spustenia. Hudba a nastavenia zostanú bez zmeny.</string>
+    <string name="about_open_setup">Otvoriť sprievodcu nastavením</string>
+    <string name="info_whats_new">Novinky</string>
+    <string name="info_changelog">Zoznam zmien</string>
+    <string name="info_licences">Licencie open source</string>
+    <string name="info_capabilities">Možnosti zariadenia</string>
+    <string name="whats_new_title">Novinky vo verzii %1$s</string>
+    <string name="whats_new_full">Úplný zoznam zmien</string>
+    <string name="changelog_version_heading">Verzia %1$s · %2$s</string>
+    <string name="licences_intro">Glass Player je postavený na open-source softvéri. Každý projekt má vlastnú licenciu.</string>
+    <string name="licences_mit">Licencia MIT</string>
+    <string name="licences_apache">Licencia Apache 2.0</string>
+    <string name="licences_full_note">Úplné texty licencií sú v súboroch LICENSE a NOTICE projektu.</string>
+    <string name="capabilities_intro">Čo tento telefón podporuje pri miestnom prehrávaní. Načítané z telefónu bez siete.</string>
+    <string name="cap_device">Zariadenie</string>
+    <string name="cap_android">Android</string>
+    <string name="cap_audio_outputs">Zvukové výstupy</string>
+    <string name="cap_output_sample_rate">Vzorkovacia frekvencia výstupu</string>
+    <string name="cap_frames_per_buffer">Snímky na vyrovnávaciu pamäť</string>
+    <string name="cap_low_latency">Nízkolatenčný zvuk</string>
+    <string name="cap_haptics">Rytmická haptika</string>
+    <string name="cap_equalizer">Systémový ekvalizér</string>
+    <string name="cap_formats">Zvukové formáty</string>
+    <string name="cap_decoders">Zvukové dekodéry</string>
+    <string name="cap_battery">Optimalizácia batérie</string>
+    <string name="cap_memory">Pamäť</string>
+    <string name="cap_storage">Úložisko</string>
+    <string name="cap_yes">Áno</string>
+    <string name="cap_no">Nie</string>
+    <string name="cap_battery_unrestricted">Bez obmedzenia</string>
+    <string name="cap_battery_limited">Môže byť obmedzené</string>
+    <string name="cap_storage_value">%1$s voľných z %2$s</string>
+    <string name="experimental_intro">Tieto nastavenia sú experimentálne a môžu sa zmeniť.</string>
+    <string name="experimental_waveform_title">Podrobný priebeh vlny</string>
+    <string name="experimental_waveform_body">Vykreslí dvakrát viac stĺpcov na vyhľadávacej lište priebehu vlny.</string>
+    <string name="experimental_recorder_title">Záznamník výkonu</string>
+    <string name="experimental_recorder_body">Meria miestne časy aplikácie a počty pre panel výkonu. Nič neopúšťa váš telefón.</string>
+    <string name="experimental_open_recorder">Otvoriť záznamník výkonu</string>
+    <string name="recorder_active">Záznam je zapnutý. Zmeňte to v Nastavenia → Nástroje prehrávania → Experimentálne.</string>
+    <string name="recorder_inactive">Záznam je vypnutý. Zapnite ho v Nastavenia → Nástroje prehrávania → Experimentálne.</string>
+    <string name="recorder_timings">Časy</string>
+    <string name="recorder_empty">Zatiaľ nie sú zaznamenané žiadne údaje.</string>
+    <string name="recorder_reset">Obnoviť</string>
+    <string name="recorder_copy">Kopírovať správu</string>
+    <string name="recorder_copied">Správa skopírovaná</string>
+    <string name="perf_app_start">Spustenie aplikácie</string>
+    <string name="perf_library_load">Načítanie knižnice</string>
+    <string name="perf_artwork_load">Načítanie obalov</string>
+    <string name="perf_palette_load">Paleta obalu</string>
+    <string name="recorder_avg">Priemer</string>
+    <string name="recorder_max">Najdlhšie</string>
+    <string name="recorder_last">Posledné</string>
+    <string name="recorder_counters">Počítadlá</string>
+    <string-array name="changelog_1_1">
+        <item>Nový sprievodca nastavením, úvodná obrazovka a panel Novinky.</item>
+        <item>Panely O aplikácii, Licencie open source, Možnosti zariadenia a Zoznam zmien.</item>
+        <item>Experimentálne nastavenia a miestny záznamník výkonu.</item>
+        <item>15 jazykov s výberom v aplikácii a správnymi tvarmi množného čísla.</item>
+        <item>Stále plne offline: žiadny sieťový kód a žiadne povolenie na internet.</item>
+    </string-array>
+    <string-array name="changelog_1_0">
+        <item>Prvé vydanie s offline prehrávaním hudby, playlistmi, textami, motívmi, štatistikami, mixmi a widgetmi na domovskej obrazovke.</item>
+        <item>Sklenené ovládacie prvky len na pevných plávajúcich prvkoch.</item>
+        <item>Miestna knižnica, miestne obaly a miestne texty.</item>
+        <item>Bez účtov, reklám a analytiky.</item>
+    </string-array>
+    <plurals name="plural_runs">
+        <item quantity="one">%d beh</item>
+        <item quantity="few">%d behy</item>
+        <item quantity="many">%d behu</item>
+        <item quantity="other">%d behov</item>
+    </plurals>
+    <plurals name="plural_audio_outputs">
+        <item quantity="one">%d zvukový výstup</item>
+        <item quantity="few">%d zvukové výstupy</item>
+        <item quantity="many">%d zvukového výstupu</item>
+        <item quantity="other">%d zvukových výstupov</item>
+    </plurals>
+</resources>

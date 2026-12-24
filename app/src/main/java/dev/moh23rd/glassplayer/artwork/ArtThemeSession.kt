@@ -7,6 +7,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import dev.moh23rd.glassplayer.data.Track
+import dev.moh23rd.glassplayer.info.PerfCounter
+import dev.moh23rd.glassplayer.info.PerfMetric
+import dev.moh23rd.glassplayer.info.PerformanceRecorder
 import dev.moh23rd.glassplayer.settings.AppSettings
 import dev.supergooey.materialglass.ui.theme.ThemeSettings
 import kotlinx.coroutines.Dispatchers
@@ -35,13 +38,22 @@ object ArtThemeSession {
         val app = context.applicationContext
         val entries = AppSettings.artPaletteEntriesState
         val cached = findArtPalette(entries, track.uri, track.fileModifiedSec)
+        var computeMs = 0.0
         val computed = if (cached == null) {
             withContext(Dispatchers.IO) {
-                runCatching { ArtworkLoader.loadPalette(app, track, AppSettings.paletteAccuracyState) }.getOrNull()
+                val started = System.nanoTime()
+                val palette = runCatching {
+                    ArtworkLoader.loadPalette(app, track, AppSettings.paletteAccuracyState)
+                }.getOrNull()
+                computeMs = (System.nanoTime() - started) / 1_000_000.0
+                palette
             }
         } else {
+            PerformanceRecorder.increment(PerfCounter.PaletteCacheHit)
             null
         }
+        if (cached == null) PerformanceRecorder.record(PerfMetric.PaletteLoad, computeMs)
+        if (computed != null) PerformanceRecorder.increment(PerfCounter.PaletteComputed)
         val palette = cached ?: computed
         if (computed != null) {
             withContext(Dispatchers.Main) {

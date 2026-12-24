@@ -39,6 +39,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -52,6 +53,9 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import dev.moh23rd.glassplayer.artwork.ArtThemeSession
 import dev.moh23rd.glassplayer.artwork.ArtworkFolderScanner
+import dev.moh23rd.glassplayer.info.PerfCounter
+import dev.moh23rd.glassplayer.info.PerfMetric
+import dev.moh23rd.glassplayer.info.PerformanceRecorder
 import dev.moh23rd.glassplayer.library.LibraryCache
 import dev.moh23rd.glassplayer.library.LibraryEvents
 import dev.moh23rd.glassplayer.library.LibrarySection
@@ -110,11 +114,11 @@ fun AppShell(player: PlayerController) {
     // Read the live settings state, so changes in Settings apply at once.
     val visibleTabs = sanitizeTabs(AppSettings.visibleTabsState).ifEmpty { DEFAULT_TABS }
     val defaultTab = resolveDefaultTab(AppSettings.defaultTabState, visibleTabs)
-    var currentTab by remember { mutableStateOf(defaultTab) }
+    var currentTab by rememberSaveable { mutableStateOf(defaultTab) }
     var librarySection by remember { mutableStateOf(LibrarySection.Songs) }
     var detail by remember { mutableStateOf<LibraryDetail?>(null) }
     var detailFromTab by remember { mutableStateOf(AppTab.Library) }
-    var overlay by remember { mutableStateOf(Overlay.None) }
+    var overlay by rememberSaveable { mutableStateOf(Overlay.None) }
     var recapPeriod by remember { mutableStateOf<RecapPeriod?>(null) }
     var sidebarOpen by remember { mutableStateOf(false) }
     var hasPermission by remember { mutableStateOf(MediaStoreSource.hasPermission(context)) }
@@ -134,6 +138,7 @@ fun AppShell(player: PlayerController) {
         hasPermission = MediaStoreSource.hasPermission(context)
         if (hasPermission) {
             loading = true
+            val started = System.nanoTime()
             try {
                 val fresh = MediaStoreSource.load(context)
                 LibraryCache.tracks = fresh
@@ -142,6 +147,8 @@ fun AppShell(player: PlayerController) {
                 notify("Could not read your music")
             } finally {
                 loading = false
+                PerformanceRecorder.record(PerfMetric.LibraryLoad, (System.nanoTime() - started) / 1_000_000.0)
+                PerformanceRecorder.increment(PerfCounter.LibraryLoads)
             }
         }
     }

@@ -54,6 +54,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.moh23rd.glassplayer.bookmarks.BookmarkStore
+import dev.moh23rd.glassplayer.info.ExperimentalStore
 import dev.moh23rd.glassplayer.library.LibraryCache
 import dev.moh23rd.glassplayer.player.PlayerController
 import dev.moh23rd.glassplayer.playback.DEFAULT_PLAYBACK_SPEED
@@ -133,11 +134,12 @@ fun NowPlayingScreen(
     // Read the store versions so the chip and seek bar recompose when a read finishes.
     val infoVersion = FileInfoStore.version
     val waveVersion = WaveformStore.version
+    val highDetailWaveform = ExperimentalStore.settings.highDetailWaveform
     val fileInfo = FileInfoStore.info(track)
     LaunchedEffect(track.id, track.fileModifiedSec) {
         FileInfoStore.ensure(context, track)
     }
-    LaunchedEffect(track.id, settings.seekBarStyle) {
+    LaunchedEffect(track.id, settings.seekBarStyle, highDetailWaveform, waveVersion) {
         if (settings.seekBarStyle == SeekBarStyle.Waveform) WaveformStore.ensure(context, track)
     }
 
