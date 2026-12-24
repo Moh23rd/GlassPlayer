@@ -8,8 +8,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -29,6 +27,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.Bedtime
+import androidx.compose.material.icons.rounded.BookmarkAdd
 import androidx.compose.material.icons.rounded.Equalizer
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FavoriteBorder
@@ -71,6 +70,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
+import dev.moh23rd.glassplayer.bookmarks.BookmarkStore
 import dev.moh23rd.glassplayer.library.formatTime
 import dev.moh23rd.glassplayer.player.PlayerController
 import dev.moh23rd.glassplayer.player.RepeatMode
@@ -109,15 +109,15 @@ private val ThumbTrackGap = 6.dp
  *   speed, A-B repeat, equaliser and audio output [GlassIconButton]s, and
  *   [GlassMediaControls] for play/pause, previous and next.
  *
- * The sleep timer button opens [SleepTimerSheet], the speed button opens
- * [SpeedSheet], the A-B button opens [ABRepeatSheet], the equaliser button
- * opens [EqualizerSheet], the output button opens [OutputSheet] and the queue
- * button opens [QueueSheet]. A button
+ * The bookmark button opens [BookmarkSheet] to mark the current position and
+ * jump to, rename or delete the song's bookmarks. The sleep timer button opens
+ * [SleepTimerSheet], the speed button opens [SpeedSheet], the A-B button opens
+ * [ABRepeatSheet], the equaliser button opens [EqualizerSheet], the output
+ * button opens [OutputSheet] and the queue button opens [QueueSheet]. A button
  * gets a small dot while its tool is active (a timer is on, the speed is not
  * 1x, A-B repeat has a mark set, or the equaliser is on with a band moved),
  * so the state is visible after the sheet is closed.
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun NowPlayingScreen(
     controller: PlayerController,
@@ -143,6 +143,7 @@ fun NowPlayingScreen(
     var showABSheet by rememberSaveable { mutableStateOf(false) }
     var showEqualizer by rememberSaveable { mutableStateOf(false) }
     var showOutputSheet by rememberSaveable { mutableStateOf(false) }
+    var showBookmarks by rememberSaveable { mutableStateOf(false) }
     val sleepTimer by SleepTimerSession.state.collectAsState()
     val sleepTimerActive = sleepTimer.timer != SleepTimerState.Off
     val tools by PlaybackToolsSession.state.collectAsState()
@@ -241,10 +242,11 @@ fun NowPlayingScreen(
 
                 Spacer(Modifier.height(16.dp))
 
-                FlowRow(
+                // Row 1: shuffle / repeat group, lyrics and bookmarks.
+                Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
                     GlassButtonGroup(
                         checked = listOf(shuffled, repeat != RepeatMode.Off),
@@ -285,9 +287,35 @@ fun NowPlayingScreen(
                         )
                     }
                     GlassIconButton(
-                        onClick = { showSleepTimer = true },
+                        onClick = { showBookmarks = true },
                         size = GlassButtonSize.Medium,
                         width = GlassIconButtonWidth.Default,
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = Icons.Rounded.BookmarkAdd,
+                                contentDescription = "Bookmarks",
+                                modifier = Modifier.size(24.dp),
+                            )
+                            if (BookmarkStore.bookmarks.any { it.trackId == track.id }) {
+                                ActiveDot(Modifier.align(Alignment.TopEnd))
+                            }
+                        }
+                    }
+                }
+
+                Spacer(Modifier.height(10.dp))
+
+                // Row 2: the playback tools, as narrow glass buttons.
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    GlassIconButton(
+                        onClick = { showSleepTimer = true },
+                        size = GlassButtonSize.Medium,
+                        width = GlassIconButtonWidth.Narrow,
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
@@ -301,7 +329,7 @@ fun NowPlayingScreen(
                     GlassIconButton(
                         onClick = { showSpeedSheet = true },
                         size = GlassButtonSize.Medium,
-                        width = GlassIconButtonWidth.Default,
+                        width = GlassIconButtonWidth.Narrow,
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
@@ -319,7 +347,7 @@ fun NowPlayingScreen(
                     GlassIconButton(
                         onClick = { showABSheet = true },
                         size = GlassButtonSize.Medium,
-                        width = GlassIconButtonWidth.Default,
+                        width = GlassIconButtonWidth.Narrow,
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
@@ -333,7 +361,7 @@ fun NowPlayingScreen(
                     GlassIconButton(
                         onClick = { showEqualizer = true },
                         size = GlassButtonSize.Medium,
-                        width = GlassIconButtonWidth.Default,
+                        width = GlassIconButtonWidth.Narrow,
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
@@ -347,7 +375,7 @@ fun NowPlayingScreen(
                     GlassIconButton(
                         onClick = { showOutputSheet = true },
                         size = GlassButtonSize.Medium,
-                        width = GlassIconButtonWidth.Default,
+                        width = GlassIconButtonWidth.Narrow,
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.Speaker,
@@ -357,7 +385,7 @@ fun NowPlayingScreen(
                     }
                 }
 
-                Spacer(Modifier.height(16.dp))
+                Spacer(Modifier.height(14.dp))
 
                 GlassMediaControls(
                     playing = controller.isPlaying,
@@ -424,6 +452,9 @@ fun NowPlayingScreen(
     }
     if (showQueueSheet) {
         QueueSheet(controller = controller, onDismiss = { showQueueSheet = false })
+    }
+    if (showBookmarks) {
+        BookmarkSheet(controller = controller, onDismiss = { showBookmarks = false })
     }
 }
 
