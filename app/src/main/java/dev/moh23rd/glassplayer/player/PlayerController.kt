@@ -15,6 +15,11 @@ import androidx.media3.session.MediaController
 import androidx.media3.session.SessionCommand
 import dev.moh23rd.glassplayer.data.Track
 import dev.moh23rd.glassplayer.library.LibraryCache
+import dev.moh23rd.glassplayer.mixes.RADIO_TRIGGER
+import dev.moh23rd.glassplayer.mixes.RadioSeed
+import dev.moh23rd.glassplayer.mixes.keepPlayingAdditions
+import dev.moh23rd.glassplayer.mixes.nextRadioBatch
+import dev.moh23rd.glassplayer.mixes.radioQueue
 import dev.moh23rd.glassplayer.playlist.Playlist
 import dev.moh23rd.glassplayer.playback.EqualizerCommands
 import dev.moh23rd.glassplayer.playback.encodeEqBands
@@ -83,6 +88,20 @@ class PlayerController(private val player: MediaController, context: Context) {
 
     val currentTrack: Track? get() = queue.current
 
+    /**
+     * What started radio: the song, artist or genre its endless stream is
+     * built around, or null when radio is off. Compose state, so the UI can
+     * show the radio name.
+     */
+    var radioSeed by mutableStateOf<RadioSeed?>(null)
+        private set
+
+    /** The songs radio draws from (the library when radio started). */
+    private var radioPool: List<Track> = emptyList()
+
+    /** Guards [extendQueueIfNeeded] while it adds songs to the player. */
+    private var extending = false
+
     /** The playlist whose own equaliser is active for this playback session, or null. */
     private var activePlaylistId: String? = null
 
@@ -120,6 +139,7 @@ class PlayerController(private val player: MediaController, context: Context) {
                 restartListeningClock()
                 refreshProgress()
             }
+            extendQueueIfNeeded()
         }
 
         override fun onPositionDiscontinuity(
@@ -144,9 +164,12 @@ class PlayerController(private val player: MediaController, context: Context) {
                     finishListening(auto = false)
                     queue = QueueState()
                     history = emptyList()
+                    radioSeed = null
+                    radioPool = emptyList()
                 } else {
                     syncFromPlayer()
                     restoreShuffleState()
+                    extendQueueIfNeeded()
                 }
             }
         }
@@ -308,11 +331,14 @@ class PlayerController(private val player: MediaController, context: Context) {
         player.play()
         restartListeningClock()
         refreshProgress()
+        extendQueueIfNeeded()
     }
 
     private fun start(state: QueueState, playlist: Playlist? = null) {
         if (state.isEmpty) return
         finishListening(auto = false)
+        radioSeed = null
+        radioPool = emptyList()
         queue = state
         history = emptyList()
         persistShuffleState()
@@ -322,6 +348,105 @@ class PlayerController(private val player: MediaController, context: Context) {
         player.play()
         restartListeningClock()
         refreshProgress()
+        extendQueueIfNeeded()
+    }
+
+    // --- Start radio -------------------------------------------------------------
+
+    /**
+     * Starts radio from [track]: the song plays first, then an endless local
+     * stream of similar songs from [library] (the loaded library when empty).
+     */
+    fun startRadioFromTrack(track: Track, library: List<Track> = emptyList()) {
+        val source = radioSource(library).ifEmpty { listOf(track) }
+        val seed = RadioSeed.Song(track)
+        val items = radioQueue(seed, source, StatsStore.stats, LikedStore.ids, AppSettings.mixExclusionsState, Random.Default)
+        startRadio(seed, source, items)
+    }
+
+    /** Starts radio from [artist]: their songs first, then an endless stream of similar songs. */
+    fun startRadioFromArtist(artist: String, library: List<Track> = emptyList()) {
+        val source = radioSource(library)
+        val seed = RadioSeed.Artist(artist)
+        val items = radioQueue(seed, source, StatsStore.stats, LikedStore.ids, AppSettings.mixExclusionsState, Random.Default)
+        startRadio(seed, source, items)
+    }
+
+    /** Starts radio from [genre]: that genre's songs first, then an endless stream of similar songs. */
+    fun startRadioFromGenre(genre: String, library: List<Track> = emptyList()) {
+        val source = radioSource(library)
+        val seed = RadioSeed.Genre(genre)
+        val items = radioQueue(seed, source, StatsStore.stats, LikedStore.ids, AppSettings.mixExclusionsState, Random.Default)
+        startRadio(seed, source, items)
+    }
+
+    /** Uses the loaded library for radio, or [library] when the library is not loaded. */
+    private fun radioSource(library: List<Track>): List<Track> = LibraryCache.tracks.ifEmpty { library }
+
+    private fun startRadio(seed: RadioSeed, pool: List<Track>, items: List<Track>) {
+        if (items.isEmpty()) return
+        finishListening(auto = false)
+        radioSeed = seed
+        radioPool = pool
+        queue = QueueState(items = items, currentIndex = 0)
+        history = emptyList()
+        persistShuffleState()
+        sendEqualizerOverride(null)
+        player.setMediaItems(items.map(TrackMediaItem::from), 0, 0L)
+        player.prepare()
+        player.play()
+        restartListeningClock()
+        refreshProgress()
+        extendQueueIfNeeded()
+    }
+
+    /**
+     * Adds songs to the end of the queue when it runs low: radio adds the
+     * next batch of similar songs, and Keep playing (when it is on) adds a
+     * batch of similar songs near the end of any queue. It does nothing
+     * while there are enough songs ahead.
+     */
+    private fun extendQueueIfNeeded() {
+        if (extending) return
+        if (queue.isEmpty || queue.currentIndex !in queue.items.indices) return
+        if (player.mediaItemCount != queue.items.size) return
+        extending = true
+        try {
+            val remaining = queue.items.size - 1 - queue.currentIndex
+            val seed = radioSeed
+            val additions = if (seed != null) {
+                if (remaining > RADIO_TRIGGER || radioPool.isEmpty()) {
+                    emptyList()
+                } else {
+                    nextRadioBatch(
+                        seed = seed,
+                        recentIds = queue.items.map { it.id },
+                        tracks = radioPool,
+                        stats = StatsStore.stats,
+                        likedIds = LikedStore.ids,
+                        exclusions = AppSettings.mixExclusionsState,
+                        random = Random.Default,
+                    )
+                }
+            } else if (AppSettings.keepPlayingEnabledState) {
+                keepPlayingAdditions(
+                    queue = queue.items,
+                    currentIndex = queue.currentIndex,
+                    library = libraryForShuffle(),
+                    stats = StatsStore.stats,
+                    likedIds = LikedStore.ids,
+                    exclusions = AppSettings.mixExclusionsState,
+                )
+            } else {
+                emptyList()
+            }
+            if (additions.isEmpty()) return
+            queue = queue.copy(items = queue.items + additions)
+            persistShuffleState()
+            additions.forEach { player.addMediaItem(TrackMediaItem.from(it)) }
+        } finally {
+            extending = false
+        }
     }
 
     fun togglePlayPause() {
@@ -359,6 +484,7 @@ class PlayerController(private val player: MediaController, context: Context) {
         if (shouldPlay) player.play()
         restartListeningClock()
         refreshProgress()
+        extendQueueIfNeeded()
     }
 
     /**
@@ -390,6 +516,7 @@ class PlayerController(private val player: MediaController, context: Context) {
         if (shouldPlay) player.play()
         restartListeningClock()
         refreshProgress()
+        extendQueueIfNeeded()
     }
 
     fun seekToFraction(fraction: Float) {
@@ -449,6 +576,8 @@ class PlayerController(private val player: MediaController, context: Context) {
     fun clear() {
         finishListening(auto = false)
         queue = QueueState()
+        radioSeed = null
+        radioPool = emptyList()
         persistShuffleState()
         sendEqualizerOverride(null)
         history = emptyList()
@@ -780,6 +909,7 @@ class PlayerController(private val player: MediaController, context: Context) {
         player.play()
         restartListeningClock()
         refreshProgress()
+        extendQueueIfNeeded()
     }
 
     // --- Listening stats ----------------------------------------------------------
