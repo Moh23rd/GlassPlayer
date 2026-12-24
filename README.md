@@ -64,6 +64,34 @@ accounts, no ads, no analytics.
   and Play all with subfolders. "Hide folder" in a folder screen hides it and
   its subfolders from folder browsing; "N folders hidden / Show hidden"
   lists hidden folders with Restore.
+- Library filters (Settings → Library → Library filters): hide songs under
+  30 s, 1, 2 or 5 minutes, and songs on albums or by artists with fewer than
+  2, 3 or 5 songs. The steps run in order (length, then album count, then
+  artist count) and recount after each step. Songs, Albums, Artists, Genres
+  and Folders use the filtered songs; a row in the Library tab says how many
+  songs are hidden (Change opens Settings) and an empty state explains when
+  nothing passes. Liked songs, playlists, Home and Search stay unfiltered.
+- Artist parsing (Settings → Library → Artist parsing): split artist names
+  on `;` `,` `&` `feat.` `ft.` `featuring` `with` `vs.` and `x` (a slash
+  stays, so "AC/DC" is one artist); add featured artists from titles like
+  "Song (feat. Name)" to a song's artists; and group albums by album artist
+  so same-named albums by different main artists stay apart. Library, detail
+  screens, Home and Search all follow the switches.
+- Duplicate finder (Settings → Library → Duplicates): songs with the same
+  title (ignoring case and punctuation) and the same artist, or a length
+  within 2 seconds, are grouped with the reason. The review dialog lets you
+  pick the copy to keep per group (the largest file is suggested), then
+  Android's delete request removes the rest.
+- Metadata editor (song Details → Edit tags in Library → Songs, or Settings
+  → Library → Metadata editor → Edit a song): edit title, artist, album,
+  lyrics and cover of MP3 (ID3v2.3/2.4), FLAC and MP4/M4A files; other tags
+  and the audio data are kept. Cleanup suggestions fix extra spaces and
+  ALL-CAPS text (Apply or Apply all). The cover can be replaced (JPEG, PNG
+  or WebP up to 10 MB), removed or undone, and the original exported to
+  Download/GlassPlayer. Save keeps a backup copy in the app's files
+  (metadata_backups), reads the file back to check it and restores the
+  original if the check fails; when Android needs permission to write the
+  file it shows its write request and the save runs again.
 - Liked: the songs liked with the heart button, with Play all / Shuffle all.
   Liked songs are saved and feed the Favor liked songs shuffle rule.
 - Playlists: a grid or list (the view choice is saved) of your playlists and
@@ -138,6 +166,14 @@ accounts, no ads, no analytics.
 - Its own screen over the blurred album art. It reads lyrics embedded in the
   audio file: ID3v2 USLT / TXXX (MP3), Vorbis comments (FLAC) and the `©lyr`
   atom (MP4 / M4A).
+- External `.lrc` files (Settings → Library → Lyrics files): choose the
+  folder that holds them with the system folder picker (Android only lets
+  apps read `.lrc` files that way), turn automatic scanning on or off (on by
+  default) and scan now or when the library loads. Files are matched to
+  songs by name (`Title.lrc`, `Artist - Title.lrc` or `Title - Artist.lrc`,
+  with or without a leading track number, ignoring case and punctuation).
+  Matches stay in memory for the session and fill in when a song has no
+  lyrics in its tags. TTML comes with Segment 13.
 - Timed lines (LRC) follow playback: the active line is bright and bold, the
   list scrolls to it, and tapping a line seeks to it. Plain lyrics show as
   left-aligned text. Songs without lyrics show a short explanation.
@@ -169,7 +205,7 @@ accounts, no ads, no analytics.
   a speed picked with "This song only" applies to that song for the session.
 - Auto-play on skip (on by default, in Settings): pressing next or previous
   while paused starts playback, from the app, the notification, the lock
-  screen or headphones. With it off, the new song stays paused.
+  screen or headphones. With it on, the new song stays paused.
 - Previous button (in Settings): Restart track restarts the current song
   after the first three seconds and goes back on a second press; Previous
   track always goes back. It applies everywhere.
@@ -279,8 +315,10 @@ accounts, no ads, no analytics.
 **Settings**
 - Organised into sections, each with a heading and one or more cards:
   Appearance (Theme, App shell), Playback (Playback, Crossfade, Shuffle,
-  Loudness, Playlists), Playback tools (Playback tools, Device, Equaliser)
-  and About. New settings go into the section they belong to.
+  Loudness, Playlists), Library (Library filters, Artist parsing, Duplicates,
+  Lyrics files, Album-art cache, Metadata editor), Playback tools (Playback
+  tools, Device, Equaliser) and About. New settings go into the section they
+  belong to.
 - Appearance: light / dark switch, a seed color picker (the Material Glass
   seed list, plus the wallpaper's dynamic colors) and a palette style picker
   (Calm, Expressive, Vibrant, Mono). The default seed is blue. The App shell
@@ -295,6 +333,14 @@ accounts, no ads, no analytics.
   files (keep an M3U8 copy of every playlist in Download/GlassPlayer and
   update it when a playlist changes) and a note that each playlist's
   equaliser and cover colour are on its own screen.
+- Library: Library filters (minimum song length, minimum songs per album and
+  per artist, with how many songs are hidden); Artist parsing (Split artist
+  names, Featured artists from titles, Group albums by album artist);
+  Duplicates (how many duplicate groups were found and Find duplicates);
+  Lyrics files (automatic scan switch, folder picker, Scan now and status);
+  Album-art cache (100 MB / 250 MB / 500 MB / 1 GB limit, used space and
+  Clear cache; Coil's disk cache in `cacheDir/art_cache` follows the limit);
+  Metadata editor (Edit a song). Choices are saved.
 - Playback tools: skip silence, the Previous button choice, auto-play on skip
   and queue history; Device: keep screen awake, rhythm haptics, headset
   resume, Bluetooth auto-play and the battery optimisation prompt; Equaliser:
@@ -331,10 +377,12 @@ in the service with a Now Playing shortcut), 7 (system integration: audio
 outputs, rhythm haptics, Quick Settings tiles, Bluetooth auto-play, headset
 resume and last queue restore), 8 (app shell: Home / Search / Library tabs
 with a persistent mini-player, library sections, folder browsing, global
-search, and tab hide/reorder with sidebar shortcuts) and 9 (playlists, smart
+search, and tab hide/reorder with sidebar shortcuts), 9 (playlists, smart
 playlists, M3U/M3U8 sync and import, Exportify CSV and pasted list import,
-collage covers and per-playlist equaliser) are done; each later segment
-starts only after the one before it has a green CI run.
+collage covers and per-playlist equaliser) and 10 (library tools: filters,
+artist parsing, duplicate finder, album-art cache limit, `.lrc` folder
+scanning and the metadata editor) are done; each later segment starts only
+after the one before it has a green CI run.
 
 ## Project layout
 
@@ -372,7 +420,7 @@ Requires JDK 17+ (CI uses 21), `curl` or `wget` and `unzip` on the first run
 downloads Gradle 9.5.0 into `~/.gradle`.
 
 ```sh
-./gradlew :app:testDebugUnitTest     # unit tests for time formatting, library sort/filter, queue logic, playback fades, crossfade curves and pair rules, smart crossfade and BPM tag reading, playback tools (Previous button, auto-play on skip, speed, A-B repeat, queue history), shuffle 2.0 (scope, rules, liked weight, saved ids), loudness (ReplayGain tags and gain, EBU R128 meter, analysis storage, gain processor), equaliser logic, system integration (audio outputs, headset resume, Bluetooth auto-play, rhythm haptics, tiles, last queue snapshot), lyrics parsing, tag reading, sleep timer logic, and the app shell, library sections and search (album, artist and genre grouping, track order, folder tree and hidden folders, search hits, filters and history, tabs, default tab and saved tab order), and playlists (playlist edits and saved text, smart rules and sorting, M3U/M3U8 reading and writing, Exportify CSV, pasted lists, import matching and review)
+./gradlew :app:testDebugUnitTest     # unit tests for time formatting, library sort/filter, queue logic, playback fades, crossfade curves and pair rules, smart crossfade and BPM tag reading, playback tools (Previous button, auto-play on skip, speed, A-B repeat, queue history), shuffle 2.0 (scope, rules, liked weight, saved ids), loudness (ReplayGain tags and gain, EBU R128 meter, analysis storage, gain processor), equaliser logic, system integration (audio outputs, headset resume, Bluetooth auto-play, rhythm haptics, tiles, last queue snapshot), lyrics parsing, tag reading, sleep timer logic, and the app shell, library sections and search (album, artist and genre grouping, track order, folder tree and hidden folders, search hits, filters and history, tabs, default tab and saved tab order), and playlists (playlist edits and saved text, smart rules and sorting, M3U/M3U8 reading and writing, Exportify CSV, pasted lists, import matching and review), and library tools and the metadata editor (filters, duplicate groups, artist parsing, `.lrc` matching, cleanup suggestions, tag editing for MP3, FLAC and M4A)
 ./gradlew :app:assembleDebug         # debug APK at app/build/outputs/apk/debug/app-debug.apk
 ```
 
