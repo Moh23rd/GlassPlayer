@@ -1,0 +1,36 @@
+name: Apply Segment 17
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - .seg17tmp/payload_final.txt
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Apply Segment 17 files
+        run: |
+          set -euo pipefail
+          cat .seg17tmp/data*.b64 | tr -d '\n' | base64 -d > /tmp/seg17_data.tar.xz
+          sha256sum /tmp/seg17_data.tar.xz
+          tar -xJf /tmp/seg17_data.tar.xz
+          python3 .seg17tmp/gen.py
+          cat .seg17tmp/docs*.b64 | tr -d '\n' | base64 -d > /tmp/seg17_docs.patch.xz
+          sha256sum /tmp/seg17_docs.patch.xz
+          xz -dc /tmp/seg17_docs.patch.xz > /tmp/seg17_docs.patch
+          git apply /tmp/seg17_docs.patch
+          rm -rf .seg17tmp
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git status --short | head -100
+          git commit -m "Segment 17: onboarding, info panels and 15 languages"
+          git push origin HEAD:main
