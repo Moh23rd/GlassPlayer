@@ -56,6 +56,10 @@ import dev.moh23rd.glassplayer.shell.encodeTabs
 import dev.moh23rd.glassplayer.shell.resolveDefaultTab
 import dev.moh23rd.glassplayer.shell.withMovedTab
 import dev.moh23rd.glassplayer.shell.withTabVisible
+import dev.moh23rd.glassplayer.stats.HomeCard
+import dev.moh23rd.glassplayer.stats.HomeCards
+import dev.moh23rd.glassplayer.stats.decodeHomeCards
+import dev.moh23rd.glassplayer.stats.encodeHomeCards
 import dev.moh23rd.glassplayer.system.BluetoothAutoPlay
 import dev.moh23rd.glassplayer.system.parseBluetoothAutoPlay
 import dev.supergooey.materialglass.ui.theme.Seeds
@@ -124,6 +128,10 @@ object AppSettings {
     private const val KEY_ART_CACHE_LIMIT_MB = "art_cache_limit_mb"
     private const val KEY_LRC_AUTO_SCAN = "lrc_auto_scan"
     private const val KEY_LRC_FOLDER_URI = "lrc_folder_uri"
+    private const val KEY_LISTENING_STATS = "listening_stats"
+    private const val KEY_LISTENING_STATS_ON = "listening_stats_on"
+    private const val KEY_BOOKMARKS = "bookmarks"
+    private const val KEY_HOME_CARDS_HIDDEN = "home_cards_hidden"
 
     /** In-process copy of the Keep screen awake switch, so the player screen reacts at once. */
     var keepScreenAwakeState by mutableStateOf(false)
@@ -181,6 +189,14 @@ object AppSettings {
     var lrcFolderUriState by mutableStateOf("")
         private set
 
+    /** True when Glass Player records local listening stats. */
+    var listeningStatsEnabledState by mutableStateOf(true)
+        private set
+
+    /** The Home cards that are turned on or off in Settings → Appearance → Home. */
+    var homeCardsState by mutableStateOf(HomeCards())
+        private set
+
     /** The palette styles offered in Settings, with plain names. */
     val styles: List<Pair<PaletteStyle, String>> = listOf(
         PaletteStyle.TonalSpot to "Calm",
@@ -223,6 +239,8 @@ object AppSettings {
         )
         lrcAutoScanState = prefs.getBoolean(KEY_LRC_AUTO_SCAN, true)
         lrcFolderUriState = prefs.getString(KEY_LRC_FOLDER_URI, "").orEmpty()
+        listeningStatsEnabledState = prefs.getBoolean(KEY_LISTENING_STATS_ON, true)
+        homeCardsState = decodeHomeCards(prefs.getString(KEY_HOME_CARDS_HIDDEN, null))
     }
 
     fun setDark(context: Context, dark: Boolean) {
@@ -725,6 +743,44 @@ object AppSettings {
         val clean = uri.trim()
         lrcFolderUriState = clean
         prefs(context).edit().putString(KEY_LRC_FOLDER_URI, clean).apply()
+    }
+
+    // --- Listening stats, bookmarks and Home cards ---------------------------------
+
+    /** True when Glass Player records local listening stats. */
+    fun listeningStatsEnabled(context: Context): Boolean =
+        prefs(context).getBoolean(KEY_LISTENING_STATS_ON, true)
+
+    /** Turns recording on or off and saves the choice. Saved stats are kept when it is off. */
+    fun setListeningStatsEnabled(context: Context, enabled: Boolean) {
+        listeningStatsEnabledState = enabled
+        prefs(context).edit().putBoolean(KEY_LISTENING_STATS_ON, enabled).apply()
+    }
+
+    /** The saved listening stats as text (see encodeListeningStats). */
+    fun listeningStatsText(context: Context): String =
+        prefs(context).getString(KEY_LISTENING_STATS, "").orEmpty()
+
+    /** Saves the listening stats text ("" clears them). */
+    fun setListeningStatsText(context: Context, text: String) {
+        prefs(context).edit().putString(KEY_LISTENING_STATS, text).apply()
+    }
+
+    /** The saved audio bookmarks as text (see encodeBookmarks). */
+    fun bookmarksText(context: Context): String =
+        prefs(context).getString(KEY_BOOKMARKS, "").orEmpty()
+
+    /** Saves the audio bookmarks text ("" deletes them all). */
+    fun setBookmarksText(context: Context, text: String) {
+        prefs(context).edit().putString(KEY_BOOKMARKS, text).apply()
+    }
+
+    /** Shows or hides one Home card and saves the choice. */
+    fun setHomeCardVisible(context: Context, card: HomeCard, visible: Boolean) {
+        val updated = homeCardsState.with(card, visible)
+        if (updated == homeCardsState) return
+        homeCardsState = updated
+        prefs(context).edit().putString(KEY_HOME_CARDS_HIDDEN, encodeHomeCards(updated)).apply()
     }
 
     private fun prefs(context: Context) =
