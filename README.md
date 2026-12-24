@@ -13,9 +13,17 @@ accounts, no ads, no analytics.
 - Home, Search and Library tabs in a floating glass tab bar
   (`GlassHorizontalFloatingToolbar` with a `GlassToolbarItem` per tab: icon and
   label, a sliding selection pill and sweep to switch tabs) with a persistent
-  mini-player above it: a plain Material pill with a thin progress bar, the
-  art, title and artist, and glass play/pause and next buttons. The mini-player
-  slides and fades in when a song starts. Tap the pill to open Now Playing.
+  mini-player above it: a plain Material pill with the art, title and artist,
+  and glass play/pause and next buttons. The mini-player slides and fades in
+  when a song starts. Tap the pill to open Now Playing. Its progress line has
+  four styles (Line, Wave, Segmented, Dots); swipe it left or right to change
+  song. It can use a compact size, smooth corners, and sit above a dock whose
+  corner radius is a setting.
+- Three navigation layouts: a bottom tab bar, a navigation rail, or a left
+  sidebar. Auto picks the bottom bar under 600 dp, the rail from 600 to
+  839 dp, and the sidebar from 840 dp. A fixed choice falls back to the bottom
+  bar when the screen is too narrow. On screens 840 dp and wider, Now Playing
+  and Lyrics open in a right-hand pane beside the shell.
 - A right-hand Shortcuts sidebar (plain Material), opened from the glass
   shortcuts button in each tab header and detail bar: the visible tabs, every
   Library section, Now Playing when a song is loaded, and Settings. The
@@ -229,16 +237,32 @@ accounts, no ads, no analytics.
   soft blurred color blobs, so the glass reads well.
 
 **Now Playing**
-- Large album art with a blurred, darkened copy of the art as the full-screen
-  backdrop.
+- Large album art on a blurred, darkened copy of the art as the full-screen
+  backdrop. With the album carousel on, swipe the art left or right to see
+  other albums; tap another album's art or "Play album" to play it. Below the
+  current art sit the title, artist, like, why and share buttons.
+- Double-tap the left or right side of the current art to seek 10 seconds back
+  or forward, with a short hint on the art.
 - Top bar: `GlassHorizontalFloatingToolbar` with a back FAB, the track title
-  and a queue button that opens the queue as a modal bottom sheet.
+  and a queue button that opens the queue as a modal bottom sheet. A
+  predictive back gesture shrinks and fades the screen as it closes; tapping
+  the empty background closes the screen too when that setting is on.
+- Chips over the art: source (Library or radio), quality (opens the File info
+  sheet: codec, bitrate, sample rate, bit depth, channels, file size, path,
+  title, artist and album from local file data), audio output (opens the
+  Output sheet) and equaliser state (opens the Equaliser sheet).
+- Seek bar in the chosen style: Wavy (Material's wavy progress indicator, not
+  glass), Waveform (48 loudness bars decoded from the local file, with a
+  fallback pattern until decode finishes) or Flat, with current and total
+  time. The wave flattens while paused or scrubbing.
+- Action buttons in the saved order, with hidden buttons left out: shuffle and
+  repeat (off / all / one) share one `GlassButtonGroup` when both are shown,
+  next to lyrics, bookmarks, sleep timer, playback speed, A-B repeat,
+  equaliser and audio output buttons. A small dot marks each button while its
+  tool is active. Shuffle follows the saved scope and rules.
 - `GlassMediaControls` for play/pause, previous (restarts the track after 3
-  seconds) and next.
-- Two centred control rows: shuffle and repeat (off / all / one) toggles in a
-  `GlassButtonGroup` next to lyrics and bookmarks `GlassIconButton`s; then
-  sleep timer, playback speed, A-B repeat, equaliser and audio output as
-  narrow `GlassIconButton`s. Shuffle follows the saved scope and rules.
+  seconds) and next, with a Circle, Squircle or Pill halo behind the play/pause
+  button that can spin slowly while a song plays.
 - A heart button beside the artist likes or unlikes the song. Next to it,
   the lightbulb button opens the Why this song sheet (reasons, start radio
   from this song, exclude from mixes, share card) and the share button opens
@@ -250,8 +274,6 @@ accounts, no ads, no analytics.
   the button marks an active timer. The fade-out choice is saved.
 - The bookmark `GlassIconButton` opens the bookmark sheet (see Listening
   stats, Recaps and bookmarks).
-- Seek bar uses Material's wavy progress indicator, not glass, with current
-  and total time.
 - Playback speed sheet (from the speed button): presets, a fine-tune slider
   and a typed value from 0.25x to 3x in 0.05 steps, with a "This song only"
   switch. A-B repeat sheet (from the loop button): set A, set B (at least
@@ -259,8 +281,21 @@ accounts, no ads, no analytics.
   Equaliser sheet (from the equaliser button): on/off, the phone's presets
   plus Custom, one slider per band and Reset to flat. Output sheet (from the
   output button): Automatic or a connected output (phone speaker, wired, USB,
-  Bluetooth, hearing aid) with a link to the system output switcher. A small
-  dot marks each button while its tool is active.
+  Bluetooth, hearing aid) with a link to the system output switcher.
+
+**Gestures and look**
+- Song row tap action (Settings → Appearance → Gestures): Play now, Play
+  next, Add to queue, or Ask (a small dialog with those choices).
+- Swipe a song row left to add it to the queue or right to play it next; both
+  swipes can be turned off.
+- Swipe the mini-player left or right to go to the next or previous song.
+- Haptics on main controls (on by default), double-tap seek, predictive back
+  and tap the background to close the player are switches in Gestures.
+- Layout (Settings → Appearance → Layout): navigation layout (Auto, Bottom
+  bar, Rail, Sidebar), compact mode, interface scale (Small, Default, Large,
+  Larger), navigation bar corner radius (Square, Small, Medium, Large, with a
+  live preview), smooth corners, scrollbar on the Settings list, and system
+  font.
 
 **Queue**
 - A modal bottom sheet, opened from the queue button in Now Playing. Plain
@@ -498,8 +533,9 @@ accounts, no ads, no analytics.
 
 **Settings**
 - Organised into sections, each with a heading and one or more cards:
-  Appearance (Theme, Now Playing, App icon, App shell, Home, Your Mix, Share
-  cards, Lyrics), Playback (Playback, Crossfade, Shuffle, Keep playing,
+  Appearance (Theme, Now Playing, Now Playing look, Now Playing buttons,
+  Mini-player, App icon, App shell, Home, Your Mix, Share cards, Lyrics,
+  Gestures, Layout), Playback (Playback, Crossfade, Shuffle, Keep playing,
   Loudness, Playlists), Library (Library filters, Artist parsing, Duplicates,
   Lyrics files, Artwork, Album-art cache, Metadata editor, Listening stats,
   Audio bookmarks, Mixes), Playback tools (Playback tools, Device, Equaliser)
@@ -522,8 +558,16 @@ accounts, no ads, no analytics.
   collage shape style, motion, spacing and auto-rotate; the Share cards card
   holds the default style and size; the Lyrics card holds the font size,
   highlight style, word-by-word highlight and glow, duet layout, background
-  vocals, animated blur, immersive mode and the auto-hide delay. Choices are
-  saved.
+  vocals, animated blur, immersive mode and the auto-hide delay. The Now
+  Playing look card holds the album carousel, seek bar style (Wavy, Waveform,
+  Flat), play/pause shape (Circle, Squircle, Pill) and spin switches; the Now
+  Playing buttons card reorders the action buttons (up/down) and shows or
+  hides each one; the Mini-player card holds the progress style (Line, Wave,
+  Segmented, Dots), compact size and swipe switches; the Gestures card holds
+  haptics, the song tap action, row swipes, mini-player swipe, background tap
+  to close and double-tap seek; the Layout card holds the navigation layout,
+  compact mode, interface scale, navigation bar corner radius, smooth corners,
+  scrollbar and system font. Choices are saved.
 - Material 3 Expressive via Material Kolor, animated color roles.
 - Playback: play/pause fade length, circular queue switch and playback notes;
   Crossfade: switch, length, curve, smart crossfade and song-pair transitions;
@@ -560,8 +604,8 @@ accounts, no ads, no analytics.
 |---|---|
 | `GlassMediaControls` | Now Playing: play/pause, previous, next |
 | `GlassSplitButton` | Library Songs, albums, artists, genres, folders, Liked, playlists and smart playlists: "Play all" with a shuffle toggle side; Home: "Play Smart Mix" with a shuffle side; Recaps: "Play replay mix" with a shuffle side; Daily Mix: "Play Daily Mix"; Your Mix: "Play Your Mix" |
-| `GlassButtonGroup` | Now Playing: shuffle and repeat toggles |
-| `GlassIconButton` | Tab headers and detail bars: shortcuts sidebar, settings; detail folder: hide folder; playlist detail: playlist equaliser; mini-player: play/pause, next; Now Playing: lyrics, bookmarks, sleep timer, playback speed, A-B repeat, equaliser, audio output |
+| `GlassButtonGroup` | Now Playing: shuffle and repeat toggles (when both are shown) |
+| `GlassIconButton` | Tab headers and detail bars: shortcuts sidebar, settings; detail folder: hide folder; playlist detail: playlist equaliser; mini-player: play/pause, next; Now Playing: shuffle, repeat, lyrics, bookmarks, sleep timer, playback speed, A-B repeat, equaliser, audio output (order and visibility are settings) |
 | `GlassFloatingToolbar` | Bottom tab bar (Home / Search / Library, with `GlassToolbarItem`s); top bars: Now Playing (back, title, queue), Lyrics (back, title, edit, share), Settings, Listening stats, Recap, Daily Mix, Your Mix |
 | `GlassFabMenu` | Library → Songs: sort options (Title, Artist, Recently added) |
 | `GlassRadialMenu` | Library → Songs: long-press a song (Play next, Add to queue, Share, Details) |
@@ -595,9 +639,12 @@ UI layout and motion pass), 12 (Daily Mix, Your Mix collage with shape
 styles and motion, Keep playing, Start radio, the Why this song panel, share
 cards and their settings), 13 (lyrics: `.lrc` and word-timed TTML files,
 import and the lyrics editor with sync offset and search, and the lyrics
-display settings) and 14 (artwork sources, cover-art palette extraction and
+display settings), 14 (artwork sources, cover-art palette extraction and
 themes, Now Playing backgrounds and blur switches, and six launcher icons
-with PNG export) are done; each later segment starts only after the
+with PNG export) and 15 (Now Playing carousel, chips and file info, seek bar
+styles, configurable buttons and play/pause halo; mini-player styles and
+swipe; navigation rail, sidebar and split layouts; gestures; and the new
+Appearance cards) are done; each later segment starts only after the
 one before it has a green CI run.
 
 ## Project layout
@@ -606,7 +653,7 @@ one before it has a green CI run.
 app/src/main/java/
   dev/moh23rd/glassplayer/        the app: MainActivity, artwork/, bookmarks/, data/, library/,
                                   lyrics/, mixes/, playback/, player/, playlist/, settings/, share/,
-                                  shell/, stats/, ui/
+                                  shell/, stats/, ui/, ux/
   dev/supergooey/materialglass/   from Material Glass, unchanged packages:
     glass/                        the rendering engine: GlassScope, Modifier.glass, AGSL shader
     components/                   the 7 glass components, PressShape, PressSpring
@@ -637,7 +684,32 @@ Requires JDK 17+ (CI uses 21), `curl` or `wget` and `unzip` on the first run
 downloads Gradle 9.5.0 into `~/.gradle`.
 
 ```sh
-./gradlew :app:testDebugUnitTest     # unit tests for time formatting, library sort/filter, queue logic, playback fades, crossfade curves and pair rules, smart crossfade and BPM tag reading, playback tools (Previous button, auto-play on skip, speed, A-B repeat, queue history), shuffle 2.0 (scope, rules, liked weight, saved ids), loudness (ReplayGain tags and gain, EBU R128 meter, analysis storage, gain processor), equaliser logic, system integration (audio outputs, headset resume, Bluetooth auto-play, rhythm haptics, tiles, last queue snapshot), lyrics parsing, tag reading, TTML word timing, enhanced LRC, the lyrics editor (timing shifts, search, imported text round trip) and lyrics display settings, sleep timer logic, and the app shell, library sections and search (album, artist and genre grouping, track order, folder tree and hidden folders, search hits, filters and history, tabs, default tab and saved tab order), and playlists (playlist edits and saved text, smart rules and sorting, M3U/M3U8 reading and writing, Exportify CSV, pasted lists, import matching and review), library tools and the metadata editor (filters, duplicate groups, artist parsing, `.lrc` and `.ttml` matching, cleanup suggestions, tag editing for MP3, FLAC and M4A), and listening stats, bookmarks and Home cards (outcomes, Continue listening, Smart Mix, top lists, Recaps, saved text, bookmark rules), and mixes, radio, Keep playing, collage settings and share cards (exclusions, mix scores and Daily Mix / Your Mix, similar songs and Keep playing, radio seeds, pools, queues and next batches, Why this song reasons, collage shapes, motion, spacing, pages and auto-rotate, share card styles, sizes, lyric lines, receipts, file names and share text), and artwork, palettes, themes and icons (palette extraction, accuracy, art-theme cache text and trimming, gradients, cover file matching, artwork source order and switches, artwork and Now Playing settings round trips, theme modes, presets, app icons and cache pruning)
+# unit tests for time formatting, library sort/filter, queue logic, playback fades, crossfade
+# curves and pair rules, smart crossfade and BPM tag reading, playback tools (Previous button,
+# auto-play on skip, speed, A-B repeat, queue history), shuffle 2.0 (scope, rules, liked weight,
+# saved ids), loudness (ReplayGain tags and gain, EBU R128 meter, analysis storage, gain
+# processor), equaliser logic, system integration (audio outputs, headset resume, Bluetooth auto-
+# play, rhythm haptics, tiles, last queue snapshot), lyrics parsing, tag reading, TTML word
+# timing, enhanced LRC, the lyrics editor (timing shifts, search, imported text round trip) and
+# lyrics display settings, sleep timer logic, and the app shell, library sections and search
+# (album, artist and genre grouping, track order, folder tree and hidden folders, search hits,
+# filters and history, tabs, default tab and saved tab order), and playlists (playlist edits and
+# saved text, smart rules and sorting, M3U/M3U8 reading and writing, Exportify CSV, pasted lists,
+# import matching and review), library tools and the metadata editor (filters, duplicate groups,
+# artist parsing, `.lrc` and `.ttml` matching, cleanup suggestions, tag editing for MP3, FLAC and
+# M4A), and listening stats, bookmarks and Home cards (outcomes, Continue listening, Smart Mix,
+# top lists, Recaps, saved text, bookmark rules), and mixes, radio, Keep playing, collage settings
+# and share cards (exclusions, mix scores and Daily Mix / Your Mix, similar songs and Keep
+# playing, radio seeds, pools, queues and next batches, Why this song reasons, collage shapes,
+# motion, spacing, pages and auto-rotate, share card styles, sizes, lyric lines, receipts, file
+# names and share text), and artwork, palettes, themes and icons (palette extraction, accuracy,
+# art-theme cache text and trimming, gradients, cover file matching, artwork source order and
+# switches, artwork and Now Playing settings round trips, theme modes, presets, app icons and
+# cache pruning). Segment 15 tests cover settings encode/decode and sanitising, action order and
+# hidden buttons, album carousel grouping and pages, chip labels, file info labels, waveform
+# builder and 16-bit PCM decoding, swipe thresholds, double-tap seek, navigation layouts, sidebar
+# width, smooth corners, segmented progress and interface scales.
+./gradlew :app:testDebugUnitTest
 ./gradlew :app:assembleDebug         # debug APK at app/build/outputs/apk/debug/app-debug.apk
 ```
 
