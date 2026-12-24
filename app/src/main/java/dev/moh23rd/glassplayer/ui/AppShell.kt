@@ -64,8 +64,10 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import dev.moh23rd.glassplayer.library.LibraryCache
+import dev.moh23rd.glassplayer.library.LibraryEvents
 import dev.moh23rd.glassplayer.library.LibrarySection
 import dev.moh23rd.glassplayer.library.MediaStoreSource
+import dev.moh23rd.glassplayer.lyrics.LyricsFolderScanner
 import dev.moh23rd.glassplayer.player.PlayerController
 import dev.moh23rd.glassplayer.playlist.PlaylistStore
 import dev.moh23rd.glassplayer.settings.AppSettings
@@ -96,6 +98,10 @@ private enum class Overlay { None, NowPlaying, Lyrics, Settings }
  *
  * Tab visibility and order come from Settings → Appearance → App shell, and
  * the shortcuts sidebar mirrors the visible tabs plus every Library section.
+ * The shell loads the library again when [LibraryEvents] asks for it (after
+ * the metadata editor saved tags or the duplicate finder removed files) and
+ * scans the chosen `.lrc` folder when the library loads and Lyric files
+ * auto-scan is on.
  */
 @Composable
 fun AppShell(player: PlayerController) {
@@ -137,6 +143,21 @@ fun AppShell(player: PlayerController) {
             } finally {
                 loading = false
             }
+        }
+    }
+
+    // Load the library again when a tool changes files (metadata editor, duplicates).
+    val reloadToken = LibraryEvents.reloadToken
+    LaunchedEffect(reloadToken) {
+        if (reloadToken > 0) loadLibrary()
+    }
+
+    // Scan the chosen lyrics folder for .lrc files when the library loads.
+    val lrcAutoScan = AppSettings.lrcAutoScanState
+    val lrcFolder = AppSettings.lrcFolderUriState
+    LaunchedEffect(tracks, lrcAutoScan, lrcFolder) {
+        if (lrcAutoScan && lrcFolder.isNotEmpty() && tracks.isNotEmpty()) {
+            LyricsFolderScanner.scan(context, lrcFolder, tracks)
         }
     }
 
