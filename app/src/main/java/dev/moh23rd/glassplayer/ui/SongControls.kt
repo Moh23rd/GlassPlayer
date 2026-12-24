@@ -39,7 +39,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -54,6 +57,11 @@ import dev.moh23rd.glassplayer.library.formatTime
 import dev.moh23rd.glassplayer.playlist.Playlist
 import dev.moh23rd.glassplayer.player.PlayerController
 import dev.moh23rd.glassplayer.settings.LikedStore
+import dev.moh23rd.glassplayer.ux.HapticKind
+import dev.moh23rd.glassplayer.ux.SongTapAction
+import dev.moh23rd.glassplayer.ux.UxHost
+import dev.moh23rd.glassplayer.ux.UxSettingsStore
+import dev.moh23rd.glassplayer.ux.smoothCornerDp
 import dev.supergooey.materialglass.components.GlassButtonSize
 import dev.supergooey.materialglass.components.GlassIconButton
 import dev.supergooey.materialglass.components.GlassIconButtonWidth
@@ -147,6 +155,10 @@ fun SectionLabel(text: String, modifier: Modifier = Modifier) {
 /**
  * One song row: art (or the track number), title, artist (or [secondary]),
  * duration, a now-playing mark and a heart. Not glass: it scrolls.
+ *
+ * The Song tap setting decides what a tap does: play now ([onClick]), play
+ * next, add to queue or ask each time. Swiping the row right plays the song
+ * next, swiping it left adds it to the queue, when those gestures are on.
  */
 @Composable
 fun SongRow(
@@ -159,11 +171,51 @@ fun SongRow(
     secondary: String? = null,
 ) {
     val context = LocalContext.current
+    val settings = UxSettingsStore.settings
+    val controller = UxHost.controller
+    val notify = rememberNotifier()
+    val haptics = rememberAppHaptics()
+    var askOpen by remember { mutableStateOf(false) }
+    val playNext: (() -> Unit)? = if (controller != null) {
+        {
+            controller.playNext(track)
+            haptics(HapticKind.Confirm)
+            notify("Playing next: ${track.title}")
+        }
+    } else {
+        null
+    }
+    val addToQueue: (() -> Unit)? = if (controller != null) {
+        {
+            controller.addToQueue(track)
+            haptics(HapticKind.Confirm)
+            notify("Added to queue: ${track.title}")
+        }
+    } else {
+        null
+    }
+    val corner = RoundedCornerShape(smoothCornerDp(22f, settings.smoothCorners).dp)
+    SwipeActionRow(
+        onPlayNext = playNext,
+        onAddToQueue = addToQueue,
+        modifier = modifier,
+    ) {
     Row(
-        modifier = modifier
+        modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(22.dp))
-            .clickable(onClick = onClick)
+            .clip(corner)
+            .clickable {
+                when (settings.songTapAction) {
+                    SongTapAction.PlayNow -> onClick()
+                    SongTapAction.PlayNext -> {
+                        if (playNext != null) playNext() else onClick()
+                    }
+                    SongTapAction.AddToQueue -> {
+                        if (addToQueue != null) addToQueue() else onClick()
+                    }
+                    SongTapAction.Ask -> askOpen = true
+                }
+            }
             .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -225,6 +277,53 @@ fun SongRow(
                 )
             }
         }
+    }
+    }
+    if (askOpen) {
+        AlertDialog(
+            onDismissRequest = { askOpen = false },
+            title = {
+                Text(
+                    text = track.title,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(
+                        text = "What should this tap do?",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    TextButton(
+                        onClick = {
+                            askOpen = false
+                            onClick()
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                    ) { Text("Play now") }
+                    TextButton(
+                        onClick = {
+                            askOpen = false
+                            if (playNext != null) playNext() else onClick()
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                    ) { Text("Play next") }
+                    TextButton(
+                        onClick = {
+                            askOpen = false
+                            if (addToQueue != null) addToQueue() else onClick()
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                    ) { Text("Add to queue") }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { askOpen = false }) { Text("Cancel") }
+            },
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        )
     }
 }
 
