@@ -5,23 +5,29 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -42,8 +48,6 @@ import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -60,6 +64,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -75,26 +80,34 @@ import dev.moh23rd.glassplayer.shell.AppTab
 import dev.moh23rd.glassplayer.shell.DEFAULT_TABS
 import dev.moh23rd.glassplayer.shell.resolveDefaultTab
 import dev.moh23rd.glassplayer.shell.sanitizeTabs
+import dev.moh23rd.glassplayer.stats.RecapPeriod
 import dev.supergooey.materialglass.components.GlassButtonSize
+import dev.supergooey.materialglass.components.GlassHorizontalFloatingToolbar
 import dev.supergooey.materialglass.components.GlassIconButton
 import dev.supergooey.materialglass.components.GlassIconButtonWidth
+import dev.supergooey.materialglass.components.GlassToolbarItem
 import dev.supergooey.materialglass.glass.GlassScope
 import kotlinx.coroutines.delay
 
 /** Which full-screen overlay sits above the tabs, if any. */
-private enum class Overlay { None, NowPlaying, Lyrics, Settings }
+private enum class Overlay { None, NowPlaying, Lyrics, Settings, Stats, Recap }
 
 /**
- * The app shell: Home, Search and Library tabs in a bottom navigation bar,
- * a persistent mini-player above the bar, the Now Playing, Lyrics and
- * Settings overlays, and a right-hand shortcuts sidebar.
+ * The app shell: Home, Search and Library tabs in a floating glass tab bar
+ * ([GlassHorizontalFloatingToolbar] with a [GlassToolbarItem] per tab and a
+ * sliding selection pill), a persistent mini-player above the bar, the Now
+ * Playing, Lyrics, Settings, Listening stats and Recap overlays, and a
+ * right-hand shortcuts sidebar.
  *
  * The shell owns the library load (one MediaStore read, kept in
  * [LibraryCache]) and the overlay/tab state. Glass lives on the fixed
- * floating controls only: the sidebar/settings buttons in each tab header,
- * the shortcuts button, the "Play all / Shuffle all" split button, the sort
- * menu and the mini-player's play/next buttons. Tabs, the mini-player pill,
- * the sidebar and lists are plain Material on the calm backdrop.
+ * floating controls only: the tab bar, the sidebar/settings buttons in each
+ * tab header, the shortcuts button, the "Play all / Shuffle all" split
+ * buttons, the sort menu, the overlay top bars, the Now Playing media
+ * controls and the mini-player's play/next buttons. The mini-player pill, the
+ * sidebar and the scrolling lists are plain Material on the calm backdrop.
+ * The mini-player slides and fades in when a song starts, and the sidebar
+ * slides in from the right.
  *
  * Tab visibility and order come from Settings → Appearance → App shell, and
  * the shortcuts sidebar mirrors the visible tabs plus every Library section.
@@ -116,6 +129,7 @@ fun AppShell(player: PlayerController) {
     var detail by remember { mutableStateOf<LibraryDetail?>(null) }
     var detailFromTab by remember { mutableStateOf(AppTab.Library) }
     var overlay by remember { mutableStateOf(Overlay.None) }
+    var recapPeriod by remember { mutableStateOf<RecapPeriod?>(null) }
     var sidebarOpen by remember { mutableStateOf(false) }
     var hasPermission by remember { mutableStateOf(MediaStoreSource.hasPermission(context)) }
     var denied by remember { mutableStateOf(false) }
@@ -222,6 +236,7 @@ fun AppShell(player: PlayerController) {
     BackHandler(enabled = overlay != Overlay.None) {
         overlay = when (overlay) {
             Overlay.Lyrics -> Overlay.NowPlaying
+            Overlay.Recap -> Overlay.Stats
             else -> Overlay.None
         }
     }
@@ -278,6 +293,7 @@ fun AppShell(player: PlayerController) {
                                 },
                                 onOpenLiked = { openDetail(LibraryDetail.Liked, AppTab.Home) },
                                 onOpenAlbum = { key -> openDetail(LibraryDetail.Album(key), AppTab.Home) },
+                                onOpenStats = { overlay = Overlay.Stats },
                                 onRequestPermission = requestPermission,
                                 onOpenAppSettings = { openAppSettings(context) },
                             )
@@ -320,26 +336,59 @@ fun AppShell(player: PlayerController) {
                         }
                     }
 
-                    MiniPlayer(
-                        controller = player,
-                        onOpenNowPlaying = { overlay = Overlay.NowPlaying },
-                    )
+                    // The mini-player slides and fades in when a song starts, and out when the queue is cleared.
+                    AnimatedVisibility(
+                        visible = player.currentTrack != null,
+                        enter = fadeIn(tween(220)) + slideInVertically(tween(220)) { it / 2 },
+                        exit = fadeOut(tween(150)) + slideOutVertically(tween(150)) { it / 2 },
+                    ) {
+                        MiniPlayer(
+                            controller = player,
+                            onOpenNowPlaying = { overlay = Overlay.NowPlaying },
+                        )
+                    }
 
-                    NavigationBar {
-                        visibleTabs.forEach { tab ->
-                            NavigationBarItem(
-                                selected = currentTab == tab && detail == null,
-                                onClick = {
-                                    if (currentTab == tab) {
-                                        detail = null
-                                    } else {
-                                        currentTab = tab
-                                        detail = null
+                    // The floating glass tab bar, above the system navigation bar.
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .windowInsetsPadding(WindowInsets.navigationBars)
+                            .padding(horizontal = 16.dp, vertical = 10.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        GlassHorizontalFloatingToolbar(
+                            showFab = false,
+                            onFabClick = {},
+                            fabIcon = {},
+                        ) {
+                            visibleTabs.forEach { tab ->
+                                GlassToolbarItem(
+                                    selected = currentTab == tab && detail == null,
+                                    onClick = {
+                                        if (currentTab == tab) {
+                                            detail = null
+                                        } else {
+                                            currentTab = tab
+                                            detail = null
+                                        }
+                                    },
+                                ) {
+                                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                        Icon(
+                                            imageVector = tab.icon(),
+                                            contentDescription = null,
+                                            modifier = Modifier.size(24.dp),
+                                        )
+                                        // A compact label fits the 48 dp item inside the pill's rounded ends.
+                                        Text(
+                                            text = tab.label,
+                                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, letterSpacing = 0.sp),
+                                            maxLines = 1,
+                                            softWrap = false,
+                                        )
                                     }
-                                },
-                                icon = { Icon(tab.icon(), contentDescription = null) },
-                                label = { Text(tab.label) },
-                            )
+                                }
+                            }
                         }
                     }
                 }
@@ -401,6 +450,30 @@ fun AppShell(player: PlayerController) {
         }
         if (overlay == Overlay.Settings) {
             SettingsScreen(controller = player, onBack = { overlay = Overlay.None })
+        }
+        if (overlay == Overlay.Stats) {
+            StatsScreen(
+                controller = player,
+                tracks = tracks,
+                onBack = { overlay = Overlay.None },
+                onOpenRecap = { period ->
+                    recapPeriod = period
+                    overlay = Overlay.Recap
+                },
+                onOpenNowPlaying = { overlay = Overlay.NowPlaying },
+            )
+        }
+        if (overlay == Overlay.Recap) {
+            val period = recapPeriod
+            if (period != null) {
+                RecapScreen(
+                    period = period,
+                    controller = player,
+                    tracks = tracks,
+                    onBack = { overlay = Overlay.Stats },
+                    onOpenNowPlaying = { overlay = Overlay.NowPlaying },
+                )
+            }
         }
     }
 }
