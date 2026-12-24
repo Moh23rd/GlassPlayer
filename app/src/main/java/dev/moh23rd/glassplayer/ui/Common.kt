@@ -177,8 +177,8 @@ fun SettingsCard(title: String, content: @Composable () -> Unit) {
 
 /**
  * One category of the Settings screen: a section heading with its cards below
- * it. Settings stay organised in sections (Appearance, Playback, Playback
- * tools, About); new settings go into the section they belong to.
+ * it. Settings stay organised in sections (Appearance, Playback, Library,
+ * Playback tools, About); new settings go into the section they belong to.
  */
 @Composable
 fun SettingsSection(title: String, content: @Composable ColumnScope.() -> Unit) {

@@ -418,13 +418,22 @@ fun NoTracksState(modifier: Modifier = Modifier) {
     )
 }
 
-/** Details of one song: artist, album, duration and file URI. */
+/**
+ * Details of one song: artist, album, duration and file URI. With
+ * [onEditMetadata] set, the dialog also offers "Edit tags", which opens the
+ * metadata editor ([MetadataEditorDialog]).
+ */
 @Composable
-fun TrackDetailsDialog(track: Track, onDismiss: () -> Unit) {
+fun TrackDetailsDialog(track: Track, onDismiss: () -> Unit, onEditMetadata: (() -> Unit)? = null) {
     AlertDialog(
         onDismissRequest = onDismiss,
         confirmButton = {
-            TextButton(onClick = onDismiss) { Text("Close") }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (onEditMetadata != null) {
+                    TextButton(onClick = onEditMetadata) { Text("Edit tags") }
+                }
+                TextButton(onClick = onDismiss) { Text("Close") }
+            }
         },
         title = {
             Text(
