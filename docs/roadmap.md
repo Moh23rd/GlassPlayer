@@ -44,7 +44,7 @@ not start before that.
 | 8 | App shell, tabs, library sections, folders, search | Done | 1, 5 |
 | 9 | Playlists, smart playlists and imports | Done | 6, 8 |
 | 10 | Library tools and metadata editor | Done | 8 |
-| 11 | Home cards, bookmarks, listening stats and Recaps | Planned | 4, 8 |
+| 11 | Home cards, bookmarks, listening stats and Recaps | Done | 4, 8 |
 | 12 | Mixes, radio, Keep playing and share cards | Planned | 5, 11 |
 | 13 | Lyrics: files, word timing, display, editing | Planned | 8, 10 |
 | 14 | Artwork, palette extraction, themes and app icons | Planned | 8, 10 |
@@ -733,14 +733,98 @@ Library after save, and playback still working after an edit.
 
 ## Segment 11: Home cards, bookmarks, listening stats and Recaps
 
-- **Home cards**: Jump back in, Continue listening, Recently played, Recently
-  added, Smart Mix, listening stats.
-- **Audio bookmarks**: mark a position in a song, list them, jump to them,
-  rename and delete.
-- **Listening stats**: local play, skip and completion events; minutes, play
-  counts and top songs, artists, albums and genres.
-- **Monthly and yearly Recaps** with replay mixes built from the period's
-  most played songs.
+Status: done in this change.
+
+- **Listening stats** (`stats/ListeningLogic.kt`, `stats/StatsStore.kt`):
+  local play, skip and completion events only, saved as text in the app
+  settings. When playback leaves a song, the time heard decides the outcome:
+  a natural end (or hearing the last 5 seconds / last 10 %) is a completion;
+  leaving before half the song (at most 30 seconds) is a skip, which does not
+  count as a play; anything in between is a play without completion. Each
+  listen becomes one event (song, time, milliseconds heard, outcome) and
+  updates the song's all-time plays, skips, completions, listened time, last
+  play and last position. The newest 1200 events feed the recaps and top
+  lists; the totals keep counting. `PlayerController` times each stay with a
+  wall clock that runs only while playing, and records the listen on next,
+  previous, a queue jump, an outside media transition, a queue change,
+  clearing the queue, the end of the queue and Repeat One loops. An outside
+  auto-advance counts as a completion. Listens under one second are ignored
+  unless the song ended by itself.
+- **Stats and top lists** (`ui/StatsScreen.kt`): opened from the Listening
+  stats card on Home. Overview (minutes, plays, finished, skipped, songs
+  played), Recaps (month chips and year chips), Top songs (tap to play the
+  top songs from there), Top artists, Top albums, Top genres and every audio
+  bookmark (tap to play its song from the mark, rename or delete).
+- **Monthly and yearly Recaps** (`ui/RecapScreen.kt`): a Recap shows the
+  period heading ("Your December 2026", "Your 2026 in music"), minutes,
+  plays, songs heard and top artist, the Replay mix card, and the period's
+  top songs (up to 10), artists, albums and genres. The floating glass
+  "Play replay mix / Shuffle mix" split button plays the period's most played
+  songs (up to 25) in order or shuffled. The month and year lists come from
+  the event times, newest first, and the period bounds use the phone's time
+  zone.
+- **Audio bookmarks** (`bookmarks/BookmarkLogic.kt`, `BookmarkStore.kt`,
+  `ui/BookmarkSheet.kt`): the bookmark glass button in Now Playing opens a
+  plain Material sheet for the current song: "Bookmark this position (m:ss)"
+  with an optional name (blank names become "At m:ss", names are cleaned and
+  cut to 40 characters), the song's bookmarks earliest first, tap to jump,
+  rename, delete. Adding at the same spot (within 1.5 seconds) updates that
+  bookmark instead of duplicating it. A dot marks the button while the song
+  has bookmarks.
+- **Home cards** (`ui/HomeTab.kt`, `stats/HomeCards.kt`): Jump back in (the
+  loaded song with progress, play/pause, next; tap for Now Playing),
+  Continue listening (the song left part way with Resume at its saved
+  position, at least 10 seconds in and 10 seconds before the end), Smart Mix
+  (top plays, likes and new songs scored 3 per play, 2 per completion, 4 when
+  liked, 2 more when played in the last 14 days, minus 2 per skip, spread so
+  artists repeat as little as possible; up to 30 songs, played or shuffled
+  with the floating glass "Play Smart Mix / Shuffle Smart Mix" split button),
+  Listening stats (this month's minutes and plays plus the top artist; tap
+  for the stats screen), Recently played (a strip of the last songs played),
+  Recently added (the five newest with See all), the album strip and the
+  shortcut chips.
+- **Settings.** Appearance gets a Home card with one switch per Home card.
+  Library gets Listening stats (Record listening stats switch, the counted
+  plays and songs, Clear listening stats) and Audio bookmarks (bookmark
+  count, Delete all bookmarks). All sections keep their existing cards.
+- **UI pass** (`ui/AppShell.kt`, `ui/NowPlayingScreen.kt`,
+  `ui/SongControls.kt`, `ui/SettingsScreen.kt`, `ui/Common.kt`, lists): the
+  bottom tabs are now a floating glass `GlassHorizontalFloatingToolbar` with a
+  `GlassToolbarItem` per tab (icon and label, sliding selection pill, sweep to
+  switch). The Now Playing controls are two centred rows (shuffle/repeat
+  group, lyrics and bookmarks; then five narrow tool buttons) so they no
+  longer wrap into three uneven rows. Home cards use the same 28 dp cards and
+  20 dp padding as Settings; the new content screens share `ContentCard`,
+  `StatTile`, `RankedTrackRow` and `NameRow`; `PlayAllButton` takes custom
+  labels for the Smart Mix and replay mix. Animations: the mini-player slides
+  and fades in and out, list items in Home, Library, detail, folder and
+  search lists use `Modifier.animateItem()`, and the existing Material Glass
+  spring presses, sliding toolbar selection, FAB menu and radial menu are
+  used on every fixed control.
+- **Tests.** `ListeningLogicTest` (29) covers the outcome lines, tiny
+  listens, partial plays, completions, auto ends, skips clearing the resume
+  position, the event cap, Continue listening (latest, near-end skip, short
+  listens, missing songs), Recently played order, Smart Mix scores, ranking
+  and artist spreading, top songs/artists/albums/genres, period totals and
+  replay mix, empty periods, recap ranges and labels, month/year lists,
+  period filtering, the saved text round trip and bad lines, and the number
+  labels. `BookmarkLogicTest` (13) covers label cleaning, default names, ids,
+  add and clamp, nearby update, rename, delete, per-song delete, position
+  order, newest-first order, the saved text round trip and bad lines.
+  `HomeCardsTest` (4) covers the defaults, show/hide, saved text and unknown
+  names.
+
+Check on device: stats recording as songs play, skip and finish (including
+from the notification, the lock screen and headphones); Home cards changing as
+the switches in Settings → Appearance → Home are flipped; Resume in Continue
+listening starting at the saved spot; Smart Mix and the replay mix playing in
+order and shuffled; the Listening stats screen opening from Home and Back
+returning; month chips and year chips opening a Recap and Back returning to
+the stats; adding, jumping to, renaming and deleting bookmarks in Now Playing
+and on the stats screen; the glass tab bar's selection pill, sweep switching,
+labels and insets with gesture and button navigation; the mini-player
+animation; the two Now Playing control rows on narrow and wide screens; and
+all layouts at larger font scales.
 
 ## Segment 12: Mixes, radio, Keep playing and share cards
 
