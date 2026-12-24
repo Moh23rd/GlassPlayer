@@ -49,7 +49,7 @@ not start before that.
 | 13 | Lyrics: files, word timing, display, editing | Done | 8, 10 |
 | 14 | Artwork, palette extraction, themes and app icons | Done | 8, 10 |
 | 15 | Now Playing and app-wide UI polish, gestures, layouts | Done | 4, 6, 8, 9, 14 |
-| 16 | Glance widgets and live lyrics widget | Planned | 7, 13, 14 |
+| 16 | Glance widgets and live lyrics widget | Done | 7, 13, 14 |
 | 17 | Onboarding, info panels and 15 languages | Planned | most |
 | 18 | Backup and restore | Planned | all data segments |
 
@@ -1119,10 +1119,81 @@ haptic feedback on main controls.
 
 ## Segment 16: Glance widgets
 
+Status: done in this change.
+
 - Widgets: 4x1 bar, 4x2 full controls with shuffle and repeat, 2x2 grid, pill
   (2x1 and 4x1) and the live lyrics widget (current and next synced line).
 - All widgets follow the cover palette.
 - Widget state and controls map to the same `PlaybackService` and media session.
+- **Glance widgets** (`widget/GlassWidgets.kt`, `widget/WidgetContent.kt`):
+  five Glance widgets and their home-screen receivers, using Glance 1.2.0.
+  Bar shows cover art, song, progress line, play/pause and next; Controls
+  shows cover, song, progress with times, shuffle, previous, play/pause, next
+  and repeat; Grid shows cover, song, progress and previous/play/next; Pill
+  grows from 2x1 (cover, song, play/pause) to 4x1 (adds previous and next);
+  Live lyrics shows the current synced line, the next line, the song line and
+  play/pause, with a short note for plain or missing lyrics. Controls, Pill
+  and Live lyrics use responsive sizes. A widget with no saved song shows a
+  Glass Player label and a Tap to open note. They draw from local data only.
+- **Snapshot, palette and lyrics** (`widget/WidgetLogic.kt`,
+  `widget/WidgetStore.kt`, `widget/WidgetPlaybackController.kt`,
+  `widget/WidgetRefresh.kt`): `WidgetPlaybackController` runs inside
+  `PlaybackService` and saves the song, playing state, position, duration,
+  shuffle, repeat, cover palette and live lyric lines in a local snapshot
+  (`glass_player_widgets` preferences). It reads the cover palette from local
+  cover art and lyrics through `LyricsSource` (imported or edited text, tags,
+  then the lyrics folder), ticks every 250 ms to move the lyric lines while
+  music plays, and redraws all widgets. A fresh service keeps the last saved
+  song with `isPlaying=false` so the widget's Play button can restore the last
+  queue; an emptied queue clears the widgets. No network code is used.
+- **Controls and modes** (`widget/WidgetActions.kt`, `widget/WidgetCommands.kt`,
+  `widget/WidgetPinner.kt`, `player/PlaybackSync.kt`,
+  `playback/PlaybackService.kt`, `player/PlayerController.kt`): widget buttons
+  open short-lived `MediaController` connections to `PlaybackService` and use
+  play/pause, next, previous and custom widget commands for shuffle and
+  repeat. Shuffle uses the saved scope, rules and original order; repeat
+  cycles Off → All → One → Off and is saved. `PlaybackSync` keeps the app's
+  queue and mode buttons in step after a widget changes them, and the app
+  sends its shuffle state to the widgets. With no queue in the service, Play
+  sends `tilePlayMusic` to restore the saved last queue.
+- **Settings** (`ui/WidgetSettings.kt`, `ui/SettingsScreen.kt`,
+  `MainActivity.kt`): the new Widgets card sits in Settings → Appearance after
+  Lyrics. It has Follow cover palette (on by default), Show next line (on by
+  default) and an Add button for each widget that asks the launcher to pin it
+  (`AppWidgetManager.requestPinAppWidget`). When the launcher cannot pin
+  widgets, the card shows a note on adding widgets from the launcher. Choices
+  are saved and redraw all widgets at once. The five receivers and their
+  `widget_*_info.xml` metadata are in `AndroidManifest.xml`.
+
+**Files:** `widget/WidgetLogic.kt`, `widget/WidgetStore.kt`,
+`widget/WidgetRefresh.kt`, `widget/WidgetCommands.kt`,
+`widget/WidgetPlaybackController.kt`, `widget/WidgetActions.kt`,
+`widget/WidgetContent.kt`, `widget/GlassWidgets.kt`, `widget/WidgetPinner.kt`,
+`ui/WidgetSettings.kt`, `player/PlaybackSync.kt`, `player/PlayerController.kt`,
+`playback/PlaybackService.kt`, `ui/SettingsScreen.kt`, `MainActivity.kt`,
+`AndroidManifest.xml`, `res/values/strings.xml`, five `res/xml/widget_*_info.xml`
+files, eight `res/drawable/ic_widget_*.xml` icons, `app/build.gradle.kts` and
+`gradle/libs.versions.toml` (Glance 1.2.0).
+
+Tests: `WidgetSegment16Test` (31) covers the five widget kinds and labels,
+widget settings defaults, encode/decode and bad input, snapshot fields, text
+escaping, clamping, palette round trip, snapshot-to-track conversion, progress
+clamping, widget colours from the cover palette and fallback, live lyric lines
+(no lyrics, plain lyrics, before the first line, current and next line, last
+line, next line off, background vocals and blank lines) and pill compact
+width. The existing tests still pass. On the JVM only the logic and text run;
+the widget rendering, pin flow, buttons, media session controls, live lyric
+ticks and Settings card need a device.
+
+Check on device: add each widget from Settings → Appearance → Widgets and from
+the launcher's widget list (including a launcher that cannot pin widgets);
+each widget's layout at 2x1, 4x1, 2x2, 4x2 and wider sizes; cover art and the
+fallback note; cover-palette colours with Follow cover palette on and off;
+Play, pause, next, previous, shuffle and repeat from each widget and the app
+staying in step; the widget Play button restoring the saved last queue after
+the service stops; the empty state; live lyrics moving with the current and
+next synced line while music plays, the next-line switch, plain and missing
+lyric notes; and widget updates after a restart.
 
 ## Segment 17: Onboarding, info and languages
 

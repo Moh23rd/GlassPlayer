@@ -397,6 +397,38 @@ accounts, no ads, no analytics.
   icons. Export icon as PNG saves the chosen icon at 512 × 512 pixels in
   Pictures/GlassPlayer.
 
+**Home-screen widgets**
+- Five Glance widgets for the home screen, added from Settings → Appearance →
+  Widgets or from the launcher's widget list:
+  - Bar (4 × 1): cover art, song, progress line, play/pause and next.
+  - Controls (4 × 2): cover art, song, progress with times, shuffle,
+    previous, play/pause, next and repeat.
+  - Grid (2 × 2): cover art and song with progress, previous, play/pause and
+    next.
+  - Pill (2 × 1 or 4 × 1): a slim pill; the narrow size shows cover art, song
+    and play/pause, and the wide size adds previous and next.
+  - Live lyrics (4 × 2): the current synced lyric line, the next line under
+    it, the song title and artist, and play/pause. Plain lyrics and songs
+    without lyrics show a short note.
+- Every widget follows the current song's cover palette by default and uses
+  the app's blue colours when Follow cover palette is off or the song has no
+  palette. Widget backgrounds, buttons, progress lines and lyrics stay dark
+  and readable.
+- Widget buttons map to the same `PlaybackService` and media session as the
+  app, notification and lock screen. Play/pause, next, previous, shuffle and
+  repeat stay in step with the app. With no queue in the service, Play starts
+  the saved last queue. Shuffle follows the saved scope, rules and original
+  order; repeat cycles Off → All → One → Off and is saved.
+- Widgets draw from a saved local snapshot, local cover art and local lyrics
+  (`LyricsSource`: imported or edited text, tags, then lyrics folder). They
+  show the last song after the app or service stops, and a 250 ms ticker moves
+  the live lyric lines while music plays. No network code is used.
+- Settings → Appearance → Widgets has Follow cover palette, Show next line
+  (the live lyrics widget shows the next synced line under the current one)
+  and an Add button for each widget. Choices are saved and redraw all widgets
+  at once. When the launcher does not support pin requests, the card shows a
+  note on adding widgets from the launcher instead.
+
 **Playback**
 - media3 ExoPlayer inside a media3 `MediaSessionService`, so music keeps
   playing when the app goes to the background or the screen is off.
@@ -535,8 +567,8 @@ accounts, no ads, no analytics.
 - Organised into sections, each with a heading and one or more cards:
   Appearance (Theme, Now Playing, Now Playing look, Now Playing buttons,
   Mini-player, App icon, App shell, Home, Your Mix, Share cards, Lyrics,
-  Gestures, Layout), Playback (Playback, Crossfade, Shuffle, Keep playing,
-  Loudness, Playlists), Library (Library filters, Artist parsing, Duplicates,
+  Widgets, Gestures, Layout), Playback (Playback, Crossfade, Shuffle, Keep
+  playing, Loudness, Playlists), Library (Library filters, Artist parsing, Duplicates,
   Lyrics files, Artwork, Album-art cache, Metadata editor, Listening stats,
   Audio bookmarks, Mixes), Playback tools (Playback tools, Device, Equaliser)
   and About. New settings go into the section they belong to.
@@ -558,10 +590,13 @@ accounts, no ads, no analytics.
   collage shape style, motion, spacing and auto-rotate; the Share cards card
   holds the default style and size; the Lyrics card holds the font size,
   highlight style, word-by-word highlight and glow, duet layout, background
-  vocals, animated blur, immersive mode and the auto-hide delay. The Now
-  Playing look card holds the album carousel, seek bar style (Wavy, Waveform,
-  Flat), play/pause shape (Circle, Squircle, Pill) and spin switches; the Now
-  Playing buttons card reorders the action buttons (up/down) and shows or
+  vocals, animated blur, immersive mode and the auto-hide delay. The Widgets
+  card holds Follow cover palette, Show next line and Add buttons for the five
+  home-screen widgets (Bar, Controls, Grid, Pill, Live lyrics), with a note
+  when the launcher cannot pin widgets. The Now Playing look card holds the
+  album carousel, seek bar style (Wavy, Waveform, Flat), play/pause shape
+  (Circle, Squircle, Pill) and spin switches; the Now Playing buttons card
+  reorders the action buttons (up/down) and shows or
   hides each one; the Mini-player card holds the progress style (Line, Wave,
   Segmented, Dots), compact size and swipe switches; the Gestures card holds
   haptics, the song tap action, row swipes, mini-player swipe, background tap
@@ -641,11 +676,14 @@ cards and their settings), 13 (lyrics: `.lrc` and word-timed TTML files,
 import and the lyrics editor with sync offset and search, and the lyrics
 display settings), 14 (artwork sources, cover-art palette extraction and
 themes, Now Playing backgrounds and blur switches, and six launcher icons
-with PNG export) and 15 (Now Playing carousel, chips and file info, seek bar
+with PNG export), 15 (Now Playing carousel, chips and file info, seek bar
 styles, configurable buttons and play/pause halo; mini-player styles and
 swipe; navigation rail, sidebar and split layouts; gestures; and the new
-Appearance cards) are done; each later segment starts only after the
-one before it has a green CI run.
+Appearance cards) and 16 (five offline home-screen Glance widgets: Bar,
+Controls, Grid, Pill and Live lyrics; cover-palette colours, live synced lyric
+lines, widget controls through `PlaybackService`, and the Appearance Widgets
+card) are done; each later segment starts only after the one before it has a
+green CI run.
 
 ## Project layout
 
@@ -653,7 +691,7 @@ one before it has a green CI run.
 app/src/main/java/
   dev/moh23rd/glassplayer/        the app: MainActivity, artwork/, bookmarks/, data/, library/,
                                   lyrics/, mixes/, playback/, player/, playlist/, settings/, share/,
-                                  shell/, stats/, ui/, ux/
+                                  shell/, stats/, ui/, ux/, widget/
   dev/supergooey/materialglass/   from Material Glass, unchanged packages:
     glass/                        the rendering engine: GlassScope, Modifier.glass, AGSL shader
     components/                   the 7 glass components, PressShape, PressSpring
@@ -708,7 +746,9 @@ downloads Gradle 9.5.0 into `~/.gradle`.
 # cache pruning). Segment 15 tests cover settings encode/decode and sanitising, action order and
 # hidden buttons, album carousel grouping and pages, chip labels, file info labels, waveform
 # builder and 16-bit PCM decoding, swipe thresholds, double-tap seek, navigation layouts, sidebar
-# width, smooth corners, segmented progress and interface scales.
+# width, smooth corners, segmented progress and interface scales. Segment 16 tests cover
+# widget kinds, widget settings and snapshot encode/decode, widget colours from the cover
+# palette, live lyric lines and pill width.
 ./gradlew :app:testDebugUnitTest
 ./gradlew :app:assembleDebug         # debug APK at app/build/outputs/apk/debug/app-debug.apk
 ```
