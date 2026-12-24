@@ -113,7 +113,7 @@ class MixLogicTest {
     fun exclusions_decodeSkipsBadLinesAndDefaults() {
         assertTrue(decodeMixExclusions(null).isEmpty)
         assertTrue(decodeMixExclusions("").isEmpty)
-        assertTrue(decodeMixExclusions("garbage\nT|abc\nA|\nQ|1|2").isEmpty())
+        assertTrue(decodeMixExclusions("garbage\nT|abc\nA|\nQ|1|2").isEmpty)
         val decoded = decodeMixExclusions("T|7\nT|8\nA|My%20Album \nT|x\nA|%ZZ\n")
         assertEquals(setOf(7L, 8L), decoded.trackIds)
         assertEquals(setOf("my album"), decoded.albums)
