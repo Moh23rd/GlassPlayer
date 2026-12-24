@@ -17,6 +17,14 @@ enum class HomeCard(val label: String, val description: String) {
         label = "Smart Mix",
         description = "A mix of your top plays, likes and new songs, with a play button over Home.",
     ),
+    DailyMix(
+        label = "Daily Mix",
+        description = "A mix of songs you like and play, refreshed every day.",
+    ),
+    YourMix(
+        label = "Your Mix",
+        description = "A 3 × 3 collage of songs you like and play, with your shape and motion choices.",
+    ),
     ListeningStats(
         label = "Listening stats",
         description = "This month's minutes, plays and top artist, with a link to the full stats.",
