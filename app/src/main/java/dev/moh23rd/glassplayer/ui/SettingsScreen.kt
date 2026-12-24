@@ -113,6 +113,7 @@ fun SettingsScreen(controller: PlayerController, onBack: () -> Unit) {
                 // Room for the floating toolbar above.
                 androidx.compose.foundation.layout.Spacer(Modifier.padding(top = 96.dp))
 
+                Box(modifier = Modifier.fillMaxSize()) {
                 LazyColumn(
                     state = listState,
                     modifier = Modifier.fillMaxSize(),
