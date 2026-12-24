@@ -68,6 +68,8 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import dev.moh23rd.glassplayer.artwork.ArtThemeSession
+import dev.moh23rd.glassplayer.artwork.ArtworkFolderScanner
 import dev.moh23rd.glassplayer.library.LibraryCache
 import dev.moh23rd.glassplayer.library.LibraryEvents
 import dev.moh23rd.glassplayer.library.LibrarySection
@@ -173,6 +175,20 @@ fun AppShell(player: PlayerController) {
         if (lrcAutoScan && lrcFolder.isNotEmpty() && tracks.isNotEmpty()) {
             LyricsFolderScanner.scan(context, lrcFolder, tracks)
         }
+    }
+
+    // Scan the chosen artwork folder for folder covers and local artist images.
+    val artworkFolder = AppSettings.artworkSettingsState.artworkFolderUri
+    LaunchedEffect(artworkFolder) {
+        ArtworkFolderScanner.scan(context, artworkFolder)
+    }
+
+    // Extract (or reuse) the current song's cover-art palette for the app and Now Playing colours.
+    val currentTrack = player.currentTrack
+    val paletteAccuracy = AppSettings.paletteAccuracyState
+    LaunchedEffect(currentTrack?.uri, currentTrack?.fileModifiedSec, artworkFolder, paletteAccuracy) {
+        val track = currentTrack
+        if (track != null) ArtThemeSession.load(context, track) else ArtThemeSession.clear()
     }
 
     val permissionLauncher = rememberLauncherForActivityResult(

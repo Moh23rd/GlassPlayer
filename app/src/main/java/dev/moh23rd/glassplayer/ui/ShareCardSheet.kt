@@ -155,7 +155,7 @@ fun ShareCardSheet(
             scope.launch {
                 val uri = withContext(Dispatchers.IO) {
                     val art = if (card.kind != ShareCardKind.Receipt && track != null) {
-                        ShareCardRenderer.loadArt(context, track.uri)
+                        ShareCardRenderer.loadArt(context, track)
                     } else {
                         null
                     }
