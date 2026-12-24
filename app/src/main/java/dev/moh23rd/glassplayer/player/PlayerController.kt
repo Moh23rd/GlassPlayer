@@ -2,6 +2,7 @@ package dev.moh23rd.glassplayer.player
 
 import android.content.Context
 import android.os.Bundle
+import android.os.SystemClock
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -26,6 +27,8 @@ import dev.moh23rd.glassplayer.playback.shouldPlayAfterSkip
 import dev.moh23rd.glassplayer.settings.AppSettings
 import dev.moh23rd.glassplayer.settings.LikedStore
 import dev.moh23rd.glassplayer.sleep.SleepTimerCommands
+import dev.moh23rd.glassplayer.stats.MIN_LISTENED_MS
+import dev.moh23rd.glassplayer.stats.StatsStore
 import dev.moh23rd.glassplayer.system.SystemCommands
 import kotlin.random.Random
 
@@ -83,9 +86,20 @@ class PlayerController(private val player: MediaController, context: Context) {
     /** The playlist whose own equaliser is active for this playback session, or null. */
     private var activePlaylistId: String? = null
 
+    // --- Listening stats ----------------------------------------------------------
+    // The time heard on the current song in this stay (wall clock while playing),
+    // sent to StatsStore when playback leaves the song.
+
+    /** Milliseconds heard of the current song in this stay; paused time is not counted. */
+    private var listenedMs = 0L
+
+    /** Elapsed real time when playback last started, or 0 while paused. */
+    private var playingSinceMs = 0L
+
     private val listener = object : Player.Listener {
         override fun onIsPlayingChanged(playing: Boolean) {
             isPlaying = playing
+            updateListeningClock(playing)
             refreshProgress()
         }
 
@@ -95,8 +109,15 @@ class PlayerController(private val player: MediaController, context: Context) {
                 // The track changed from outside the app's buttons: a natural
                 // auto-advance, a crossfade in the service, or a skip from the
                 // notification, the lock screen or headphones.
+                finishListening(auto = reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO)
                 recordLeavingCurrent()
                 queue = moveTo(queue, index)
+                restartListeningClock()
+                refreshProgress()
+            } else if (index == queue.currentIndex && reason == Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT) {
+                // Repeat One started the song again from the top.
+                finishListening(auto = true, fullDuration = true)
+                restartListeningClock()
                 refreshProgress()
             }
         }
@@ -120,6 +141,7 @@ class PlayerController(private val player: MediaController, context: Context) {
                 repeatMode = AppSettings.repeatMode(appContext)
                 circularQueue = AppSettings.circularQueue(appContext)
                 if (player.mediaItemCount == 0) {
+                    finishListening(auto = false)
                     queue = QueueState()
                     history = emptyList()
                 } else {
@@ -212,6 +234,15 @@ class PlayerController(private val player: MediaController, context: Context) {
     }
 
     /**
+     * Plays [track] with [library] as the queue, starting at [positionMs]
+     * (used by Continue listening and the bookmarks).
+     */
+    fun resumeTrack(track: Track, library: List<Track> = emptyList(), positionMs: Long) {
+        playTrack(track, library)
+        if (positionMs > 0L) seekTo(positionMs)
+    }
+
+    /**
      * Plays [tracks] (a playlist's songs) from [startIndex], shuffled when
      * shuffle is on. When the playlist has its own equaliser, the service
      * uses it while this queue plays instead of the app equaliser.
@@ -268,15 +299,20 @@ class PlayerController(private val player: MediaController, context: Context) {
     /** Jumps to the queue entry at [index] and plays it. */
     fun playAt(index: Int) {
         if (index !in queue.items.indices) return
-        if (index != queue.currentIndex) recordLeavingCurrent()
+        if (index != queue.currentIndex) {
+            finishListening(auto = false)
+            recordLeavingCurrent()
+        }
         queue = moveTo(queue, index)
         player.seekTo(index, 0L)
         player.play()
+        restartListeningClock()
         refreshProgress()
     }
 
     private fun start(state: QueueState, playlist: Playlist? = null) {
         if (state.isEmpty) return
+        finishListening(auto = false)
         queue = state
         history = emptyList()
         persistShuffleState()
@@ -284,6 +320,7 @@ class PlayerController(private val player: MediaController, context: Context) {
         player.setMediaItems(state.items.map(TrackMediaItem::from), state.currentIndex, 0L)
         player.prepare()
         player.play()
+        restartListeningClock()
         refreshProgress()
     }
 
@@ -311,6 +348,7 @@ class PlayerController(private val player: MediaController, context: Context) {
     fun next() {
         val target = nextIndex(queue, repeatMode, auto = false, circular = circularQueue) ?: return
         val shouldPlay = shouldPlayAfterSkip(AppSettings.autoPlayOnSkip(appContext), player.playWhenReady)
+        finishListening(auto = false)
         if (target == queue.currentIndex) {
             player.seekTo(0L)
         } else {
@@ -319,6 +357,7 @@ class PlayerController(private val player: MediaController, context: Context) {
             player.seekTo(target, 0L)
         }
         if (shouldPlay) player.play()
+        restartListeningClock()
         refreshProgress()
     }
 
@@ -335,10 +374,12 @@ class PlayerController(private val player: MediaController, context: Context) {
         if (previousAction(mode, player.currentPosition) == PreviousAction.RestartTrack) {
             player.seekTo(0L)
             if (shouldPlay) player.play()
+            restartListeningClock()
             refreshProgress()
             return
         }
         val target = previousIndex(queue, repeatMode, circular = circularQueue)
+        finishListening(auto = false)
         if (target == null || target == queue.currentIndex) {
             player.seekTo(0L)
         } else {
@@ -347,6 +388,7 @@ class PlayerController(private val player: MediaController, context: Context) {
             player.seekTo(target, 0L)
         }
         if (shouldPlay) player.play()
+        restartListeningClock()
         refreshProgress()
     }
 
@@ -388,6 +430,8 @@ class PlayerController(private val player: MediaController, context: Context) {
     fun removeAt(index: Int) {
         if (index !in queue.items.indices) return
         val removed = queue.items[index]
+        val wasCurrent = index == queue.currentIndex
+        if (wasCurrent) finishListening(auto = false)
         val updated = removeFromQueue(queue, index)
         history = removeFromHistory(history, removed.id)
         if (updated.isEmpty) {
@@ -397,11 +441,13 @@ class PlayerController(private val player: MediaController, context: Context) {
         queue = updated
         persistShuffleState()
         player.removeMediaItem(index)
+        if (wasCurrent) restartListeningClock()
         refreshProgress()
     }
 
     /** Empties the queue and stops playback. */
     fun clear() {
+        finishListening(auto = false)
         queue = QueueState()
         persistShuffleState()
         sendEqualizerOverride(null)
@@ -726,12 +772,56 @@ class PlayerController(private val player: MediaController, context: Context) {
 
     /** Called when ExoPlayer reaches the end of the playlist. */
     private fun onTrackEnded() {
+        finishListening(auto = true, fullDuration = true)
         val target = nextIndex(queue, repeatMode, auto = true, circular = circularQueue) ?: return
         if (target != queue.currentIndex) recordLeavingCurrent()
         queue = moveTo(queue, target)
         player.seekTo(target, 0L)
         player.play()
+        restartListeningClock()
         refreshProgress()
+    }
+
+    // --- Listening stats ----------------------------------------------------------
+
+    /** Adds the playing time since the clock last started, and stops the clock. */
+    private fun accumulateListening() {
+        if (playingSinceMs > 0L) {
+            listenedMs += (SystemClock.elapsedRealtime() - playingSinceMs).coerceAtLeast(0L)
+            playingSinceMs = 0L
+        }
+    }
+
+    /** Starts or stops the listening clock as playback starts, pauses or stops. */
+    private fun updateListeningClock(playing: Boolean) {
+        if (playing) {
+            if (playingSinceMs == 0L) playingSinceMs = SystemClock.elapsedRealtime()
+        } else {
+            accumulateListening()
+        }
+    }
+
+    /** Starts counting a new stay on the current song from zero. */
+    private fun restartListeningClock() {
+        listenedMs = 0L
+        playingSinceMs = if (player.playWhenReady) SystemClock.elapsedRealtime() else 0L
+    }
+
+    /**
+     * Sends the current stay on the current song to StatsStore and resets the
+     * clock. [auto] is true when the song ended by itself; [fullDuration] adds
+     * the rest of the song to the time heard, so a natural end is complete.
+     */
+    private fun finishListening(auto: Boolean, fullDuration: Boolean = false) {
+        accumulateListening()
+        val current = queue.current
+        if (current != null) {
+            val heard = if (fullDuration) maxOf(listenedMs, current.durationMs) else listenedMs
+            if (auto || heard >= MIN_LISTENED_MS) {
+                StatsStore.record(appContext, current.id, heard, current.durationMs, auto)
+            }
+        }
+        listenedMs = 0L
     }
 
     /** Disconnects from the session. Playback in the service is not affected. */

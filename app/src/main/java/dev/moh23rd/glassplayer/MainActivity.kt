@@ -27,6 +27,7 @@ import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import com.google.common.util.concurrent.ListenableFuture
 import dev.moh23rd.glassplayer.library.ArtCache
+import dev.moh23rd.glassplayer.bookmarks.BookmarkStore
 import dev.moh23rd.glassplayer.playback.LoudnessAnalysis
 import dev.moh23rd.glassplayer.playback.PlaybackService
 import dev.moh23rd.glassplayer.playlist.PlaylistStore
@@ -34,6 +35,7 @@ import dev.moh23rd.glassplayer.player.PlayerController
 import dev.moh23rd.glassplayer.settings.AppSettings
 import dev.moh23rd.glassplayer.settings.LikedStore
 import dev.moh23rd.glassplayer.settings.LoudnessStore
+import dev.moh23rd.glassplayer.stats.StatsStore
 import dev.moh23rd.glassplayer.ui.AppShell
 import dev.supergooey.materialglass.ui.theme.SharedTheme
 
@@ -50,6 +52,8 @@ class MainActivity : ComponentActivity() {
         LikedStore.load(applicationContext)
         PlaylistStore.load(applicationContext)
         LoudnessStore.load(applicationContext)
+        StatsStore.load(applicationContext)
+        BookmarkStore.load(applicationContext)
         if (AppSettings.analyzeWhileCharging(applicationContext)) {
             LoudnessAnalysis.setChargingWatch(applicationContext, true)
         }
