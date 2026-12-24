@@ -60,6 +60,15 @@ import dev.moh23rd.glassplayer.stats.HomeCard
 import dev.moh23rd.glassplayer.stats.HomeCards
 import dev.moh23rd.glassplayer.stats.decodeHomeCards
 import dev.moh23rd.glassplayer.stats.encodeHomeCards
+import dev.moh23rd.glassplayer.mixes.CollageSettings
+import dev.moh23rd.glassplayer.mixes.MixExclusions
+import dev.moh23rd.glassplayer.mixes.decodeCollageSettings
+import dev.moh23rd.glassplayer.mixes.decodeMixExclusions
+import dev.moh23rd.glassplayer.mixes.encodeCollageSettings
+import dev.moh23rd.glassplayer.mixes.encodeMixExclusions
+import dev.moh23rd.glassplayer.mixes.mixAlbumKey
+import dev.moh23rd.glassplayer.share.ShareCardSize
+import dev.moh23rd.glassplayer.share.ShareCardStyle
 import dev.moh23rd.glassplayer.system.BluetoothAutoPlay
 import dev.moh23rd.glassplayer.system.parseBluetoothAutoPlay
 import dev.supergooey.materialglass.ui.theme.Seeds
@@ -132,6 +141,11 @@ object AppSettings {
     private const val KEY_LISTENING_STATS_ON = "listening_stats_on"
     private const val KEY_BOOKMARKS = "bookmarks"
     private const val KEY_HOME_CARDS_HIDDEN = "home_cards_hidden"
+    private const val KEY_MIX_EXCLUSIONS = "mix_exclusions"
+    private const val KEY_COLLAGE_SETTINGS = "collage_settings"
+    private const val KEY_KEEP_PLAYING = "keep_playing"
+    private const val KEY_SHARE_CARD_STYLE = "share_card_style"
+    private const val KEY_SHARE_CARD_SIZE = "share_card_size"
 
     /** In-process copy of the Keep screen awake switch, so the player screen reacts at once. */
     var keepScreenAwakeState by mutableStateOf(false)
@@ -197,6 +211,26 @@ object AppSettings {
     var homeCardsState by mutableStateOf(HomeCards())
         private set
 
+    /** The songs and albums left out of Daily Mix and Your Mix. */
+    var mixExclusionsState by mutableStateOf(MixExclusions())
+        private set
+
+    /** The Your Mix collage choices: shape, motion, spacing and auto-rotate. */
+    var collageSettingsState by mutableStateOf(CollageSettings())
+        private set
+
+    /** True when Keep playing tops the queue up with similar songs near its end. */
+    var keepPlayingEnabledState by mutableStateOf(false)
+        private set
+
+    /** The style a new share card starts with. */
+    var shareCardStyleState by mutableStateOf(ShareCardStyle.Classic)
+        private set
+
+    /** The size a new share card starts with. */
+    var shareCardSizeState by mutableStateOf(ShareCardSize.Portrait)
+        private set
+
     /** The palette styles offered in Settings, with plain names. */
     val styles: List<Pair<PaletteStyle, String>> = listOf(
         PaletteStyle.TonalSpot to "Calm",
@@ -241,6 +275,15 @@ object AppSettings {
         lrcFolderUriState = prefs.getString(KEY_LRC_FOLDER_URI, "").orEmpty()
         listeningStatsEnabledState = prefs.getBoolean(KEY_LISTENING_STATS_ON, true)
         homeCardsState = decodeHomeCards(prefs.getString(KEY_HOME_CARDS_HIDDEN, null))
+        mixExclusionsState = decodeMixExclusions(prefs.getString(KEY_MIX_EXCLUSIONS, null))
+        collageSettingsState = decodeCollageSettings(prefs.getString(KEY_COLLAGE_SETTINGS, null))
+        keepPlayingEnabledState = prefs.getBoolean(KEY_KEEP_PLAYING, false)
+        shareCardStyleState = ShareCardStyle.entries.firstOrNull {
+            it.name == prefs.getString(KEY_SHARE_CARD_STYLE, null)
+        } ?: ShareCardStyle.Classic
+        shareCardSizeState = ShareCardSize.entries.firstOrNull {
+            it.name == prefs.getString(KEY_SHARE_CARD_SIZE, null)
+        } ?: ShareCardSize.Portrait
     }
 
     fun setDark(context: Context, dark: Boolean) {
@@ -781,6 +824,63 @@ object AppSettings {
         if (updated == homeCardsState) return
         homeCardsState = updated
         prefs(context).edit().putString(KEY_HOME_CARDS_HIDDEN, encodeHomeCards(updated)).apply()
+    }
+
+    // --- Mixes, Keep playing, Your Mix collage and share cards ---------------------
+
+    /** Leaves [trackId] out of Daily Mix and Your Mix ([excluded] true) or puts it back, and saves. */
+    fun setMixTrackExcluded(context: Context, trackId: Long, excluded: Boolean) {
+        val ids = if (excluded) mixExclusionsState.trackIds + trackId else mixExclusionsState.trackIds - trackId
+        val updated = mixExclusionsState.copy(trackIds = ids)
+        if (updated == mixExclusionsState) return
+        mixExclusionsState = updated
+        prefs(context).edit().putString(KEY_MIX_EXCLUSIONS, encodeMixExclusions(updated)).apply()
+    }
+
+    /** Leaves [album] out of Daily Mix and Your Mix ([excluded] true) or puts it back, and saves. */
+    fun setMixAlbumExcluded(context: Context, album: String, excluded: Boolean) {
+        val key = mixAlbumKey(album)
+        if (key.isEmpty()) return
+        val albums = if (excluded) mixExclusionsState.albums + key else mixExclusionsState.albums - key
+        val updated = mixExclusionsState.copy(albums = albums)
+        if (updated == mixExclusionsState) return
+        mixExclusionsState = updated
+        prefs(context).edit().putString(KEY_MIX_EXCLUSIONS, encodeMixExclusions(updated)).apply()
+    }
+
+    /** Forgets every song and album exclusion. */
+    fun clearMixExclusions(context: Context) {
+        if (mixExclusionsState.isEmpty) return
+        mixExclusionsState = MixExclusions()
+        prefs(context).edit().remove(KEY_MIX_EXCLUSIONS).apply()
+    }
+
+    /** Saves the Your Mix collage choices (shape, motion, spacing and auto-rotate). */
+    fun setCollageSettings(context: Context, settings: CollageSettings) {
+        if (settings == collageSettingsState) return
+        collageSettingsState = settings
+        prefs(context).edit().putString(KEY_COLLAGE_SETTINGS, encodeCollageSettings(settings)).apply()
+    }
+
+    /** Turns Keep playing on or off and saves the choice. */
+    fun setKeepPlayingEnabled(context: Context, enabled: Boolean) {
+        if (enabled == keepPlayingEnabledState) return
+        keepPlayingEnabledState = enabled
+        prefs(context).edit().putBoolean(KEY_KEEP_PLAYING, enabled).apply()
+    }
+
+    /** Saves the style a new share card starts with. */
+    fun setShareCardStyle(context: Context, style: ShareCardStyle) {
+        if (style == shareCardStyleState) return
+        shareCardStyleState = style
+        prefs(context).edit().putString(KEY_SHARE_CARD_STYLE, style.name).apply()
+    }
+
+    /** Saves the size a new share card starts with. */
+    fun setShareCardSize(context: Context, size: ShareCardSize) {
+        if (size == shareCardSizeState) return
+        shareCardSizeState = size
+        prefs(context).edit().putString(KEY_SHARE_CARD_SIZE, size.name).apply()
     }
 
     private fun prefs(context: Context) =
