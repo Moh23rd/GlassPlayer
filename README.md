@@ -154,7 +154,8 @@ accounts, no ads, no analytics.
 
 **Library**
 - Every local audio file from MediaStore (title, artist, album, genre,
-  folder, track number, album art via Coil, duration).
+  folder, track number, cover art from the embedded picture, a folder cover
+  file or a local artist image, duration).
 - Section chips: Songs, Albums, Artists, Genres, Folders, Liked and
   Playlists. Albums, artists, genres and folders open their own detail
   screens: an album's art header then songs in track-number order, an
@@ -316,6 +317,51 @@ accounts, no ads, no analytics.
   folder" (rescans the chosen folder), with a note that online lookups stay
   off.
 
+**Artwork, palette and themes**
+- Artwork sources, all local: the picture embedded in the audio file, folder
+  cover files (cover, folder, front, album or artwork with .jpg, .jpeg, .png
+  or .webp in an album folder) and local artist images (files named after the
+  artist, for example Artist.jpg). Embedded covers are tried first, then
+  folder covers, then artist images; each source has a switch in Settings →
+  Library → Artwork. Folder covers and artist images come from a SAF folder
+  chosen with the system folder picker (no storage permission, nothing is
+  downloaded): Android does not let the app read those images from storage
+  directly. The Artwork card also has Low-RAM artwork (decode covers at half
+  size) and Scan now.
+- Covers decode at a bounded size (512 px for list and player art, 320 px for
+  the blurred backdrop), stay in a 24 MB memory cache and in the disk cache in
+  `cacheDir/art_cache`. The album-art cache limit (100 MB, 250 MB, 500 MB or
+  1 GB) in Settings → Library → Album-art cache caps that folder; the oldest
+  covers are trimmed when it is full, and Clear cache empties both the disk
+  and memory caches. Coil is no longer used; the loader is plain Android
+  bitmap code. The notification and lock screen use the same sources at
+  512 px.
+- Palette extraction (`artwork/PaletteLogic.kt`): five colours (dominant,
+  vibrant, muted, light and dark) are pulled from the cover with a
+  deterministic bucket-and-score pass. Palette accuracy (Standard or High)
+  chooses 4 or 5 bits per channel and how many pixels are sampled; changing
+  it clears the cached palettes. Each song's palette is saved in the
+  art-theme cache, newest first, up to 200 entries, keyed by its URI and file
+  change time.
+- Theme card (Settings → Appearance → Theme): theme mode (System, Light,
+  Dark), Dynamic colour (wallpaper colours), AMOLED true black (pure black
+  backgrounds and near-black containers in the dark theme), six theme presets
+  (Default, Ocean, Forest, Sunset, Berry, Mono), the seed colour swatches,
+  palette style (Calm, Expressive, Vibrant, Mono), "Use cover art colours in
+  the app" (the app theme follows the current song's cover) and palette
+  accuracy.
+- Now Playing card (Settings → Appearance → Now Playing): background (Blurred
+  cover, Cover colours, Theme gradient), Global Now Playing theme (use the
+  app theme instead of the song's cover colours), Blur effects (master
+  switch), Blur on player open (ease the blur in) and Blur behind navigation
+  (a stronger blurred band behind the navigation bar). The Lyrics screen uses
+  the same backdrop, so these choices apply there too.
+- App icon card (Settings → Appearance → App icon): the default music note
+  plus five alternate icons (Waveform, Vinyl, Glass, Spark, Moon), switched
+  through launcher aliases. Every icon has a monochrome layer for themed
+  icons. Export icon as PNG saves the chosen icon at 512 × 512 pixels in
+  Pictures/GlassPlayer.
+
 **Playback**
 - media3 ExoPlayer inside a media3 `MediaSessionService`, so music keeps
   playing when the app goes to the background or the screen is off.
@@ -370,9 +416,9 @@ accounts, no ads, no analytics.
 - A media notification with play/pause, previous and next, and lock screen
   controls. They stay in sync with the in-app controls, which use a
   `MediaController` to the same session.
-- The notification and the lock screen show the cover art from the picture
-  embedded in the audio file (the same art as the app), or a plain icon when
-  the file has none.
+- The notification and the lock screen show the cover art from the same
+  sources as the app (embedded picture, folder cover, local artist image), or
+  a plain icon when the song has none.
 - Play/pause fade: the volume ramps in on play and out on pause over 100 ms,
   250 ms, 500 ms or 1 s (or Off), chosen in Settings. It applies to the app,
   the notification, the lock screen and headset buttons, and Pause answers at
@@ -452,24 +498,32 @@ accounts, no ads, no analytics.
 
 **Settings**
 - Organised into sections, each with a heading and one or more cards:
-  Appearance (Theme, App shell, Home, Your Mix, Share cards, Lyrics), Playback
-  (Playback, Crossfade, Shuffle, Keep playing, Loudness, Playlists), Library
-  (Library filters, Artist parsing, Duplicates, Lyrics files, Album-art
-  cache, Metadata editor, Listening stats, Audio bookmarks, Mixes), Playback
-  tools (Playback tools, Device, Equaliser) and About. New settings go into
-  the section they belong to.
-- Appearance: light / dark switch, a seed color picker (the Material Glass
-  seed list, plus the wallpaper's dynamic colors) and a palette style picker
-  (Calm, Expressive, Vibrant, Mono). The default seed is blue. The App shell
-  card holds the bottom tabs in order (up/down buttons, show/hide switches),
-  the default tab chips and the Sidebar shortcuts switch. The Home card has a
-  switch per Home card (Jump back in, Continue listening, Smart Mix, Daily
-  Mix, Your Mix, Listening stats, Recently played, Recently added). The Your
-  Mix card holds the collage shape style, motion, spacing and auto-rotate; the
-  Share cards card holds the default style and size; the Lyrics card holds the
-  font size, highlight style, word-by-word highlight and glow, duet layout,
-  background vocals, animated blur, immersive mode and the auto-hide delay.
-  Choices are saved.
+  Appearance (Theme, Now Playing, App icon, App shell, Home, Your Mix, Share
+  cards, Lyrics), Playback (Playback, Crossfade, Shuffle, Keep playing,
+  Loudness, Playlists), Library (Library filters, Artist parsing, Duplicates,
+  Lyrics files, Artwork, Album-art cache, Metadata editor, Listening stats,
+  Audio bookmarks, Mixes), Playback tools (Playback tools, Device, Equaliser)
+  and About. New settings go into the section they belong to.
+- Appearance: the Theme card has theme mode (System, Light, Dark), Dynamic
+  colour, AMOLED true black, theme presets (Default, Ocean, Forest, Sunset,
+  Berry, Mono), the seed color picker (the Material Glass seed list, plus the
+  wallpaper's dynamic colors), the palette style picker (Calm, Expressive,
+  Vibrant, Mono), Use cover art colours in the app and palette accuracy
+  (Standard, High). The default seed is blue. The Now Playing card holds the
+  background style (Blurred cover, Cover colours, Theme gradient), Global Now
+  Playing theme, Blur effects (master switch), Blur on player open and Blur
+  behind navigation. The App icon card has the default icon and five
+  alternates (Waveform, Vinyl, Glass, Spark, Moon), with themed icon support
+  and Export icon as PNG. The App shell card holds the bottom tabs in order
+  (up/down buttons, show/hide switches), the default tab chips and the
+  Sidebar shortcuts switch. The Home card has a switch per Home card (Jump
+  back in, Continue listening, Smart Mix, Daily Mix, Your Mix, Listening
+  stats, Recently played, Recently added). The Your Mix card holds the
+  collage shape style, motion, spacing and auto-rotate; the Share cards card
+  holds the default style and size; the Lyrics card holds the font size,
+  highlight style, word-by-word highlight and glow, duet layout, background
+  vocals, animated blur, immersive mode and the auto-hide delay. Choices are
+  saved.
 - Material 3 Expressive via Material Kolor, animated color roles.
 - Playback: play/pause fade length, circular queue switch and playback notes;
   Crossfade: switch, length, curve, smart crossfade and song-pair transitions;
@@ -485,9 +539,11 @@ accounts, no ads, no analytics.
   names, Featured artists from titles, Group albums by album artist);
   Duplicates (how many duplicate groups were found and Find duplicates);
   Lyrics files (automatic scan switch for `.lrc` and `.ttml` files, folder
-  picker, Scan now and status);
-  Album-art cache (100 MB / 250 MB / 500 MB / 1 GB limit, used space and
-  Clear cache; Coil's disk cache in `cacheDir/art_cache` follows the limit);
+  picker, Scan now and status); Artwork (Embedded cover, Folder cover files,
+  Local artist images, Low-RAM artwork, artwork folder picker, Scan now and
+  status); Album-art cache (100 MB / 250 MB / 500 MB / 1 GB limit, used space
+  and Clear cache; the disk cache in `cacheDir/art_cache` follows the limit
+  and trims the oldest covers);
   Metadata editor (Edit a song); Listening stats (Record listening stats
   switch, counted plays and songs, Clear listening stats); Audio bookmarks
   (bookmark count, Delete all bookmarks); Mixes (the excluded songs and
@@ -537,16 +593,18 @@ scanning and the metadata editor), 11 (Home cards, audio bookmarks, local
 listening stats, monthly and yearly Recaps, the floating glass tab bar and the
 UI layout and motion pass), 12 (Daily Mix, Your Mix collage with shape
 styles and motion, Keep playing, Start radio, the Why this song panel, share
-cards and their settings) and 13 (lyrics: `.lrc` and word-timed TTML files,
+cards and their settings), 13 (lyrics: `.lrc` and word-timed TTML files,
 import and the lyrics editor with sync offset and search, and the lyrics
-display settings) are done; each later segment starts only after the
+display settings) and 14 (artwork sources, cover-art palette extraction and
+themes, Now Playing backgrounds and blur switches, and six launcher icons
+with PNG export) are done; each later segment starts only after the
 one before it has a green CI run.
 
 ## Project layout
 
 ```
 app/src/main/java/
-  dev/moh23rd/glassplayer/        the app: MainActivity, bookmarks/, data/, library/,
+  dev/moh23rd/glassplayer/        the app: MainActivity, artwork/, bookmarks/, data/, library/,
                                   lyrics/, mixes/, playback/, player/, playlist/, settings/, share/,
                                   shell/, stats/, ui/
   dev/supergooey/materialglass/   from Material Glass, unchanged packages:
@@ -568,8 +626,8 @@ close to the source. Small changes:
   to keep the APK small.
 - No binary files in the repo: `gradlew` is a small readable launcher that
   downloads Gradle 9.5.0 (from `gradle/wrapper/gradle-wrapper.properties`) on
-  first use and caches it under `~/.gradle`, and the launcher icon is the
-  adaptive vector icon only.
+  first use and caches it under `~/.gradle`, and the six launcher icons are
+  adaptive vector icons with monochrome layers only.
 
 ## Build and test
 
@@ -579,7 +637,7 @@ Requires JDK 17+ (CI uses 21), `curl` or `wget` and `unzip` on the first run
 downloads Gradle 9.5.0 into `~/.gradle`.
 
 ```sh
-./gradlew :app:testDebugUnitTest     # unit tests for time formatting, library sort/filter, queue logic, playback fades, crossfade curves and pair rules, smart crossfade and BPM tag reading, playback tools (Previous button, auto-play on skip, speed, A-B repeat, queue history), shuffle 2.0 (scope, rules, liked weight, saved ids), loudness (ReplayGain tags and gain, EBU R128 meter, analysis storage, gain processor), equaliser logic, system integration (audio outputs, headset resume, Bluetooth auto-play, rhythm haptics, tiles, last queue snapshot), lyrics parsing, tag reading, TTML word timing, enhanced LRC, the lyrics editor (timing shifts, search, imported text round trip) and lyrics display settings, sleep timer logic, and the app shell, library sections and search (album, artist and genre grouping, track order, folder tree and hidden folders, search hits, filters and history, tabs, default tab and saved tab order), and playlists (playlist edits and saved text, smart rules and sorting, M3U/M3U8 reading and writing, Exportify CSV, pasted lists, import matching and review), library tools and the metadata editor (filters, duplicate groups, artist parsing, `.lrc` and `.ttml` matching, cleanup suggestions, tag editing for MP3, FLAC and M4A), and listening stats, bookmarks and Home cards (outcomes, Continue listening, Smart Mix, top lists, Recaps, saved text, bookmark rules), and mixes, radio, Keep playing, collage settings and share cards (exclusions, mix scores and Daily Mix / Your Mix, similar songs and Keep playing, radio seeds, pools, queues and next batches, Why this song reasons, collage shapes, motion, spacing, pages and auto-rotate, share card styles, sizes, lyric lines, receipts, file names and share text)
+./gradlew :app:testDebugUnitTest     # unit tests for time formatting, library sort/filter, queue logic, playback fades, crossfade curves and pair rules, smart crossfade and BPM tag reading, playback tools (Previous button, auto-play on skip, speed, A-B repeat, queue history), shuffle 2.0 (scope, rules, liked weight, saved ids), loudness (ReplayGain tags and gain, EBU R128 meter, analysis storage, gain processor), equaliser logic, system integration (audio outputs, headset resume, Bluetooth auto-play, rhythm haptics, tiles, last queue snapshot), lyrics parsing, tag reading, TTML word timing, enhanced LRC, the lyrics editor (timing shifts, search, imported text round trip) and lyrics display settings, sleep timer logic, and the app shell, library sections and search (album, artist and genre grouping, track order, folder tree and hidden folders, search hits, filters and history, tabs, default tab and saved tab order), and playlists (playlist edits and saved text, smart rules and sorting, M3U/M3U8 reading and writing, Exportify CSV, pasted lists, import matching and review), library tools and the metadata editor (filters, duplicate groups, artist parsing, `.lrc` and `.ttml` matching, cleanup suggestions, tag editing for MP3, FLAC and M4A), and listening stats, bookmarks and Home cards (outcomes, Continue listening, Smart Mix, top lists, Recaps, saved text, bookmark rules), and mixes, radio, Keep playing, collage settings and share cards (exclusions, mix scores and Daily Mix / Your Mix, similar songs and Keep playing, radio seeds, pools, queues and next batches, Why this song reasons, collage shapes, motion, spacing, pages and auto-rotate, share card styles, sizes, lyric lines, receipts, file names and share text), and artwork, palettes, themes and icons (palette extraction, accuracy, art-theme cache text and trimming, gradients, cover file matching, artwork source order and switches, artwork and Now Playing settings round trips, theme modes, presets, app icons and cache pruning)
 ./gradlew :app:assembleDebug         # debug APK at app/build/outputs/apk/debug/app-debug.apk
 ```
 
