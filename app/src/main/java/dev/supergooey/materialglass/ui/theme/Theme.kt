@@ -8,6 +8,7 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MotionScheme
+import androidx.compose.material3.Typography
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.Composable
@@ -20,7 +21,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.unit.Density
 import androidx.core.view.WindowCompat
 import com.materialkolor.DynamicMaterialExpressiveTheme
 import com.materialkolor.PaletteStyle
@@ -84,6 +87,12 @@ object ThemeSettings {
     var seed: Color? by mutableStateOf(Seeds[1])
     var style: PaletteStyle by mutableStateOf(PaletteStyle.TonalSpot)
 
+    /** Interface scale factor from Settings -> Appearance -> Layout. */
+    var interfaceScale: Float by mutableStateOf(1f)
+
+    /** True uses the platform system font; false uses the app's own type style. */
+    var systemFont: Boolean by mutableStateOf(true)
+
     /** Steps [seed] to the next of [Seeds], wrapping around. */
     fun nextSeed() {
         seed = Seeds[(Seeds.indexOf(seed) + 1) % Seeds.size]
@@ -104,6 +113,7 @@ fun MaterialGlassTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     seedColor: Color? = null,
     paletteStyle: PaletteStyle = PaletteStyle.TonalSpot,
+    typography: Typography = Typography,
     content: @Composable () -> Unit
 ) {
     if (seedColor != null) {
@@ -114,7 +124,7 @@ fun MaterialGlassTheme(
             isDark = darkTheme,
             style = paletteStyle,
             motionScheme = MotionScheme.expressive(),
-            typography = Typography,
+            typography = typography,
             animate = true,
             content = content,
         )
@@ -123,7 +133,7 @@ fun MaterialGlassTheme(
         MaterialExpressiveTheme(
             colorScheme = if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context),
             motionScheme = MotionScheme.expressive(),
-            typography = Typography,
+            typography = typography,
             content = content,
         )
     }
@@ -169,15 +179,24 @@ fun SharedTheme(content: @Composable () -> Unit) {
         ThemeSettings.useArtworkColours && coverSeed != null -> coverSeed
         else -> ThemeSettings.seed ?: wallpaperSeed
     }
-    MaterialGlassTheme(
-        darkTheme = dark,
-        seedColor = seedColor,
-        paletteStyle = ThemeSettings.style,
-    ) {
-        val scheme = MaterialTheme.colorScheme
-        val adjusted = if (ThemeSettings.amoled && dark) scheme.amoledBlack() else scheme
-        MaterialTheme(colorScheme = adjusted, typography = Typography) {
-            CompositionLocalProvider(LocalContentColor provides adjusted.onSurface, content = content)
+    val typography = remember(ThemeSettings.systemFont) { appTypography(ThemeSettings.systemFont) }
+    val baseDensity = LocalDensity.current
+    val scale = ThemeSettings.interfaceScale.coerceIn(0.8f, 1.4f)
+    val scaledDensity = remember(baseDensity, scale) {
+        Density(baseDensity.density * scale, baseDensity.fontScale)
+    }
+    CompositionLocalProvider(LocalDensity provides scaledDensity) {
+        MaterialGlassTheme(
+            darkTheme = dark,
+            seedColor = seedColor,
+            paletteStyle = ThemeSettings.style,
+            typography = typography,
+        ) {
+            val scheme = MaterialTheme.colorScheme
+            val adjusted = if (ThemeSettings.amoled && dark) scheme.amoledBlack() else scheme
+            MaterialTheme(colorScheme = adjusted, typography = typography) {
+                CompositionLocalProvider(LocalContentColor provides adjusted.onSurface, content = content)
+            }
         }
     }
 }

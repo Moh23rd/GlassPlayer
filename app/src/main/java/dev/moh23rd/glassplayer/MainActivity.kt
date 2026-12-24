@@ -38,6 +38,8 @@ import dev.moh23rd.glassplayer.settings.LikedStore
 import dev.moh23rd.glassplayer.settings.LoudnessStore
 import dev.moh23rd.glassplayer.stats.StatsStore
 import dev.moh23rd.glassplayer.ui.AppShell
+import dev.moh23rd.glassplayer.ux.UxHost
+import dev.moh23rd.glassplayer.ux.UxSettingsStore
 import dev.supergooey.materialglass.ui.theme.SharedTheme
 
 class MainActivity : ComponentActivity() {
@@ -49,6 +51,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         AppSettings.load(applicationContext)
+        UxSettingsStore.load(applicationContext)
         AppIcons.syncIfNeeded(applicationContext)
         ArtCache.configure(applicationContext)
         LikedStore.load(applicationContext)
@@ -71,6 +74,7 @@ class MainActivity : ComponentActivity() {
                 runCatching { future.get() }.onSuccess { mediaController ->
                     val player = PlayerController(mediaController, applicationContext)
                     controller = player
+                    UxHost.controller = player
                     playerState.value = player
                 }
             },
@@ -103,6 +107,7 @@ class MainActivity : ComponentActivity() {
         connect = null
         controller?.release()
         controller = null
+        UxHost.controller = null
         super.onDestroy()
     }
 }
