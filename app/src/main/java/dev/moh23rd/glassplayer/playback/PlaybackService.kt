@@ -23,6 +23,8 @@ import dev.moh23rd.glassplayer.sleep.SleepTimerController
 import dev.moh23rd.glassplayer.system.LastQueueKeeper
 import dev.moh23rd.glassplayer.system.SystemCommands
 import dev.moh23rd.glassplayer.system.SystemIntegrationController
+import dev.moh23rd.glassplayer.widget.WidgetCommands
+import dev.moh23rd.glassplayer.widget.WidgetPlaybackController
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -82,6 +84,7 @@ class PlaybackService : MediaSessionService() {
     private var equalizer: EqualizerController? = null
     private var systemIntegration: SystemIntegrationController? = null
     private var lastQueueKeeper: LastQueueKeeper? = null
+    private var widgetPlayback: WidgetPlaybackController? = null
 
     @OptIn(UnstableApi::class)
     override fun onCreate() {
@@ -147,6 +150,10 @@ class PlaybackService : MediaSessionService() {
         systemIntegration = system
         // Saves the last queue for the system resume card and the tiles.
         lastQueueKeeper = LastQueueKeeper(this, fadePlayer, serviceScope)
+        // Keeps the home-screen widgets on this session: snapshot, palette, live lyrics,
+        // shuffle and repeat.
+        val widgets = WidgetPlaybackController(this, fadePlayer, serviceScope)
+        widgetPlayback = widgets
         // The sleep timer fades the same logical volume the play/pause fader
         // rests at, and routes its pause-at-end hold through the crossfade
         // player so both agree on which deck is playing.
@@ -161,7 +168,7 @@ class PlaybackService : MediaSessionService() {
         mediaSession = MediaSession.Builder(this, fadePlayer)
             .setSessionActivity(sessionActivity)
             .setBitmapLoader(loader)
-            .setCallback(PlaybackSessionCallback(timer, tools, eq, system))
+            .setCallback(PlaybackSessionCallback(timer, tools, eq, system, widgets))
             .build()
     }
 
@@ -185,6 +192,8 @@ class PlaybackService : MediaSessionService() {
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? = mediaSession
 
     override fun onDestroy() {
+        widgetPlayback?.release()
+        widgetPlayback = null
         lastQueueKeeper?.release()
         lastQueueKeeper = null
         systemIntegration?.release()
@@ -219,6 +228,7 @@ private class PlaybackSessionCallback(
     private val playbackTools: PlaybackToolsController,
     private val equalizer: EqualizerController,
     private val system: SystemIntegrationController,
+    private val widgets: WidgetPlaybackController,
 ) : MediaSession.Callback {
     override fun onConnect(
         session: MediaSession,
@@ -230,6 +240,7 @@ private class PlaybackSessionCallback(
             .addSessionCommands(PlaybackToolsCommands.all)
             .addSessionCommands(EqualizerCommands.all)
             .addSessionCommands(SystemCommands.all)
+            .addSessionCommands(WidgetCommands.all)
             .build()
         return MediaSession.ConnectionResult.AcceptedResultBuilder(session, controller)
             .setAvailableSessionCommands(sessionCommands)
@@ -251,6 +262,8 @@ private class PlaybackSessionCallback(
                 equalizer.handleCommand(customCommand.customAction, args)
             SystemCommands.isSystemCommand(customCommand) ->
                 system.handleCommand(customCommand.customAction, args)
+            WidgetCommands.isWidgetCommand(customCommand) ->
+                widgets.handleCommand(customCommand.customAction, args)
             else -> return Futures.immediateFuture(SessionResult(SessionResult.RESULT_ERROR_NOT_SUPPORTED))
         }
         return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))

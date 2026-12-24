@@ -40,6 +40,8 @@ import dev.moh23rd.glassplayer.stats.StatsStore
 import dev.moh23rd.glassplayer.ui.AppShell
 import dev.moh23rd.glassplayer.ux.UxHost
 import dev.moh23rd.glassplayer.ux.UxSettingsStore
+import dev.moh23rd.glassplayer.widget.WidgetSettingsStore
+import dev.moh23rd.glassplayer.widget.WidgetStore
 import dev.supergooey.materialglass.ui.theme.SharedTheme
 
 class MainActivity : ComponentActivity() {
@@ -52,6 +54,8 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         AppSettings.load(applicationContext)
         UxSettingsStore.load(applicationContext)
+        WidgetSettingsStore.load(applicationContext)
+        WidgetStore.ensureLoaded(applicationContext)
         AppIcons.syncIfNeeded(applicationContext)
         ArtCache.configure(applicationContext)
         LikedStore.load(applicationContext)
