@@ -39,6 +39,11 @@ accounts, no ads, no analytics.
   - Smart Mix: up to 30 songs built from top plays, likes and new songs, with
     three covers; play or shuffle it with the floating glass "Play Smart Mix /
     Shuffle Smart Mix" split button over Home.
+  - Daily Mix: up to 40 songs from your likes and listening history, refreshed
+    each day, with three covers; tap for the Daily Mix screen (see Mixes,
+    radio and share cards).
+  - Your Mix: a 2 x 2 preview of the collage in your chosen shape and spacing;
+    tap for the Your Mix collage screen.
   - Listening stats: this month's minutes and plays and the top artist; tap
     for the Listening stats screen.
   - Recently played: a strip of the last songs played; tap one to play it.
@@ -57,7 +62,8 @@ accounts, no ads, no analytics.
   count and has Clear listening stats. It runs while the app's player is
   connected to the session.
 - Listening stats screen (from Home): overview (minutes, plays, finished,
-  skipped, songs played), Recaps (month chips and year chips), Top songs (tap
+  skipped, songs played, and "Share listening receipt" for a receipt share
+  card of this month), Recaps (month chips and year chips), Top songs (tap
   to play the top songs from there), Top artists, Top albums, Top genres and
   every bookmark (tap to play its song from the mark, rename or delete).
 - Monthly and yearly Recaps: the period heading ("Your December 2026", "Your
@@ -72,6 +78,64 @@ accounts, no ads, no analytics.
   delete. Adding near an existing bookmark (within 1.5 seconds) updates it. A
   dot marks the button while the song has bookmarks. Settings → Library →
   Audio bookmarks shows the count and deletes them all.
+
+**Mixes, radio and share cards**
+- Daily Mix: up to 40 songs built from likes and listening history (liked 5,
+  3 per play, 2 per completion, 3 more when played in the last 14 days, minus
+  1 per skip), filled up with the rest of the library, mixed and spread by
+  artist so one artist does not repeat back to back. The order is seeded by
+  the day, so the mix stays the same all day and is fresh the next day. The
+  Daily Mix screen lists the songs with the floating glass "Play Daily Mix /
+  Shuffle Daily Mix" split button; tap a song to play the mix from there.
+- Your Mix collage: up to 36 songs from the same rules with a fixed seed, so
+  the collage keeps its songs between visits. Pages of 3 x 3 album-art tiles
+  (swipe, or let auto-rotate turn the page every 6 seconds). 12 tile shapes
+  (Circle, Rounded square, Soft square, Squircle, Diamond, Hexagon, Pill,
+  Arch, Leaf, Star, Blob, Flower), three motion levels (Still, Gentle, Lively:
+  the tiles sway out of step with each other), three spacings (Compact,
+  Balanced, Airy) and auto-rotate, all in Settings → Appearance → Your Mix.
+  Tap a tile to play the mix from that song; the floating glass "Play Your
+  Mix / Shuffle mix" split button plays or shuffles the whole mix. The Your
+  Mix card on Home previews the collage.
+- Exclusions: songs and albums left out of Daily Mix and Your Mix, set from
+  the Why this song sheet (Exclude / Include) and listed in Settings →
+  Library → Mixes with Restore and Clear exclusions.
+- Keep playing (Settings → Playback → Keep playing, off by default): when two
+  songs or fewer are left after the current one, up to 10 library songs that
+  are not already queued and not excluded are added, picked by how well they
+  fit the current song and the two before it (same artist, genre and album,
+  likes and plays), spread by artist. Radio and Keep playing add to the
+  queue without trimming it.
+- Start radio: an endless local stream from a song, an artist or a genre.
+  A song radio starts with that song and then the songs closest to it (same
+  artist, genre, album, likes and plays); an artist or genre radio starts
+  with that artist's or genre's songs and then the most played and liked
+  songs. The queue starts with 30 songs; when three or fewer songs are left
+  after the current one, 15 more are added, leaving out the last 24 songs
+  played. When the pool runs short, older songs come back (never the very
+  last one played), so even a two-song library keeps playing. Start radio
+  from "Start radio from this song" in the Why this song sheet, or from
+  "Start artist radio" / "Start genre radio" on artist and genre screens.
+  Radio ignores mix exclusions.
+- Why this song?: the lightbulb button beside the artist in Now Playing opens
+  a plain Material sheet with the plain reasons the song is in the queue or
+  was picked: playing on radio, liked, a mix (or excluded from mixes), plays
+  and finishes, played in the last 14 days, same artist, same genre, same
+  album, or "A song from your library". From the sheet: start radio from
+  this song, exclude or include the song or its album in mixes, or open the
+  share card sheet.
+- Share cards: a song card (from Now Playing), a lyrics image (up to 6 lines
+  around the active line for timed lyrics, else the first 6; from the Lyrics
+  top bar) or a listening receipt (this month's minutes, plays, songs heard,
+  finishes, skips, top song, top artist and top genre; from "Share listening
+  receipt" on the Listening stats overview). Six styles (Classic, Gradient,
+  Sunset, Vinyl, Paper, Neon) and three sizes (Story 1080 x 1920, Portrait
+  1080 x 1350, Square 1080 x 1080), chosen in the sheet or as defaults in
+  Settings → Appearance → Share cards. The sheet has a plain Material
+  preview, "Save PNG" and "Share". Saving draws the card with Canvas (album
+  art, plain shapes and the platform font) and writes a PNG to
+  `Pictures/GlassPlayer` through MediaStore, with no storage permission;
+  Share opens Android's share sheet with the image.
 
 **Search**
 - Global search over songs, albums, artists, genres and playlists, with a
@@ -95,7 +159,8 @@ accounts, no ads, no analytics.
   Playlists. Albums, artists, genres and folders open their own detail
   screens: an album's art header then songs in track-number order, an
   artist's songs in album and track order, a genre's songs, and a folder's
-  subfolders and songs.
+  subfolders and songs. Artist and genre screens have a "Start artist radio"
+  / "Start genre radio" chip at the top of the song list.
 - Songs: sort menu (Title, Artist, Recently added), Play all / Shuffle all
   split button, long-press radial menu (Play next, Add to queue, Share,
   Details), like hearts and "Locate current song".
@@ -173,7 +238,10 @@ accounts, no ads, no analytics.
   `GlassButtonGroup` next to lyrics and bookmarks `GlassIconButton`s; then
   sleep timer, playback speed, A-B repeat, equaliser and audio output as
   narrow `GlassIconButton`s. Shuffle follows the saved scope and rules.
-- A heart button beside the artist likes or unlikes the song.
+- A heart button beside the artist likes or unlikes the song. Next to it,
+  the lightbulb button opens the Why this song sheet (reasons, start radio
+  from this song, exclude from mixes, share card) and the share button opens
+  the share card sheet.
 - Sleep timer sheet (from the glass bedtime button): 15, 30, 45 or 60 minute
   presets, a custom time (1 to 1440 minutes), and "stop at end of this song".
   A countdown shows the time left and lets you pause or resume the timer, add
@@ -221,6 +289,8 @@ accounts, no ads, no analytics.
 - Timed lines (LRC) follow playback: the active line is bright and bold, the
   list scrolls to it, and tapping a line seeks to it. Plain lyrics show as
   left-aligned text. Songs without lyrics show a short explanation.
+- The share button in the Lyrics top bar opens the share card sheet with a
+  lyrics image (up to 6 lines around the active line for timed lyrics).
 
 **Playback**
 - media3 ExoPlayer inside a media3 `MediaSessionService`, so music keeps
@@ -358,23 +428,27 @@ accounts, no ads, no analytics.
 
 **Settings**
 - Organised into sections, each with a heading and one or more cards:
-  Appearance (Theme, App shell, Home), Playback (Playback, Crossfade, Shuffle,
-  Loudness, Playlists), Library (Library filters, Artist parsing, Duplicates,
-  Lyrics files, Album-art cache, Metadata editor, Listening stats, Audio
-  bookmarks), Playback tools (Playback tools, Device, Equaliser) and About.
-  New settings go into the section they belong to.
+  Appearance (Theme, App shell, Home, Your Mix, Share cards), Playback
+  (Playback, Crossfade, Shuffle, Keep playing, Loudness, Playlists), Library
+  (Library filters, Artist parsing, Duplicates, Lyrics files, Album-art
+  cache, Metadata editor, Listening stats, Audio bookmarks, Mixes), Playback
+  tools (Playback tools, Device, Equaliser) and About. New settings go into
+  the section they belong to.
 - Appearance: light / dark switch, a seed color picker (the Material Glass
   seed list, plus the wallpaper's dynamic colors) and a palette style picker
   (Calm, Expressive, Vibrant, Mono). The default seed is blue. The App shell
   card holds the bottom tabs in order (up/down buttons, show/hide switches),
   the default tab chips and the Sidebar shortcuts switch. The Home card has a
-  switch per Home card (Jump back in, Continue listening, Smart Mix, Listening
-  stats, Recently played, Recently added). Choices are saved.
+  switch per Home card (Jump back in, Continue listening, Smart Mix, Daily
+  Mix, Your Mix, Listening stats, Recently played, Recently added). The Your
+  Mix card holds the collage shape style, motion, spacing and auto-rotate; the
+  Share cards card holds the default style and size. Choices are saved.
 - Material 3 Expressive via Material Kolor, animated color roles.
 - Playback: play/pause fade length, circular queue switch and playback notes;
   Crossfade: switch, length, curve, smart crossfade and song-pair transitions;
   Shuffle: scope, Favor liked songs, Spread out artists and Persistent
-  shuffle; Loudness: ReplayGain mode, pre-amp, Prevent clipping, Analyze while
+  shuffle; Keep playing: the switch and notes on how it picks songs; Loudness:
+  ReplayGain mode, pre-amp, Prevent clipping, Analyze while
   charging, analysis progress and "Analyze songs now"; Playlists: Sync M3U8
   files (keep an M3U8 copy of every playlist in Download/GlassPlayer and
   update it when a playlist changes) and a note that each playlist's
@@ -388,7 +462,9 @@ accounts, no ads, no analytics.
   Clear cache; Coil's disk cache in `cacheDir/art_cache` follows the limit);
   Metadata editor (Edit a song); Listening stats (Record listening stats
   switch, counted plays and songs, Clear listening stats); Audio bookmarks
-  (bookmark count, Delete all bookmarks). Choices are saved.
+  (bookmark count, Delete all bookmarks); Mixes (the excluded songs and
+  albums with Restore, Clear exclusions and how to exclude). Choices are
+  saved.
 - Playback tools: skip silence, the Previous button choice, auto-play on skip
   and queue history; Device: keep screen awake, rhythm haptics, headset
   resume, Bluetooth auto-play and the battery optimisation prompt; Equaliser:
@@ -399,10 +475,10 @@ accounts, no ads, no analytics.
 | Component | Where it is used |
 |---|---|
 | `GlassMediaControls` | Now Playing: play/pause, previous, next |
-| `GlassSplitButton` | Library Songs, albums, artists, genres, folders, Liked, playlists and smart playlists: "Play all" with a shuffle toggle side; Home: "Play Smart Mix" with a shuffle side; Recaps: "Play replay mix" with a shuffle side |
+| `GlassSplitButton` | Library Songs, albums, artists, genres, folders, Liked, playlists and smart playlists: "Play all" with a shuffle toggle side; Home: "Play Smart Mix" with a shuffle side; Recaps: "Play replay mix" with a shuffle side; Daily Mix: "Play Daily Mix"; Your Mix: "Play Your Mix" |
 | `GlassButtonGroup` | Now Playing: shuffle and repeat toggles |
 | `GlassIconButton` | Tab headers and detail bars: shortcuts sidebar, settings; detail folder: hide folder; playlist detail: playlist equaliser; mini-player: play/pause, next; Now Playing: lyrics, bookmarks, sleep timer, playback speed, A-B repeat, equaliser, audio output |
-| `GlassFloatingToolbar` | Bottom tab bar (Home / Search / Library, with `GlassToolbarItem`s); top bars: Now Playing (back, title, queue), Lyrics, Settings, Listening stats, Recap |
+| `GlassFloatingToolbar` | Bottom tab bar (Home / Search / Library, with `GlassToolbarItem`s); top bars: Now Playing (back, title, queue), Lyrics (back, title, share), Settings, Listening stats, Recap, Daily Mix, Your Mix |
 | `GlassFabMenu` | Library → Songs: sort options (Title, Artist, Recently added) |
 | `GlassRadialMenu` | Library → Songs: long-press a song (Play next, Add to queue, Share, Details) |
 
@@ -429,9 +505,11 @@ search, and tab hide/reorder with sidebar shortcuts), 9 (playlists, smart
 playlists, M3U/M3U8 sync and import, Exportify CSV and pasted list import,
 collage covers and per-playlist equaliser), 10 (library tools: filters,
 artist parsing, duplicate finder, album-art cache limit, `.lrc` folder
-scanning and the metadata editor) and 11 (Home cards, audio bookmarks, local
+scanning and the metadata editor), 11 (Home cards, audio bookmarks, local
 listening stats, monthly and yearly Recaps, the floating glass tab bar and the
-UI layout and motion pass) are done; each later segment starts only after the
+UI layout and motion pass) and 12 (Daily Mix, Your Mix collage with shape
+styles and motion, Keep playing, Start radio, the Why this song panel, share
+cards and their settings) are done; each later segment starts only after the
 one before it has a green CI run.
 
 ## Project layout
@@ -439,7 +517,7 @@ one before it has a green CI run.
 ```
 app/src/main/java/
   dev/moh23rd/glassplayer/        the app: MainActivity, bookmarks/, data/, library/,
-                                  lyrics/, playback/, player/, playlist/, settings/,
+                                  lyrics/, mixes/, playback/, player/, playlist/, settings/, share/,
                                   shell/, stats/, ui/
   dev/supergooey/materialglass/   from Material Glass, unchanged packages:
     glass/                        the rendering engine: GlassScope, Modifier.glass, AGSL shader
@@ -471,7 +549,7 @@ Requires JDK 17+ (CI uses 21), `curl` or `wget` and `unzip` on the first run
 downloads Gradle 9.5.0 into `~/.gradle`.
 
 ```sh
-./gradlew :app:testDebugUnitTest     # unit tests for time formatting, library sort/filter, queue logic, playback fades, crossfade curves and pair rules, smart crossfade and BPM tag reading, playback tools (Previous button, auto-play on skip, speed, A-B repeat, queue history), shuffle 2.0 (scope, rules, liked weight, saved ids), loudness (ReplayGain tags and gain, EBU R128 meter, analysis storage, gain processor), equaliser logic, system integration (audio outputs, headset resume, Bluetooth auto-play, rhythm haptics, tiles, last queue snapshot), lyrics parsing, tag reading, sleep timer logic, and the app shell, library sections and search (album, artist and genre grouping, track order, folder tree and hidden folders, search hits, filters and history, tabs, default tab and saved tab order), and playlists (playlist edits and saved text, smart rules and sorting, M3U/M3U8 reading and writing, Exportify CSV, pasted lists, import matching and review), library tools and the metadata editor (filters, duplicate groups, artist parsing, `.lrc` matching, cleanup suggestions, tag editing for MP3, FLAC and M4A), and listening stats, bookmarks and Home cards (outcomes, Continue listening, Smart Mix, top lists, Recaps, saved text, bookmark rules)
+./gradlew :app:testDebugUnitTest     # unit tests for time formatting, library sort/filter, queue logic, playback fades, crossfade curves and pair rules, smart crossfade and BPM tag reading, playback tools (Previous button, auto-play on skip, speed, A-B repeat, queue history), shuffle 2.0 (scope, rules, liked weight, saved ids), loudness (ReplayGain tags and gain, EBU R128 meter, analysis storage, gain processor), equaliser logic, system integration (audio outputs, headset resume, Bluetooth auto-play, rhythm haptics, tiles, last queue snapshot), lyrics parsing, tag reading, sleep timer logic, and the app shell, library sections and search (album, artist and genre grouping, track order, folder tree and hidden folders, search hits, filters and history, tabs, default tab and saved tab order), and playlists (playlist edits and saved text, smart rules and sorting, M3U/M3U8 reading and writing, Exportify CSV, pasted lists, import matching and review), library tools and the metadata editor (filters, duplicate groups, artist parsing, `.lrc` matching, cleanup suggestions, tag editing for MP3, FLAC and M4A), and listening stats, bookmarks and Home cards (outcomes, Continue listening, Smart Mix, top lists, Recaps, saved text, bookmark rules), and mixes, radio, Keep playing, collage settings and share cards (exclusions, mix scores and Daily Mix / Your Mix, similar songs and Keep playing, radio seeds, pools, queues and next batches, Why this song reasons, collage shapes, motion, spacing, pages and auto-rotate, share card styles, sizes, lyric lines, receipts, file names and share text)
 ./gradlew :app:assembleDebug         # debug APK at app/build/outputs/apk/debug/app-debug.apk
 ```
 
