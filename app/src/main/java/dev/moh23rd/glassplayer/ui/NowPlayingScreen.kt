@@ -31,10 +31,12 @@ import androidx.compose.material.icons.rounded.BookmarkAdd
 import androidx.compose.material.icons.rounded.Equalizer
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FavoriteBorder
+import androidx.compose.material.icons.rounded.Lightbulb
 import androidx.compose.material.icons.rounded.Loop
 import androidx.compose.material.icons.rounded.Lyrics
 import androidx.compose.material.icons.rounded.Repeat
 import androidx.compose.material.icons.rounded.RepeatOne
+import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material.icons.rounded.Speaker
 import androidx.compose.material.icons.rounded.Speed
@@ -71,6 +73,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import dev.moh23rd.glassplayer.bookmarks.BookmarkStore
+import dev.moh23rd.glassplayer.library.LibraryCache
 import dev.moh23rd.glassplayer.library.formatTime
 import dev.moh23rd.glassplayer.player.PlayerController
 import dev.moh23rd.glassplayer.player.RepeatMode
@@ -80,6 +83,7 @@ import dev.moh23rd.glassplayer.playback.PlaybackToolsSession
 import dev.moh23rd.glassplayer.playback.eqIsActive
 import dev.moh23rd.glassplayer.playback.playbackSpeedLabel
 import dev.moh23rd.glassplayer.settings.LikedStore
+import dev.moh23rd.glassplayer.share.ShareCardKind
 import dev.moh23rd.glassplayer.sleep.SleepTimerSession
 import dev.moh23rd.glassplayer.sleep.SleepTimerState
 import dev.supergooey.materialglass.components.GlassButtonGroup
@@ -110,13 +114,16 @@ private val ThumbTrackGap = 6.dp
  *   [GlassMediaControls] for play/pause, previous and next.
  *
  * The bookmark button opens [BookmarkSheet] to mark the current position and
- * jump to, rename or delete the song's bookmarks. The sleep timer button opens
- * [SleepTimerSheet], the speed button opens [SpeedSheet], the A-B button opens
- * [ABRepeatSheet], the equaliser button opens [EqualizerSheet], the output
- * button opens [OutputSheet] and the queue button opens [QueueSheet]. A button
- * gets a small dot while its tool is active (a timer is on, the speed is not
- * 1x, A-B repeat has a mark set, or the equaliser is on with a band moved),
- * so the state is visible after the sheet is closed.
+ * jump to, rename or delete the song's bookmarks. The lightbulb button beside
+ * the artist opens [WhySongSheet] (why this song was picked, start radio from
+ * it, exclude it or its album from mixes, share a card) and the share button
+ * opens [ShareCardSheet]. The sleep timer button opens [SleepTimerSheet], the
+ * speed button opens [SpeedSheet], the A-B button opens [ABRepeatSheet], the
+ * equaliser button opens [EqualizerSheet], the output button opens [OutputSheet]
+ * and the queue button opens [QueueSheet]. A button gets a small dot while its
+ * tool is active (a timer is on, the speed is not 1x, A-B repeat has a mark
+ * set, or the equaliser is on with a band moved), so the state is visible
+ * after the sheet is closed.
  */
 @Composable
 fun NowPlayingScreen(
@@ -144,6 +151,8 @@ fun NowPlayingScreen(
     var showEqualizer by rememberSaveable { mutableStateOf(false) }
     var showOutputSheet by rememberSaveable { mutableStateOf(false) }
     var showBookmarks by rememberSaveable { mutableStateOf(false) }
+    var showWhySheet by rememberSaveable { mutableStateOf(false) }
+    var showShareSheet by rememberSaveable { mutableStateOf(false) }
     val sleepTimer by SleepTimerSession.state.collectAsState()
     val sleepTimerActive = sleepTimer.timer != SleepTimerState.Off
     val tools by PlaybackToolsSession.state.collectAsState()
@@ -227,6 +236,30 @@ fun NowPlayingScreen(
                                     },
                                     tint = if (liked) Color(0xFFFF5C7A) else Color.White.copy(alpha = 0.86f),
                                     modifier = Modifier.size(22.dp),
+                                )
+                            }
+                            IconButton(
+                                onClick = { showWhySheet = true },
+                                modifier = Modifier
+                                    .padding(start = 2.dp)
+                                    .size(36.dp),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Lightbulb,
+                                    contentDescription = "Why this song?",
+                                    tint = Color.White.copy(alpha = 0.86f),
+                                    modifier = Modifier.size(22.dp),
+                                )
+                            }
+                            IconButton(
+                                onClick = { showShareSheet = true },
+                                modifier = Modifier.size(36.dp),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Share,
+                                    contentDescription = "Share card",
+                                    tint = Color.White.copy(alpha = 0.86f),
+                                    modifier = Modifier.size(20.dp),
                                 )
                             }
                         }
@@ -455,6 +488,26 @@ fun NowPlayingScreen(
     }
     if (showBookmarks) {
         BookmarkSheet(controller = controller, onDismiss = { showBookmarks = false })
+    }
+    if (showWhySheet) {
+        WhySongSheet(
+            controller = controller,
+            track = track,
+            tracks = LibraryCache.tracks,
+            onShareCard = {
+                showWhySheet = false
+                showShareSheet = true
+            },
+            onDismiss = { showWhySheet = false },
+        )
+    }
+    if (showShareSheet) {
+        ShareCardSheet(
+            tracks = LibraryCache.tracks,
+            initialKind = ShareCardKind.Song,
+            track = track,
+            onDismiss = { showShareSheet = false },
+        )
     }
 }
 
