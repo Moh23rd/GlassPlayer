@@ -190,7 +190,7 @@ fun receiptShareCard(
 
 /**
  * The PNG file name of a card, for example "glassplayer-song-title-20261224-101500.png".
- * [stamp] is the date and time part of the file name. The title is cut to 32 letters, digits
+ * [stamp] is the date and time part. The title is cut to 32 letters, digits
  * and dashes; a title without any usable characters becomes "card".
  */
 fun shareCardFileName(content: ShareCardContent, stamp: String): String {
