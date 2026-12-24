@@ -39,6 +39,10 @@ import dev.moh23rd.glassplayer.library.folderPathOf
 import dev.moh23rd.glassplayer.library.nextSearchHistory
 import dev.moh23rd.glassplayer.library.sanitizeArtCacheLimitMb
 import dev.moh23rd.glassplayer.library.sanitizeLibraryFilter
+import dev.moh23rd.glassplayer.lyrics.LyricsDisplaySettings
+import dev.moh23rd.glassplayer.lyrics.decodeLyricsDisplaySettings
+import dev.moh23rd.glassplayer.lyrics.encodeLyricsDisplaySettings
+import dev.moh23rd.glassplayer.lyrics.sanitizeLyricsDisplaySettings
 import dev.moh23rd.glassplayer.player.RepeatMode
 import dev.moh23rd.glassplayer.player.ShuffleConfig
 import dev.moh23rd.glassplayer.player.ShuffleRules
@@ -146,6 +150,8 @@ object AppSettings {
     private const val KEY_KEEP_PLAYING = "keep_playing"
     private const val KEY_SHARE_CARD_STYLE = "share_card_style"
     private const val KEY_SHARE_CARD_SIZE = "share_card_size"
+    private const val KEY_LYRICS_DISPLAY = "lyrics_display"
+    private const val KEY_IMPORTED_LYRICS = "imported_lyrics"
 
     /** In-process copy of the Keep screen awake switch, so the player screen reacts at once. */
     var keepScreenAwakeState by mutableStateOf(false)
@@ -231,6 +237,10 @@ object AppSettings {
     var shareCardSizeState by mutableStateOf(ShareCardSize.Portrait)
         private set
 
+    /** How lyrics look on the Lyrics screen: font size, highlight, duet, blur and immersive mode. */
+    var lyricsDisplayState by mutableStateOf(LyricsDisplaySettings())
+        private set
+
     /** The palette styles offered in Settings, with plain names. */
     val styles: List<Pair<PaletteStyle, String>> = listOf(
         PaletteStyle.TonalSpot to "Calm",
@@ -284,6 +294,7 @@ object AppSettings {
         shareCardSizeState = ShareCardSize.entries.firstOrNull {
             it.name == prefs.getString(KEY_SHARE_CARD_SIZE, null)
         } ?: ShareCardSize.Portrait
+        lyricsDisplayState = decodeLyricsDisplaySettings(prefs.getString(KEY_LYRICS_DISPLAY, null))
     }
 
     fun setDark(context: Context, dark: Boolean) {
@@ -881,6 +892,27 @@ object AppSettings {
         if (size == shareCardSizeState) return
         shareCardSizeState = size
         prefs(context).edit().putString(KEY_SHARE_CARD_SIZE, size.name).apply()
+    }
+
+    // --- Lyrics display, importing and editing -------------------------------------
+
+    /** Saves the lyrics display choices (font size, highlight style, word highlight, duet, blur, immersive). */
+    fun setLyricsDisplay(context: Context, settings: LyricsDisplaySettings) {
+        val clean = sanitizeLyricsDisplaySettings(settings)
+        if (clean == lyricsDisplayState) return
+        lyricsDisplayState = clean
+        prefs(context).edit().putString(KEY_LYRICS_DISPLAY, encodeLyricsDisplaySettings(clean)).apply()
+    }
+
+    /** The saved imported or edited lyrics as text (see encodeImportedLyrics). */
+    fun importedLyricsText(context: Context): String =
+        prefs(context).getString(KEY_IMPORTED_LYRICS, "").orEmpty()
+
+    /** Saves the imported or edited lyrics text; "" removes them all. */
+    fun setImportedLyricsText(context: Context, text: String) {
+        prefs(context).edit().apply {
+            if (text.isEmpty()) remove(KEY_IMPORTED_LYRICS) else putString(KEY_IMPORTED_LYRICS, text)
+        }.apply()
     }
 
     private fun prefs(context: Context) =

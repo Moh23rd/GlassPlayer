@@ -8,10 +8,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /**
- * Reads the `.lrc` files in a folder tree the listener chose with the system
- * folder picker (SAF), and matches them to library songs by name. Android
- * only lets apps read non-media files such as `.lrc` through that picker, so
- * `READ_MEDIA_AUDIO` is not enough.
+ * Reads the `.lrc` and `.ttml` files in a folder tree the listener chose with
+ * the system folder picker (SAF), and matches them to library songs by name.
+ * Android only lets apps read non-media files such as `.lrc` and `.ttml`
+ * through that picker, so `READ_MEDIA_AUDIO` is not enough.
  *
  * The scan walks subfolders (up to [MAX_DEPTH] levels), reads at most
  * [MAX_FILES] lyrics files of up to [MAX_FILE_BYTES] bytes each, and puts the
@@ -70,7 +70,7 @@ object LyricsFolderScanner {
             for ((id, name, mime) in children) {
                 if (mime == DocumentsContract.Document.MIME_TYPE_DIR) {
                     walk(id, depth + 1)
-                } else if (name.endsWith(".lrc", ignoreCase = true) && files.size < MAX_FILES) {
+                } else if (isLyricsFile(name) && files.size < MAX_FILES) {
                     val docUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, id)
                     val text = runCatching {
                         resolver.openInputStream(docUri)?.use { input ->
@@ -88,4 +88,8 @@ object LyricsFolderScanner {
         walk(rootId, 0)
         return files
     }
+
+    /** True for `.lrc` and `.ttml` files. */
+    private fun isLyricsFile(name: String): Boolean =
+        name.endsWith(".lrc", ignoreCase = true) || name.endsWith(".ttml", ignoreCase = true)
 }

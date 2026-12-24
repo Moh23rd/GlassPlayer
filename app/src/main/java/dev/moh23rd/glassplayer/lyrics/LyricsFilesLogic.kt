@@ -4,7 +4,7 @@ import dev.moh23rd.glassplayer.data.Track
 import java.net.URLDecoder
 import java.util.Locale
 
-/** One `.lrc` file found in the chosen lyrics folder. [path] is its document URI text. */
+/** One `.lrc` or `.ttml` file found in the chosen lyrics folder. [path] is its document URI text. */
 data class LyricsFile(val name: String, val path: String, val text: String)
 
 /** What one scan of a lyrics folder found. */
@@ -19,10 +19,14 @@ data class LyricsMatchResult(
 // "01 - ", "01. ", "1." at the start of a file name: a track number before the title.
 private val TRACK_NUMBER_PREFIX = Regex("^\\s*\\d{1,3}\\s*(?:[-_)]\\s*|\\.\\s+|\\.(?=\\S))")
 
-/** The file name of a lyrics file without its folder and `.lrc` extension. */
+/** The file name of a lyrics file without its folder and `.lrc` or `.ttml` extension. */
 fun lyricsFileStem(fileName: String): String {
     val base = fileName.substringAfterLast('/').substringAfterLast('\\').trim()
-    val stem = if (base.endsWith(".lrc", ignoreCase = true)) base.dropLast(4) else base
+    val stem = when {
+        base.endsWith(".lrc", ignoreCase = true) -> base.dropLast(4)
+        base.endsWith(".ttml", ignoreCase = true) -> base.dropLast(5)
+        else -> base
+    }
     return stem.trim()
 }
 
@@ -63,11 +67,11 @@ fun lyricsFileKeys(fileName: String): List<String> {
 }
 
 /**
- * Matches `.lrc` [files] to library [tracks] by name: a file called
- * "Title.lrc", "Artist - Title.lrc" or "Title - Artist.lrc" (with or without
- * a leading track number) belongs to the song with that title and artist.
- * Returns the first matching file's text per song id and how many files and
- * songs matched.
+ * Matches `.lrc` and `.ttml` [files] to library [tracks] by name: a file
+ * called "Title.lrc", "Artist - Title.ttml" or "Title - Artist.lrc" (with or
+ * without a leading track number) belongs to the song with that title and
+ * artist. Returns the first matching file's text per song id and how many
+ * files and songs matched.
  */
 fun matchLyricsFiles(files: List<LyricsFile>, tracks: List<Track>): LyricsMatchResult {
     val byKey = HashMap<String, Pair<String, String>>()
