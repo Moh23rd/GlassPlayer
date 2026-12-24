@@ -291,6 +291,7 @@ private fun GlassScope.SongsSection(controller: PlayerController, tracks: List<T
                             onOpenNowPlaying()
                         },
                         modifier = Modifier
+                            .animateItem()
                             .glassRadialMenuSource(radial, key = track.id)
                             .graphicsLayer { alpha = if (radial.sourceKey == track.id) 0f else 1f },
                     )
@@ -417,6 +418,7 @@ private fun AlbumsSection(tracks: List<Track>, parsing: ArtistParsing, onOpenAlb
                 title = album.title,
                 subtitle = "${album.artist} · ${songCountLabel(album.tracks.size)}",
                 onClick = { onOpenAlbum(album.key) },
+                modifier = Modifier.animateItem(),
             ) {
                 AlbumArt(track = album.cover, modifier = Modifier.size(56.dp), corner = 14.dp)
             }
@@ -437,6 +439,7 @@ private fun ArtistsSection(tracks: List<Track>, parsing: ArtistParsing, onOpenAr
                 title = artist.name,
                 subtitle = "${songCountLabel(artist.tracks.size)} · ${albumCountLabel(artist.albumCount)}",
                 onClick = { onOpenArtist(artist.name) },
+                modifier = Modifier.animateItem(),
             ) {
                 AlbumArt(track = artist.tracks.first(), modifier = Modifier.size(56.dp), corner = 28.dp)
             }
@@ -457,6 +460,7 @@ private fun GenresSection(tracks: List<Track>, onOpenGenre: (String) -> Unit) {
                 title = genre.name,
                 subtitle = songCountLabel(genre.tracks.size),
                 onClick = { onOpenGenre(genre.name) },
+                modifier = Modifier.animateItem(),
             ) {
                 LeadingIcon(icon = Icons.Rounded.Category)
             }
