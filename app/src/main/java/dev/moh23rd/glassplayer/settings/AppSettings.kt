@@ -6,7 +6,20 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import com.materialkolor.PaletteStyle
+import dev.moh23rd.glassplayer.artwork.AppIcon
+import dev.moh23rd.glassplayer.artwork.ArtPaletteEntry
+import dev.moh23rd.glassplayer.artwork.ArtworkSettings
+import dev.moh23rd.glassplayer.artwork.NowPlayingSettings
+import dev.moh23rd.glassplayer.artwork.PaletteAccuracy
+import dev.moh23rd.glassplayer.artwork.ThemePreset
+import dev.moh23rd.glassplayer.artwork.decodeArtPaletteCache
+import dev.moh23rd.glassplayer.artwork.decodeArtworkSettings
+import dev.moh23rd.glassplayer.artwork.decodeNowPlayingSettings
+import dev.moh23rd.glassplayer.artwork.encodeArtPaletteCache
+import dev.moh23rd.glassplayer.artwork.encodeArtworkSettings
+import dev.moh23rd.glassplayer.artwork.encodeNowPlayingSettings
 import dev.moh23rd.glassplayer.playback.CrossfadeConfig
 import dev.moh23rd.glassplayer.playback.EQ_DEFAULT_PRESET
 import dev.moh23rd.glassplayer.playback.EqualizerSettings
@@ -76,7 +89,9 @@ import dev.moh23rd.glassplayer.share.ShareCardStyle
 import dev.moh23rd.glassplayer.system.BluetoothAutoPlay
 import dev.moh23rd.glassplayer.system.parseBluetoothAutoPlay
 import dev.supergooey.materialglass.ui.theme.Seeds
+import dev.supergooey.materialglass.ui.theme.ThemeMode
 import dev.supergooey.materialglass.ui.theme.ThemeSettings
+import dev.supergooey.materialglass.ui.theme.decodeThemeMode
 
 /**
  * Saves the theme choices (dark mode, seed colour, palette style) in
@@ -152,6 +167,17 @@ object AppSettings {
     private const val KEY_SHARE_CARD_SIZE = "share_card_size"
     private const val KEY_LYRICS_DISPLAY = "lyrics_display"
     private const val KEY_IMPORTED_LYRICS = "imported_lyrics"
+    private const val KEY_THEME_MODE = "theme_mode"
+    private const val KEY_SEED_ARGB = "seed_argb"
+    private const val KEY_DYNAMIC_COLOR = "dynamic_color"
+    private const val KEY_AMOLED = "amoled_black"
+    private const val KEY_ART_APP_COLOURS = "art_app_colours"
+    private const val KEY_PALETTE_ACCURACY = "palette_accuracy"
+    private const val KEY_NOW_PLAYING = "now_playing_settings"
+    private const val KEY_ARTWORK_SETTINGS = "artwork_settings"
+    private const val KEY_ARTWORK_FOLDER_URI = "artwork_folder_uri"
+    private const val KEY_ART_PALETTE_CACHE = "art_palette_cache"
+    private const val KEY_APP_ICON = "app_icon"
 
     /** In-process copy of the Keep screen awake switch, so the player screen reacts at once. */
     var keepScreenAwakeState by mutableStateOf(false)
@@ -241,6 +267,26 @@ object AppSettings {
     var lyricsDisplayState by mutableStateOf(LyricsDisplaySettings())
         private set
 
+    /** How Now Playing paints its background and whether blur is on. */
+    var nowPlayingSettingsState by mutableStateOf(NowPlayingSettings())
+        private set
+
+    /** Where artwork comes from, whether low-RAM decoding is on, and the chosen artwork folder. */
+    var artworkSettingsState by mutableStateOf(ArtworkSettings())
+        private set
+
+    /** True when the palette is extracted with the High accuracy setting. */
+    var paletteAccuracyState by mutableStateOf(PaletteAccuracy.Standard)
+        private set
+
+    /** Saved cover-art palettes, newest first (the art-theme cache). */
+    var artPaletteEntriesState by mutableStateOf<List<ArtPaletteEntry>>(emptyList())
+        private set
+
+    /** The chosen launcher icon. */
+    var appIconState by mutableStateOf(AppIcon.Default)
+        private set
+
     /** The palette styles offered in Settings, with plain names. */
     val styles: List<Pair<PaletteStyle, String>> = listOf(
         PaletteStyle.TonalSpot to "Calm",
@@ -252,9 +298,30 @@ object AppSettings {
     /** Reads the saved choices into [ThemeSettings]. Missing values keep the defaults. */
     fun load(context: Context) {
         val prefs = prefs(context)
-        ThemeSettings.dark = prefs.getBoolean(KEY_DARK, ThemeSettings.dark)
+        ThemeSettings.mode = decodeThemeMode(prefs.getString(KEY_THEME_MODE, null))
+            ?: if (prefs.getBoolean(KEY_DARK, ThemeSettings.dark)) ThemeMode.Dark else ThemeMode.Light
+        ThemeSettings.dark = ThemeSettings.mode == ThemeMode.Dark
         val seedIndex = prefs.getInt(KEY_SEED, Seeds.indexOf(ThemeSettings.seed))
-        Seeds.getOrNull(seedIndex)?.let { ThemeSettings.seed = it }
+        val seedArgb = prefs.getInt(KEY_SEED_ARGB, Int.MIN_VALUE)
+        if (seedArgb != Int.MIN_VALUE) {
+            ThemeSettings.seed = Color(seedArgb)
+        } else {
+            Seeds.getOrNull(seedIndex)?.let { ThemeSettings.seed = it }
+        }
+        ThemeSettings.dynamicColor = prefs.getBoolean(KEY_DYNAMIC_COLOR, false)
+        ThemeSettings.amoled = prefs.getBoolean(KEY_AMOLED, false)
+        ThemeSettings.useArtworkColours = prefs.getBoolean(KEY_ART_APP_COLOURS, false)
+        paletteAccuracyState = PaletteAccuracy.entries.firstOrNull {
+            it.name == prefs.getString(KEY_PALETTE_ACCURACY, null)
+        } ?: PaletteAccuracy.Standard
+        nowPlayingSettingsState = decodeNowPlayingSettings(prefs.getString(KEY_NOW_PLAYING, null))
+        val artworkFolder = prefs.getString(KEY_ARTWORK_FOLDER_URI, "").orEmpty()
+        artworkSettingsState = decodeArtworkSettings(prefs.getString(KEY_ARTWORK_SETTINGS, null))
+            .copy(artworkFolderUri = artworkFolder)
+        artPaletteEntriesState = decodeArtPaletteCache(prefs.getString(KEY_ART_PALETTE_CACHE, null))
+        appIconState = AppIcon.entries.firstOrNull {
+            it.name == prefs.getString(KEY_APP_ICON, null)
+        } ?: AppIcon.Default
         val styleName = prefs.getString(KEY_STYLE, null)
         PaletteStyle.entries.firstOrNull { it.name == styleName }?.let { ThemeSettings.style = it }
         keepScreenAwakeState = prefs.getBoolean(KEY_KEEP_SCREEN_AWAKE, false)
@@ -297,19 +364,115 @@ object AppSettings {
         lyricsDisplayState = decodeLyricsDisplaySettings(prefs.getString(KEY_LYRICS_DISPLAY, null))
     }
 
+    /** Light, dark or follow the system theme. */
+    fun setThemeMode(context: Context, mode: ThemeMode) {
+        ThemeSettings.mode = mode
+        ThemeSettings.dark = mode == ThemeMode.Dark
+        prefs(context).edit()
+            .putString(KEY_THEME_MODE, mode.name)
+            .putBoolean(KEY_DARK, mode == ThemeMode.Dark)
+            .apply()
+    }
+
     fun setDark(context: Context, dark: Boolean) {
-        ThemeSettings.dark = dark
-        prefs(context).edit().putBoolean(KEY_DARK, dark).apply()
+        setThemeMode(context, if (dark) ThemeMode.Dark else ThemeMode.Light)
     }
 
     fun setSeed(context: Context, seed: Color?) {
         ThemeSettings.seed = seed
-        prefs(context).edit().putInt(KEY_SEED, Seeds.indexOf(seed)).apply()
+        prefs(context).edit().apply {
+            putInt(KEY_SEED, Seeds.indexOf(seed))
+            if (seed == null) remove(KEY_SEED_ARGB) else putInt(KEY_SEED_ARGB, seed.toArgb())
+        }.apply()
     }
 
     fun setStyle(context: Context, style: PaletteStyle) {
         ThemeSettings.style = style
         prefs(context).edit().putString(KEY_STYLE, style.name).apply()
+    }
+
+    /** Uses the wallpaper's colours instead of the seed colour. */
+    fun setDynamicColor(context: Context, enabled: Boolean) {
+        ThemeSettings.dynamicColor = enabled
+        prefs(context).edit().putBoolean(KEY_DYNAMIC_COLOR, enabled).apply()
+    }
+
+    /** True black surfaces in the dark theme, for AMOLED screens. */
+    fun setAmoled(context: Context, enabled: Boolean) {
+        ThemeSettings.amoled = enabled
+        prefs(context).edit().putBoolean(KEY_AMOLED, enabled).apply()
+    }
+
+    /** Takes the app colours from the current song's cover art. */
+    fun setUseArtworkColours(context: Context, enabled: Boolean) {
+        ThemeSettings.useArtworkColours = enabled
+        prefs(context).edit().putBoolean(KEY_ART_APP_COLOURS, enabled).apply()
+    }
+
+    /** Applies a preset: its seed colour and palette style, with dynamic colour and cover-art colours off. */
+    fun applyThemePreset(context: Context, preset: ThemePreset) {
+        val seed = Color(preset.seedArgb)
+        ThemeSettings.seed = seed
+        ThemeSettings.style = preset.style
+        ThemeSettings.dynamicColor = false
+        ThemeSettings.useArtworkColours = false
+        prefs(context).edit()
+            .putInt(KEY_SEED, Seeds.indexOf(seed))
+            .putInt(KEY_SEED_ARGB, seed.toArgb())
+            .putString(KEY_STYLE, preset.style.name)
+            .putBoolean(KEY_DYNAMIC_COLOR, false)
+            .putBoolean(KEY_ART_APP_COLOURS, false)
+            .apply()
+    }
+
+    /** Saves the palette extraction accuracy. Changing it clears the cached palettes. */
+    fun setPaletteAccuracy(context: Context, accuracy: PaletteAccuracy) {
+        if (accuracy == paletteAccuracyState) return
+        paletteAccuracyState = accuracy
+        prefs(context).edit().putString(KEY_PALETTE_ACCURACY, accuracy.name).apply()
+        if (artPaletteEntriesState.isNotEmpty()) {
+            artPaletteEntriesState = emptyList()
+            prefs(context).edit().remove(KEY_ART_PALETTE_CACHE).apply()
+        }
+    }
+
+    /** Saves the Now Playing background and blur choices. */
+    fun setNowPlayingSettings(context: Context, settings: NowPlayingSettings) {
+        if (settings == nowPlayingSettingsState) return
+        nowPlayingSettingsState = settings
+        prefs(context).edit().putString(KEY_NOW_PLAYING, encodeNowPlayingSettings(settings)).apply()
+    }
+
+    /** Saves the artwork sources, low-RAM decoding and the chosen artwork folder. */
+    fun setArtworkSettings(context: Context, settings: ArtworkSettings) {
+        if (settings == artworkSettingsState) return
+        artworkSettingsState = settings
+        prefs(context).edit()
+            .putString(KEY_ARTWORK_SETTINGS, encodeArtworkSettings(settings))
+            .putString(KEY_ARTWORK_FOLDER_URI, settings.artworkFolderUri)
+            .apply()
+    }
+
+    /** Saves the SAF folder used for folder cover files and local artist images. */
+    fun setArtworkFolderUri(context: Context, uri: String) {
+        setArtworkSettings(context, artworkSettingsState.copy(artworkFolderUri = uri))
+    }
+
+    /** Saves the art-theme palette cache ("" stores nothing). */
+    fun setArtPaletteEntries(context: Context, entries: List<ArtPaletteEntry>) {
+        if (entries == artPaletteEntriesState) return
+        artPaletteEntriesState = entries
+        prefs(context).edit().apply {
+            if (entries.isEmpty()) remove(KEY_ART_PALETTE_CACHE)
+            else putString(KEY_ART_PALETTE_CACHE, encodeArtPaletteCache(entries))
+        }.apply()
+    }
+
+    /** Saves the chosen launcher icon. */
+    fun setAppIcon(context: Context, icon: AppIcon) {
+        if (icon == appIconState) return
+        appIconState = icon
+        prefs(context).edit().putString(KEY_APP_ICON, icon.name).apply()
     }
 
     /** Whether a countdown sleep timer fades the volume out before pausing. */
