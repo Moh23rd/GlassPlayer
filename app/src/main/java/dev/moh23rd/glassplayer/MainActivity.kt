@@ -26,6 +26,7 @@ import androidx.core.content.ContextCompat
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import com.google.common.util.concurrent.ListenableFuture
+import dev.moh23rd.glassplayer.artwork.AppIcons
 import dev.moh23rd.glassplayer.library.ArtCache
 import dev.moh23rd.glassplayer.bookmarks.BookmarkStore
 import dev.moh23rd.glassplayer.playback.LoudnessAnalysis
@@ -48,6 +49,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         AppSettings.load(applicationContext)
+        AppIcons.syncIfNeeded(applicationContext)
         ArtCache.configure(applicationContext)
         LikedStore.load(applicationContext)
         PlaylistStore.load(applicationContext)
