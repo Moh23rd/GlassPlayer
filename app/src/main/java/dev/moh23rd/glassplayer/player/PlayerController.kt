@@ -35,6 +35,7 @@ import dev.moh23rd.glassplayer.sleep.SleepTimerCommands
 import dev.moh23rd.glassplayer.stats.MIN_LISTENED_MS
 import dev.moh23rd.glassplayer.stats.StatsStore
 import dev.moh23rd.glassplayer.system.SystemCommands
+import dev.moh23rd.glassplayer.widget.WidgetCommands
 import kotlin.random.Random
 
 /**
@@ -150,6 +151,14 @@ class PlayerController(private val player: MediaController, context: Context) {
             refreshProgress()
         }
 
+        override fun onRepeatModeChanged(repeatMode: Int) {
+            // A widget can cycle repeat for the same session; follow the saved choice.
+            val saved = AppSettings.repeatMode(appContext)
+            if (this@PlayerController.repeatMode != saved) this@PlayerController.repeatMode = saved
+            val circular = AppSettings.circularQueue(appContext)
+            if (circularQueue != circular) circularQueue = circular
+        }
+
         override fun onPlaybackStateChanged(playbackState: Int) {
             if (playbackState == Player.STATE_ENDED) onTrackEnded()
         }
@@ -171,7 +180,23 @@ class PlayerController(private val player: MediaController, context: Context) {
                     restoreShuffleState()
                     extendQueueIfNeeded()
                 }
+            } else if (player.mediaItemCount > 0 && playerOrderDiffers()) {
+                // A widget shuffle reorders the same songs, so the song count stays the same.
+                syncFromPlayer()
+                restoreShuffleState()
+                extendQueueIfNeeded()
             }
+        }
+    }
+
+    /** Follows shuffle and repeat changes made from a home-screen widget. */
+    private val serviceSync: () -> Unit = {
+        repeatMode = AppSettings.repeatMode(appContext)
+        circularQueue = AppSettings.circularQueue(appContext)
+        if (player.mediaItemCount > 0) {
+            syncFromPlayer()
+            restoreShuffleState()
+            extendQueueIfNeeded()
         }
     }
 
@@ -181,9 +206,11 @@ class PlayerController(private val player: MediaController, context: Context) {
         historyEnabled = AppSettings.queueHistoryEnabled(appContext)
         shufflePersistent = AppSettings.shufflePersistent(appContext)
         player.addListener(listener)
+        PlaybackSync.addListener(serviceSync)
         syncFromPlayer()
         applyRepeatMode()
         restoreShuffleState()
+        sendShuffleStateToWidgets()
     }
 
     /** Rebuilds the queue, repeat mode and playing state from a session that is already active. */
@@ -196,6 +223,16 @@ class PlayerController(private val player: MediaController, context: Context) {
         queue = QueueState(items = items, currentIndex = index)
         isPlaying = player.isPlaying
         refreshProgress()
+    }
+
+    /** True when the player's queue holds a different song order than [queue]. */
+    private fun playerOrderDiffers(): Boolean {
+        if (player.mediaItemCount != queue.items.size) return true
+        for (index in queue.items.indices) {
+            val item = TrackMediaItem.toTrack(player.getMediaItemAt(index)) ?: return true
+            if (item.id != queue.items[index].id) return true
+        }
+        return false
     }
 
     /**
@@ -661,9 +698,19 @@ class PlayerController(private val player: MediaController, context: Context) {
 
     /** Saves the shuffle switch and the original queue order when Persistent shuffle is on. */
     private fun persistShuffleState() {
+        sendShuffleStateToWidgets()
         if (!shufflePersistent) return
         AppSettings.setShuffleEnabled(appContext, queue.shuffled)
         AppSettings.setShuffleOriginalOrder(appContext, queue.originalOrder?.map { it.id }.orEmpty())
+    }
+
+    /** Tells PlaybackService the queue's shuffle state so the widget shuffle buttons agree with the app. */
+    private fun sendShuffleStateToWidgets() {
+        val extras = Bundle().apply {
+            putBoolean(WidgetCommands.EXTRA_SHUFFLED, queue.shuffled)
+            putString(WidgetCommands.EXTRA_ORIGINAL_ORDER, encodeTrackIds(queue.originalOrder?.map { it.id }.orEmpty()))
+        }
+        player.sendCustomCommand(WidgetCommands.setShuffleState, extras)
     }
 
     private fun shuffleScope(): ShuffleScope = AppSettings.shuffleScope(appContext)
@@ -823,7 +870,7 @@ class PlayerController(private val player: MediaController, context: Context) {
         )
     }
 
-    /** Sets the level of one equaliser band, in millibels. */
+    /** Sets the level of one equaliser band, in millibells. */
     fun setEqualizerBand(index: Int, levelMb: Int) {
         sendEqualizerCommand(
             EqualizerCommands.setBand,
@@ -956,6 +1003,7 @@ class PlayerController(private val player: MediaController, context: Context) {
 
     /** Disconnects from the session. Playback in the service is not affected. */
     fun release() {
+        PlaybackSync.removeListener(serviceSync)
         player.removeListener(listener)
         player.release()
     }
