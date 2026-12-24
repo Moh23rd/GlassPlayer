@@ -870,7 +870,7 @@ class PlayerController(private val player: MediaController, context: Context) {
         )
     }
 
-    /** Sets the level of one equaliser band, in millibells. */
+    /** Sets the level of one equaliser band, in millibels. */
     fun setEqualizerBand(index: Int, levelMb: Int) {
         sendEqualizerCommand(
             EqualizerCommands.setBand,
