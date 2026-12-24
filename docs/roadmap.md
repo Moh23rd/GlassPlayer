@@ -48,7 +48,7 @@ not start before that.
 | 12 | Mixes, radio, Keep playing and share cards | Done | 5, 11 |
 | 13 | Lyrics: files, word timing, display, editing | Done | 8, 10 |
 | 14 | Artwork, palette extraction, themes and app icons | Done | 8, 10 |
-| 15 | Now Playing and app-wide UI polish, gestures, layouts | Planned | 4, 6, 8, 9, 14 |
+| 15 | Now Playing and app-wide UI polish, gestures, layouts | Done | 4, 6, 8, 9, 14 |
 | 16 | Glance widgets and live lyrics widget | Planned | 7, 13, 14 |
 | 17 | Onboarding, info panels and 15 languages | Planned | most |
 | 18 | Backup and restore | Planned | all data segments |
@@ -1068,6 +1068,8 @@ and lock screen cover; and the Lyrics backdrop following the same choices.
 
 ## Segment 15: Now Playing and app-wide UI polish
 
+Status: done in this change.
+
 - Material 3 Expressive wavy sliders, shape morphs and expressive controls.
 - Now Playing: configurable buttons and order; play/pause shape (3 shapes,
   optional spin); mini-player progress styles (4); double-tap the left or
@@ -1081,6 +1083,39 @@ and lock screen cover; and the Lyrics backdrop following the same choices.
 - Layout: tablet and foldable split layouts; bottom nav, rail or sidebar;
   compact mode; navigation-bar corner radius with live preview; interface
   scale; smooth corners; scrollbar toggle; system font.
+- Mini-player: progress styles (Line, Wave, Segmented, Dots), compact
+  size, smooth corners and swipe left or right to change song.
+- Settings: new Appearance cards Now Playing look, Now Playing buttons,
+  Mini-player, Gestures and Layout; all stay in their section and are saved.
+
+**Files:** `ux/UxLogic.kt`, `ux/UxSettingsStore.kt`, `ux/MediaInfoLogic.kt`,
+`ux/AudioFileInspector.kt`, `ux/WaveformStore.kt`, `ui/UxComponents.kt`,
+`ui/UxSettings.kt`, `ui/NowPlayingScreen.kt`, `ui/NowPlayingParts.kt`,
+`ui/AppShell.kt`, `ui/ShellPanes.kt`, `ui/SongControls.kt`,
+`ui/SettingsScreen.kt`, `ui/theme/Theme.kt`, `ui/theme/Type.kt`,
+`MainActivity.kt` and `AndroidManifest.xml`.
+
+Tests: `UxSegment15Test` (43) covers settings encode/decode and sanitising,
+action order and hidden buttons, album carousel grouping and pages, chip
+labels, file info labels, waveform builder and 16-bit PCM decoding, swipe
+thresholds, double-tap seek, navigation layouts, sidebar width, smooth
+corners, segmented progress and interface scales. The existing tests still
+pass. On the JVM only the logic runs; the carousel, double-tap seek, waveform
+decode, file info inspection, predictive back, rail/sidebar/split layouts,
+haptics, swipes, corner preview, interface scale, system font and scrollbar
+need a device.
+
+Check on device: swipe the album carousel and tap another album's art or Play
+album; double-tap the left and right of the art to seek 10 seconds back and
+forward; the quality chip and File info sheet (codec, bitrate, sample rate,
+bit depth, channels, size, path); the Wavy, Waveform and Flat seek bars and
+scrubbing the waveform; reordering and hiding action buttons; the three
+play/pause halo shapes and the spin; each mini-player progress style, compact
+size and swipe to skip; song row tap actions, Ask dialog and row swipes;
+predictive back and background tap to close; bottom bar, rail, sidebar and
+split pane at phone, tablet and foldable widths; dock corner radius preview,
+smooth corners, interface scale, system font and the Settings scrollbar; and
+haptic feedback on main controls.
 
 ## Segment 16: Glance widgets
 
