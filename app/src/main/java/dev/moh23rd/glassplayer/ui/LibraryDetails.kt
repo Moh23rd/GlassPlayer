@@ -44,6 +44,7 @@ import dev.moh23rd.glassplayer.data.Track
 import dev.moh23rd.glassplayer.library.FolderNode
 import dev.moh23rd.glassplayer.library.albumCountLabel
 import dev.moh23rd.glassplayer.library.albumTitle
+import dev.moh23rd.glassplayer.library.applyLibraryFilters
 import dev.moh23rd.glassplayer.library.buildFolderTree
 import dev.moh23rd.glassplayer.library.findFolder
 import dev.moh23rd.glassplayer.library.folderCountLabel
@@ -69,6 +70,12 @@ import dev.supergooey.materialglass.glass.GlassScope
  * a folder, Liked songs and Playlists. Each has its own top bar with a glass
  * back button, the sidebar shortcuts and settings buttons, and any list sits
  * on the calm backdrop with the persistent mini-player below.
+ *
+ * Album, artist, genre and folder details use the songs that pass the Library
+ * filters (Settings → Library → Library filters) and group albums and artists
+ * with the saved artist parsing (Settings → Library → Artist parsing), so a
+ * detail screen always matches the list it was opened from. Liked songs and
+ * playlists use the whole library.
  */
 sealed interface LibraryDetail {
     data class Album(val key: String) : LibraryDetail
@@ -100,11 +107,13 @@ fun GlassScope.LibraryDetailScreen(
     onOpenSettings: () -> Unit,
     onOpenSidebar: (() -> Unit)?,
 ) {
+    val filter = AppSettings.libraryFilterState
+    val visibleTracks = remember(tracks, filter) { applyLibraryFilters(tracks, filter) }
     when (detail) {
-        is LibraryDetail.Album -> AlbumDetail(controller, tracks, detail.key, onBack, onOpenNowPlaying, onOpenSettings, onOpenSidebar)
-        is LibraryDetail.Artist -> ArtistDetail(controller, tracks, detail.name, onBack, onOpenNowPlaying, onOpenSettings, onOpenSidebar)
-        is LibraryDetail.Genre -> GenreDetail(controller, tracks, detail.name, onBack, onOpenNowPlaying, onOpenSettings, onOpenSidebar)
-        is LibraryDetail.Folder -> FolderDetail(controller, tracks, detail.path, onBack, onOpenDetail, onOpenNowPlaying, onOpenSettings, onOpenSidebar)
+        is LibraryDetail.Album -> AlbumDetail(controller, visibleTracks, detail.key, onBack, onOpenNowPlaying, onOpenSettings, onOpenSidebar)
+        is LibraryDetail.Artist -> ArtistDetail(controller, visibleTracks, detail.name, onBack, onOpenNowPlaying, onOpenSettings, onOpenSidebar)
+        is LibraryDetail.Genre -> GenreDetail(controller, visibleTracks, detail.name, onBack, onOpenNowPlaying, onOpenSettings, onOpenSidebar)
+        is LibraryDetail.Folder -> FolderDetail(controller, visibleTracks, detail.path, onBack, onOpenDetail, onOpenNowPlaying, onOpenSettings, onOpenSidebar)
         LibraryDetail.Liked -> LikedDetail(controller, tracks, onBack, onOpenNowPlaying, onOpenSettings, onOpenSidebar)
         LibraryDetail.Playlists -> PlaylistsDetailScreen(controller, tracks, onBack, onOpenDetail, onOpenNowPlaying, onOpenSettings, onOpenSidebar)
         is LibraryDetail.Playlist -> PlaylistDetailScreen(controller, tracks, detail.id, onBack, onOpenNowPlaying, onOpenSettings, onOpenSidebar)
@@ -189,7 +198,8 @@ private fun GlassScope.AlbumDetail(
     onOpenSettings: () -> Unit,
     onOpenSidebar: (() -> Unit)?,
 ) {
-    val album = remember(tracks, key) { groupAlbums(tracks).firstOrNull { it.key == key } }
+    val parsing = AppSettings.artistParsingState
+    val album = remember(tracks, key, parsing) { groupAlbums(tracks, parsing).firstOrNull { it.key == key } }
     Column(modifier = Modifier.fillMaxSize()) {
         DetailHeader(
             title = album?.title ?: "Album",
@@ -293,8 +303,9 @@ private fun GlassScope.ArtistDetail(
     onOpenSettings: () -> Unit,
     onOpenSidebar: (() -> Unit)?,
 ) {
-    val artist = remember(tracks, name) {
-        groupArtists(tracks).firstOrNull { it.name.equals(name, ignoreCase = true) }
+    val parsing = AppSettings.artistParsingState
+    val artist = remember(tracks, name, parsing) {
+        groupArtists(tracks, parsing).firstOrNull { it.name.equals(name, ignoreCase = true) }
     }
     Column(modifier = Modifier.fillMaxSize()) {
         DetailHeader(
