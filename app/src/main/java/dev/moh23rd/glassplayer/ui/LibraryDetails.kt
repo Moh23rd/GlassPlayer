@@ -23,9 +23,11 @@ import androidx.compose.material.icons.rounded.Album
 import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.PlaylistPlay
+import androidx.compose.material.icons.rounded.Radio
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.ViewSidebar
 import androidx.compose.material.icons.rounded.VisibilityOff
+import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -42,6 +44,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.moh23rd.glassplayer.data.Track
 import dev.moh23rd.glassplayer.library.FolderNode
+import dev.moh23rd.glassplayer.library.LibraryCache
 import dev.moh23rd.glassplayer.library.albumCountLabel
 import dev.moh23rd.glassplayer.library.albumTitle
 import dev.moh23rd.glassplayer.library.applyLibraryFilters
@@ -76,6 +79,10 @@ import dev.supergooey.materialglass.glass.GlassScope
  * with the saved artist parsing (Settings → Library → Artist parsing), so a
  * detail screen always matches the list it was opened from. Liked songs and
  * playlists use the whole library.
+ *
+ * Artist and genre screens have a "Start artist radio" / "Start genre radio"
+ * chip at the top of the song list: it plays an endless local stream of that
+ * artist's or genre's songs and similar songs from the whole library.
  */
 sealed interface LibraryDetail {
     data class Album(val key: String) : LibraryDetail
@@ -332,6 +339,11 @@ private fun GlassScope.ArtistDetail(
             tracks = artist.tracks,
             onOpenNowPlaying = onOpenNowPlaying,
             secondary = { albumTitle(it) },
+            radioLabel = "Start artist radio",
+            onStartRadio = {
+                controller.startRadioFromArtist(artist.name, LibraryCache.tracks.ifEmpty { tracks })
+                onOpenNowPlaying()
+            },
         )
     }
 }
@@ -370,17 +382,28 @@ private fun GlassScope.GenreDetail(
             controller = controller,
             tracks = genre.tracks,
             onOpenNowPlaying = onOpenNowPlaying,
+            radioLabel = "Start genre radio",
+            onStartRadio = {
+                controller.startRadioFromGenre(genre.name, LibraryCache.tracks.ifEmpty { tracks })
+                onOpenNowPlaying()
+            },
         )
     }
 }
 
-/** A list of songs with the floating Play all / Shuffle all button. */
+/**
+ * A list of songs with the floating Play all / Shuffle all button. With
+ * [onStartRadio] set, a [radioLabel] chip at the top starts radio from this
+ * list's artist or genre.
+ */
 @Composable
 private fun GlassScope.DetailTrackList(
     controller: PlayerController,
     tracks: List<Track>,
     onOpenNowPlaying: () -> Unit,
     secondary: ((Track) -> String)? = null,
+    radioLabel: String = "Start radio",
+    onStartRadio: (() -> Unit)? = null,
 ) {
     var shuffleMode by rememberSaveable { mutableStateOf(false) }
     Box(modifier = Modifier.fillMaxSize()) {
@@ -389,6 +412,22 @@ private fun GlassScope.DetailTrackList(
             contentPadding = PaddingValues(start = 8.dp, end = 8.dp, top = 4.dp, bottom = 120.dp),
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
+            if (onStartRadio != null) {
+                item(key = "start-radio") {
+                    AssistChip(
+                        onClick = onStartRadio,
+                        label = { Text(radioLabel) },
+                        leadingIcon = {
+                            Icon(
+                                imageVector = Icons.Rounded.Radio,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp),
+                            )
+                        },
+                        modifier = Modifier.padding(start = 8.dp, top = 6.dp),
+                    )
+                }
+            }
             items(tracks, key = { it.id }) { track ->
                 SongRow(
                     track = track,
