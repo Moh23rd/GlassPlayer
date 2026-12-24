@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBars
@@ -15,6 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material3.FilterChip
@@ -51,7 +53,14 @@ import dev.supergooey.materialglass.ui.theme.ThemeSettings
  *   AMOLED true black, theme presets, seed colour swatches, palette style,
  *   cover-art colours and palette accuracy), the Now Playing card
  *   ([NowPlayingStyleSection]: background, global Now Playing theme and the
- *   blur switches), the App icon card ([AppIconSection]: six icons and PNG
+ *   blur switches), the Now Playing look card ([NowPlayingLookSection]: seek
+ *   bar, play/pause shape and spin, album carousel), the Now Playing buttons
+ *   card ([NowPlayingButtonsSection]: order and visibility), the Mini-player
+ *   card ([MiniPlayerSection]: progress style), the Gestures card
+ *   ([GesturesSection]: haptics, song tap, row and mini-player swipes, tap
+ *   background, double-tap seek) and the Layout card ([LayoutSection]:
+ *   navigation layout, navigation-bar corners with live preview, compact
+ *   mode, interface scale, smooth corners, scrollbar and system font), the App icon card ([AppIconSection]: six icons and PNG
  *   export), the App shell card ([AppShellSection]: bottom tabs, default tab
  *   and the sidebar shortcuts switch), the Home card ([HomeCardsSection]:
  *   which Home cards show), the Your Mix card ([CollageSettingsSection]:
@@ -89,6 +98,7 @@ import dev.supergooey.materialglass.ui.theme.ThemeSettings
 fun SettingsScreen(controller: PlayerController, onBack: () -> Unit) {
     val context = LocalContext.current
     var fadeMs by remember { mutableIntStateOf(AppSettings.playPauseFadeMs(context)) }
+    val listState = rememberLazyListState()
 
     GlassScope(modifier = Modifier.fillMaxSize()) {
         Box(modifier = Modifier.fillMaxSize()) {
@@ -104,6 +114,7 @@ fun SettingsScreen(controller: PlayerController, onBack: () -> Unit) {
                 androidx.compose.foundation.layout.Spacer(Modifier.padding(top = 96.dp))
 
                 LazyColumn(
+                    state = listState,
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 40.dp),
                     verticalArrangement = Arrangement.spacedBy(20.dp),
@@ -117,6 +128,26 @@ fun SettingsScreen(controller: PlayerController, onBack: () -> Unit) {
 
                             SettingsCard(title = "Now Playing") {
                                 NowPlayingStyleSection()
+                            }
+
+                            SettingsCard(title = "Now Playing look") {
+                                NowPlayingLookSection()
+                            }
+
+                            SettingsCard(title = "Now Playing buttons") {
+                                NowPlayingButtonsSection()
+                            }
+
+                            SettingsCard(title = "Mini-player") {
+                                MiniPlayerSection()
+                            }
+
+                            SettingsCard(title = "Gestures") {
+                                GesturesSection()
+                            }
+
+                            SettingsCard(title = "Layout") {
+                                LayoutSection()
                             }
 
                             SettingsCard(title = "App icon") {
@@ -315,6 +346,14 @@ fun SettingsScreen(controller: PlayerController, onBack: () -> Unit) {
                             }
                         }
                     }
+                }
+                    AppScrollbar(
+                        state = listState,
+                        modifier = Modifier
+                            .align(Alignment.CenterEnd)
+                            .fillMaxHeight()
+                            .padding(end = 6.dp, top = 100.dp, bottom = 28.dp),
+                    )
                 }
             }
 
