@@ -17,6 +17,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Sort
 import androidx.compose.material.icons.rounded.Album
@@ -27,8 +28,10 @@ import androidx.compose.material.icons.rounded.MyLocation
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Schedule
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.SortByAlpha
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -51,11 +54,13 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import dev.moh23rd.glassplayer.R
 import dev.moh23rd.glassplayer.data.Track
+import dev.moh23rd.glassplayer.library.ArtistParsing
 import dev.moh23rd.glassplayer.library.FolderNode
 import dev.moh23rd.glassplayer.library.LibrarySection
 import dev.moh23rd.glassplayer.library.ROOT_FOLDER_NAME
 import dev.moh23rd.glassplayer.library.SortOrder
 import dev.moh23rd.glassplayer.library.albumCountLabel
+import dev.moh23rd.glassplayer.library.applyLibraryFilters
 import dev.moh23rd.glassplayer.library.buildFolderTree
 import dev.moh23rd.glassplayer.library.folderCountLabel
 import dev.moh23rd.glassplayer.library.groupAlbums
@@ -83,6 +88,12 @@ import kotlinx.coroutines.launch
  * own detail screens (see [LibraryDetailScreen]); Playlists shows the playlist
  * cards and opens each playlist's detail screen.
  *
+ * The songs pass the Library filters from Settings → Library → Library
+ * filters before they are grouped; a "N songs hidden by library filters" row
+ * with Change opens Settings. Liked and Playlists use the whole library.
+ * Albums and artists are grouped with the saved artist parsing
+ * (Settings → Library → Artist parsing).
+ *
  * Glass stays on the fixed floating controls: the sidebar and settings
  * buttons in the header, the "Play all / Shuffle all" split button and the
  * sort menu. Lists and chips are plain content.
@@ -103,13 +114,19 @@ fun GlassScope.LibraryTab(
     onRequestPermission: () -> Unit,
     onOpenAppSettings: () -> Unit,
 ) {
-    val albumCount = remember(tracks) { groupAlbums(tracks).size }
+    val filter = AppSettings.libraryFilterState
+    val parsing = AppSettings.artistParsingState
+    val visibleTracks = remember(tracks, filter) { applyLibraryFilters(tracks, filter) }
+    val hiddenCount = tracks.size - visibleTracks.size
+    val albumCount = remember(visibleTracks, parsing) { groupAlbums(visibleTracks, parsing).size }
     val subtitle = when {
         !hasPermission -> "Local music, on your phone"
         loading -> "Loading songs…"
         tracks.isEmpty() -> "No songs"
+        hiddenCount > 0 -> "${songCountLabel(visibleTracks.size)} · ${albumCountLabel(albumCount)} · $hiddenCount hidden"
         else -> "${songCountLabel(tracks.size)} · ${albumCountLabel(albumCount)}"
     }
+    val filteredSection = section != LibrarySection.Liked && section != LibrarySection.Playlists
 
     Column(modifier = Modifier.fillMaxSize()) {
         TabHeader(
@@ -119,6 +136,22 @@ fun GlassScope.LibraryTab(
             onOpenSettings = onOpenSettings,
         )
         SectionChips(selected = section, onSelect = onSectionChange)
+        if (hasPermission && !loading && tracks.isNotEmpty() && filteredSection && hiddenCount > 0) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 20.dp, end = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = "$hiddenCount ${if (hiddenCount == 1) "song" else "songs"} hidden by library filters",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.weight(1f),
+                )
+                TextButton(onClick = onOpenSettings) { Text("Change") }
+            }
+        }
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -139,13 +172,30 @@ fun GlassScope.LibraryTab(
 
                 tracks.isEmpty() -> NoTracksState(Modifier.align(Alignment.Center))
 
-                section == LibrarySection.Songs -> SongsSection(controller, tracks, onOpenNowPlaying)
-                section == LibrarySection.Albums -> AlbumsSection(tracks) { key -> onOpenDetail(LibraryDetail.Album(key)) }
-                section == LibrarySection.Artists -> ArtistsSection(tracks) { name -> onOpenDetail(LibraryDetail.Artist(name)) }
-                section == LibrarySection.Genres -> GenresSection(tracks) { name -> onOpenDetail(LibraryDetail.Genre(name)) }
+                filteredSection && visibleTracks.isEmpty() -> EmptyState(
+                    icon = Icons.Rounded.Search,
+                    title = "No songs pass the filters",
+                    body = "Library filters hide $hiddenCount of ${tracks.size} songs. Clear or lower them in Settings → Library → Library filters.",
+                    modifier = Modifier.align(Alignment.Center),
+                ) {
+                    Button(onClick = onOpenSettings, shape = RoundedCornerShape(50)) {
+                        Text("Open library settings")
+                    }
+                }
+
+                section == LibrarySection.Songs -> SongsSection(controller, visibleTracks, onOpenNowPlaying)
+                section == LibrarySection.Albums -> AlbumsSection(visibleTracks, parsing) { key ->
+                    onOpenDetail(LibraryDetail.Album(key))
+                }
+                section == LibrarySection.Artists -> ArtistsSection(visibleTracks, parsing) { name ->
+                    onOpenDetail(LibraryDetail.Artist(name))
+                }
+                section == LibrarySection.Genres -> GenresSection(visibleTracks) { name ->
+                    onOpenDetail(LibraryDetail.Genre(name))
+                }
                 section == LibrarySection.Folders -> FoldersSection(
                     controller = controller,
-                    tracks = tracks,
+                    tracks = visibleTracks,
                     onOpenFolder = { path -> onOpenDetail(LibraryDetail.Folder(path)) },
                     onOpenNowPlaying = onOpenNowPlaying,
                 )
@@ -190,6 +240,7 @@ private fun GlassScope.SongsSection(controller: PlayerController, tracks: List<T
     var shuffleMode by rememberSaveable { mutableStateOf(false) }
     var fabExpanded by remember { mutableStateOf(false) }
     var detailsTrack by remember { mutableStateOf<Track?>(null) }
+    var editorTrack by remember { mutableStateOf<Track?>(null) }
     val context = LocalContext.current
     val radial = remember { GlassRadialMenuState() }
     val listState = rememberLazyListState()
@@ -331,7 +382,17 @@ private fun GlassScope.SongsSection(controller: PlayerController, tracks: List<T
     }
 
     detailsTrack?.let { track ->
-        TrackDetailsDialog(track = track, onDismiss = { detailsTrack = null })
+        TrackDetailsDialog(
+            track = track,
+            onDismiss = { detailsTrack = null },
+            onEditMetadata = {
+                detailsTrack = null
+                editorTrack = track
+            },
+        )
+    }
+    editorTrack?.let { track ->
+        MetadataEditorDialog(track = track, onDismiss = { editorTrack = null })
     }
 }
 
@@ -344,8 +405,8 @@ private fun SortOrder.icon(): ImageVector = when (this) {
 // --- Albums, artists and genres ----------------------------------------------
 
 @Composable
-private fun AlbumsSection(tracks: List<Track>, onOpenAlbum: (String) -> Unit) {
-    val albums = remember(tracks) { groupAlbums(tracks) }
+private fun AlbumsSection(tracks: List<Track>, parsing: ArtistParsing, onOpenAlbum: (String) -> Unit) {
+    val albums = remember(tracks, parsing) { groupAlbums(tracks, parsing) }
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
@@ -364,8 +425,8 @@ private fun AlbumsSection(tracks: List<Track>, onOpenAlbum: (String) -> Unit) {
 }
 
 @Composable
-private fun ArtistsSection(tracks: List<Track>, onOpenArtist: (String) -> Unit) {
-    val artists = remember(tracks) { groupArtists(tracks) }
+private fun ArtistsSection(tracks: List<Track>, parsing: ArtistParsing, onOpenArtist: (String) -> Unit) {
+    val artists = remember(tracks, parsing) { groupArtists(tracks, parsing) }
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
