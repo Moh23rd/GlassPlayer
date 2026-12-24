@@ -50,6 +50,7 @@ import dev.moh23rd.glassplayer.library.formatTime
 import dev.moh23rd.glassplayer.library.groupAlbums
 import dev.moh23rd.glassplayer.library.sortTracks
 import dev.moh23rd.glassplayer.player.PlayerController
+import dev.moh23rd.glassplayer.settings.AppSettings
 import dev.supergooey.materialglass.glass.GlassScope
 
 /**
@@ -139,7 +140,8 @@ private fun HomeContent(
     onOpenAlbum: (String) -> Unit,
 ) {
     val recent = remember(tracks) { sortTracks(tracks, SortOrder.Recent) }
-    val albums = remember(tracks) { groupAlbums(tracks) }
+    val parsing = AppSettings.artistParsingState
+    val albums = remember(tracks, parsing) { groupAlbums(tracks, parsing) }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
