@@ -55,7 +55,7 @@ fun libraryFilterSummary(filter: LibraryFilter): String {
     val parts = buildList {
         if (clean.minDurationSec > 0) add("songs under ${minDurationLabel(clean.minDurationSec)}")
         if (clean.minAlbumTracks > 0) add("albums with fewer than ${minTracksLabel(clean.minAlbumTracks)}")
-        if (clean.minArtistTracks > 0) add("artists with fewer than ${minDurationLabel(clean.minArtistTracks)}")
+        if (clean.minArtistTracks > 0) add("artists with fewer than ${minTracksLabel(clean.minArtistTracks)}")
     }
     return "Hides " + parts.joinToString(", ")
 }
