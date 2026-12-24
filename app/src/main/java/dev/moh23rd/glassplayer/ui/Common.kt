@@ -1,6 +1,8 @@
 package dev.moh23rd.glassplayer.ui
 
-import android.net.Uri
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -8,7 +10,12 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -21,27 +28,60 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import coil3.compose.AsyncImage
-import coil3.request.ImageRequest
-import coil3.request.crossfade
+import dev.moh23rd.glassplayer.artwork.ArtThemeSession
+import dev.moh23rd.glassplayer.artwork.ArtworkFolderScanner
+import dev.moh23rd.glassplayer.artwork.ArtworkLoader
+import dev.moh23rd.glassplayer.artwork.NowPlayingBackground
+import dev.moh23rd.glassplayer.artwork.artGradient
 import dev.moh23rd.glassplayer.data.Track
+import dev.moh23rd.glassplayer.settings.AppSettings
 import dev.supergooey.materialglass.ui.theme.ThemeSettings
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /**
- * Album art for [track], loaded by Coil from the audio file's embedded
- * picture. A soft music note shows while it loads or when the file has none.
+ * Loads the cover for [track] off the main thread as an [ImageBitmap] sized
+ * to at most [maxSizePx] pixels. It reloads when the artwork settings, the
+ * artwork folder scan or the song file change.
+ */
+@Composable
+fun rememberArtworkBitmap(track: Track, maxSizePx: Int): ImageBitmap? {
+    val context = LocalContext.current
+    val settings = AppSettings.artworkSettingsState
+    val index = ArtworkFolderScanner.index
+    var bitmap by remember(track.uri, track.fileModifiedSec, settings, maxSizePx, index) {
+        mutableStateOf<ImageBitmap?>(null)
+    }
+    LaunchedEffect(track.uri, track.fileModifiedSec, settings, maxSizePx, index) {
+        val loaded = withContext(Dispatchers.IO) { ArtworkLoader.loadBitmap(context, track, maxSizePx) }
+        bitmap = loaded?.asImageBitmap()
+    }
+    return bitmap
+}
+
+/**
+ * Album art for [track], resolved offline from its embedded picture, a folder
+ * cover file or a local artist image. A soft music note shows while it loads
+ * or when no source has an image.
  */
 @Composable
 fun AlbumArt(
@@ -50,7 +90,7 @@ fun AlbumArt(
     corner: Dp = 16.dp,
     contentScale: ContentScale = ContentScale.Crop,
 ) {
-    val context = LocalContext.current
+    val art = rememberArtworkBitmap(track, 512)
     Box(
         modifier = modifier
             .clip(RoundedCornerShape(corner))
@@ -63,44 +103,97 @@ fun AlbumArt(
             tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f),
             modifier = Modifier.fillMaxSize(0.36f),
         )
-        AsyncImage(
-            model = remember(track.uri) {
-                ImageRequest.Builder(context).data(Uri.parse(track.uri)).crossfade(true).build()
-            },
-            contentDescription = null,
-            contentScale = contentScale,
-            modifier = Modifier.fillMaxSize(),
-        )
+        if (art != null) {
+            Image(
+                bitmap = art,
+                contentDescription = null,
+                contentScale = contentScale,
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
     }
 }
 
-/** Blurred, darkened album art filling the screen; a theme gradient if the file has no art. */
+/**
+ * The full-screen Now Playing and Lyrics backdrop: a blurred cover, a gradient
+ * built from the cover's colours, or the app theme gradient. The choice comes
+ * from Settings → Appearance → Now Playing; the global theme switch forces
+ * the theme gradient for every song. A dark
+ * overlay keeps white text and glass controls readable on any background.
+ *
+ * With "Blur on player open" on, the blur eases in; with the master blur
+ * switch off, no blur is drawn. "Blur behind navigation" adds a stronger
+ * blurred band behind the system navigation bar.
+ */
 @Composable
 fun AlbumBackdrop(track: Track, modifier: Modifier = Modifier) {
-    val context = LocalContext.current
     val scheme = MaterialTheme.colorScheme
+    val settings = AppSettings.nowPlayingSettingsState
+    val palette = ArtThemeSession.palette?.takeIf { ArtThemeSession.paletteTrackId == track.id }
+    val background = settings.background
+    val forceTheme = settings.globalTheme || background == NowPlayingBackground.ThemeGradient
+    val showArt = !forceTheme && background == NowPlayingBackground.BlurredCover
+    val art = if (showArt) rememberArtworkBitmap(track, 320) else null
+    val themeGradient = listOf(scheme.primaryContainer, scheme.surface, scheme.tertiaryContainer)
+    val coverGradient = palette?.let { artGradient(it, ThemeSettings.dark).map { color -> Color(color) } } ?: themeGradient
+    val baseColors = if (forceTheme) themeGradient else coverGradient
+
+    var opened by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { opened = true }
+    val blurTarget = if (settings.blurEnabled && showArt) 44.dp else 0.dp
+    val blurRadius by animateDpAsState(
+        targetValue = if (opened || !settings.blurOnOpen) blurTarget else 0.dp,
+        animationSpec = tween(durationMillis = if (settings.blurOnOpen) 420 else 0),
+        label = "backdropBlur",
+    )
+
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(Brush.verticalGradient(listOf(scheme.primaryContainer, scheme.surface, scheme.tertiaryContainer))),
+            .background(Brush.verticalGradient(baseColors)),
     ) {
-        AsyncImage(
-            model = remember(track.uri) {
-                ImageRequest.Builder(context).data(Uri.parse(track.uri)).crossfade(true).build()
-            },
-            contentDescription = null,
-            contentScale = ContentScale.Crop,
-            modifier = Modifier
-                .fillMaxSize()
-                .blur(44.dp)
-                .graphicsLayer { alpha = 0.92f },
-        )
-        // Darken the art so white text and glass controls read on any cover.
+        if (showArt && art != null) {
+            Image(
+                bitmap = art,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .then(if (blurRadius > 0.dp) Modifier.blur(blurRadius) else Modifier)
+                    .graphicsLayer { alpha = 0.92f },
+            )
+        }
+        // Darken the backdrop so white text and glass controls read on any cover.
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color.Black.copy(alpha = if (ThemeSettings.dark) 0.52f else 0.38f)),
+                .background(Color.Black.copy(alpha = if (ThemeSettings.dark) 0.52f else 0.42f)),
         )
+        // An extra blurred band behind the system navigation bar.
+        if (showArt && art != null && settings.blurEnabled && settings.blurBehindNavigation) {
+            val navHeight = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+            if (navHeight > 0.dp) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .fillMaxWidth()
+                        .height(navHeight + 24.dp)
+                        .clipToBounds(),
+                ) {
+                    Image(
+                        bitmap = art,
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        alignment = Alignment.BottomCenter,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .blur(64.dp)
+                            .graphicsLayer { alpha = 0.9f },
+                    )
+                    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.24f)))
+                }
+            }
+        }
     }
 }
 

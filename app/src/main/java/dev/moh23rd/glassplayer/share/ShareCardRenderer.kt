@@ -5,7 +5,6 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
-import android.graphics.ImageDecoder
 import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.Path
@@ -15,6 +14,8 @@ import android.graphics.Typeface
 import android.net.Uri
 import android.os.Environment
 import android.provider.MediaStore
+import dev.moh23rd.glassplayer.artwork.ArtworkLoader
+import dev.moh23rd.glassplayer.data.Track
 import java.util.Locale
 import kotlin.math.max
 import kotlin.math.min
@@ -35,22 +36,13 @@ object ShareCardRenderer {
     const val ALBUM_FOLDER = "GlassPlayer"
 
     /**
-     * Loads the album art at [uri] as a software bitmap, scaled down so its
-     * longest side is at most [maxSize] pixels. Returns null when the file has
-     * no picture or cannot be read.
+     * Loads the cover for [track] with the same sources as the screens
+     * (embedded picture, folder cover, local artist image), scaled down so its
+     * longest side is at most [maxSize] pixels. Returns null when the song has
+     * no usable artwork.
      */
-    fun loadArt(context: Context, uri: String, maxSize: Int = 720): Bitmap? = runCatching {
-        val source = ImageDecoder.createSource(context.contentResolver, Uri.parse(uri))
-        ImageDecoder.decodeBitmap(source) { decoder, info, _ ->
-            decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
-            val width = info.size.width
-            val height = info.size.height
-            val longest = max(max(width, height), 1)
-            if (longest > maxSize) {
-                val scale = maxSize.toFloat() / longest
-                decoder.setTargetSize(max(1, (width * scale).toInt()), max(1, (height * scale).toInt()))
-            }
-        }
+    fun loadArt(context: Context, track: Track, maxSize: Int = 720): Bitmap? = runCatching {
+        ArtworkLoader.loadBitmap(context, track, maxSize)
     }.getOrNull()
 
     /** Draws [content] to a new bitmap of the card's size. [art] is the album cover, or null. */
