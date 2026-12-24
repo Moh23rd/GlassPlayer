@@ -52,7 +52,6 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import dev.moh23rd.glassplayer.bookmarks.BookmarkStore
 import dev.moh23rd.glassplayer.library.LibraryCache
@@ -84,10 +83,6 @@ import dev.supergooey.materialglass.components.GlassMediaControls
 import dev.supergooey.materialglass.components.GlassToolbarItem
 import dev.supergooey.materialglass.glass.GlassScope
 import kotlinx.coroutines.delay
-
-/** M3 Expressive slider handle: a 4dp bar with a 6dp gap on each side. */
-private val ThumbSize = DpSize(4.dp, 44.dp)
-private val ThumbTrackGap = 6.dp
 
 /**
  * Now Playing: the album art on a blurred, darkened copy of itself, with the
