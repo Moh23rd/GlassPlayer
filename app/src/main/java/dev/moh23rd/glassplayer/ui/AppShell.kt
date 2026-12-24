@@ -90,14 +90,14 @@ import dev.supergooey.materialglass.glass.GlassScope
 import kotlinx.coroutines.delay
 
 /** Which full-screen overlay sits above the tabs, if any. */
-private enum class Overlay { None, NowPlaying, Lyrics, Settings, Stats, Recap }
+private enum class Overlay { None, NowPlaying, Lyrics, Settings, Stats, Recap, DailyMix, YourMix }
 
 /**
  * The app shell: Home, Search and Library tabs in a floating glass tab bar
  * ([GlassHorizontalFloatingToolbar] with a [GlassToolbarItem] per tab and a
  * sliding selection pill), a persistent mini-player above the bar, the Now
- * Playing, Lyrics, Settings, Listening stats and Recap overlays, and a
- * right-hand shortcuts sidebar.
+ * Playing, Lyrics, Settings, Listening stats, Recap, Daily Mix and Your Mix
+ * overlays, and a right-hand shortcuts sidebar.
  *
  * The shell owns the library load (one MediaStore read, kept in
  * [LibraryCache]) and the overlay/tab state. Glass lives on the fixed
@@ -294,6 +294,8 @@ fun AppShell(player: PlayerController) {
                                 onOpenLiked = { openDetail(LibraryDetail.Liked, AppTab.Home) },
                                 onOpenAlbum = { key -> openDetail(LibraryDetail.Album(key), AppTab.Home) },
                                 onOpenStats = { overlay = Overlay.Stats },
+                                onOpenDailyMix = { overlay = Overlay.DailyMix },
+                                onOpenYourMix = { overlay = Overlay.YourMix },
                                 onRequestPermission = requestPermission,
                                 onOpenAppSettings = { openAppSettings(context) },
                             )
@@ -474,6 +476,22 @@ fun AppShell(player: PlayerController) {
                     onOpenNowPlaying = { overlay = Overlay.NowPlaying },
                 )
             }
+        }
+        if (overlay == Overlay.DailyMix) {
+            DailyMixScreen(
+                controller = player,
+                tracks = tracks,
+                onBack = { overlay = Overlay.None },
+                onOpenNowPlaying = { overlay = Overlay.NowPlaying },
+            )
+        }
+        if (overlay == Overlay.YourMix) {
+            YourMixScreen(
+                controller = player,
+                tracks = tracks,
+                onBack = { overlay = Overlay.None },
+                onOpenNowPlaying = { overlay = Overlay.NowPlaying },
+            )
         }
     }
 }
