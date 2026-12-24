@@ -270,7 +270,9 @@ private fun GlassScope.AlbumDetail(
                             onOpenNowPlaying()
                         },
                         trackNumber = track.trackNumber,
-                        modifier = Modifier.padding(horizontal = 8.dp),
+                        modifier = Modifier
+                            .animateItem()
+                            .padding(horizontal = 8.dp),
                     )
                 }
             }
@@ -396,6 +398,7 @@ private fun GlassScope.DetailTrackList(
                         onOpenNowPlaying()
                     },
                     secondary = secondary?.invoke(track),
+                    modifier = Modifier.animateItem(),
                 )
             }
         }
