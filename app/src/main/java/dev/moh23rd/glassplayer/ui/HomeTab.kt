@@ -24,12 +24,14 @@ import androidx.compose.material.icons.rounded.Album
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.Folder
+import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.PlaylistPlay
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material.icons.rounded.SkipNext
+import androidx.compose.material.icons.rounded.Today
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledIconButton
@@ -56,8 +58,12 @@ import dev.moh23rd.glassplayer.library.LibrarySection
 import dev.moh23rd.glassplayer.library.SortOrder
 import dev.moh23rd.glassplayer.library.formatTime
 import dev.moh23rd.glassplayer.library.groupAlbums
+import dev.moh23rd.glassplayer.library.songCountLabel
 import dev.moh23rd.glassplayer.library.sortTracks
 import dev.moh23rd.glassplayer.player.PlayerController
+import dev.moh23rd.glassplayer.mixes.CollageSettings
+import dev.moh23rd.glassplayer.mixes.dailyMix
+import dev.moh23rd.glassplayer.mixes.yourMix
 import dev.moh23rd.glassplayer.settings.AppSettings
 import dev.moh23rd.glassplayer.settings.LikedStore
 import dev.moh23rd.glassplayer.stats.HomeCard
@@ -72,16 +78,18 @@ import dev.moh23rd.glassplayer.stats.playsLabel
 import dev.moh23rd.glassplayer.stats.recentlyPlayed
 import dev.moh23rd.glassplayer.stats.smartMix
 import dev.supergooey.materialglass.glass.GlassScope
+import java.time.LocalDate
 import java.time.YearMonth
 
 /**
  * The Home tab: a landing page of plain Material cards on the calm backdrop.
  * The cards, in order, are Jump back in (the song loaded in the player),
  * Continue listening (a song left part way, with Resume), Smart Mix (built
- * from top plays, likes and new songs), Listening stats (this month, with a
- * link to the stats screen), Recently played, Recently added, a strip of
- * albums and the shortcuts. Each card can be turned off in Settings →
- * Appearance → Home.
+ * from top plays, likes and new songs), Daily Mix (likes and listening
+ * history, refreshed each day), Your Mix (a small collage of the mix),
+ * Listening stats (this month, with a link to the stats screen), Recently
+ * played, Recently added, a strip of albums and the shortcuts. Each card can
+ * be turned off in Settings → Appearance → Home.
  *
  * Glass stays on the fixed floating controls: the sidebar and settings
  * buttons in the header and the "Play Smart Mix / Shuffle Smart Mix" split
@@ -104,6 +112,8 @@ fun GlassScope.HomeTab(
     onOpenLiked: () -> Unit,
     onOpenAlbum: (String) -> Unit,
     onOpenStats: () -> Unit,
+    onOpenDailyMix: () -> Unit,
+    onOpenYourMix: () -> Unit,
     onRequestPermission: () -> Unit,
     onOpenAppSettings: () -> Unit,
 ) {
@@ -152,6 +162,8 @@ fun GlassScope.HomeTab(
                     onOpenLiked = onOpenLiked,
                     onOpenAlbum = onOpenAlbum,
                     onOpenStats = onOpenStats,
+                    onOpenDailyMix = onOpenDailyMix,
+                    onOpenYourMix = onOpenYourMix,
                 )
             }
         }
@@ -169,6 +181,8 @@ private fun GlassScope.HomeContent(
     onOpenLiked: () -> Unit,
     onOpenAlbum: (String) -> Unit,
     onOpenStats: () -> Unit,
+    onOpenDailyMix: () -> Unit,
+    onOpenYourMix: () -> Unit,
 ) {
     val cards = AppSettings.homeCardsState
     val parsing = AppSettings.artistParsingState
@@ -180,6 +194,15 @@ private fun GlassScope.HomeContent(
     val resume = remember(stats, tracks) { continueListening(stats, tracks) }
     val nowSec = remember(stats) { System.currentTimeMillis() / 1000L }
     val mix = remember(stats, tracks, likedIds, nowSec) { smartMix(tracks, stats, likedIds, nowSec) }
+    val exclusions = AppSettings.mixExclusionsState
+    val collageSettings = AppSettings.collageSettingsState
+    val today = LocalDate.now()
+    val dayMix = remember(stats, tracks, likedIds, exclusions, today, nowSec) {
+        dailyMix(tracks, stats, likedIds, exclusions, today, nowSec)
+    }
+    val collageMix = remember(stats, tracks, likedIds, exclusions, nowSec) {
+        yourMix(tracks, stats, likedIds, exclusions, nowSec)
+    }
     val month = remember(stats) {
         val ym = YearMonth.now()
         RecapPeriod.ofMonth(ym.year, ym.monthValue)
@@ -229,6 +252,23 @@ private fun GlassScope.HomeContent(
             if (cards.shows(HomeCard.SmartMix) && mix.isNotEmpty()) {
                 item(key = "smart-mix") {
                     SmartMixCard(mix = mix, modifier = Modifier.animateItem())
+                }
+            }
+
+            if (cards.shows(HomeCard.DailyMix) && dayMix.isNotEmpty()) {
+                item(key = "daily-mix") {
+                    DailyMixCard(mix = dayMix, onClick = onOpenDailyMix, modifier = Modifier.animateItem())
+                }
+            }
+
+            if (cards.shows(HomeCard.YourMix) && collageMix.isNotEmpty()) {
+                item(key = "your-mix") {
+                    YourMixCard(
+                        mix = collageMix,
+                        settings = collageSettings,
+                        onClick = onOpenYourMix,
+                        modifier = Modifier.animateItem(),
+                    )
                 }
             }
 
@@ -653,6 +693,133 @@ private fun SmartMixCard(mix: List<Track>, modifier: Modifier = Modifier) {
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.82f),
             )
+        }
+    }
+}
+
+/** Daily Mix: the mix refreshed each day, with three covers; tap the card for the Daily Mix screen. */
+@Composable
+private fun DailyMixCard(mix: List<Track>, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Surface(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(28.dp))
+            .clickable(onClick = onClick),
+        shape = RoundedCornerShape(28.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.92f),
+        tonalElevation = 2.dp,
+    ) {
+        Row(
+            modifier = Modifier.padding(20.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        imageVector = Icons.Rounded.Today,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(16.dp),
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        text = "Refreshed today",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                }
+                Text(
+                    text = "Daily Mix",
+                    style = MaterialTheme.typography.headlineSmall,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                Text(
+                    text = "${songCountLabel(mix.size)} from your likes and listening history",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            Spacer(Modifier.width(12.dp))
+            Box(
+                modifier = Modifier
+                    .width(108.dp)
+                    .height(56.dp),
+            ) {
+                mix.take(3).reversed().forEachIndexed { index, track ->
+                    AlbumArt(
+                        track = track,
+                        modifier = Modifier
+                            .align(Alignment.CenterStart)
+                            .padding(start = (index * 26).dp)
+                            .size(56.dp),
+                        corner = 28.dp,
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** Your Mix: a small preview of the collage; tap the card for the Your Mix collage screen. */
+@Composable
+private fun YourMixCard(
+    mix: List<Track>,
+    settings: CollageSettings,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(28.dp))
+            .clickable(onClick = onClick),
+        shape = RoundedCornerShape(28.dp),
+        color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.86f),
+        tonalElevation = 1.dp,
+    ) {
+        Row(
+            modifier = Modifier.padding(20.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        imageVector = Icons.Rounded.GridView,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.85f),
+                        modifier = Modifier.size(16.dp),
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        text = "Collage",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.85f),
+                    )
+                }
+                Text(
+                    text = "Your Mix",
+                    style = MaterialTheme.typography.headlineSmall,
+                    color = MaterialTheme.colorScheme.onSecondaryContainer,
+                )
+                Text(
+                    text = "${songCountLabel(mix.size)} in a 3 × 3 collage · ${settings.shape.label.lowercase()} tiles, " +
+                        "${settings.motion.label.lowercase()} motion",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.82f),
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            Spacer(Modifier.width(12.dp))
+            CollageMiniGrid(tracks = mix.take(4), settings = settings)
         }
     }
 }
