@@ -51,8 +51,11 @@ import dev.supergooey.materialglass.ui.theme.ThemeSettings
  *   App shell card ([AppShellSection]: bottom tabs, default tab and the
  *   sidebar shortcuts switch), the Home card ([HomeCardsSection]: which
  *   Home cards show), the Your Mix card ([CollageSettingsSection]: collage
- *   shape, motion, spacing and auto-rotate) and the Share cards card
- *   ([ShareCardSettingsSection]: default style and size).
+ *   shape, motion, spacing and auto-rotate), the Share cards card
+ *   ([ShareCardSettingsSection]: default style and size) and the Lyrics card
+ *   ([LyricsDisplaySection]: font size, highlight style, word highlight, glow,
+ *   duet layout, background vocals, animated blur, auto-hide delay and
+ *   immersive mode).
  * - Playback: playback notes, play/pause fade and the circular queue; the
  *   crossfade controls ([CrossfadeSection]); the shuffle controls
  *   ([ShuffleSection]: scope, rules and Persistent shuffle); the Keep
@@ -174,6 +177,10 @@ fun SettingsScreen(controller: PlayerController, onBack: () -> Unit) {
 
                             SettingsCard(title = "Share cards") {
                                 ShareCardSettingsSection()
+                            }
+
+                            SettingsCard(title = "Lyrics") {
+                                LyricsDisplaySection()
                             }
                         }
                     }
