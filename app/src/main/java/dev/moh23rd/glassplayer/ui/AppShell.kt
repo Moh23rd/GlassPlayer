@@ -12,8 +12,12 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -26,10 +30,12 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Album
@@ -45,23 +51,32 @@ import androidx.compose.material.icons.rounded.PlaylistPlay
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.SkipNext
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationRail
+import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -83,6 +98,17 @@ import dev.moh23rd.glassplayer.shell.DEFAULT_TABS
 import dev.moh23rd.glassplayer.shell.resolveDefaultTab
 import dev.moh23rd.glassplayer.shell.sanitizeTabs
 import dev.moh23rd.glassplayer.stats.RecapPeriod
+import dev.moh23rd.glassplayer.ux.HapticKind
+import dev.moh23rd.glassplayer.ux.MiniPlayerProgressStyle
+import dev.moh23rd.glassplayer.ux.NavLayout
+import dev.moh23rd.glassplayer.ux.SkipDirection
+import dev.moh23rd.glassplayer.ux.UxSettingsStore
+import dev.moh23rd.glassplayer.ux.isSplitLayout
+import dev.moh23rd.glassplayer.ux.resolveNavLayout
+import dev.moh23rd.glassplayer.ux.segmentedFill
+import dev.moh23rd.glassplayer.ux.sidebarWidthDp
+import dev.moh23rd.glassplayer.ux.smoothCornerDp
+import dev.moh23rd.glassplayer.ux.swipeSkipDirection
 import dev.supergooey.materialglass.components.GlassButtonSize
 import dev.supergooey.materialglass.components.GlassHorizontalFloatingToolbar
 import dev.supergooey.materialglass.components.GlassIconButton
@@ -268,8 +294,43 @@ fun AppShell(player: PlayerController) {
         null
     }
 
-    Box(modifier = Modifier.fillMaxSize()) {
-        // The shell (tabs, mini-player, navigation bar) lives in one glass scope.
+    val ui = UxSettingsStore.settings
+    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+        val widthDp = maxWidth.value
+        val navLayout = resolveNavLayout(ui.navLayout, widthDp)
+        val splitNow = isSplitLayout(widthDp) && (overlay == Overlay.NowPlaying || overlay == Overlay.Lyrics)
+        val navCorner = ui.navBarCorner.radiusDp
+
+        Row(modifier = Modifier.fillMaxSize()) {
+            if (navLayout == NavLayout.NavigationRail) {
+                NavigationRailPane(
+                    cornerDp = navCorner,
+                    visibleTabs = visibleTabs,
+                    currentTab = currentTab,
+                    onOpenTab = { tab ->
+                        currentTab = tab
+                        detail = null
+                    },
+                    onOpenSettings = { overlay = Overlay.Settings },
+                )
+            }
+            if (navLayout == NavLayout.Sidebar) {
+                SidebarPane(
+                    widthDp = sidebarWidthDp(widthDp),
+                    cornerDp = navCorner,
+                    visibleTabs = visibleTabs,
+                    currentTab = currentTab,
+                    hasTrack = player.currentTrack != null,
+                    onOpenTab = { tab ->
+                        currentTab = tab
+                        detail = null
+                    },
+                    onOpenNowPlaying = { overlay = Overlay.NowPlaying },
+                    onOpenSettings = { overlay = Overlay.Settings },
+                )
+            }
+            // The shell (tabs, mini-player, navigation bar) lives in one glass scope.
+            Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
         GlassScope(modifier = Modifier.fillMaxSize()) {
             Box(modifier = Modifier.fillMaxSize()) {
                 CalmBackdrop(Modifier.matchParentSize())
@@ -355,10 +416,13 @@ fun AppShell(player: PlayerController) {
                     }
 
                     // The mini-player slides and fades in when a song starts, and out when the queue is cleared.
-                    AnimatedVisibility(
+                    MiniPlayerVisibility(
                         visible = player.currentTrack != null,
-                        enter = fadeIn(tween(220)) + slideInVertically(tween(220)) { it / 2 },
-                        exit = fadeOut(tween(150)) + slideOutVertically(tween(150)) { it / 2 },
+                        modifier = if (navLayout == NavLayout.BottomBar) {
+                            Modifier
+                        } else {
+                            Modifier.windowInsetsPadding(WindowInsets.navigationBars)
+                        },
                     ) {
                         MiniPlayer(
                             controller = player,
@@ -366,7 +430,8 @@ fun AppShell(player: PlayerController) {
                         )
                     }
 
-                    // The floating glass tab bar, above the system navigation bar.
+                    if (navLayout == NavLayout.BottomBar) {
+                    // The floating glass tab bar on its dock, above the system navigation bar.
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -374,6 +439,13 @@ fun AppShell(player: PlayerController) {
                             .padding(horizontal = 16.dp, vertical = 10.dp),
                         contentAlignment = Alignment.Center,
                     ) {
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(navCorner.dp))
+                                .background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.45f))
+                                .padding(horizontal = 8.dp, vertical = 4.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
                         GlassHorizontalFloatingToolbar(
                             showFab = false,
                             onFabClick = {},
@@ -408,6 +480,8 @@ fun AppShell(player: PlayerController) {
                                 }
                             }
                         }
+                        }
+                    }
                     }
                 }
             }
@@ -421,10 +495,8 @@ fun AppShell(player: PlayerController) {
                     .clickable(onClick = { sidebarOpen = false }),
             )
         }
-        AnimatedVisibility(
+        SidebarVisibility(
             visible = sidebarOpen,
-            enter = fadeIn() + slideInHorizontally { it },
-            exit = fadeOut() + slideOutHorizontally { it },
             modifier = Modifier.align(Alignment.CenterEnd),
         ) {
             SidebarPanel(
@@ -454,16 +526,32 @@ fun AppShell(player: PlayerController) {
                 onDismiss = { sidebarOpen = false },
             )
         }
+            }
 
-        // Now Playing, Lyrics and Settings cover the shell, each with its own glass scope.
-        if (overlay == Overlay.NowPlaying) {
+            if (splitNow) {
+                Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
+                    if (overlay == Overlay.NowPlaying) {
+                        NowPlayingScreen(
+                            controller = player,
+                            onBack = { overlay = Overlay.None },
+                            onOpenLyrics = { overlay = Overlay.Lyrics },
+                        )
+                    } else if (overlay == Overlay.Lyrics) {
+                        LyricsScreen(controller = player, onBack = { overlay = Overlay.NowPlaying })
+                    }
+                }
+            }
+        }
+
+        // Now Playing on narrow screens, Lyrics and Settings cover the shell, each with its own glass scope.
+        if (!splitNow && overlay == Overlay.NowPlaying) {
             NowPlayingScreen(
                 controller = player,
                 onBack = { overlay = Overlay.None },
                 onOpenLyrics = { overlay = Overlay.Lyrics },
             )
         }
-        if (overlay == Overlay.Lyrics) {
+        if (!splitNow && overlay == Overlay.Lyrics) {
             LyricsScreen(controller = player, onBack = { overlay = Overlay.NowPlaying })
         }
         if (overlay == Overlay.Settings) {
@@ -528,234 +616,4 @@ fun LibrarySection.icon(): ImageVector = when (this) {
     LibrarySection.Folders -> Icons.Rounded.Folder
     LibrarySection.Liked -> Icons.Rounded.FavoriteBorder
     LibrarySection.Playlists -> Icons.Rounded.PlaylistPlay
-}
-
-/**
- * The mini-player above the navigation bar: a plain Material pill with a
- * thin progress bar, the art, the title and artist, and glass play/pause and
- * next buttons. Tapping the pill opens Now Playing.
- */
-@Composable
-private fun GlassScope.MiniPlayer(controller: PlayerController, onOpenNowPlaying: () -> Unit) {
-    val track = controller.currentTrack
-    if (track == null) return
-    val duration = controller.durationMs
-    val progress = if (duration > 0L) {
-        (controller.positionMs.toFloat() / duration.toFloat()).coerceIn(0f, 1f)
-    } else {
-        0f
-    }
-
-    Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 6.dp),
-        shape = RoundedCornerShape(24.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        tonalElevation = 3.dp,
-    ) {
-        Column {
-            LinearProgressIndicator(
-                progress = { progress },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(3.dp),
-                color = MaterialTheme.colorScheme.primary,
-                trackColor = MaterialTheme.colorScheme.surfaceVariant,
-            )
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(24.dp))
-                    .clickable(onClick = onOpenNowPlaying)
-                    .padding(start = 10.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                AlbumArt(track = track, modifier = Modifier.size(44.dp), corner = 12.dp)
-                Spacer(Modifier.width(12.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = track.title,
-                        style = MaterialTheme.typography.titleSmall,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Text(
-                        text = track.artist,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-                GlassIconButton(
-                    onClick = { controller.togglePlayPause() },
-                    size = GlassButtonSize.Medium,
-                    width = GlassIconButtonWidth.Default,
-                ) {
-                    Icon(
-                        imageVector = if (controller.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                        contentDescription = if (controller.isPlaying) "Pause" else "Play",
-                        modifier = Modifier.size(24.dp),
-                    )
-                }
-                GlassIconButton(
-                    onClick = { controller.next() },
-                    size = GlassButtonSize.Medium,
-                    width = GlassIconButtonWidth.Default,
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.SkipNext,
-                        contentDescription = "Next",
-                        modifier = Modifier.size(24.dp),
-                    )
-                }
-            }
-        }
-    }
-}
-
-/** The right-hand shortcuts sidebar, a plain Material panel. */
-@Composable
-private fun SidebarPanel(
-    visibleTabs: List<AppTab>,
-    currentTab: AppTab,
-    currentSection: LibrarySection,
-    hasTrack: Boolean,
-    onOpenTab: (AppTab) -> Unit,
-    onOpenSection: (LibrarySection) -> Unit,
-    onOpenNowPlaying: () -> Unit,
-    onOpenSettings: () -> Unit,
-    onDismiss: () -> Unit,
-) {
-    Surface(
-        modifier = Modifier
-            .fillMaxHeight()
-            .width(300.dp),
-        shape = RoundedCornerShape(topStart = 28.dp, bottomStart = 28.dp),
-        color = MaterialTheme.colorScheme.surfaceContainer,
-        tonalElevation = 6.dp,
-        shadowElevation = 12.dp,
-    ) {
-        LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(top = 20.dp, bottom = 20.dp, start = 8.dp, end = 8.dp),
-        ) {
-            item(key = "sidebar-title") {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(start = 16.dp, end = 8.dp, bottom = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        text = "Shortcuts",
-                        style = MaterialTheme.typography.titleLarge,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.weight(1f),
-                    )
-                    Surface(
-                        shape = RoundedCornerShape(16.dp),
-                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(16.dp))
-                            .clickable(onClick = onDismiss),
-                    ) {
-                        Text(
-                            text = "Close",
-                            style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                        )
-                    }
-                }
-            }
-            item(key = "sidebar-tabs-label") { SidebarLabel("Tabs") }
-            items(visibleTabs, key = { "tab-${it.name}" }) { tab ->
-                SidebarRow(
-                    icon = tab.icon(),
-                    label = tab.label,
-                    selected = currentTab == tab,
-                    onClick = { onOpenTab(tab) },
-                )
-            }
-            item(key = "sidebar-library-label") { SidebarLabel("Library") }
-            items(LibrarySection.entries, key = { "section-${it.name}" }) { section ->
-                SidebarRow(
-                    icon = section.icon(),
-                    label = section.label,
-                    selected = currentTab == AppTab.Library && currentSection == section,
-                    onClick = { onOpenSection(section) },
-                )
-            }
-            if (hasTrack) {
-                item(key = "sidebar-now-playing-label") { SidebarLabel("Player") }
-                item(key = "sidebar-now-playing") {
-                    SidebarRow(
-                        icon = Icons.Rounded.PlayArrow,
-                        label = "Now Playing",
-                        selected = false,
-                        onClick = onOpenNowPlaying,
-                    )
-                }
-            }
-            item(key = "sidebar-app-label") { SidebarLabel("App") }
-            item(key = "sidebar-settings") {
-                SidebarRow(
-                    icon = Icons.Rounded.Settings,
-                    label = "Settings",
-                    selected = false,
-                    onClick = onOpenSettings,
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun SidebarLabel(text: String) {
-    Text(
-        text = text.uppercase(),
-        style = MaterialTheme.typography.labelSmall,
-        color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.padding(start = 16.dp, top = 14.dp, bottom = 4.dp),
-    )
-}
-
-@Composable
-private fun SidebarRow(icon: ImageVector, label: String, selected: Boolean, onClick: () -> Unit) {
-    val container = if (selected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainer
-    val content = if (selected) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurface
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 1.dp)
-            .clip(RoundedCornerShape(24.dp))
-            .clickable(onClick = onClick)
-            .padding(horizontal = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Surface(
-            shape = RoundedCornerShape(24.dp),
-            color = container,
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 12.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(icon, contentDescription = null, tint = content, modifier = Modifier.size(22.dp))
-                Spacer(Modifier.width(12.dp))
-                Text(
-                    text = label,
-                    style = MaterialTheme.typography.labelLarge,
-                    color = content,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-        }
-    }
 }
