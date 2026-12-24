@@ -43,25 +43,41 @@ data class SearchResults(
  * albums for songs; album titles and artists for albums; artist names; genre
  * names; and [playlists] by name. Only the kinds in [kinds] are searched.
  * A blank query finds nothing.
+ *
+ * [parsing] comes from Settings → Library → Artist parsing, so search finds
+ * split artist names, featured artists from titles and album-artist groups in
+ * the same way the Library sections show them.
  */
 fun searchLibrary(
     tracks: List<Track>,
     query: String,
     kinds: Set<SearchKind> = DEFAULT_SEARCH_KINDS,
     playlists: List<String> = emptyList(),
+    parsing: ArtistParsing = DEFAULT_ARTIST_PARSING,
 ): SearchResults {
     val q = query.trim()
     if (q.isEmpty()) {
         return SearchResults("", emptyList(), emptyList(), emptyList(), emptyList(), emptyList())
     }
     fun matches(text: String): Boolean = text.contains(q, ignoreCase = true)
-    val songs = if (SearchKind.Songs in kinds) sortTracks(filterTracks(tracks, q), SortOrder.Title) else emptyList()
-    val albums = if (SearchKind.Albums in kinds) {
-        groupAlbums(tracks).filter { matches(it.title) || matches(it.artist) }
+    val songs = if (SearchKind.Songs in kinds) {
+        val hits = filterTracks(tracks, q) + tracks.filter { track ->
+            artistNamesFor(track, parsing).any(::matches)
+        }
+        sortTracks(hits.distinctBy { it.id }, SortOrder.Title)
     } else {
         emptyList()
     }
-    val artists = if (SearchKind.Artists in kinds) groupArtists(tracks).filter { matches(it.name) } else emptyList()
+    val albums = if (SearchKind.Albums in kinds) {
+        groupAlbums(tracks, parsing).filter { matches(it.title) || matches(it.artist) }
+    } else {
+        emptyList()
+    }
+    val artists = if (SearchKind.Artists in kinds) {
+        groupArtists(tracks, parsing).filter { matches(it.name) }
+    } else {
+        emptyList()
+    }
     val genres = if (SearchKind.Genres in kinds) groupGenres(tracks).filter { matches(it.name) } else emptyList()
     val playlistHits = if (SearchKind.Playlists in kinds) playlists.filter(::matches) else emptyList()
     return SearchResults(q, songs, albums, artists, genres, playlistHits)

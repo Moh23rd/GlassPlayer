@@ -82,9 +82,17 @@ fun sortByAlbumThenTrack(tracks: List<Track>): List<Track> = tracks.sortedWith(
  * Groups [tracks] into albums by album name (ignoring case). Albums of several
  * artists are named after the artist with the most songs in them. Songs in an
  * album are in track order; the cover is the album's first song.
+ *
+ * [parsing] comes from Settings → Library → Artist parsing: with
+ * [ArtistParsing.albumArtistGrouping] on, albums with the same name by
+ * different main artists stay apart, and each group's key includes the main
+ * artist (see [albumGroupingKey]).
  */
-fun groupAlbums(tracks: List<Track>): List<AlbumGroup> =
-    tracks.groupBy(::albumKey).map { (key, list) ->
+fun groupAlbums(
+    tracks: List<Track>,
+    parsing: ArtistParsing = DEFAULT_ARTIST_PARSING,
+): List<AlbumGroup> =
+    tracks.groupBy { albumGroupingKey(it, parsing) }.map { (key, list) ->
         val sorted = sortByTrackNumber(list)
         AlbumGroup(
             key = key,
@@ -93,20 +101,49 @@ fun groupAlbums(tracks: List<Track>): List<AlbumGroup> =
             tracks = sorted,
             cover = sorted.first(),
         )
-    }.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.title })
+    }.sortedWith(
+        compareBy<AlbumGroup, String>(String.CASE_INSENSITIVE_ORDER) { it.title }
+            .thenBy(String.CASE_INSENSITIVE_ORDER) { it.artist },
+    )
 
 /**
  * Groups [tracks] into artists by artist name (ignoring case). Each artist's
  * songs are in album and track order, with the number of albums they span.
+ *
+ * [parsing] comes from Settings → Library → Artist parsing: with
+ * [ArtistParsing.splitSeparators] on, an artist tag such as "A & B" puts the
+ * song under both artists; with [ArtistParsing.featuredFromTitle] on, the
+ * featured artists named in the song title get the song too (see
+ * [artistNamesFor]).
  */
-fun groupArtists(tracks: List<Track>): List<ArtistGroup> =
-    tracks.groupBy { artistName(it).lowercase(Locale.ROOT) }.values.map { list ->
+fun groupArtists(
+    tracks: List<Track>,
+    parsing: ArtistParsing = DEFAULT_ARTIST_PARSING,
+): List<ArtistGroup> {
+    val buckets = LinkedHashMap<String, MutableList<Track>>()
+    val spellings = HashMap<String, LinkedHashMap<String, Int>>()
+    for (track in tracks) {
+        for (name in artistNamesFor(track, parsing)) {
+            val key = name.lowercase(Locale.ROOT)
+            buckets.getOrPut(key) { mutableListOf() } += track
+            val counts = spellings.getOrPut(key) { LinkedHashMap() }
+            counts[name] = (counts[name] ?: 0) + 1
+        }
+    }
+    return buckets.map { (key, list) ->
+        val name = spellings[key].orEmpty().entries
+            .sortedWith(
+                compareByDescending<Map.Entry<String, Int>> { it.value }
+                    .thenBy(String.CASE_INSENSITIVE_ORDER) { it.key },
+            )
+            .first().key
         ArtistGroup(
-            name = artistName(list.first()),
+            name = name,
             tracks = sortByAlbumThenTrack(list),
-            albumCount = list.map(::albumKey).distinct().size,
+            albumCount = list.map { albumGroupingKey(it, parsing) }.distinct().size,
         )
     }.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.name })
+}
 
 /**
  * Groups [tracks] into genres by genre name (ignoring case). Each genre's
