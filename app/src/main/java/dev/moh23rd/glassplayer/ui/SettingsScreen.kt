@@ -47,20 +47,22 @@ import dev.supergooey.materialglass.ui.theme.ThemeSettings
  * more plain Material cards. New settings go into the section they belong to.
  *
  * Glass sits only on the fixed top bar ([GlassHorizontalFloatingToolbar]).
- * - Appearance: dark mode, seed colour swatches, palette style chips and the
+ * - Appearance: dark mode, seed colour swatches, palette style chips, the
  *   App shell card ([AppShellSection]: bottom tabs, default tab and the
- *   sidebar shortcuts switch).
+ *   sidebar shortcuts switch) and the Home card ([HomeCardsSection]: which
+ *   Home cards show).
  * - Playback: playback notes, play/pause fade and the circular queue; the
  *   crossfade controls ([CrossfadeSection]); the shuffle controls
  *   ([ShuffleSection]: scope, rules and Persistent shuffle); the loudness
  *   controls ([LoudnessSection]: ReplayGain mode, pre-amp, clipping guard and
  *   the local EBU R128 analysis); and the playlists card
  *   ([PlaylistSettingsSection]: M3U8 sync).
- * - Library: the library tools and the metadata editor: Library filters
- *   ([LibraryFiltersSection]), Artist parsing ([ArtistParsingSection]),
- *   Duplicates ([DuplicatesSection]), Lyrics files ([LyricsFilesSection]),
- *   Album-art cache ([ArtCacheSection]) and Metadata editor
- *   ([MetadataEditorSection]).
+ * - Library: the library tools, the metadata editor, listening stats and
+ *   bookmarks: Library filters ([LibraryFiltersSection]), Artist parsing
+ *   ([ArtistParsingSection]), Duplicates ([DuplicatesSection]), Lyrics files
+ *   ([LyricsFilesSection]), Album-art cache ([ArtCacheSection]), Metadata
+ *   editor ([MetadataEditorSection]), Listening stats
+ *   ([ListeningStatsSection]) and Audio bookmarks ([BookmarksSection]).
  * - Playback tools: skip silence, Previous button, auto-play on skip and queue
  *   history ([PlaybackToolsSection]); device behaviour ([DeviceSection]: keep
  *   screen awake, rhythm haptics, headset resume, Bluetooth auto-play and the
@@ -155,6 +157,10 @@ fun SettingsScreen(controller: PlayerController, onBack: () -> Unit) {
 
                             SettingsCard(title = "App shell") {
                                 AppShellSection()
+                            }
+
+                            SettingsCard(title = "Home") {
+                                HomeCardsSection()
                             }
                         }
                     }
@@ -267,6 +273,14 @@ fun SettingsScreen(controller: PlayerController, onBack: () -> Unit) {
 
                             SettingsCard(title = "Metadata editor") {
                                 MetadataEditorSection()
+                            }
+
+                            SettingsCard(title = "Listening stats") {
+                                ListeningStatsSection()
+                            }
+
+                            SettingsCard(title = "Audio bookmarks") {
+                                BookmarksSection()
                             }
                         }
                     }
