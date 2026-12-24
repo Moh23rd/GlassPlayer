@@ -45,7 +45,7 @@ not start before that.
 | 9 | Playlists, smart playlists and imports | Done | 6, 8 |
 | 10 | Library tools and metadata editor | Done | 8 |
 | 11 | Home cards, bookmarks, listening stats and Recaps | Done | 4, 8 |
-| 12 | Mixes, radio, Keep playing and share cards | Planned | 5, 11 |
+| 12 | Mixes, radio, Keep playing and share cards | Done | 5, 11 |
 | 13 | Lyrics: files, word timing, display, editing | Planned | 8, 10 |
 | 14 | Artwork, palette extraction, themes and app icons | Planned | 8, 10 |
 | 15 | Now Playing and app-wide UI polish, gestures, layouts | Planned | 4, 6, 8, 9, 14 |
@@ -828,17 +828,125 @@ all layouts at larger font scales.
 
 ## Segment 12: Mixes, radio, Keep playing and share cards
 
-- **Daily Mix** from likes and listening history, refreshed each day, with
-  excluded songs and albums.
-- **Your Mix collage**: 10+ shape styles, still / gentle / lively motion,
-  spacing and auto-rotate settings; play from the collage; the same song and
-  album exclusions.
-- **Keep playing**: adds similar songs near the end of the queue.
-- **Start radio**: endless local stream from a song, artist or genre.
-- **Why this song?** panel that explains why a song was picked (same artist,
-  same genre, in a mix, liked, history and so on).
-- **Share cards**: song card, lyrics image (up to 6 lines) and listening
-  receipt; 6 styles and story, portrait and square sizes; saved as PNG.
+Status: done in this change.
+
+- **Mix rules** (`mixes/MixLogic.kt`): exclusions (song ids and album names
+  stored trimmed in lower case, saved as `T|<id>` and `A|<album>` lines), a
+  mix score (liked 5, 3 per play, 2 per completion, 3 more when played in
+  the last 14 days, minus 1 per skip), and a mix builder: songs with a
+  positive score first (best first), then the rest of the library drawn with
+  a seeded random, then the whole mix is mixed and spread by artist so one
+  artist does not repeat back to back. Excluded songs and albums stay out.
+- **Daily Mix** (`mixes/MixLogic.kt`, `ui/MixScreens.kt`): up to 40 songs
+  from likes and listening history, filled up with the rest of the library.
+  The order is seeded by the day (`LocalDate.toEpochDay()`), so the mix stays
+  the same all day and is fresh the next day. A Home card (three covers,
+  "Refreshed today") opens the Daily Mix screen: the song list with the
+  floating glass "Play Daily Mix / Shuffle Daily Mix" split button. The card
+  can be turned off in Settings → Appearance → Home.
+- **Your Mix collage** (`mixes/CollageLogic.kt`, `ui/MixScreens.kt`): up to
+  36 songs from the same builder with a fixed seed, so the collage keeps its
+  songs between visits. The screen splits the mix into pages of 3 × 3 album
+  art tiles in a horizontal pager. 12 tile shapes (Circle, Rounded square,
+  Soft square, Squircle, Diamond, Hexagon, Pill, Arch, Leaf, Star, Blob,
+  Flower), three motion levels (Still, Gentle, Lively: tiles sway out of step
+  with each other; Still keeps them in place), three spacings (Compact,
+  Balanced, Airy) and auto-rotate (turns to the next page every 6 seconds
+  while it is on and there is more than one page). Tap a tile to play the mix
+  from that song; the floating glass "Play Your Mix / Shuffle mix" split
+  button plays or shuffles the whole mix. A Home card shows a 2 × 2 preview
+  of the collage in the chosen shape and spacing and opens the screen; the
+  card can be turned off in Settings → Appearance → Home.
+- **Keep playing** (`mixes/MixLogic.kt`, `player/PlayerController.kt`): the
+  queue is topped up when two songs or fewer are left after the current one.
+  Up to 10 library songs that are not already queued and not excluded are
+  picked by how well they fit the current song and the two before it (same
+  artist 3, same genre 2, same album 2, liked 1, one point per play up to
+  3), best first and spread by artist. It runs on a song change, a queue
+  change, a queue jump, Next, Previous, the end of a song, a new queue and a
+  new radio, both from the app and from the notification, lock screen or
+  headphones. It is a switch in Settings → Playback → Keep playing (off by
+  default). Radio and Keep playing do not trim the queue: it grows as songs
+  are added.
+- **Start radio** (`mixes/MixLogic.kt`, `player/PlayerController.kt`): an
+  endless local stream from a song, an artist or a genre. A radio queue
+  starts with 30 songs (the seed song first for a song radio, then the best
+  fitting songs, drawn and spread by artist). A song radio scores songs by
+  how close they are to the seed song (same artist 3, genre 2, album 2, liked
+  1, plays up to 3); an artist or genre radio puts that artist's or genre's
+  songs first, then the most played and liked songs. When three songs or
+  fewer are left after the current one, a new batch of 15 songs is added,
+  leaving out the last 24 queued songs; when the pool runs short it fills up
+  with older songs other than the very last one played, and the seed song
+  can come back, so even a two-song library keeps playing. Radio starts from
+  "Start radio from this song" in the Why this song sheet and from "Start
+  artist radio" / "Start genre radio" chips on artist and genre screens.
+  Radio ignores mix exclusions.
+- **Why this song?** (`ui/WhySongSheet.kt`): the lightbulb button beside the
+  artist in Now Playing opens a plain Material sheet (glass stays on the
+  controls). It lists the plain reasons the song is in the queue or was
+  picked, in a fixed order: playing on radio (with the radio's name), you
+  liked it, a mix (excluded from Daily Mix and Your Mix, in your Daily Mix
+  for today, in your Smart Mix or in your collage mix), plays and finishes,
+  played in the last 14 days, same artist as a played song, one of your top
+  artists, same genre, same album, and "A song from your library" when there
+  is no personal signal. The sheet also starts radio from the song, excludes
+  or restores the song or its album from Daily Mix and Your Mix, and opens
+  the share card sheet.
+- **Share cards** (`share/ShareCardLogic.kt`, `share/ShareCardRenderer.kt`,
+  `ui/ShareCardSheet.kt`): three kinds — song card, lyrics image (up to 6
+  non-blank lines around the active line for timed lyrics, else the first
+  6; lines longer than 64 characters are cut with an ellipsis) and listening
+  receipt (this month's minutes, plays, songs heard, finishes, skips, top
+  song, top artist and top genre). Six styles (Classic, Gradient, Sunset,
+  Vinyl, Paper, Neon) and three sizes (Story 1080 × 1920, Portrait
+  1080 × 1350, Square 1080 × 1080). The sheet shows a plain Material preview,
+  style and size chips (saved as the defaults), "Save PNG" and "Share".
+  Saving draws the card with Canvas (album art when the file has it, plain
+  shapes and the platform font, no fonts or libraries added) and writes a
+  PNG to `Pictures/GlassPlayer` through MediaStore, which needs no storage
+  permission; Share then opens Android's share sheet with the image. The
+  sheet opens from Now Playing (song card), the Lyrics top bar (lyrics
+  image) and "Share listening receipt" on the Listening stats overview
+  (receipt). File names are `glassplayer-<kind>-<title>-<date-time>.png`.
+- **Settings** (`ui/MixSettings.kt`, `ui/SettingsScreen.kt`): Appearance →
+  Your Mix (shape style chips, motion chips, spacing chips, auto-rotate
+  switch) and Share cards (default style and size chips); Playback → Keep
+  playing (switch and notes); Library → Mixes (the excluded songs and albums
+  with Restore, Clear exclusions and a hint how to exclude). Every new
+  setting lives in its own section card and is saved.
+- **Tests.** `MixLogicTest` (21) covers the mix score, exclusion text round
+  trip and bad lines, album keys and matching, Daily Mix (exclusions, likes
+  and history first, same-day stability, next-day freshness, limits, empty
+  and all-excluded libraries, artist spreading), Your Mix, similarity
+  scores, Keep playing (trigger line, picks, exclusions, artist spreading,
+  three-song seeds, full queue), radio seeds and labels, song/artist/genre
+  radio queues, the ranked pool, next batches avoiding recent songs and
+  filling up from older ones, the endless two-song library, and Why this
+  song reasons (radio, liked, mix, plays, history, artist, genre, album,
+  excluded, library fallback, limit). `CollageLogicTest` (10) covers the 12
+  shapes, 3 motion levels, 3 spacings, defaults, settings text round trip
+  and bad parts, collage pages and page counts, auto-rotate page order and
+  the page of a track. `ShareCardLogicTest` (14) covers the 6 styles and 3
+  sizes, song cards and blank names, lyric line windows for synced and plain
+  lyrics, long-line cutting, empty lyrics, receipt rows and empty periods,
+  time ranges, file names and share text. The collage animation, the sheet
+  and preview, the PNG drawing and MediaStore save, radio and Keep playing
+  in the player, exclusions and the sheets need a device.
+
+Check on device: the Daily Mix and Your Mix cards on Home opening their
+screens and Back returning; Daily Mix changing the next day; the collage
+pages swiping and auto-rotating, and choosing each shape, motion, spacing and
+auto-rotate in Settings → Appearance → Your Mix; tapping a collage tile
+playing from that song; Keep playing adding songs near the end of a queue
+with the switch on and doing nothing with it off; radio from a song, an
+artist and a genre playing on and extending the queue (also with the screen
+off and from the notification); the Why this song sheet listing the reasons,
+starting radio, excluding and restoring a song and an album, and the excluded
+items showing in Settings → Library → Mixes; share cards from Now Playing,
+Lyrics and Listening stats with each style and size, the preview matching the
+saved PNG, "Save PNG" putting the image in Pictures/GlassPlayer and "Share"
+opening the share sheet; shared card defaults surviving a restart.
 
 ## Segment 13: Lyrics
 
