@@ -46,7 +46,7 @@ not start before that.
 | 10 | Library tools and metadata editor | Done | 8 |
 | 11 | Home cards, bookmarks, listening stats and Recaps | Done | 4, 8 |
 | 12 | Mixes, radio, Keep playing and share cards | Done | 5, 11 |
-| 13 | Lyrics: files, word timing, display, editing | Planned | 8, 10 |
+| 13 | Lyrics: files, word timing, display, editing | Done | 8, 10 |
 | 14 | Artwork, palette extraction, themes and app icons | Planned | 8, 10 |
 | 15 | Now Playing and app-wide UI polish, gestures, layouts | Planned | 4, 6, 8, 9, 14 |
 | 16 | Glance widgets and live lyrics widget | Planned | 7, 13, 14 |
@@ -671,15 +671,15 @@ Status: done in this change.
   and rebuilds the loader. Settings → Library → Album-art cache shows the
   used space and has Clear cache (memory and disk cache).
 - **Lyrics files** (`lyrics/LyricsFilesLogic.kt`, `LyricsFolderScanner.kt`):
-  `.lrc` is not a media type, so Android only lets the app read it through
-  the system folder picker. Settings → Library → Lyrics files has Choose
-  lyrics folder (persisted read permission), an automatic-scan switch (on by
-  default) and Scan now, with a status line. The scan walks the folder and
-  its subfolders and matches files by name (`Title.lrc`,
-  `Artist - Title.lrc`, `Title - Artist.lrc`, with or without a leading
-  track number, ignoring case and punctuation). Matches are kept in memory
-  per song and the Lyrics screen falls back to them when a song has no
-  lyrics in its tags. TTML waits for Segment 13.
+  `.lrc` and `.ttml` are not media types, so Android only lets the app read
+  them through the system folder picker. Settings → Library → Lyrics files
+  has Choose lyrics folder (persisted read permission), an automatic-scan
+  switch (on by default) and Scan now, with a status line. The scan walks the
+  folder and its subfolders and matches `.lrc` and `.ttml` files by name
+  (`Title.lrc`, `Artist - Title.lrc`, `Title - Artist.lrc`, with or without
+  a leading track number, ignoring case and punctuation). Matches are kept in
+  memory per song and the Lyrics screen falls back to them when a song has no
+  imported lyrics and no lyrics in its tags.
 - **Metadata editor** (`library/TagEditor.kt`, `MetadataLogic.kt`,
   `MetadataWriter.kt`, `ui/MetadataEditorDialog.kt`): edits title, artist,
   album, lyrics and cover of MP3 (ID3v2.3 / v2.4; a bare MP3 gets a new
@@ -950,17 +950,71 @@ opening the share sheet; shared card defaults surviving a restart.
 
 ## Segment 13: Lyrics
 
-- Embedded lyrics (already read); local `.lrc` and TTML word-by-word files;
-  manual import.
-- Server lyrics and the optional LRCLIB lookup are the only online features in
-  the wish list. They stay off and no network code is added unless you ask.
-  When a song has no lyrics, an offline fallback prompt offers import and a
-  search for local files.
-- Lyrics editor: import, edit text and timings, sync controls (offset plus and
-  minus), reset imported lyrics, copy, search inside lyrics.
-- Display: synced line highlight, word-by-word highlight and glow, duet
-  layout, background vocals, animated blur, font size, highlight style,
-  auto-hide delay and immersive mode.
+Status: done in this change.
+
+- **TTML and word timing** (`lyrics/LyricsLogic.kt`, `lyrics/TtmlParser.kt`):
+  embedded lyrics still come from the file's tags. `LyricsParser` now reads
+  TTML files (each `<p>` a line with `begin` / `end`, timed `<span>` words,
+  `ttm:agent` duet singers, background vocals from a `ttm:role="x-bg"`
+  paragraph or nested span, clock and offset time values, XML entities) and
+  enhanced LRC word tags (`<mm:ss.xx>`). `activeWordIndex` gives the word
+  being sung, and the main line wins over a background line at the same
+  time. Server lyrics and the LRCLIB lookup stay off: no network code and no
+  `INTERNET` permission were added.
+- **Lyrics files and import** (`lyrics/LyricsFilesLogic.kt`,
+  `LyricsFolderScanner.kt`, `lyrics/LyricsSource.kt`,
+  `ImportedLyricsStore.kt`): the lyrics folder scan reads `.ttml` files as
+  well as `.lrc` and matches both by name. Lyrics order is imported or
+  edited text (saved per song as text in the app settings), then the file's
+  tags, then the lyrics folder file. `LyricsSource.loadRaw` reads that order
+  without parsing.
+- **Editor** (`lyrics/LyricsEditing.kt`, `ui/LyricsEditorSheet.kt`): a plain
+  Material bottom sheet opens from the edit button in the Lyrics top bar:
+  import a local `.lrc` / `.ttml` / text file (up to 512 KB), edit the text
+  in a monospace field, shift every time with the sync offset buttons
+  (+/- 0.5 s and +/- 0.1 s; LRC line tags, enhanced LRC word tags and TTML
+  `begin` / `end` values move, never below zero, and the offset label shows
+  the total), search inside the lyrics and tap a line to seek to it, copy to
+  the clipboard, reset the imported lyrics and save. Imported text is escaped
+  as one record per song (`id<TAB>text`).
+- **Display** (`lyrics/LyricsDisplay.kt`, `ui/LyricsScreen.kt`,
+  `ui/LyricsSettings.kt`): synced line highlight with Bold, Glow or Accent
+  style, word-by-word highlight and glow on the active word-timed line,
+  duet layout (first two singers left and right, others centred), background
+  vocals smaller and dimmer (or hidden by the switch), animated blur for
+  lines far from the active line, font size scale (Small, Medium, Large,
+  Extra large), immersive mode with auto-hide delay (Never, 3 s, 5 s, 10 s)
+  and tapping a line seeks to it. The new Lyrics card sits in Settings →
+  Appearance; choices are saved in the app settings (`lyrics_display`). The
+  top bar stays on the glass toolbar (back, title, edit, share); the sheet
+  and Settings stay plain Material. When a song has no lyrics, the screen
+  offers "Import lyrics file" and "Search lyrics folder", with a note that
+  server lyrics and online lookups stay off.
+
+Tests: `LyricsSegment13Test` (15) covers TTML words, times, agents,
+entities, background vocals and malformed input; enhanced LRC word ends;
+active line and word; `.ttml` file stems; timing shifts for LRC, enhanced LRC
+and TTML (including clamping at zero and kept fraction digits); offset
+labels; lyric search; imported text round trip with escapes and bad lines;
+and display settings defaults, round trip, bad parts, clamping and labels.
+The existing `LyricsLogicTest` and `LyricsFilesTest` still pass. On the JVM
+only the logic and text run; the sheet, the screen, the blur, the glow and
+the file pickers need a device.
+
+Check on device: the Lyrics top bar (back, title, edit, share) on the glass
+toolbar; lyrics appearing in the right order (imported or edited, then tags,
+then the `.lrc` / `.ttml` file from the lyrics folder); TTML word-by-word
+highlight and glow on the word being sung; enhanced LRC word tags; duet
+lines on the left and right; background vocals smaller, dimmer and hidden by
+their switch; lines far from the active line blurring; each font size and
+highlight style; tapping a line to seek; immersive mode hiding the controls
+after the chosen delay while a song plays and a tap showing them again; the
+edit sheet: importing a file, editing text, the four sync offset buttons and
+their total, searching and tapping a match, copying, resetting imported
+lyrics, saving and cancelling; "Import lyrics file" and "Search lyrics
+folder" when a song has no lyrics (and the note when no folder is chosen);
+the new Lyrics card in Settings → Appearance with all choices surviving a
+restart; and the lyrics share card still working.
 
 ## Segment 14: Artwork, palette extraction, themes and app icons
 
