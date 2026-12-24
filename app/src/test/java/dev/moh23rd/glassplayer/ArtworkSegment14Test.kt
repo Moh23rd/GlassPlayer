@@ -146,7 +146,7 @@ class ArtworkSegment14Test {
         assertEquals(entries, decodeArtPaletteCache(text))
         val mixed = "content://song/1|10|${encodeArtPalette(DEFAULT_ART_PALETTE)}\nbroken line\n|1|bad"
         assertEquals(1, decodeArtPaletteCache(mixed).size)
-        assertTrue(decodeArtPaletteCache("").isEmpty())
+        assertEquals(0, decodeArtPaletteCache("").size)
         assertTrue(decodeArtPaletteCache(null).isEmpty())
     }
 
@@ -276,7 +276,7 @@ class ArtworkSegment14Test {
         assertFalse(resolveThemeDark(ThemeMode.Light, systemDark = true))
         assertTrue(resolveThemeDark(ThemeMode.Dark, systemDark = false))
         assertTrue(resolveThemeDark(ThemeMode.System, systemDark = true))
-        assertFalse(resolveThemeDark(ThemeMode.System, systemDark = false))
+        assertFalse(resolveThemeDark(ThemeMode.System, systemDark = true))
         assertEquals(ThemeMode.Dark, decodeThemeMode("Dark"))
         assertNull(decodeThemeMode("Unknown"))
         assertNull(decodeThemeMode(null))
@@ -312,7 +312,7 @@ class ArtworkSegment14Test {
             assertTrue(c.exists())
             assertEquals(0, pruneCacheFiles(dir, limitBytes = 1_000L))
             assertEquals(2, pruneCacheFiles(dir, limitBytes = 0L))
-            assertEquals(0, pruneCacheFiles(dir, limitBytes = 100L))
+            assertEquals(0, pruneCacheFiles(File(dir, "missing"), 100L))
         } finally {
             dir.deleteRecursively()
         }
