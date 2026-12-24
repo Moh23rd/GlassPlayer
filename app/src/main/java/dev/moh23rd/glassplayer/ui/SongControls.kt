@@ -289,7 +289,9 @@ fun LeadingIcon(icon: ImageVector, modifier: Modifier = Modifier, size: Dp = 56.
  * The floating "Play all / Shuffle all" glass split button used over the
  * lists: it plays [tracks] in order or shuffles them with the saved rules.
  * With [playlist] set, playback starts as that playlist and uses its own
- * equaliser when it has one.
+ * equaliser when it has one. [playLabel], [shuffleLabel] and
+ * [trailingDescription] let a screen name the list (for example "Play Smart
+ * Mix" on Home or "Play replay mix" on a Recap).
  */
 @Composable
 fun GlassScope.PlayAllButton(
@@ -300,6 +302,9 @@ fun GlassScope.PlayAllButton(
     onPlayed: () -> Unit,
     modifier: Modifier = Modifier,
     playlist: Playlist? = null,
+    playLabel: String = "Play all",
+    shuffleLabel: String = "Shuffle all",
+    trailingDescription: String = "Shuffle all",
 ) {
     GlassSplitButton(
         onLeadingClick = {
@@ -322,7 +327,7 @@ fun GlassScope.PlayAllButton(
         onCheckedChange = onShuffleChange,
         size = GlassButtonSize.Medium,
         modifier = modifier,
-        trailingContentDescription = "Shuffle all",
+        trailingContentDescription = trailingDescription,
         trailingStateDescription = { if (it) "Shuffle on" else "Shuffle off" },
         trailingContent = {
             Icon(
@@ -337,7 +342,7 @@ fun GlassScope.PlayAllButton(
             contentDescription = null,
             modifier = Modifier.size(GlassButtonSize.Medium.leadingIconSize),
         )
-        Text(if (shuffleMode) "Shuffle all" else "Play all")
+        Text(if (shuffleMode) shuffleLabel else playLabel)
     }
 }
 
