@@ -47,11 +47,15 @@ import dev.supergooey.materialglass.ui.theme.ThemeSettings
  * more plain Material cards. New settings go into the section they belong to.
  *
  * Glass sits only on the fixed top bar ([GlassHorizontalFloatingToolbar]).
- * - Appearance: dark mode, seed colour swatches, palette style chips, the
- *   App shell card ([AppShellSection]: bottom tabs, default tab and the
- *   sidebar shortcuts switch), the Home card ([HomeCardsSection]: which
- *   Home cards show), the Your Mix card ([CollageSettingsSection]: collage
- *   shape, motion, spacing and auto-rotate), the Share cards card
+ * - Appearance: the Theme card ([ThemeSection]: theme mode, dynamic colour,
+ *   AMOLED true black, theme presets, seed colour swatches, palette style,
+ *   cover-art colours and palette accuracy), the Now Playing card
+ *   ([NowPlayingStyleSection]: background, global Now Playing theme and the
+ *   blur switches), the App icon card ([AppIconSection]: six icons and PNG
+ *   export), the App shell card ([AppShellSection]: bottom tabs, default tab
+ *   and the sidebar shortcuts switch), the Home card ([HomeCardsSection]:
+ *   which Home cards show), the Your Mix card ([CollageSettingsSection]:
+ *   collage shape, motion, spacing and auto-rotate), the Share cards card
  *   ([ShareCardSettingsSection]: default style and size) and the Lyrics card
  *   ([LyricsDisplaySection]: font size, highlight style, word highlight, glow,
  *   duet layout, background vocals, animated blur, auto-hide delay and
@@ -66,8 +70,9 @@ import dev.supergooey.materialglass.ui.theme.ThemeSettings
  * - Library: the library tools, the metadata editor, listening stats,
  *   bookmarks and mixes: Library filters ([LibraryFiltersSection]), Artist
  *   parsing ([ArtistParsingSection]), Duplicates ([DuplicatesSection]),
- *   Lyrics files ([LyricsFilesSection]), Album-art cache ([ArtCacheSection]),
- *   Metadata editor ([MetadataEditorSection]), Listening stats
+ *   Lyrics files ([LyricsFilesSection]), Artwork ([ArtworkSection]: artwork
+ *   sources, the artwork folder and low-RAM decoding), Album-art cache
+ *   ([ArtCacheSection]), Metadata editor ([MetadataEditorSection]), Listening stats
  *   ([ListeningStatsSection]), Audio bookmarks ([BookmarksSection]) and
  *   Mixes ([MixExclusionsSection]: songs and albums left out of Daily Mix and
  *   Your Mix).
@@ -107,60 +112,15 @@ fun SettingsScreen(controller: PlayerController, onBack: () -> Unit) {
                     item {
                         SettingsSection(title = "Appearance") {
                             SettingsCard(title = "Theme") {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text(
-                                            text = "Dark theme",
-                                            style = MaterialTheme.typography.titleMedium,
-                                            color = MaterialTheme.colorScheme.onSurface,
-                                        )
-                                        Text(
-                                            text = "Use dark colours",
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        )
-                                    }
-                                    Switch(
-                                        checked = ThemeSettings.dark,
-                                        onCheckedChange = { AppSettings.setDark(context, it) },
-                                    )
-                                }
+                                ThemeSection()
+                            }
 
-                                Text(
-                                    text = "Seed colour",
-                                    style = MaterialTheme.typography.labelLarge,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                                FlowRow(
-                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                                    verticalArrangement = Arrangement.spacedBy(10.dp),
-                                ) {
-                                    Seeds.forEach { seed ->
-                                        SeedSwatch(
-                                            seed = seed,
-                                            selected = seed == ThemeSettings.seed,
-                                            onClick = { AppSettings.setSeed(context, seed) },
-                                        )
-                                    }
-                                }
+                            SettingsCard(title = "Now Playing") {
+                                NowPlayingStyleSection()
+                            }
 
-                                Text(
-                                    text = "Palette style",
-                                    style = MaterialTheme.typography.labelLarge,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                                FlowRow(
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                                ) {
-                                    AppSettings.styles.forEach { (style, label) ->
-                                        FilterChip(
-                                            selected = ThemeSettings.style == style,
-                                            onClick = { AppSettings.setStyle(context, style) },
-                                            label = { Text(label) },
-                                        )
-                                    }
-                                }
+                            SettingsCard(title = "App icon") {
+                                AppIconSection()
                             }
 
                             SettingsCard(title = "App shell") {
@@ -289,6 +249,10 @@ fun SettingsScreen(controller: PlayerController, onBack: () -> Unit) {
 
                             SettingsCard(title = "Lyrics files") {
                                 LyricsFilesSection()
+                            }
+
+                            SettingsCard(title = "Artwork") {
+                                ArtworkSection()
                             }
 
                             SettingsCard(title = "Album-art cache") {
