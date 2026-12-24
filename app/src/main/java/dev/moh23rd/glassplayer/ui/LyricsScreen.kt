@@ -52,7 +52,9 @@ import kotlinx.coroutines.delay
 /**
  * Lyrics for the current track, over the same blurred album art as Now Playing.
  *
- * The lyrics are read from the tags embedded in the audio file. Timed lines
+ * The lyrics are read from the tags embedded in the audio file. When the file
+ * has none, the `.lrc` file matched from the lyrics folder chosen in
+ * Settings → Library → Lyrics files is used (see [LyricsSource]). Timed lines
  * (LRC) follow playback: the active line is bright and bold, the list scrolls
  * to keep it in view, and tapping a line seeks to it. Plain lyrics show as
  * left-aligned text.
@@ -232,7 +234,8 @@ private fun NoLyrics(modifier: Modifier = Modifier) {
         )
         Spacer(Modifier.height(6.dp))
         Text(
-            text = "Glass Player reads lyrics that are embedded in the audio file. This file has none.",
+            text = "Glass Player reads lyrics embedded in the audio file, and .lrc files from the lyrics " +
+                "folder you choose in Settings → Library → Lyrics files. This song has none.",
             style = MaterialTheme.typography.bodyLarge,
             color = Color.White.copy(alpha = 0.75f),
             textAlign = TextAlign.Center,
