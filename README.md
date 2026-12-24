@@ -205,7 +205,7 @@ accounts, no ads, no analytics.
   a speed picked with "This song only" applies to that song for the session.
 - Auto-play on skip (on by default, in Settings): pressing next or previous
   while paused starts playback, from the app, the notification, the lock
-  screen or headphones. With it on, the new song stays paused.
+  screen or headphones. With it off, the new song stays paused.
 - Previous button (in Settings): Restart track restarts the current song
   after the first three seconds and goes back on a second press; Previous
   track always goes back. It applies everywhere.
