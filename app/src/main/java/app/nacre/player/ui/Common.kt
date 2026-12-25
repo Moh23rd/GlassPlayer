@@ -21,7 +21,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
@@ -62,7 +61,6 @@ import app.nacre.player.info.PerfMetric
 import app.nacre.player.info.PerformanceRecorder
 import app.nacre.player.settings.AppSettings
 import app.nacre.player.ui.icons.Lucide as Icons
-import dev.supergooey.materialglass.ui.theme.ThemeSettings
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -331,36 +329,6 @@ fun SettingsCard(title: String, content: @Composable () -> Unit) {
             }
             content()
         }
-    }
-}
-
-/**
- * One category of the Settings screen: a large editorial heading with its
- * panels below it.
- */
-@Composable
-fun SettingsSection(title: String, content: @Composable ColumnScope.() -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            Box(
-                modifier = Modifier
-                    .width(22.dp)
-                    .height(2.dp)
-                    .background(MaterialTheme.colorScheme.primary),
-            )
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleLarge,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-        }
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp), content = content)
     }
 }
 

@@ -5,6 +5,8 @@
     <string name="common_close">Zavřít</string>
     <string name="common_done">Hotovo</string>
     <string name="settings_title">Nastavení</string>
+    <string name="settings_player">Přehrávač</string>
+    <string name="settings_app">Aplikace</string>
     <string name="section_appearance">Vzhled</string>
     <string name="section_playback">Přehrávání</string>
     <string name="section_library">Knihovna</string>

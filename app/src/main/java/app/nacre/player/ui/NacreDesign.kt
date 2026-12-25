@@ -82,7 +82,6 @@ import androidx.compose.ui.window.DialogWindowProvider
 import androidx.core.view.WindowCompat
 import app.nacre.player.ui.icons.Lucide as Icons
 import dev.supergooey.materialglass.components.GlassButtonSize
-import dev.supergooey.materialglass.components.GlassHorizontalFloatingToolbar
 import dev.supergooey.materialglass.components.GlassIconButton
 import dev.supergooey.materialglass.glass.GlassScope
 import dev.supergooey.materialglass.ui.theme.ThemeSettings
@@ -412,6 +411,18 @@ fun NacreBackdrop(modifier: Modifier = Modifier) {
             center = Offset(-size.width * 0.10f, size.height * 0.76f),
         )
     }
+}
+
+/**
+ * A plain theme page: the theme surface colour and nothing else, with no dot
+ * lattice and no pearls. It is light in the light theme, dark in the dark
+ * theme (pure black with AMOLED true black) and follows the seed colour,
+ * dynamic colour and cover colours. Settings, its info panels and the setup
+ * wizard sit on this page.
+ */
+@Composable
+fun PlainPageBackdrop(modifier: Modifier = Modifier) {
+    Box(modifier = modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface))
 }
 
 private fun Color.luminance(): Float = 0.2126f * red + 0.7152f * green + 0.0722f * blue

@@ -53,7 +53,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import app.nacre.player.R
-import app.nacre.player.i18n.AppLanguage
 import app.nacre.player.i18n.AppLocaleStore
 import app.nacre.player.library.MediaStoreSource
 import app.nacre.player.onboarding.OnboardingStore
@@ -70,8 +69,8 @@ import dev.supergooey.materialglass.ui.theme.ThemeSettings
  * shows on a fresh install after the splash screen, and can be opened again
  * from Settings → About → Open setup wizard.
  *
- * It uses the same full-bleed Nacre backdrop and editorial type scale as the
- * rest of the app, with one inset content column and the action buttons
+ * It uses the same plain theme page ([PlainPageBackdrop]) and editorial type
+ * scale as Settings, with one inset content column and the action buttons
  * pinned above the navigation bar. No glass and no network.
  *
  * The current page is saved with [OnboardingStore.setWizardStep], so choosing
@@ -116,7 +115,7 @@ fun SetupWizard(onDone: () -> Unit) {
     val fraction = (step.position + 1).toFloat() / total.toFloat()
 
     Box(modifier = Modifier.fillMaxSize()) {
-        NacreBackdrop(Modifier.matchParentSize())
+        PlainPageBackdrop(Modifier.matchParentSize())
 
         Column(
             modifier = Modifier

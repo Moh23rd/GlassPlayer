@@ -5,6 +5,8 @@
     <string name="common_close">닫기</string>
     <string name="common_done">완료</string>
     <string name="settings_title">설정</string>
+    <string name="settings_player">플레이어</string>
+    <string name="settings_app">앱</string>
     <string name="section_appearance">화면</string>
     <string name="section_playback">재생</string>
     <string name="section_library">라이브러리</string>

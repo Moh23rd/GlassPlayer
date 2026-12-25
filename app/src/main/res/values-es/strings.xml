@@ -5,6 +5,8 @@
     <string name="common_close">Cerrar</string>
     <string name="common_done">Listo</string>
     <string name="settings_title">Ajustes</string>
+    <string name="settings_player">Reproductor</string>
+    <string name="settings_app">Aplicación</string>
     <string name="section_appearance">Apariencia</string>
     <string name="section_playback">Reproducción</string>
     <string name="section_library">Biblioteca</string>

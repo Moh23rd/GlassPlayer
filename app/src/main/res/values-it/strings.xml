@@ -5,6 +5,8 @@
     <string name="common_close">Chiudi</string>
     <string name="common_done">Fine</string>
     <string name="settings_title">Impostazioni</string>
+    <string name="settings_player">Lettore</string>
+    <string name="settings_app">App</string>
     <string name="section_appearance">Aspetto</string>
     <string name="section_playback">Riproduzione</string>
     <string name="section_library">Libreria</string>

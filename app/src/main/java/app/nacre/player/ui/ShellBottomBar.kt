@@ -64,6 +64,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.nacre.player.data.Track
@@ -132,8 +133,8 @@ internal val ShellNavGlassAppearance = GlassAppearance(
     blurRadius = 12.dp,
 )
 
-/** The colours the bottom bar paints from the Material theme. */
-private data class ShellNavColours(
+/** The colours the bottom bar paints from the Material theme; the settings glass controls share them. */
+internal data class ShellNavColours(
     val tint: Color,
     val content: Color,
     val muted: Color,
@@ -143,7 +144,7 @@ private data class ShellNavColours(
 )
 
 @Composable
-private fun rememberShellNavColours(): ShellNavColours {
+internal fun rememberShellNavColours(): ShellNavColours {
     val scheme = MaterialTheme.colorScheme
     val dark = scheme.surface.luminance() < 0.5f
     return remember(scheme, dark) {
@@ -407,7 +408,13 @@ private fun GlassScope.ShellTabPillFrame(
                         val presence = highlightPresence.value
                         if (presence <= 0.01f || tabs.isEmpty()) return@drawBehind
                         val itemWidth = size.width / tabs.size
-                        val left = highlightIndex.value.coerceIn(0f, (tabs.size - 1).toFloat()) * itemWidth
+                        val index = highlightIndex.value.coerceIn(0f, (tabs.size - 1).toFloat())
+                        // In RTL the tabs run right to left, so tab 0 sits at the right edge.
+                        val left = if (layoutDirection == LayoutDirection.Rtl) {
+                            size.width - (index + 1f) * itemWidth
+                        } else {
+                            index * itemWidth
+                        }
                         drawRoundRect(
                             color = colours.highlight.copy(alpha = colours.highlight.alpha * presence),
                             topLeft = Offset(left, 0f),

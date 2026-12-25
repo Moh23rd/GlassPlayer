@@ -175,17 +175,7 @@ fun GlassScope.DetailHeader(
                 }
                 Spacer(Modifier.width(8.dp))
             }
-            GlassIconButton(
-                onClick = onOpenSettings,
-                size = GlassButtonSize.Medium,
-                width = GlassIconButtonWidth.Default,
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.Settings,
-                    contentDescription = "Settings",
-                    modifier = Modifier.size(NacreIconSize.large),
-                )
-            }
+            ProfileAvatarButton(onClick = onOpenSettings)
         }
         Column(modifier = Modifier.padding(start = 6.dp, end = 8.dp, top = 2.dp)) {
             Text(

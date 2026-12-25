@@ -5,6 +5,8 @@
     <string name="common_close">Tutup</string>
     <string name="common_done">Selesai</string>
     <string name="settings_title">Pengaturan</string>
+    <string name="settings_player">Pemutar</string>
+    <string name="settings_app">Aplikasi</string>
     <string name="section_appearance">Tampilan</string>
     <string name="section_playback">Pemutaran</string>
     <string name="section_library">Pustaka</string>

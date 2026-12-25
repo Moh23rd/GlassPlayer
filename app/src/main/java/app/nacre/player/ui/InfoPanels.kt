@@ -1,6 +1,5 @@
 package app.nacre.player.ui
 
-import app.nacre.player.ui.icons.Lucide as Icons
 
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -28,7 +27,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -123,7 +121,7 @@ private fun PanelScaffold(
     BackHandler(onBack = onBack)
     GlassScope(modifier = Modifier.fillMaxSize()) {
         Box(modifier = Modifier.fillMaxSize()) {
-            CalmBackdrop(Modifier.matchParentSize())
+            PlainPageBackdrop(Modifier.matchParentSize())
 
             Column(
                 modifier = Modifier

@@ -613,6 +613,8 @@ fun AppShell(player: PlayerController) {
                     )
                     Overlay.Settings -> SettingsScreen(
                         controller = player,
+                        trackCount = tracks.size,
+                        backLabel = currentTab.label,
                         onBack = { overlay = Overlay.None },
                     )
                     Overlay.Stats -> StatsScreen(

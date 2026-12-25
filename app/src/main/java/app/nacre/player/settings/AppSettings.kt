@@ -297,6 +297,7 @@ object AppSettings {
 
     /** Reads the saved choices into [ThemeSettings]. Missing values keep the defaults. */
     fun load(context: Context) {
+        ProfileStore.load(context)
         val prefs = prefs(context)
         ThemeSettings.mode = decodeThemeMode(prefs.getString(KEY_THEME_MODE, null))
             ?: if (prefs.getBoolean(KEY_DARK, ThemeSettings.dark)) ThemeMode.Dark else ThemeMode.System

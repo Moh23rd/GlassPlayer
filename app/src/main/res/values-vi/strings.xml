@@ -5,6 +5,8 @@
     <string name="common_close">Đóng</string>
     <string name="common_done">Xong</string>
     <string name="settings_title">Cài đặt</string>
+    <string name="settings_player">Trình phát</string>
+    <string name="settings_app">Ứng dụng</string>
     <string name="section_appearance">Giao diện</string>
     <string name="section_playback">Phát lại</string>
     <string name="section_library">Thư viện</string>

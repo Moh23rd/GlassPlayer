@@ -52,7 +52,6 @@ import app.nacre.player.ux.HapticKind
 import app.nacre.player.ux.SongTapAction
 import app.nacre.player.ux.UxHost
 import app.nacre.player.ux.UxSettingsStore
-import app.nacre.player.ux.smoothCornerDp
 import app.nacre.player.ui.icons.Lucide as Icons
 import dev.supergooey.materialglass.components.GlassButtonSize
 import dev.supergooey.materialglass.components.GlassIconButton
@@ -76,10 +75,11 @@ fun rememberNotifier(): (String) -> Unit {
 }
 
 /**
- * The top of Home, Search and Library: the Nacre wordmark and two glass
- * icon buttons on the first line, then the large page title and one-line
- * status below. The background stays full-bleed behind the status bar; only
- * this content is inset.
+ * The top of Home, Search and Library: the Nacre wordmark, the shortcuts
+ * glass button (when on) and the glass profile avatar on the first line, then
+ * the large page title and one-line status below. The avatar opens Settings,
+ * where the listener sets their name and photo. The background stays
+ * full-bleed behind the status bar; only this content is inset.
  */
 @Composable
 fun GlassScope.TabHeader(
@@ -113,17 +113,7 @@ fun GlassScope.TabHeader(
                 }
                 Spacer(Modifier.width(8.dp))
             }
-            GlassIconButton(
-                onClick = onOpenSettings,
-                size = GlassButtonSize.Medium,
-                width = GlassIconButtonWidth.Default,
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.Settings,
-                    contentDescription = "Settings",
-                    modifier = Modifier.size(NacreIconSize.large),
-                )
-            }
+            ProfileAvatarButton(onClick = onOpenSettings)
         }
         Text(
             text = title,

@@ -5,6 +5,8 @@
     <string name="common_close">关闭</string>
     <string name="common_done">完成</string>
     <string name="settings_title">设置</string>
+    <string name="settings_player">播放器</string>
+    <string name="settings_app">应用</string>
     <string name="section_appearance">外观</string>
     <string name="section_playback">播放</string>
     <string name="section_library">音乐库</string>
