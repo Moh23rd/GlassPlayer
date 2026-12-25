@@ -20,37 +20,67 @@ import kotlin.math.roundToInt
  * size from a local audio file with MediaExtractor. Results are cached per
  * song id and read by Now Playing for the quality chip and File info sheet.
  */
-object FileInfoStore {
-    private val cache = ConcurrentHashMap<Long, AudioFileInfo?>()
+/**
+ * What one app session read about the audio files, keyed by song id.
+ *
+ * A ConcurrentHashMap refuses null values, so an unreadable file (a null
+ * result) is kept as "loaded with no info": the id is in [loaded] and has no
+ * entry in [results]. Never store a null value here.
+ */
+internal class FileInfoCache {
+    private val results = ConcurrentHashMap<Long, AudioFileInfo>()
     private val loaded = ConcurrentHashMap.newKeySet<Long>()
     private val loading = ConcurrentHashMap.newKeySet<Long>()
+
+    /** The cached info for [id], or null while reading or when unreadable. */
+    fun info(id: Long): AudioFileInfo? = results[id]
+
+    /** True after a read finished, even when it found nothing. */
+    fun isLoaded(id: Long): Boolean = loaded.contains(id)
+
+    /**
+     * Reads [id] once with [inspect]. Returns true when [inspect] ran, false
+     * when the id is already loaded or a read is still in flight. A null
+     * result or a failure is stored as "loaded with no info".
+     */
+    fun ensure(id: Long, inspect: () -> AudioFileInfo?): Boolean {
+        if (loaded.contains(id)) return false
+        if (!loading.add(id)) return false
+        try {
+            val result = try {
+                inspect()
+            } catch (_: Throwable) {
+                null
+            }
+            if (result != null) results[id] = result else results.remove(id)
+            loaded += id
+        } finally {
+            loading -= id
+        }
+        return true
+    }
+}
+
+object FileInfoStore {
+    private val cache = FileInfoCache()
 
     /** Bumped after each inspection so Compose recomposes the chip and sheet. */
     var version by mutableIntStateOf(0)
         private set
 
     /** The cached info for [track], or null while reading or when unreadable. */
-    fun info(track: Track): AudioFileInfo? = cache[track.id]
+    fun info(track: Track): AudioFileInfo? = cache.info(track.id)
 
     /** True after an inspection finished, even when it found nothing. */
-    fun isLoaded(trackId: Long): Boolean = loaded.contains(trackId)
+    fun isLoaded(trackId: Long): Boolean = cache.isLoaded(trackId)
 
     /** Reads [track] once on the IO dispatcher. Safe to call on every recomposition. */
     suspend fun ensure(context: Context, track: Track) {
-        if (loaded.contains(track.id)) return
-        if (!loading.add(track.id)) return
-        try {
-            val app = context.applicationContext
-            val result = withContext(Dispatchers.IO) { inspectAudioFile(app, track) }
-            cache[track.id] = result
-            loaded += track.id
-        } catch (_: Throwable) {
-            cache[track.id] = null
-            loaded += track.id
-        } finally {
-            loading -= track.id
-            version++
+        val app = context.applicationContext ?: context
+        val ran = withContext(Dispatchers.IO) {
+            cache.ensure(track.id) { inspectAudioFile(app, track) }
         }
+        if (ran) version++
     }
 }
 

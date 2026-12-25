@@ -40,6 +40,7 @@ import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
@@ -209,6 +210,7 @@ internal fun GlassScope.ShellBottomBar(
 
     val colours = rememberShellNavColours()
     val reduced = rememberReducedMotion()
+    val haptics = rememberAppHaptics()
     val d = ShellNavDefaults
     val track = controller.currentTrack
 
@@ -248,24 +250,31 @@ internal fun GlassScope.ShellBottomBar(
         val searchSlots = if (showSearch) 2 else 1
         val tabPillWidth = barWidth - (d.Height + d.Gap) * (searchSlots - 1)
         val compactMiniWidth = barWidth - (d.Height + d.Gap) * searchSlots
+        // The mini-player pill has nothing to show while the bar is expanded
+        // and no song is loaded. Leave it out then: its full-width glass would
+        // fill the gap and join the tab pill to the Search button.
+        val showMiniPill by remember {
+            derivedStateOf { trackFactor.value > 0.001f || progress.value < 0.999f }
+        }
 
         Layout(
             modifier = Modifier.fillMaxWidth(),
             content = {
-                // 1. Mini-player pill first: the tab pill covers it while it hides
-                //    in the expanded state with nothing playing.
-                ShellMiniPillFrame(
-                    controller = controller,
-                    track = track,
-                    expandedWidth = barWidth,
-                    compactWidth = compactMiniWidth,
-                    progress = progress,
-                    trackFactor = trackFactor,
-                    colours = colours,
-                    expanded = expanded,
-                    onOpenNowPlaying = onOpenNowPlaying,
-                    onPlayFromIdle = onPlayFromIdle,
-                )
+                // 1. Mini-player pill first, only while it has something to show.
+                if (showMiniPill) {
+                    ShellMiniPillFrame(
+                        controller = controller,
+                        track = track,
+                        expandedWidth = barWidth,
+                        compactWidth = compactMiniWidth,
+                        progress = progress,
+                        trackFactor = trackFactor,
+                        colours = colours,
+                        expanded = expanded,
+                        onOpenNowPlaying = onOpenNowPlaying,
+                        onPlayFromIdle = onPlayFromIdle,
+                    )
+                }
                 // 2. Tab pill that narrows into the current-tab round button.
                 ShellTabPillFrame(
                     tabs = pillTabs,
@@ -284,7 +293,10 @@ internal fun GlassScope.ShellBottomBar(
                 // 3. Round Search button.
                 if (showSearch) {
                     GlassIconButton(
-                        onClick = { onSelectTab(AppTab.Search) },
+                        onClick = {
+                            haptics(HapticKind.Tick)
+                            onSelectTab(AppTab.Search)
+                        },
                         size = GlassButtonSize.Medium,
                         containerColor = colours.tint,
                         contentColor = if (searchTabActive) colours.accent else colours.content,
@@ -316,9 +328,11 @@ internal fun GlassScope.ShellBottomBar(
             val tabWidth = (d.Height + (tabPillWidth - d.Height) * t).roundToPx()
 
             var index = 0
-            val miniPlaceable = measurables[index++].measure(
-                Constraints.fixed(miniWidth.coerceAtLeast(1), heightPx),
-            )
+            val miniPlaceable = if (showMiniPill) {
+                measurables[index++].measure(Constraints.fixed(miniWidth.coerceAtLeast(1), heightPx))
+            } else {
+                null
+            }
             val tabPlaceable = measurables[index++].measure(
                 Constraints.fixed(tabWidth.coerceAtLeast(1), heightPx),
             )
@@ -329,7 +343,7 @@ internal fun GlassScope.ShellBottomBar(
             }
 
             layout(width, heightPx + rowY) {
-                miniPlaceable.placeRelative(miniX, 0)
+                miniPlaceable?.placeRelative(miniX, 0)
                 tabPlaceable.placeRelative(0, rowY)
                 if (searchPlaceable != null) {
                     searchPlaceable.placeRelative(width - heightPx, rowY)
@@ -358,6 +372,7 @@ private fun GlassScope.ShellTabPillFrame(
     onExpand: () -> Unit,
 ) {
     val d = ShellNavDefaults
+    val haptics = rememberAppHaptics()
     Box(
         modifier = Modifier
             .glass(
@@ -371,8 +386,13 @@ private fun GlassScope.ShellTabPillFrame(
                 clip = true
             },
     ) {
+        // Compose only the visible part: a faded-out sibling still takes
+        // pointer events, and the hidden round button on top blocked the
+        // left part of the Home tab while the bar was expanded.
+        val showTabs by remember { derivedStateOf { progress.value > 0.001f } }
+        val showCircle by remember { derivedStateOf { progress.value < 0.999f } }
         // Expanded: the tabs, with a highlight pill that slides to the selection.
-        Box(
+        if (showTabs) Box(
             modifier = Modifier
                 .wrapContentWidth(Alignment.Start, unbounded = true)
                 .width(expandedWidth)
@@ -414,12 +434,15 @@ private fun GlassScope.ShellTabPillFrame(
             }
         }
         // Collapsed: the current tab's icon, centred in the circle.
-        Box(
+        if (showCircle) Box(
             modifier = Modifier
                 .size(d.Height)
                 .graphicsLayer { alpha = collapsedAlpha(progress.value) }
                 .clip(CircleShape)
-                .clickable(enabled = circleClickable, role = Role.Button, onClick = onExpand),
+                .clickable(enabled = circleClickable, role = Role.Button) {
+                    haptics(HapticKind.Tick)
+                    onExpand()
+                },
             contentAlignment = Alignment.Center,
         ) {
             Icon(
@@ -445,13 +468,18 @@ private fun ShellTabItem(
         animationSpec = tween(180),
         label = "shellTabTint",
     )
+    val haptics = rememberAppHaptics()
     Column(
         modifier = modifier
             .fillMaxHeight()
             .clip(RoundedCornerShape(50))
             .selectable(
                 selected = selected,
-                onClick = onClick,
+                onClick = {
+                    // A light tick when the tap changes the tab.
+                    if (!selected) haptics(HapticKind.Tick)
+                    onClick()
+                },
                 role = Role.Tab,
                 interactionSource = null,
                 indication = ripple(),
@@ -506,7 +534,13 @@ private fun GlassScope.ShellMiniPillFrame(
                 clip = true
             },
     ) {
-        if (track != null) {
+        // Compose only the visible row: the hidden compact row sits on top
+        // of the expanded row and took its taps and swipes on the left.
+        val showExpandedRow by remember {
+            derivedStateOf { trackFactor.value > 0.001f && progress.value > 0.001f }
+        }
+        val showCompactRow by remember { derivedStateOf { progress.value < 0.999f } }
+        if (track != null && showExpandedRow) {
             ShellMiniExpandedRow(
                 controller = controller,
                 track = track,
@@ -517,7 +551,7 @@ private fun GlassScope.ShellMiniPillFrame(
                 onOpenNowPlaying = onOpenNowPlaying,
             )
         }
-        ShellMiniCompactRow(
+        if (showCompactRow) ShellMiniCompactRow(
             controller = controller,
             track = track,
             width = compactWidth,
@@ -531,9 +565,11 @@ private fun GlassScope.ShellMiniPillFrame(
 }
 
 /**
- * Swipe on the mini-player: the content follows the finger, and a release
- * past the threshold skips to the next song (left) or the previous one
- * (right). It does nothing when the swipe setting is off or the row is idle.
+ * Swipe on the mini-player: the content follows the finger, a light tick
+ * marks the moment the drag passes the skip threshold, and a release past
+ * the threshold skips to the next song (left) or the previous one (right)
+ * with a firmer confirm tick. It does nothing when the swipe setting is off
+ * or the row is idle.
  */
 @Composable
 private fun Modifier.miniPlayerSwipe(
@@ -548,16 +584,25 @@ private fun Modifier.miniPlayerSwipe(
     val threshold = with(density) { 88.dp.toPx() }
     val maxDrag = with(density) { 150.dp.toPx() }
     val active = settings.swipeMiniPlayer && enabled
-    return pointerInput(active, threshold, maxDrag) {
+    return pointerInput(active, threshold, maxDrag, haptics) {
         if (!active) return@pointerInput
+        // Ticks once when the drag passes the skip threshold, so the skip is
+        // felt before the finger lifts.
+        var armed = false
         detectHorizontalDragGestures(
+            onDragStart = { armed = false },
             onHorizontalDrag = { change, amount ->
                 change.consume()
-                onDrag((drag() + amount).coerceIn(-maxDrag, maxDrag))
+                val next = (drag() + amount).coerceIn(-maxDrag, maxDrag)
+                onDrag(next)
+                val past = swipeSkipDirection(next, threshold) != SkipDirection.None
+                if (past && !armed) haptics(HapticKind.Tick)
+                armed = past
             },
             onDragEnd = {
                 val direction = swipeSkipDirection(drag(), threshold)
                 onDrag(0f)
+                armed = false
                 when (direction) {
                     SkipDirection.Next -> {
                         haptics(HapticKind.Confirm)
@@ -570,7 +615,10 @@ private fun Modifier.miniPlayerSwipe(
                     SkipDirection.None -> Unit
                 }
             },
-            onDragCancel = { onDrag(0f) },
+            onDragCancel = {
+                armed = false
+                onDrag(0f)
+            },
         )
     }
 }
@@ -744,7 +792,10 @@ private fun ShellMiniCompactRow(
                 colour = colours.content,
                 enabled = enabled && onPlayFromIdle != null,
                 iconSize = 26.dp,
-                onClick = { onPlayFromIdle?.invoke() },
+                onClick = {
+                    haptics(HapticKind.Tick)
+                    onPlayFromIdle?.invoke()
+                },
             )
         }
     }
