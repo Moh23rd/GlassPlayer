@@ -1,0 +1,76 @@
+name: Sync and build
+
+on:
+  push:
+    paths:
+      - '.github/workflows/apply.yml'
+  workflow_dispatch:
+    inputs:
+      url:
+        description: Source archive page URL
+        required: false
+        default: https://tmpfiles.org/wlAvPVDVSO36/src.tar.gz
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-and-build
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    env:
+      SRC_PAGE: ${{ inputs.url || 'https://tmpfiles.org/wlAvPVDVSO36/src.tar.gz' }}
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+      - name: Download the source archive
+        run: |
+          set -euo pipefail
+          curl -fsSL "$SRC_PAGE" -o /tmp/page.html
+          URL=$(grep -o 'https://tmpfiles.org/dl/[^"]*src.tar.gz' /tmp/page.html | head -1)
+          test -n "$URL"
+          curl -fsSL "$URL" -o /tmp/src.tar.gz
+          ls -la /tmp/src.tar.gz
+          tar -tzf /tmp/src.tar.gz | head -3
+      - name: Replace the tree with the archive
+        run: |
+          set -euo pipefail
+          cp .github/workflows/apply.yml /tmp/apply.yml.bak
+          find . -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
+          tar -xzf /tmp/src.tar.gz -C .
+          mkdir -p .github/workflows
+          cp /tmp/apply.yml.bak .github/workflows/apply.yml
+          chmod +x gradlew
+          git add -A
+          git status --short | head -20
+          git -c user.name="MOH23RD" -c user.email="mohrd9685@gmail.com" commit -m "Import Nacre: frosted pop-ups, Lyrics seek and tint, playlist equaliser sheet"
+          git push origin HEAD:main
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Set up Android SDK
+        run: |
+          set -e
+          if ! command -v sdkmanager >/dev/null 2>&1; then
+            for d in "$ANDROID_HOME/cmdline-tools"/*/bin; do
+              if [ -x "$d/sdkmanager" ]; then export PATH="$d:$PATH"; fi
+            done
+          fi
+          sdkmanager --version
+          yes | sdkmanager --licenses >/dev/null || true
+          sdkmanager "platforms;android-37.1" "build-tools;37.0.0" "platform-tools"
+      - name: Unit tests
+        run: ./gradlew :app:testDebugUnitTest --no-daemon
+      - name: Build debug APK
+        run: ./gradlew :app:assembleDebug --no-daemon
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: nacre-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
