@@ -235,7 +235,7 @@ fun GlassScope.PlaylistDetailScreen(
         ) {
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(start = 8.dp, end = 8.dp, top = 4.dp, bottom = 168.dp),
+                contentPadding = PaddingValues(start = 8.dp, end = 8.dp, top = 4.dp, bottom = LocalShellBottomInset.current + 104.dp),
                 verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
                 item(key = "playlist-header") {
@@ -448,13 +448,13 @@ fun GlassScope.PlaylistDetailScreen(
                     },
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
-                        .padding(16.dp),
+                        .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 16.dp + LocalShellBottomInset.current),
                 )
             } else if (resolved.isNotEmpty()) {
                 Row(
                     modifier = Modifier
                         .align(Alignment.BottomStart)
-                        .padding(16.dp),
+                        .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 16.dp + LocalShellBottomInset.current),
                 ) {
                     PlayAllButton(
                         controller = controller,

@@ -247,7 +247,7 @@ private fun GlassScope.AlbumDetail(
             LazyColumn(
                 state = listState,
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(bottom = 120.dp),
+                contentPadding = PaddingValues(bottom = LocalShellBottomInset.current + 88.dp),
             ) {
                 item(key = "album-header") {
                     Row(
@@ -299,7 +299,7 @@ private fun GlassScope.AlbumDetail(
             Row(
                 modifier = Modifier
                     .align(Alignment.BottomStart)
-                    .padding(16.dp),
+                    .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 16.dp + LocalShellBottomInset.current),
             ) {
                 PlayAllButton(
                     controller = controller,
@@ -422,7 +422,7 @@ private fun GlassScope.DetailTrackList(
     Box(modifier = Modifier.fillMaxSize()) {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = 8.dp, end = 8.dp, top = 4.dp, bottom = 120.dp),
+            contentPadding = PaddingValues(start = 8.dp, end = 8.dp, top = 4.dp, bottom = LocalShellBottomInset.current + 88.dp),
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
             if (onStartRadio != null) {
@@ -452,7 +452,7 @@ private fun GlassScope.DetailTrackList(
         Row(
             modifier = Modifier
                 .align(Alignment.BottomStart)
-                .padding(16.dp),
+                .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 16.dp + LocalShellBottomInset.current),
         ) {
             PlayAllButton(
                 controller = controller,
@@ -537,7 +537,7 @@ private fun GlassScope.FolderDetail(
                     start = 8.dp,
                     end = 8.dp,
                     top = 4.dp,
-                    bottom = if (playList.isEmpty()) 24.dp else 120.dp,
+                    bottom = LocalShellBottomInset.current + if (playList.isEmpty()) 16.dp else 88.dp,
                 ),
                 verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
@@ -582,7 +582,7 @@ private fun GlassScope.FolderDetail(
                 Row(
                     modifier = Modifier
                         .align(Alignment.BottomStart)
-                        .padding(16.dp),
+                        .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 16.dp + LocalShellBottomInset.current),
                 ) {
                     PlayAllButton(
                         controller = controller,
@@ -617,7 +617,7 @@ fun GlassScope.LikedContent(controller: PlayerController, tracks: List<Track>, o
     Box(modifier = Modifier.fillMaxSize()) {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = 8.dp, end = 8.dp, top = 4.dp, bottom = 148.dp),
+            contentPadding = PaddingValues(start = 8.dp, end = 8.dp, top = 4.dp, bottom = LocalShellBottomInset.current + 88.dp),
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
             items(liked, key = { it.id }) { track ->
@@ -634,7 +634,7 @@ fun GlassScope.LikedContent(controller: PlayerController, tracks: List<Track>, o
         Row(
             modifier = Modifier
                 .align(Alignment.BottomStart)
-                .padding(16.dp),
+                .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 16.dp + LocalShellBottomInset.current),
         ) {
             PlayAllButton(
                 controller = controller,

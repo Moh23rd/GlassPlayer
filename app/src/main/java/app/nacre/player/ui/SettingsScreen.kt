@@ -60,8 +60,7 @@ import dev.supergooey.materialglass.glass.GlassScope
  *   ([NowPlayingStyleSection]: background, global Now Playing theme and the
  *   blur switches), the Now Playing look card ([NowPlayingLookSection]: seek
  *   bar, play/pause shape and spin, album carousel), the Now Playing buttons
- *   card ([NowPlayingButtonsSection]: order and visibility), the Mini-player
- *   card ([MiniPlayerSection]: progress style), the Gestures card
+ *   card ([NowPlayingButtonsSection]: order and visibility), the Gestures card
  *   ([GesturesSection]: haptics, song tap, row and mini-player swipes, tap
  *   background, double-tap seek) and the Layout card ([LayoutSection]:
  *   navigation layout, navigation-bar corners with live preview, compact
@@ -168,10 +167,6 @@ fun SettingsScreen(controller: PlayerController, onBack: () -> Unit) {
 
                             SettingsCard(title = stringResource(R.string.card_now_playing_buttons)) {
                                 NowPlayingButtonsSection()
-                            }
-
-                            SettingsCard(title = stringResource(R.string.card_mini_player)) {
-                                MiniPlayerSection()
                             }
 
                             SettingsCard(title = stringResource(R.string.card_gestures)) {

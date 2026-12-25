@@ -100,7 +100,7 @@ fun GlassScope.SmartPlaylistDetailScreen(
         ) {
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(start = 8.dp, end = 8.dp, top = 4.dp, bottom = 120.dp),
+                contentPadding = PaddingValues(start = 8.dp, end = 8.dp, top = 4.dp, bottom = LocalShellBottomInset.current + 88.dp),
                 verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
                 item(key = "smart-rules") {
@@ -174,7 +174,7 @@ fun GlassScope.SmartPlaylistDetailScreen(
                 Row(
                     modifier = Modifier
                         .align(Alignment.BottomStart)
-                        .padding(16.dp),
+                        .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 16.dp + LocalShellBottomInset.current),
                 ) {
                     PlayAllButton(
                         controller = controller,

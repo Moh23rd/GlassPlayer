@@ -8,28 +8,18 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -44,12 +34,14 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -77,8 +69,6 @@ import app.nacre.player.ux.UxSettingsStore
 import app.nacre.player.ux.isSplitLayout
 import app.nacre.player.ux.resolveNavLayout
 import app.nacre.player.ux.sidebarWidthDp
-import dev.supergooey.materialglass.components.GlassHorizontalFloatingToolbar
-import dev.supergooey.materialglass.components.GlassToolbarItem
 import dev.supergooey.materialglass.glass.GlassScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -89,28 +79,28 @@ import kotlinx.coroutines.withContext
 private enum class Overlay { None, NowPlaying, Lyrics, Settings, Stats, Recap, DailyMix, YourMix }
 
 /**
- * The app shell: Home, Search and Library tabs in a floating glass tab bar
- * ([GlassHorizontalFloatingToolbar] with a [GlassToolbarItem] per tab and a
- * sliding selection pill), a persistent mini-player above the bar, the Now
- * Playing, Lyrics, Settings, Listening stats, Recap, Daily Mix and Your Mix
- * overlays, and a right-hand shortcuts sidebar.
+ * The app shell: Home, Search and Library tabs under a floating glass
+ * navigation bar ([ShellBottomBar]: the glass mini-player pill above the
+ * glass tab pill and round Search button), the Now Playing, Lyrics, Settings,
+ * Listening stats, Recap, Daily Mix and Your Mix overlays, and a right-hand
+ * shortcuts sidebar.
  *
  * The shell owns the library load (one MediaStore read, kept in
  * [LibraryCache]) and the overlay/tab state. Glass lives on the fixed
- * floating controls only: the tab bar, the sidebar/settings buttons in each
- * tab header, the shortcuts button, the "Play all / Shuffle all" split
- * buttons, the sort menu, the overlay top bars, the Now Playing media
- * controls and the mini-player's play/next buttons. The mini-player pill, the
- * sidebar and the scrolling lists are plain Material on the calm backdrop.
- * The mini-player slides and fades in when a song starts, and the sidebar
- * slides in from the right.
+ * floating controls only: the navigation bar, the sidebar/settings buttons in
+ * each tab header, the shortcuts button, the "Play all / Shuffle all" split
+ * buttons, the sort menu, the overlay top bars and the Now Playing media
+ * controls. The sidebar and the scrolling lists are plain Material on the
+ * calm backdrop.
  *
- * Tab visibility and order come from Settings → Appearance → App shell, and
- * the shortcuts sidebar mirrors the visible tabs plus every Library section.
- * The shell loads the library again when [LibraryEvents] asks for it (after
- * the metadata editor saved tags or the duplicate finder removed files) and
- * scans the chosen `.lrc` folder when the library loads and Lyric files
- * auto-scan is on.
+ * The navigation bar floats over the content. It is expanded at the top of a
+ * page and shrinks to one row while the content scrolls down; scrolling back
+ * up expands it again ([navScrollConnection]). Tab visibility and order come
+ * from Settings → Appearance → App shell, and the shortcuts sidebar mirrors
+ * the visible tabs plus every Library section. The shell loads the library
+ * again when [LibraryEvents] asks for it (after the metadata editor saved
+ * tags or the duplicate finder removed files) and scans the chosen `.lrc`
+ * folder when the library loads and Lyric files auto-scan is on.
  */
 @Composable
 fun AppShell(player: PlayerController) {
@@ -130,6 +120,21 @@ fun AppShell(player: PlayerController) {
     var recapPeriod by remember { mutableStateOf<RecapPeriod?>(null) }
     var sidebarOpen by remember { mutableStateOf(false) }
     var eqPlaylistId by remember { mutableStateOf<String?>(null) }
+    // The floating bottom navigation bar is expanded at rest and shrinks to
+    // one row while the content scrolls down; scrolling back up expands it.
+    var navExpanded by remember { mutableStateOf(true) }
+    val navScrollConnection = remember {
+        object : NestedScrollConnection {
+            override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+                if (consumed.y < -1f) {
+                    navExpanded = false
+                } else if (consumed.y > 1f) {
+                    navExpanded = true
+                }
+                return Offset.Zero
+            }
+        }
+    }
     var hasPermission by remember { mutableStateOf(MediaStoreSource.hasPermission(context)) }
     var denied by remember { mutableStateOf(false) }
     var loading by remember { mutableStateOf(false) }
@@ -142,6 +147,9 @@ fun AppShell(player: PlayerController) {
             detail = null
         }
     }
+
+    // A new tab or detail screen starts with the navigation bar expanded.
+    LaunchedEffect(currentTab, detail) { navExpanded = true }
 
     val loadLibrary: () -> Unit = {
         val granted = MediaStoreSource.hasPermission(context)
@@ -326,6 +334,10 @@ fun AppShell(player: PlayerController) {
         val navLayout = resolveNavLayout(ui.navLayout, widthDp)
         val splitNow = isSplitLayout(widthDp) && (overlay == Overlay.NowPlaying || overlay == Overlay.Lyrics)
         val navCorner = ui.navBarCorner.radiusDp
+        // Space the scrolling content keeps free below its last row for the floating bar.
+        val density = LocalDensity.current
+        val navInsetDp = with(density) { WindowInsets.navigationBars.getBottom(this).toDp() }
+        val shellBottomInset = navInsetDp + ShellNavDefaults.ExpandedHeight + ShellNavDefaults.BottomMargin + 8.dp
 
         // Tell the window's single bar-colour owner when a single-pane dark
         // stage covers the shell. In the split-pane layout the light shell
@@ -372,11 +384,13 @@ fun AppShell(player: PlayerController) {
             Box(modifier = Modifier.fillMaxSize()) {
                 CalmBackdrop(Modifier.matchParentSize())
 
+                CompositionLocalProvider(LocalShellBottomInset provides shellBottomInset) {
                 Column(modifier = Modifier.fillMaxSize()) {
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .weight(1f),
+                            .weight(1f)
+                            .nestedScroll(navScrollConnection),
                     ) {
                         val activeDetail = detail
                         when {
@@ -456,78 +470,41 @@ fun AppShell(player: PlayerController) {
                         }
                     }
 
-                    // The mini-player slides and fades in when a song starts, and out when the queue is cleared.
-                    MiniPlayerVisibility(
-                        visible = player.currentTrack != null,
-                        modifier = if (navLayout == NavLayout.BottomBar) {
-                            Modifier
-                        } else {
-                            Modifier.windowInsetsPadding(WindowInsets.navigationBars)
-                        },
-                    ) {
-                        MiniPlayer(
+                    if (navLayout != NavLayout.BottomBar) {
+                        // Wide layouts (navigation rail, sidebar) keep their own
+                        // navigation and show the glass mini-player at the bottom.
+                        ShellMiniPlayer(
                             controller = player,
                             onOpenNowPlaying = { overlay = Overlay.NowPlaying },
+                            modifier = Modifier.windowInsetsPadding(WindowInsets.navigationBars),
                         )
                     }
+                }
+                }
 
-                    if (navLayout == NavLayout.BottomBar) {
-                        // The glass tab bar floats directly over the backdrop, above
-                        // the system navigation bar. Labels scale with the system font
-                        // while they fit the fixed 48 dp items; at larger font scales
-                        // the bar switches to icons and a selected dot so nothing clips.
-                        val fontScale = LocalDensity.current.fontScale
-                        val showTabLabels = fontScale <= 1.15f
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .windowInsetsPadding(WindowInsets.navigationBars)
-                                .padding(horizontal = 16.dp, vertical = 10.dp),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            GlassHorizontalFloatingToolbar(
-                                showFab = false,
-                                onFabClick = {},
-                                fabIcon = {},
-                            ) {
-                                visibleTabs.forEach { tab ->
-                                    GlassToolbarItem(
-                                        selected = currentTab == tab && detail == null,
-                                        onClick = {
-                                            currentTab = tab
-                                            detail = null
-                                        },
-                                    ) {
-                                        Column(
-                                            horizontalAlignment = Alignment.CenterHorizontally,
-                                            verticalArrangement = Arrangement.Center,
-                                        ) {
-                                            Icon(
-                                                imageVector = tab.icon(),
-                                                contentDescription = if (showTabLabels) null else tab.label,
-                                                modifier = Modifier.size(NacreIconSize.large),
-                                            )
-                                            if (showTabLabels) {
-                                                Text(
-                                                    text = tab.label,
-                                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, letterSpacing = 0.sp, lineHeight = 12.sp),
-                                                    maxLines = 1,
-                                                    softWrap = false,
-                                                )
-                                            } else if (currentTab == tab && detail == null) {
-                                                Spacer(Modifier.height(3.dp))
-                                                Box(
-                                                    modifier = Modifier
-                                                        .size(4.dp)
-                                                        .background(MaterialTheme.colorScheme.onPrimary, CircleShape),
-                                                )
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
+                if (navLayout == NavLayout.BottomBar) {
+                    // The floating glass navigation bar: the mini-player pill and
+                    // the tab pill with the Search button. It floats over the
+                    // content and shrinks to one row while the content scrolls down.
+                    ShellBottomBar(
+                        visibleTabs = visibleTabs,
+                        currentTab = currentTab,
+                        tabSelected = detail == null,
+                        expanded = navExpanded,
+                        controller = player,
+                        onSelectTab = { tab ->
+                            currentTab = tab
+                            detail = null
+                        },
+                        onOpenNowPlaying = { overlay = Overlay.NowPlaying },
+                        onPlayFromIdle = if (tracks.isNotEmpty()) {
+                            { player.playAll(tracks) }
+                        } else {
+                            null
+                        },
+                        onExpand = { navExpanded = true },
+                        modifier = Modifier.align(Alignment.BottomCenter),
+                    )
                 }
             }
 

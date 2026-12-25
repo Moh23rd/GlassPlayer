@@ -24,7 +24,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import app.nacre.player.ux.DEFAULT_NOW_PLAYING_ACTIONS
 import app.nacre.player.ux.InterfaceScale
-import app.nacre.player.ux.MiniPlayerProgressStyle
 import app.nacre.player.ux.NavBarCorner
 import app.nacre.player.ux.NavLayout
 import app.nacre.player.ux.NowPlayingAction
@@ -215,28 +214,6 @@ fun NowPlayingButtonsSection() {
         ) {
             Text("Reset buttons")
         }
-    }
-}
-
-// --- Appearance → Mini-player --------------------------------------------------------
-
-@Composable
-fun MiniPlayerSection() {
-    val context = LocalContext.current
-    val settings = UxSettingsStore.settings
-    UxCardColumn {
-        UxLabel("Progress style")
-        UxChips(MiniPlayerProgressStyle.entries, settings.miniPlayerProgress, { it.label }) { option ->
-            UxSettingsStore.set(context, settings.copy(miniPlayerProgress = option))
-        }
-        UxBody(
-            when (settings.miniPlayerProgress) {
-                MiniPlayerProgressStyle.Line -> "A thin straight line along the top of the mini-player."
-                MiniPlayerProgressStyle.Wave -> "A wavy line that moves while a song plays."
-                MiniPlayerProgressStyle.Segmented -> "Six blocks that fill from left to right."
-                MiniPlayerProgressStyle.Dots -> "Twelve dots that fill from left to right."
-            },
-        )
     }
 }
 

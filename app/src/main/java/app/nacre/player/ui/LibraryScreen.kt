@@ -264,7 +264,12 @@ private fun GlassScope.SongsSection(controller: PlayerController, tracks: List<T
             LazyColumn(
                 state = listState,
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(top = 4.dp, bottom = 148.dp, start = 8.dp, end = 8.dp),
+                contentPadding = PaddingValues(
+                    top = 4.dp,
+                    bottom = LocalShellBottomInset.current + 88.dp,
+                    start = 8.dp,
+                    end = 8.dp,
+                ),
                 verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
                 items(songs, key = { it.id }) { track ->
@@ -290,7 +295,7 @@ private fun GlassScope.SongsSection(controller: PlayerController, tracks: List<T
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
-                .padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
+                .padding(start = 16.dp, end = 16.dp, bottom = 16.dp + LocalShellBottomInset.current),
             verticalAlignment = Alignment.Bottom,
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
@@ -403,7 +408,12 @@ private fun AlbumsSection(tracks: List<Track>, parsing: ArtistParsing, onOpenAlb
     val albums = remember(tracks, parsing) { groupAlbums(tracks, parsing) }
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+        contentPadding = PaddingValues(
+            start = 8.dp,
+            end = 8.dp,
+            top = 4.dp,
+            bottom = LocalShellBottomInset.current + 16.dp,
+        ),
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         items(albums, key = { it.key }) { album ->
@@ -424,7 +434,12 @@ private fun ArtistsSection(tracks: List<Track>, parsing: ArtistParsing, onOpenAr
     val artists = remember(tracks, parsing) { groupArtists(tracks, parsing) }
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+        contentPadding = PaddingValues(
+            start = 8.dp,
+            end = 8.dp,
+            top = 4.dp,
+            bottom = LocalShellBottomInset.current + 16.dp,
+        ),
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         items(artists, key = { it.name.lowercase() }) { artist ->
@@ -445,7 +460,12 @@ private fun GenresSection(tracks: List<Track>, onOpenGenre: (String) -> Unit) {
     val genres = remember(tracks) { groupGenres(tracks) }
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+        contentPadding = PaddingValues(
+            start = 8.dp,
+            end = 8.dp,
+            top = 4.dp,
+            bottom = LocalShellBottomInset.current + 16.dp,
+        ),
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         items(genres, key = { it.name.lowercase() }) { genre ->
@@ -480,7 +500,12 @@ private fun GlassScope.FoldersSection(
     Box(modifier = Modifier.fillMaxSize()) {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = 8.dp, end = 8.dp, top = 4.dp, bottom = if (playable.isEmpty()) 24.dp else 148.dp),
+            contentPadding = PaddingValues(
+                start = 8.dp,
+                end = 8.dp,
+                top = 4.dp,
+                bottom = LocalShellBottomInset.current + if (playable.isEmpty()) 16.dp else 88.dp,
+            ),
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
             if (excluded.isNotEmpty()) {
@@ -528,7 +553,7 @@ private fun GlassScope.FoldersSection(
             Row(
                 modifier = Modifier
                     .align(Alignment.BottomStart)
-                    .padding(16.dp),
+                    .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 16.dp + LocalShellBottomInset.current),
             ) {
                 PlayAllButton(
                     controller = controller,

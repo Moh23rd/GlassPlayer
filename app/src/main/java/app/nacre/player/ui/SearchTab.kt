@@ -374,7 +374,7 @@ fun GlassScope.SearchTab(
                         contentPadding = PaddingValues(
                             start = 8.dp,
                             end = 8.dp,
-                            bottom = 24.dp,
+                            bottom = LocalShellBottomInset.current + 16.dp,
                         ),
                         verticalArrangement = Arrangement.spacedBy(2.dp),
                     ) {
@@ -657,7 +657,8 @@ private fun HistoryView(history: List<String>, onPick: (String) -> Unit, onClear
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = NacreSpace.gutter, vertical = 10.dp),
+            .padding(horizontal = NacreSpace.gutter, vertical = 10.dp)
+            .padding(bottom = LocalShellBottomInset.current),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {

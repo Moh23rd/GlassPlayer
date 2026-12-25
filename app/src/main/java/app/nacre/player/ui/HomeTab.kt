@@ -204,7 +204,8 @@ private fun GlassScope.HomeContent(
     Box(modifier = Modifier.fillMaxSize()) {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(bottom = 36.dp),
+            // Keep the end of the page clear of the floating navigation bar.
+            contentPadding = PaddingValues(bottom = LocalShellBottomInset.current + 24.dp),
             verticalArrangement = Arrangement.spacedBy(22.dp),
         ) {
             if (showJumpBack && current != null) {
