@@ -1,4 +1,4 @@
-@rem Glass Player's Gradle launcher for Windows.
+@rem Nacre's Gradle launcher for Windows.
 @rem Downloads the Gradle distribution named in gradle\wrapper\gradle-wrapper.properties
 @rem once (into %GRADLE_USER_HOME% or %USERPROFILE%\.gradle), then runs it.
 @echo off

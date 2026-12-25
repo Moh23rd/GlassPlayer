@@ -3,7 +3,11 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
+    <!-- A four-point shimmer with two small satellites. -->
     <path
-        android:fillColor="#FFFFFFFF"
-        android:pathData="M54,22 L61,47 L86,54 L61,61 L54,86 L47,61 L22,54 L47,47 Z" />
+        android:fillColor="#F4E9D8"
+        android:pathData="M54,27C56.5,43.5 64.5,51.5 81,54C64.5,56.5 56.5,64.5 54,81C51.5,64.5 43.5,56.5 27,54C43.5,51.5 51.5,43.5 54,27Z" />
+    <path
+        android:fillColor="#8FD3BC"
+        android:pathData="M72,66a4,4 0 1,0 0,-8a4,4 0 1,0 0,8ZM38,39a3,3 0 1,0 0,-6a3,3 0 1,0 0,6Z" />
 </vector>

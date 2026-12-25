@@ -3,7 +3,15 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
+    <!-- Waveform inside the 66 dp safe circle. -->
     <path
-        android:fillColor="#FFFFFFFF"
-        android:pathData="M26,44h8v20h-8z M38,36h8v36h-8z M50,28h8v52h-8z M62,38h8v32h-8z M74,42h8v24h-8z" />
+        android:fillColor="#00000000"
+        android:pathData="M34,52v4M44,42v24M54,32v44M64,40v28M74,50v8"
+        android:strokeColor="#F4E9D8"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="6" />
+    <path
+        android:fillColor="#8FD3BC"
+        android:pathData="M54,58a4,4 0 1,0 0,-8a4,4 0 1,0 0,8Z" />
 </vector>

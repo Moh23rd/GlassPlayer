@@ -1,6 +1,6 @@
-# Glass Player roadmap
+# Nacre roadmap
 
-Glass Player is growing from a half-finished local player into a complete
+Nacre is growing from a half-finished local player into a complete
 offline player. This file splits the full wish list into 18 segments.
 
 We build one segment at a time. A segment is done only when its settings, data,
@@ -19,7 +19,7 @@ not start before that.
 - **Material Glass stays as it is.** The engine and components keep their
   original `dev.supergooey.materialglass.*` packages, the MIT licence and the
   credit.
-- **No code from PixelPlayer.** That project is GPLv3 and Glass Player is MIT.
+- **No code from PixelPlayer.** That project is GPLv3 and Nacre is MIT.
   We only look at its behaviour to understand what a feature means.
 - **No device, no claim.** This workspace has no phone or emulator. Audio,
   Bluetooth and layout behaviour is marked "check on device" after each
@@ -381,7 +381,7 @@ Status: done in this change.
   headphones, USB audio, Bluetooth, hearing aids), marks the one in use and
   sends a choice to `PlaybackService`. `SystemIntegrationController` sets the
   chosen output as ExoPlayer's preferred audio device on both decks, so only
-  Glass Player's own sound moves; picking Automatic, picking the phone's own
+  Nacre's own sound moves; picking Automatic, picking the phone's own
   route, or losing the chosen device hands routing back to Android. Android
   still decides the final route and may ignore a hint for some outputs, so the
   sheet says so and links to the system output switcher
@@ -397,7 +397,7 @@ Status: done in this change.
 - **Keep screen awake.** A saved switch in the same Device card keeps the
   screen on while music plays (`keepScreenOn` on the app's view).
 - **Battery optimisation.** The Device card shows whether Android is allowed
-  to put Glass Player to sleep. When it is not unrestricted, the card explains
+  to put Nacre to sleep. When it is not unrestricted, the card explains
   that background playback and the sleep timer may stop, and a button opens
   the system prompt to run without battery optimisation (falling back to the
   system battery optimisation list).
@@ -582,7 +582,7 @@ Status: done in this change.
   override is not saved; the app equaliser is unchanged by a playlist.
 - **M3U / M3U8 sync and import.** `PlaylistStore` keeps an M3U8 copy of a
   playlist up to date: when a playlist has a linked file in
-  `Download/GlassPlayer`, or Settings → Playback → Playlists → "Sync M3U8
+  `Download/Nacre`, or Settings → Playback → Playlists → "Sync M3U8
   files" is on, every change (tracks, order, name, cover, equaliser) rewrites
   that file through MediaStore (`M3uFiles`), renaming it when the playlist is
   renamed and deleting it with the playlist. Export M3U8 in the playlist menu
@@ -628,7 +628,7 @@ Status: done in this change.
 Check on device: creating, renaming and deleting playlists and smart
 playlists; adding, removing, reordering and selecting songs and searching
 inside a playlist; the collage cover and colour picker; the grid/list toggle
-staying after a restart; Export M3U8 appearing in Download/GlassPlayer and
+staying after a restart; Export M3U8 appearing in Download/Nacre and
 updating on change (and with Sync M3U8 files on); importing an M3U8 file, an
 Exportify CSV and a pasted list, with clear, ambiguous and missing matches in
 the review dialog; smart playlists updating when songs are added or liked;
@@ -689,7 +689,7 @@ Status: done in this change.
   the same amount. Other formats are reported as not editable. Cleanup
   suggestions cover extra spaces and all-capitals text (Apply, Apply all).
   The cover can be replaced (JPEG, PNG or WebP up to 10 MB), removed or
-  undone, and the original cover exports to Download/GlassPlayer. Save keeps
+  undone, and the original cover exports to Download/Nacre. Save keeps
   a backup copy in the app's files (`metadata_backups/<id>.bak`), writes the
   file, reads it back and checks it, and restores the original when the
   check fails; when Android asks for write permission the system request is
@@ -904,7 +904,7 @@ Status: done in this change.
   style and size chips (saved as the defaults), "Save PNG" and "Share".
   Saving draws the card with Canvas (album art when the file has it, plain
   shapes and the platform font, no fonts or libraries added) and writes a
-  PNG to `Pictures/GlassPlayer` through MediaStore, which needs no storage
+  PNG to `Pictures/Nacre` through MediaStore, which needs no storage
   permission; Share then opens Android's share sheet with the image. The
   sheet opens from Now Playing (song card), the Lyrics top bar (lyrics
   image) and "Share listening receipt" on the Listening stats overview
@@ -945,7 +945,7 @@ off and from the notification); the Why this song sheet listing the reasons,
 starting radio, excluding and restoring a song and an album, and the excluded
 items showing in Settings → Library → Mixes; share cards from Now Playing,
 Lyrics and Listening stats with each style and size, the preview matching the
-saved PNG, "Save PNG" putting the image in Pictures/GlassPlayer and "Share"
+saved PNG, "Save PNG" putting the image in Pictures/Nacre and "Share"
 opening the share sheet; shared card defaults surviving a restart.
 
 ## Segment 13: Lyrics
@@ -1063,7 +1063,7 @@ song; Standard and High accuracy; every theme preset; System, Light and Dark;
 Dynamic colour; AMOLED true black; the three Now Playing backgrounds; Global
 Now Playing theme; blur off, blur on open and blur behind navigation; all six
 launcher icons (including the themed icon and the launcher delay); Export
-icon as PNG in Pictures/GlassPlayer; the share card cover; the notification
+icon as PNG in Pictures/Nacre; the share card cover; the notification
 and lock screen cover; and the Lyrics backdrop following the same choices.
 
 ## Segment 15: Now Playing and app-wide UI polish
@@ -1134,13 +1134,13 @@ Status: done in this change.
   Live lyrics shows the current synced line, the next line, the song line and
   play/pause, with a short note for plain or missing lyrics. Controls, Pill
   and Live lyrics use responsive sizes. A widget with no saved song shows a
-  Glass Player label and a Tap to open note. They draw from local data only.
+  Nacre label and a Tap to open note. They draw from local data only.
 - **Snapshot, palette and lyrics** (`widget/WidgetLogic.kt`,
   `widget/WidgetStore.kt`, `widget/WidgetPlaybackController.kt`,
   `widget/WidgetRefresh.kt`): `WidgetPlaybackController` runs inside
   `PlaybackService` and saves the song, playing state, position, duration,
   shuffle, repeat, cover palette and live lyric lines in a local snapshot
-  (`glass_player_widgets` preferences). It reads the cover palette from local
+  (`nacre_widgets` preferences). It reads the cover palette from local
   cover art and lyrics through `LyricsSource` (imported or edited text, tags,
   then the lyrics folder), ticks every 250 ms to move the lyric lines while
   music plays, and redraws all widgets. A fresh service keeps the last saved
@@ -1232,7 +1232,7 @@ Status: done in this change.
   `info/DeviceCapabilitiesCollector.kt`, `info/InfoLogic.kt`): the About card
   shows the app name, version (from the package), tagline, credit and licence
   note, plus buttons for What's New, Changelog, Open-source licences, Device
-  capabilities and Open setup wizard. The licences panel lists Glass Player,
+  capabilities and Open setup wizard. The licences panel lists Nacre,
   Material Glass, Material Kolor, Jetpack Compose / Media3 / Glance / AndroidX,
   Material Icons, Phosphor Icons and Kotlin with their licence family (MIT or
   Apache 2.0) and copyright line, and points to the LICENSE and NOTICE files.
@@ -1250,7 +1250,7 @@ Status: done in this change.
   Experimental card sits in Settings → Playback tools after Equaliser. It has
   High-detail waveform (96 bars instead of 48; clears the decoded waveform
   cache and bumps the store version) and Performance recorder (off by default,
-  saved in `glass_player_experimental`). The recorder keeps timings for app
+  saved in `nacre_experimental`). The recorder keeps timings for app
   start, library load, artwork load and cover palette load, and counters for
   artwork loaded, palettes computed, palette cache hits and library loads, in
   memory only. Turning it off keeps recorded data but stops new records;
@@ -1340,9 +1340,9 @@ Copy report copies; and the device capabilities values match the phone.
   older Settings cards; the 15 Segment 17 locales are unchanged). Export and
   Import use Android's system file picker (`CreateDocument` and
   `OpenDocument`). A plain backup is indented, readable JSON with format
-  marker `glass-player-backup`, version 1 and the groups `preferences`,
+  marker `nacre-backup`, version 1 and the groups `preferences`,
   `playlists`, `favourites`, `bookmarks`, `lyrics`, `transitions` and `stats`.
-  The suggested file name is `glass-player-backup-YYYYMMDD-HHmmss.json`. No
+  The suggested file name is `nacre-backup-YYYYMMDD-HHmmss.json`. No
   network code is used; the backup goes only to the file the listener picks.
 - **What is saved**: preferences are the main settings file by value type
   (strings, ints, longs, floats, booleans) plus the look / gesture / layout
@@ -1365,7 +1365,7 @@ Copy report copies; and the device capabilities values match the phone.
   plain backup JSON is encrypted with AES-256-GCM (128-bit tag) under a
   256-bit key derived with PBKDF2-HMAC-SHA256 (120,000 iterations) and a fresh
   random 16-byte salt and 12-byte IV. The outer file is JSON with format
-  marker `glass-player-backup-protected`, version 1, the cipher and KDF
+  marker `nacre-backup-protected`, version 1, the cipher and KDF
   names, iteration count and Base64 salt, IV and ciphertext. A wrong
   passphrase and damaged data both fail the GCM check; an unusable envelope
   is an invalid format. A lost passphrase cannot be recovered. An empty
@@ -1391,7 +1391,7 @@ Copy report copies; and the device capabilities values match the phone.
   likes, playlists, bookmarks, imported lyrics, transitions and stats, reloads
   the stores, saves a history entry, then applies the backup language last
   through Android's per-app locale manager (which can recreate the activity).
-  Restore history is kept in the `glass_player_backup` preferences file as
+  Restore history is kept in the `nacre_backup` preferences file as
   JSON, newest first, at most 20 entries: time, file name, plain or protected,
   restore counts per group and skipped or missing item count. The card lists
   the history and has Clear history.

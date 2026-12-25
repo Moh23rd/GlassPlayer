@@ -8,6 +8,7 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MotionScheme
+import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
@@ -19,21 +20,27 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
 import com.materialkolor.DynamicMaterialExpressiveTheme
 import com.materialkolor.PaletteStyle
 
 private val SeedGreen = Color(0xFF4CAF50)
 
+/** Nacre's default seed: a quiet jade that gives the glass its green-teal cast. */
+val NacreJade = Color(0xFF2F6B58)
+
 /** The seed colors to pick from. Null uses the wallpaper's. */
 val Seeds: List<Color?> = listOf(
     null,
-    Color(0xFF3F6FD8), // blue (the default)
+    NacreJade, // Nacre jade (the default)
+    Color(0xFF3F6FD8), // blue
     Color(0xFF009688), // teal
     SeedGreen,
     Color(0xFFFFC107), // amber
@@ -66,7 +73,7 @@ fun decodeThemeMode(name: String?): ThemeMode? = ThemeMode.entries.firstOrNull {
  */
 object ThemeSettings {
     /** Light, dark or system. */
-    var mode: ThemeMode by mutableStateOf(ThemeMode.Light)
+    var mode: ThemeMode by mutableStateOf(ThemeMode.System)
 
     /** The resolved dark flag, kept in step by [SharedTheme] for screens that read it directly. */
     var dark: Boolean by mutableStateOf(false)
@@ -83,7 +90,7 @@ object ThemeSettings {
     /** The seed pulled from the current song's cover art, or null when it has none. */
     var artSeed: Color? by mutableStateOf(null)
 
-    /** Null seeds from the wallpaper. Blue by default. */
+    /** Null seeds from the wallpaper. Nacre jade by default. */
     var seed: Color? by mutableStateOf(Seeds[1])
     var style: PaletteStyle by mutableStateOf(PaletteStyle.TonalSpot)
 
@@ -98,6 +105,15 @@ object ThemeSettings {
         seed = Seeds[(Seeds.indexOf(seed) + 1) % Seeds.size]
     }
 }
+
+/** Nacre's rounded-square family. Pills stay with glass controls and chips. */
+val NacreShapes: Shapes = Shapes(
+    extraSmall = RoundedCornerShape(8.dp),
+    small = RoundedCornerShape(12.dp),
+    medium = RoundedCornerShape(16.dp),
+    large = RoundedCornerShape(20.dp),
+    extraLarge = RoundedCornerShape(28.dp),
+)
 
 /**
  * @param seedColor builds the color scheme from this color, in
@@ -114,6 +130,7 @@ fun MaterialGlassTheme(
     seedColor: Color? = null,
     paletteStyle: PaletteStyle = PaletteStyle.TonalSpot,
     typography: Typography = Typography,
+    shapes: Shapes = NacreShapes,
     content: @Composable () -> Unit
 ) {
     if (seedColor != null) {
@@ -125,6 +142,7 @@ fun MaterialGlassTheme(
             style = paletteStyle,
             motionScheme = MotionScheme.expressive(),
             typography = typography,
+            shapes = shapes,
             animate = true,
             content = content,
         )
@@ -134,6 +152,7 @@ fun MaterialGlassTheme(
             colorScheme = if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context),
             motionScheme = MotionScheme.expressive(),
             typography = typography,
+            shapes = shapes,
             content = content,
         )
     }
@@ -170,7 +189,6 @@ fun SharedTheme(content: @Composable () -> Unit) {
     val systemDark = isSystemInDarkTheme()
     val dark = resolveThemeDark(mode, systemDark)
     SideEffect { ThemeSettings.dark = dark }
-    SystemBarIcons(dark = dark)
     val context = LocalContext.current
     val wallpaperSeed = remember(context) { dynamicLightColorScheme(context).primary }
     val coverSeed = ThemeSettings.artSeed
@@ -191,6 +209,7 @@ fun SharedTheme(content: @Composable () -> Unit) {
             seedColor = seedColor,
             paletteStyle = ThemeSettings.style,
             typography = typography,
+            shapes = NacreShapes,
         ) {
             val scheme = MaterialTheme.colorScheme
             val adjusted = if (ThemeSettings.amoled && dark) scheme.amoledBlack() else scheme
@@ -201,25 +220,3 @@ fun SharedTheme(content: @Composable () -> Unit) {
     }
 }
 
-/**
- * Dark status and nav bar icons on the light theme, light ones on the dark,
- * whatever the system theme. Restores the previous look on leaving.
- */
-@Composable
-private fun SystemBarIcons(dark: Boolean) {
-    val view = LocalView.current
-    val window = (view.context as? Activity)?.window ?: return
-    val controller = remember(window, view) { WindowCompat.getInsetsController(window, view) }
-    DisposableEffect(controller) {
-        val status = controller.isAppearanceLightStatusBars
-        val nav = controller.isAppearanceLightNavigationBars
-        onDispose {
-            controller.isAppearanceLightStatusBars = status
-            controller.isAppearanceLightNavigationBars = nav
-        }
-    }
-    SideEffect {
-        controller.isAppearanceLightStatusBars = !dark
-        controller.isAppearanceLightNavigationBars = !dark
-    }
-}

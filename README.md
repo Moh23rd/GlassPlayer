@@ -1,4 +1,4 @@
-# Glass Player
+# Nacre
 
 A local, offline music player for Android 14+ that shows off the liquid glass
 components from [Material Glass](https://github.com/Rahkeen/MaterialGlass) in a
@@ -13,18 +13,18 @@ accounts, no ads, no analytics.
 - Home, Search and Library tabs in a floating glass tab bar
   (`GlassHorizontalFloatingToolbar` with a `GlassToolbarItem` per tab: icon and
   label, a sliding selection pill and sweep to switch tabs) with a persistent
-  mini-player above it: a plain Material pill with the art, title and artist,
+  mini-player above it: a flat tonal panel with the art, title and artist,
   and glass play/pause and next buttons. The mini-player slides and fades in
-  when a song starts. Tap the pill to open Now Playing. Its progress line has
+  when a song starts. Tap the panel to open Now Playing. Its progress line has
   four styles (Line, Wave, Segmented, Dots); swipe it left or right to change
-  song. It can use a compact size, smooth corners, and sit above a dock whose
+  song. It can use a compact size and smooth corners; the navigation bar
   corner radius is a setting.
 - Three navigation layouts: a bottom tab bar, a navigation rail, or a left
   sidebar. Auto picks the bottom bar under 600 dp, the rail from 600 to
-  839 dp, and the sidebar from 840 dp. A fixed choice falls back to the bottom
-  bar when the screen is too narrow. On screens 840 dp and wider, Now Playing
+  839 dp, and the sidebar from 840 dp. A fixed sidebar falls back to the bottom
+  bar below 600 dp wide. On screens 840 dp and wider, Now Playing
   and Lyrics open in a right-hand pane beside the shell.
-- A right-hand Shortcuts sidebar (plain Material), opened from the glass
+- A right-hand Shortcuts sidebar (a flat tonal panel), opened from the glass
   shortcuts button in each tab header and detail bar: the visible tabs, every
   Library section, Now Playing when a song is loaded, and Settings. The
   sidebar button can be turned off in Settings.
@@ -37,8 +37,8 @@ accounts, no ads, no analytics.
   Whole library shuffle scope) and the `READ_MEDIA_AUDIO` runtime request.
 
 **Home**
-- A landing page of plain Material cards on the calm backdrop; every card has
-  a switch in Settings → Appearance → Home:
+- A landing page on the Nacre backdrop, built from flat tonal panels and
+glass controls; every card has a switch in Settings → Appearance → Home:
   - Jump back in: the song loaded in the player with its progress, play/pause
     and next; tap the card for Now Playing.
   - Continue listening: a song left part way, with the position where it
@@ -46,7 +46,7 @@ accounts, no ads, no analytics.
     10 seconds in and 10 seconds before the end).
   - Smart Mix: up to 30 songs built from top plays, likes and new songs, with
     three covers; play or shuffle it with the floating glass "Play Smart Mix /
-    Shuffle Smart Mix" split button over Home.
+    Shuffle Smart Mix" split button under the mix shelf.
   - Daily Mix: up to 40 songs from your likes and listening history, refreshed
     each day, with three covers; tap for the Daily Mix screen (see Mixes,
     radio and share cards).
@@ -65,7 +65,8 @@ accounts, no ads, no analytics.
   skipped (before half the song, at most 30 seconds; a skip is not a play) or
   a plain play. Each listen is kept with its time and every song keeps its
   plays, skips, completions, listened time, last play and last position. The
-  newest 1200 events feed the recaps; totals keep counting. Recording can be
+  newest 1200 events feed the recaps; totals keep counting. The stats screen
+  lists the latest 6 months and latest 5 years with listening. Recording can be
   turned off in Settings → Library → Listening stats, which also shows the
   count and has Clear listening stats. It runs while the app's player is
   connected to the session.
@@ -126,7 +127,7 @@ accounts, no ads, no analytics.
   "Start artist radio" / "Start genre radio" on artist and genre screens.
   Radio ignores mix exclusions.
 - Why this song?: the lightbulb button beside the artist in Now Playing opens
-  a plain Material sheet with the plain reasons the song is in the queue or
+  a tonal bottom sheet with the plain reasons the song is in the queue or
   was picked: playing on radio, liked, a mix (or excluded from mixes), plays
   and finishes, played in the last 14 days, same artist, same genre, same
   album, or "A song from your library". From the sheet: start radio from
@@ -139,10 +140,10 @@ accounts, no ads, no analytics.
   receipt" on the Listening stats overview). Six styles (Classic, Gradient,
   Sunset, Vinyl, Paper, Neon) and three sizes (Story 1080 x 1920, Portrait
   1080 x 1350, Square 1080 x 1080), chosen in the sheet or as defaults in
-  Settings → Appearance → Share cards. The sheet has a plain Material
-  preview, "Save PNG" and "Share". Saving draws the card with Canvas (album
+  Settings → Appearance → Share cards. The sheet has a live preview,
+  "Save PNG" and "Share". Saving draws the card with Canvas (album
   art, plain shapes and the platform font) and writes a PNG to
-  `Pictures/GlassPlayer` through MediaStore, with no storage permission;
+  `Pictures/Nacre` through MediaStore, with no storage permission;
   Share opens Android's share sheet with the image.
 
 **Search**
@@ -203,7 +204,7 @@ accounts, no ads, no analytics.
   and the audio data are kept. Cleanup suggestions fix extra spaces and
   ALL-CAPS text (Apply or Apply all). The cover can be replaced (JPEG, PNG
   or WebP up to 10 MB), removed or undone, and the original exported to
-  Download/GlassPlayer. Save keeps a backup copy in the app's files
+  Download/Nacre. Save keeps a backup copy in the app's files
   (metadata_backups), reads the file back to check it and restores the
   original if the check fails; when Android needs permission to write the
   file it shows its write request and the save runs again.
@@ -232,9 +233,10 @@ accounts, no ads, no analytics.
   to app settings when permission is missing.
 - Glass controls: the sidebar and settings `GlassIconButton`s in the tab
   headers and detail bars, Play all / Shuffle all `GlassSplitButton`s, the
-  sort `GlassFabMenu` and the long-press `GlassRadialMenu`. Lists, chips,
-  rows and the sidebar are plain Material on the calm gradient backdrop with
-  soft blurred color blobs, so the glass reads well.
+  sort `GlassFabMenu` and the long-press `GlassRadialMenu`. Lists, chips, rows
+  and panels are flat tonal surfaces on the Nacre backdrop (a flat surface,
+  a fine dot lattice and two tonal discs), so the glass on fixed controls
+  reads well.
 
 **Now Playing**
 - Large album art on a blurred, darkened copy of the art as the full-screen
@@ -338,8 +340,8 @@ accounts, no ads, no analytics.
   animated blur and immersive mode, and the auto-hide delay (Never, 3 s, 5 s,
   10 s). In immersive mode the controls and the title hide while a song plays
   after the delay; tap the lyrics to show them again. All choices are saved.
-- The top bar has the edit and share buttons. Edit opens a plain Material
-  bottom sheet (glass stays on the top bar): import a local `.lrc`, `.ttml`
+- The top bar has the edit and share buttons. Edit opens a tonal bottom
+  sheet (glass stays on the top bar): import a local `.lrc`, `.ttml`
   or text file, edit the text and timings by hand, shift every time with the
   sync offset buttons (plus and minus, 0.5 s and 0.1 s steps), search inside
   the lyrics and tap a match to seek to it, copy the text, reset the imported
@@ -395,7 +397,7 @@ accounts, no ads, no analytics.
   plus five alternate icons (Waveform, Vinyl, Glass, Spark, Moon), switched
   through launcher aliases. Every icon has a monochrome layer for themed
   icons. Export icon as PNG saves the chosen icon at 512 × 512 pixels in
-  Pictures/GlassPlayer.
+  Pictures/Nacre.
 
 **Home-screen widgets**
 - Five Glance widgets for the home screen, added from Settings → Appearance →
@@ -411,7 +413,7 @@ accounts, no ads, no analytics.
     it, the song title and artist, and play/pause. Plain lyrics and songs
     without lyrics show a short note.
 - Every widget follows the current song's cover palette by default and uses
-  the app's blue colours when Follow cover palette is off or the song has no
+  the app's theme colours when Follow cover palette is off or the song has no
   palette. Widget backgrounds, buttons, progress lines and lyrics stay dark
   and readable.
 - Widget buttons map to the same `PlaybackService` and media session as the
@@ -564,11 +566,12 @@ accounts, no ads, no analytics.
   the service stops.
 
 **Setup, info and languages**
-- Splash screen: plain Material with the app icon, name, tagline and a small
-  progress ring. It stays up for at least 650 ms and until the playback service
-  connects. The launch theme uses the same dark splash background
-  (`#0B1B2B`) and animated icon.
-- First-run setup wizard (plain Material, five steps): Welcome, Language, Look
+- Splash screen: the Nacre backdrop with the Pearl mark on a deep ink tile,
+  the name, tagline and three loading dots. It stays up for at least 650 ms
+  and until the playback service connects. The launch theme uses the same deep
+  ink splash background (`#0C1613`) and animated icon.
+- First-run setup wizard (Nacre backdrop with tonal cards, five steps):
+  Welcome, Language, Look
   (System / Light / Dark theme chips), Music (Allow music access and Allow
   notifications with runtime permission prompts and a tick when granted) and
   Ready, with a step counter, progress bar, Back, Next, Skip and Finish. The
@@ -587,15 +590,22 @@ accounts, no ads, no analytics.
 - Changelog panel: releases 1.1 (2026-12-24) and 1.0 (2026-12-23) with
   translated bullet lists. `releaseFor` matches exact versions, a `v` prefix
   and build suffixes such as `-beta` or `+debug`.
-- Open-source licences panel: Glass Player and Material Glass (MIT), Material
-  Kolor, Jetpack Compose / Media3 / Glance / AndroidX, Material Icons,
-  Phosphor Icons and Kotlin (Apache 2.0 or MIT as listed), each with its
-  copyright line, plus a note that the full texts are in LICENSE and NOTICE.
+- Open-source licences panel: Nacre and Material Glass (MIT), Material
+  Kolor, Jetpack Compose / Media3 / Glance / AndroidX, Lucide icons and
+  Kotlin (Apache 2.0, ISC or MIT as listed), each with its copyright line,
+  plus a note that the full texts are in LICENSE and NOTICE.
 - Device capabilities panel, read from the phone with no network: device and
   Android version, connected media audio outputs, output sample rate, frames
   per buffer, low-latency audio, rhythm haptics, system equaliser, common
   decoder formats (MP3, AAC, FLAC, Opus, Vorbis, WAV, ALAC), audio decoder
   count, battery optimisation state, total memory and free/total storage.
+- Report a bug card in Settings → About: opens the Bug report panel with
+  What happened?, Steps to reproduce (optional) and the local details that go
+  into the report (app version, device, Android, theme, layout, screen size
+  and font scale, library size). Copy report puts the plain text on the
+  clipboard; Share report opens the Android share sheet. Nothing is sent
+  automatically, no song names or file paths are included, and the app still
+  has no network permission.
 - Experimental card in Settings → Playback tools: High-detail waveform (96 bars
   on the Waveform seek bar instead of 48; clearing the decoded cache) and
   Performance recorder (off by default). The recorder keeps in-memory timings
@@ -617,15 +627,15 @@ accounts, no ads, no analytics.
   `ACCESS_NETWORK_STATE` permission. Server lyrics and LRCLIB stay off.
 
 **Backup and restore**
-- Settings → About → Backup and restore card (plain Material; English text
+- Settings → About → Backup and restore card (flat tonal card; English text
   like the other older Settings cards). An optional passphrase field sits
   above Export backup and Import backup. Export opens the system file picker
   (`CreateDocument`) with a suggested name
-  `glass-player-backup-YYYYMMDD-HHmmss.json`; Import opens the system file
+  `nacre-backup-YYYYMMDD-HHmmss.json`; Import opens the system file
   picker (`OpenDocument`). No network code is used and nothing leaves the
   phone except the file the listener picks.
 - Plain backups are indented, readable JSON with format marker
-  `glass-player-backup`, version 1 and the groups `preferences`, `playlists`,
+  `nacre-backup`, version 1 and the groups `preferences`, `playlists`,
   `favourites`, `bookmarks`, `lyrics`, `transitions` and `stats`. Preferences
   hold the main settings by value type (strings, ints, longs, floats,
   booleans), the look / gesture / layout settings, experimental settings,
@@ -645,7 +655,7 @@ accounts, no ads, no analytics.
 - Passphrase-protected backups encrypt the plain backup JSON with AES-256-GCM
   (128-bit tag) under a 256-bit key derived with PBKDF2-HMAC-SHA256 (120,000
   iterations) and a fresh random 16-byte salt and 12-byte IV. The file is JSON
-  with format marker `glass-player-backup-protected`, version 1, the cipher
+  with format marker `nacre-backup-protected`, version 1, the cipher
   and KDF names, iteration count and Base64 salt, IV and ciphertext. A wrong
   passphrase and damaged data both fail the GCM check. A lost passphrase
   cannot be recovered. An empty passphrase writes a plain backup; a plain
@@ -665,7 +675,7 @@ accounts, no ads, no analytics.
   imported lyrics, transitions and stats, reloads the stores, saves a history
   entry and applies the backup language last through Android's per-app locale
   manager (which can recreate the activity). Restore history is kept in the
-  `glass_player_backup` preferences file as JSON, newest first, at most 20
+  `nacre_backup` preferences file as JSON, newest first, at most 20
   entries: time, file name, plain or protected, restore counts per group and
   skipped or missing item count. The card lists the history with Clear
   history.
@@ -682,18 +692,20 @@ accounts, no ads, no analytics.
   Listening stats, Audio bookmarks, Mixes), Playback tools (Playback tools,
   Device, Equaliser, Experimental) and About (About, with buttons and panels
   for What's New, Changelog, Open-source licences, Device capabilities and the
-  setup wizard, and Backup and restore, with export, import, preview warnings
-  and restore history). New settings go into the section they belong to.
+  setup wizard; Report a bug; and Backup and restore, with export, import,
+  preview warnings and restore history). New settings go into the section they
+  belong to.
 - Appearance: the Theme card has theme mode (System, Light, Dark), Dynamic
-  colour, AMOLED true black, theme presets (Default, Ocean, Forest, Sunset,
+  colour, AMOLED true black, theme presets (Nacre, Ocean, Forest, Sunset,
   Berry, Mono), the seed color picker (the Material Glass seed list, plus the
   wallpaper's dynamic colors), the palette style picker (Calm, Expressive,
   Vibrant, Mono), Use cover art colours in the app and palette accuracy
-  (Standard, High). The default seed is blue. The Now Playing card holds the
+  (Standard, High). The default preset is Nacre, seeded with Nacre jade
+  (#2F6B58). The Now Playing card holds the
   background style (Blurred cover, Cover colours, Theme gradient), Global Now
   Playing theme, Blur effects (master switch), Blur on player open and Blur
-  behind navigation. The App icon card has the default icon and five
-  alternates (Waveform, Vinyl, Glass, Spark, Moon), with themed icon support
+  behind navigation. The App icon card has six launcher icons: Pearl
+  (default), Waveform, Disc, Dew, Spark and Moon, with themed icon support
   and Export icon as PNG. The App shell card holds the bottom tabs in order
   (up/down buttons, show/hide switches), the default tab chips and the
   Sidebar shortcuts switch. The Home card has a switch per Home card (Jump
@@ -729,7 +741,7 @@ accounts, no ads, no analytics.
   shuffle; Keep playing: the switch and notes on how it picks songs; Loudness:
   ReplayGain mode, pre-amp, Prevent clipping, Analyze while
   charging, analysis progress and "Analyze songs now"; Playlists: Sync M3U8
-  files (keep an M3U8 copy of every playlist in Download/GlassPlayer and
+  files (keep an M3U8 copy of every playlist in Download/Nacre and
   update it when a playlist changes) and a note that each playlist's
   equaliser and cover colour are on its own screen.
 - Library: Library filters (minimum song length, minimum songs per album and
@@ -775,7 +787,7 @@ progress. See [docs/appearance.md](docs/appearance.md) and
 
 ## Roadmap
 
-Glass Player is built in 18 segments, described in [docs/roadmap.md](docs/roadmap.md).
+Nacre is built in 18 segments, described in [docs/roadmap.md](docs/roadmap.md).
 Segments 1 (gapless playback, play/pause fade and circular queue), 2 (crossfade
 and song-pair transitions), 3 (tempo-matched smart crossfade) and 4 (playback
 tools: skip silence, A-B repeat, playback speed, Previous button, auto-play on
@@ -817,7 +829,7 @@ started only after the one before it had a green CI run.
 
 ```
 app/src/main/java/
-  dev/moh23rd/glassplayer/        the app: MainActivity, artwork/, backup/, bookmarks/, data/, i18n/,
+  app/nacre/player/               the app: MainActivity, artwork/, backup/, bookmarks/, data/, i18n/,
                                   info/, library/, lyrics/, mixes/, onboarding/, playback/, player/,
                                   playlist/, settings/, share/, shell/, stats/, ui/, ux/, widget/
   dev/supergooey/materialglass/   from Material Glass, unchanged packages:
@@ -827,16 +839,17 @@ app/src/main/java/
 ```
 
 The glass engine and components keep their original package names so they stay
-close to the source. Small changes:
+  close to the source. Nacre changes:
 
 - `GlassMediaControls` side icons are previous / next instead of replay-10 /
   forward-10.
 - The two `R` references point at the new app's namespace.
-- `ui/theme/Theme.kt`: the default seed is blue and the theme state is shared
-  by the app's screens.
-- `ui/theme/Type.kt`: the stock M3 type scale in the platform's system font.
-  Material Glass's bundled Google Sans Flex / IBM Plex Mono files are left out
-  to keep the APK small.
+- `ui/theme/Theme.kt`: the default seed is Nacre jade, the default mode is
+  System, Nacre's soft-square shapes are wired in and the theme state is
+  shared by the app's screens.
+- `ui/theme/Type.kt`: the stock M3 type scale in the platform's system font
+  with Nacre tracking and weights. Material Glass's bundled Google Sans Flex /
+  IBM Plex Mono files are left out to keep the APK small.
 - No binary files in the repo: `gradlew` is a small readable launcher that
   downloads Gradle 9.5.0 (from `gradle/wrapper/gradle-wrapper.properties`) on
   first use and caches it under `~/.gradle`, and the six launcher icons are
@@ -899,7 +912,7 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 
 CI (`.github/workflows/build.yml`) runs on every push and on manual dispatch.
 It runs the unit tests, builds the debug APK, and uploads it as the
-`glass-player-apk` artifact.
+`nacre-apk` artifact.
 
 ### Optional release signing
 
@@ -913,7 +926,7 @@ builds with your own key, add these repository secrets:
 | `RELEASE_KEY_ALIAS` | key alias |
 | `RELEASE_KEY_PASSWORD` | key password |
 
-CI then also builds and uploads `glass-player-release-apk`.
+CI then also builds and uploads `nacre-release-apk`.
 
 ## Credits and license
 
@@ -924,6 +937,8 @@ Rikin Marfatia. See [LICENSE](LICENSE) and [NOTICE](NOTICE).
 
 Also from Material Glass: Material Kolor for animated color schemes, Google
 Sans Flex and IBM Plex Mono under the SIL Open Font License (not bundled in
-Glass Player), and Phosphor Icons (MIT) for the radial menu icons.
+Nacre). In-app UI icons, the radial menu, widget and tile icons come from
+Lucide (ISC License, https://lucide.dev), generated from `lucide-static`
+1.96.0 at one stroke weight.
 
-Glass Player itself is MIT licensed.
+Nacre itself is MIT licensed.

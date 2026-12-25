@@ -1,4 +1,4 @@
-Glass Player
+Nacre
 Copyright (c) 2026 MOH23RD
 
 This app is built from the code and design rules of Material Glass:
@@ -16,11 +16,16 @@ Expressive theme setup with Material Kolor (ui/theme/), and the design rules
 in docs/appearance.md and docs/motion.md come from Material Glass by Rikin
 Marfatia, under the MIT License.
 
-Changes made for Glass Player:
-- New app: library, now playing, queue, theme panel and playback code.
-- GlassMediaControls' side buttons now show previous / next track instead of
-  replay-10 / forward-10.
-- The theme's default seed is blue; the theme state is shared by the app.
+Changes made for Nacre:
+- New app identity, package (app.nacre.player), adaptive icon set and UI built
+  around Material Glass components and design tokens.
+- The default theme seed is Nacre jade (TonalSpot), and the app follows the
+  system light/dark mode by default.
+- All in-app icons come from Lucide (one 24dp grid, 2px stroke, round caps and
+  joins), including the launcher-picker alternates, the radial song menu,
+  quick-settings tiles and home-screen widgets. The Material Icons dependency
+  was removed.
+- GlassMediaControls' side buttons show previous / next track.
 - Demo scenes, playground pages, sample media and network code were removed.
 - The bundled Google Sans Flex and IBM Plex Mono fonts were removed to keep the
   APK small; the app uses the platform's system font instead.
@@ -31,12 +36,19 @@ Third-party work used by Material Glass and kept here:
 
 - Material Kolor (https://github.com/jordond/MaterialKolor) - Apache License 2.0.
 - Google Sans Flex and IBM Plex Mono fonts - SIL Open Font License 1.1 (not
-  bundled in Glass Player).
+  bundled in Nacre).
 - Haze (https://github.com/chrisbanes/haze) was the reference for backdrop
   capture in Material Glass.
-- Phosphor Icons, Bold weight (radial_share.xml drawable) - MIT.
-- Material Symbols / Material Icons (in-app icons via material-icons-extended)
-  - Apache License 2.0.
 
-Jetpack Compose, Media3 ExoPlayer, Coil and AndroidX are licensed under the
-Apache License 2.0.
+Third-party work used directly by Nacre:
+
+- Lucide Icons (https://lucide.dev, lucide-static 1.96.0) - ISC License.
+  Copyright (c) for portions of Lucide are held by Cole Bemis 2013-2022 as
+  part of Feather (MIT). All other copyright (c) for Lucide are held by Lucide
+  Contributors 2022. Permission to use, copy, modify, and/or distribute this
+  software for any purpose with or without fee is hereby granted, provided
+  that the above copyright notice and this permission notice appear in all
+  copies.
+
+Jetpack Compose, Media3 ExoPlayer and AndroidX are licensed under the Apache
+License 2.0.

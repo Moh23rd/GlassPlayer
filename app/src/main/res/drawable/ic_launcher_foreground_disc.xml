@@ -3,11 +3,21 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
+    <!-- A pearl disc with one groove and a centre play mark. -->
     <path
-        android:fillColor="#FFFFFFFF"
-        android:fillType="evenOdd"
-        android:pathData="M54,26 A28,28 0 1,0 54,82 A28,28 0 1,0 54,26 Z M54,45 A9,9 0 1,0 54,63 A9,9 0 1,0 54,45 Z" />
+        android:fillColor="#00000000"
+        android:pathData="M54,28a26,26 0 1,0 0,52a26,26 0 1,0 0,-52Z"
+        android:strokeColor="#F4E9D8"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="4" />
     <path
-        android:fillColor="#FFFFFFFF"
-        android:pathData="M54,50 A4,4 0 1,0 54,58 A4,4 0 1,0 54,50 Z" />
+        android:fillColor="#F4E9D8"
+        android:pathData="M54,38a16,16 0 1,0 0,32a16,16 0 1,0 0,-32Z" />
+    <path
+        android:fillColor="#0C1F19"
+        android:pathData="M50.5,46L60.5,54L50.5,62Z" />
+    <path
+        android:fillColor="#8FD3BC"
+        android:pathData="M78,42a3.5,3.5 0 1,0 0,-7a3.5,3.5 0 1,0 0,7Z" />
 </vector>

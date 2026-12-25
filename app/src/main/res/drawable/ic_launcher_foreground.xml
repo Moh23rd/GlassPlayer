@@ -3,13 +3,24 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <group
-        android:scaleX="3"
-        android:scaleY="3"
-        android:translateX="18"
-        android:translateY="18">
-        <path
-            android:fillColor="#FFFFFFFF"
-            android:pathData="M12,3v10.55c-0.59,-0.34 -1.27,-0.55 -2,-0.55 -2.21,0 -4,1.79 -4,4s1.79,4 4,4 4,-1.79 4,-4V7h4V3h-6z" />
-    </group>
+    <!-- Nacre mark: a pearl carrying a play cut-out, resting in two shell / sound arcs.
+         All geometry stays inside the 66 dp adaptive-icon safe circle. -->
+    <path
+        android:fillColor="#F4E9D8"
+        android:fillType="evenOdd"
+        android:pathData="M39,45a15,15 0 1,0 30,0a15,15 0 1,0 -30,0Z M49,37.5L61,45L49,52.5Z" />
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M75.8,53.8A23.5,23.5 0 0 1 32.2,53.8"
+        android:strokeColor="#F4E9D8"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="4.6" />
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M81.4,59.6A31,31 0 0 1 26.6,59.6"
+        android:strokeColor="#E8D8C0"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="3.8" />
 </vector>

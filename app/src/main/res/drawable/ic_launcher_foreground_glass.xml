@@ -3,10 +3,22 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
+    <!-- A dew drop with an inner light arc. -->
     <path
-        android:fillColor="#FFFFFFFF"
-        android:strokeColor="#FFFFFFFF"
+        android:fillColor="#00000000"
+        android:pathData="M54,27C43,42 35.5,52 35.5,61.5a18.5,18.5 0 0,0 37,0C72.5,52 65,42 54,27Z"
+        android:strokeColor="#F4E9D8"
+        android:strokeLineCap="round"
         android:strokeLineJoin="round"
-        android:strokeWidth="8"
-        android:pathData="M40,30 L78,54 L40,78 Z" />
+        android:strokeWidth="4.4" />
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M45.5,61.5a8.5,8.5 0 0,0 8.5,8.5"
+        android:strokeColor="#8FD3BC"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="4.4" />
+    <path
+        android:fillColor="#F4E9D8"
+        android:pathData="M62,51.5a3.2,3.2 0 1,0 0,-6.4a3.2,3.2 0 1,0 0,6.4Z" />
 </vector>

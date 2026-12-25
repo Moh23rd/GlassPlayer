@@ -13,7 +13,7 @@ plugins {
 val releaseKeystore: String? = System.getenv("GLASS_PLAYER_KEYSTORE")?.takeIf { it.isNotBlank() }
 
 android {
-    namespace = "dev.moh23rd.glassplayer"
+    namespace = "app.nacre.player"
     // 37.1: Compose 1.13 (progressive blur) won't compile against less.
     compileSdk {
         version = release(37) {
@@ -22,7 +22,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "dev.moh23rd.glassplayer"
+        applicationId = "app.nacre.player"
         minSdk = 34
         targetSdk = 37
         versionCode = 2
@@ -78,7 +78,6 @@ dependencies {
     implementation(libs.androidx.ui.graphics)
     implementation(libs.androidx.ui.tooling.preview)
     implementation(libs.androidx.material3)
-    implementation(libs.androidx.material.icons.extended)
     implementation(libs.androidx.media3.exoplayer)
     implementation(libs.androidx.media3.session)
     implementation(libs.material.kolor)

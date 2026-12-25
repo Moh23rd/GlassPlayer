@@ -1,20 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Glass Player</string>
-    <string name="tile_play_music">Play music</string>
-    <string name="tile_shuffle_all">Shuffle all</string>
-    <string name="tile_last_queue">Last queue</string>
-    <string name="tile_sleep_timer">Sleep timer</string>
-    <string name="widget_bar_name">Glass Player bar</string>
-    <string name="widget_bar_description">4 × 1 bar with the cover, song, progress and play/pause.</string>
-    <string name="widget_controls_name">Glass Player controls</string>
-    <string name="widget_controls_description">4 × 2 controls with shuffle, previous, play/pause, next and repeat.</string>
-    <string name="widget_grid_name">Glass Player grid</string>
-    <string name="widget_grid_description">2 × 2 card with the cover, song and playback controls.</string>
-    <string name="widget_pill_name">Glass Player pill</string>
-    <string name="widget_pill_description">2 × 1 or 4 × 1 pill with the cover, song and playback controls.</string>
-    <string name="widget_lyrics_name">Glass Player live lyrics</string>
-    <string name="widget_lyrics_description">Live lyrics widget with the current and next synced line.</string>
+    <string name="app_name" translatable="false">Nacre</string>
+    <string name="tile_play_music" translatable="false">Play music</string>
+    <string name="tile_shuffle_all" translatable="false">Shuffle all</string>
+    <string name="tile_last_queue" translatable="false">Last queue</string>
+    <string name="tile_sleep_timer" translatable="false">Sleep timer</string>
+    <string name="widget_bar_name" translatable="false">Nacre bar</string>
+    <string name="widget_bar_description" translatable="false">4 × 1 bar with the cover, song, progress and play/pause.</string>
+    <string name="widget_controls_name" translatable="false">Nacre controls</string>
+    <string name="widget_controls_description" translatable="false">4 × 2 controls with shuffle, previous, play/pause, next and repeat.</string>
+    <string name="widget_grid_name" translatable="false">Nacre grid</string>
+    <string name="widget_grid_description" translatable="false">2 × 2 card with the cover, song and playback controls.</string>
+    <string name="widget_pill_name" translatable="false">Nacre pill</string>
+    <string name="widget_pill_description" translatable="false">2 × 1 or 4 × 1 pill with the cover, song and playback controls.</string>
+    <string name="widget_lyrics_name" translatable="false">Nacre live lyrics</string>
+    <string name="widget_lyrics_description" translatable="false">Live lyrics widget with the current and next synced line.</string>
     <string name="common_back">Back</string>
     <string name="common_next">Next</string>
     <string name="common_close">Close</string>
@@ -61,10 +61,10 @@
     <string name="card_device">Device</string>
     <string name="card_equaliser">Equaliser</string>
     <string name="splash_tagline">Your music, offline.</string>
-    <string name="setup_title">Set up Glass Player</string>
+    <string name="setup_title">Set up Nacre</string>
     <string name="setup_skip">Skip</string>
     <string name="setup_step">Step %1$d of %2$d</string>
-    <string name="setup_welcome_title">Welcome to Glass Player</string>
+    <string name="setup_welcome_title">Welcome to Nacre</string>
     <string name="setup_welcome_body">Your music, on your phone. No network, no accounts, no ads.</string>
     <string name="setup_language_title">Choose your language</string>
     <string name="setup_language_body">Pick the language for the app. You can change it later in Settings.</string>
@@ -74,15 +74,15 @@
     <string name="setup_theme_light">Light</string>
     <string name="setup_theme_dark">Dark</string>
     <string name="setup_music_title">Your music and alerts</string>
-    <string name="setup_music_body">Glass Player needs access to the audio files on your phone to show and play your songs. Notifications show the playback controls.</string>
+    <string name="setup_music_body">Nacre needs access to the audio files on your phone to show and play your songs. Notifications show the playback controls.</string>
     <string name="setup_allow_music">Allow music access</string>
     <string name="setup_music_allowed">Music access is on</string>
     <string name="setup_allow_notifications">Allow notifications</string>
     <string name="setup_notifications_allowed">Notifications are on</string>
     <string name="setup_ready_title">You are ready</string>
-    <string name="setup_ready_body">Glass Player is set up. Open the app and play your music.</string>
-    <string name="setup_finish">Open Glass Player</string>
-    <string name="about_title">About Glass Player</string>
+    <string name="setup_ready_body">Nacre is set up. Open the app and play your music.</string>
+    <string name="setup_finish">Open Nacre</string>
+    <string name="about_title">About Nacre</string>
     <string name="about_tagline">A local, offline music player. No network, no accounts, no ads.</string>
     <string name="about_version">Version %1$s (%2$d)</string>
     <string name="about_built_by">Built by MOH (@Moh23rd).</string>
@@ -96,9 +96,10 @@
     <string name="whats_new_title">What\'s new in %1$s</string>
     <string name="whats_new_full">Full changelog</string>
     <string name="changelog_version_heading">Version %1$s · %2$s</string>
-    <string name="licences_intro">Glass Player is built with open-source software. Each project keeps its own licence.</string>
+    <string name="licences_intro">Nacre is built with open-source software. Each project keeps its own licence.</string>
     <string name="licences_mit">MIT License</string>
     <string name="licences_apache">Apache License 2.0</string>
+    <string name="licences_isc">ISC License</string>
     <string name="licences_full_note">The full licence texts are in the LICENSE and NOTICE files in the project.</string>
     <string name="capabilities_intro">What this phone supports for local playback. Read from the phone, with no network.</string>
     <string name="cap_device">Device</string>

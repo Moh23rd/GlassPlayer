@@ -1,5 +1,5 @@
 #!/bin/sh
-# Glass Player's Gradle launcher.
+# Nacre's Gradle launcher.
 #
 # The Gradle wrapper jar is not checked in, so this repo holds no binary files.
 # Like the standard wrapper, this script reads gradle/wrapper/gradle-wrapper.properties,

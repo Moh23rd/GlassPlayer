@@ -1,5 +1,7 @@
 package dev.supergooey.materialglass.components
 
+import app.nacre.player.ui.icons.Lucide as Icons
+
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
@@ -14,11 +16,6 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.SkipPrevious
-import androidx.compose.material.icons.filled.Pause
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -131,7 +128,7 @@ data class GlassMediaControlsColors(
 
 /**
  * Glass media controls: a large play/pause button between previous-track and
- * next-track, all in one [GlassGroup] so they blob together. (Glass Player
+ * next-track, all in one [GlassGroup] so they blob together. (Nacre
  * swaps Material Glass's replay-10 / forward-10 icons for previous / next.)
  *
  * While paused, only the play button shows: a lightly tinted pill, with the side

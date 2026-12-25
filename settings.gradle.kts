@@ -19,5 +19,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "GlassPlayer"
+rootProject.name = "Nacre"
 include(":app")

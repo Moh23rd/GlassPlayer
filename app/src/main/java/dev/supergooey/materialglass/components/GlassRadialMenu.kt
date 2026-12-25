@@ -39,6 +39,7 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -402,8 +403,11 @@ fun Modifier.glassRadialMenuSource(state: GlassRadialMenuState, key: Any): Modif
                 )
                 longPress.consume()
                 try {
+                    // Handle the rest of the press in the Initial pass so the row's
+                    // click and swipe handlers see the consumed move and lift. Otherwise
+                    // they run first in the Main pass and open the song on release.
                     while (true) {
-                        val event = awaitPointerEvent()
+                        val event = awaitPointerEvent(PointerEventPass.Initial)
                         val change = event.changes.firstOrNull { it.id == longPress.id }
                         if (change == null) {
                             state.dismiss()
