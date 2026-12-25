@@ -27,8 +27,8 @@ jobs:
             'bce18287b60252d9805e63e0f8e3eaf84778a9033073ead49ac660f5c493ea6d  p6' > /tmp/expected.txt
           : > /tmp/all.b64
           for n in 1 2 3 4 5 6; do
-            tr -d '[:space:]' < ".push/p$n" > "/tmp/p$n.txt"
-            cat "/tmp/p$n.txt" >> /tmp/all.b64
+            tr -d '[:space:]' < ".push/p$n" > "/tmp/p$n"
+            cat "/tmp/p$n" >> /tmp/all.b64
           done
           (cd /tmp && sha256sum -c expected.txt)
           base64 -d /tmp/all.b64 > /tmp/nav.tar.xz
