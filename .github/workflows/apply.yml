@@ -39,10 +39,12 @@ jobs:
         run: |
           set -euo pipefail
           cp .github/workflows/apply.yml /tmp/apply.yml.bak
+          cp .github/workflows/build.yml /tmp/build.yml.bak
           find . -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
           tar -xzf /tmp/src.tar.gz -C .
           mkdir -p .github/workflows
           cp /tmp/apply.yml.bak .github/workflows/apply.yml
+          cp /tmp/build.yml.bak .github/workflows/build.yml
           chmod +x gradlew
           git add -A
           echo "changed: $(git status --short | wc -l)"
