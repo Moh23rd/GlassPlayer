@@ -55,7 +55,7 @@ jobs:
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
-          name: glass-player-apk
+          name: nacre-apk
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
 
@@ -74,6 +74,6 @@ jobs:
         if: env.RELEASE_KEYSTORE_BASE64 != ''
         uses: actions/upload-artifact@v4
         with:
-          name: glass-player-release-apk
+          name: nacre-release-apk
           path: app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
