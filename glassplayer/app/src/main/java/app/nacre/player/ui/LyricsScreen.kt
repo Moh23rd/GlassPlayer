@@ -36,7 +36,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
@@ -68,6 +67,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import app.nacre.player.library.LibraryCache
 import app.nacre.player.lyrics.ExternalLyricsStore
 import app.nacre.player.lyrics.ImportedLyricsStore
@@ -584,8 +584,20 @@ private fun LyricsLineRow(
         isBackground && !isActive -> MaterialTheme.typography.bodyMedium
         else -> MaterialTheme.typography.bodyLarge
     }
+    val reduced = rememberReducedMotion()
+    // The active line grows to the title size with a soft spring instead of
+    // jumping there, and the colour warms up with it. The size is real text
+    // size (not a layer scale), so long lines wrap inside the screen and duet
+    // lines stay on their side.
+    val restingSize = baseStyle.fontSize.value
+    val activeSize = MaterialTheme.typography.titleLarge.fontSize.value
+    val animatedSize by animateFloatAsState(
+        targetValue = (if (isActive) activeSize else restingSize) * scale,
+        animationSpec = NacreSpring.gentle(reduced),
+        label = "lyricsSize",
+    )
     val style = baseStyle.copy(
-        fontSize = baseStyle.fontSize * scale,
+        fontSize = animatedSize.sp,
         shadow = if (isActive && !wordsHighlighted && (lineGlow || (settings.wordHighlight && line.words.isNotEmpty()))) {
             Shadow(color = highlightColor.copy(alpha = 0.9f), blurRadius = 18f)
         } else {
@@ -599,21 +611,10 @@ private fun LyricsLineRow(
         isBackground -> Color.White.copy(alpha = 0.38f)
         else -> Color.White.copy(alpha = 0.55f)
     }
-    val reduced = rememberReducedMotion()
     val color by animateColorAsState(
         targetValue = targetColor,
         animationSpec = NacreTween.colour(reduced),
         label = "lyricsColor",
-    )
-    // The active line lifts to the title size with a soft spring instead of
-    // jumping there. Every synced line keeps the same slot height, so a line
-    // change is a smooth swell and never a layout jump.
-    val titleEmphasis = MaterialTheme.typography.titleLarge.fontSize.value /
-        MaterialTheme.typography.bodyLarge.fontSize.value
-    val emphasis by animateFloatAsState(
-        targetValue = if (isActive) titleEmphasis.coerceAtLeast(1f) else 1f,
-        animationSpec = NacreSpring.gentle(reduced),
-        label = "lyricsEmphasis",
     )
     val textAlign = when {
         !synced -> TextAlign.Start
@@ -648,10 +649,6 @@ private fun LyricsLineRow(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(16.dp))
-            .graphicsLayer {
-                scaleX = emphasis
-                scaleY = emphasis
-            }
             .then(if (blurRadius > 0.dp) Modifier.blur(blurRadius) else Modifier)
             .clickable(onClick = onTap)
             .padding(horizontal = 8.dp, vertical = 6.dp),
