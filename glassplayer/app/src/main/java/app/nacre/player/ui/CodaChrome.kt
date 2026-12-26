@@ -1,11 +1,17 @@
 package app.nacre.player.ui
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -16,12 +22,20 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -117,9 +131,8 @@ fun TrackRow(
 
 /** Floating mini player: cover, title and the three main controls. Tap to open Now Playing. */
 @Composable
-fun MiniPlayer(player: PlayerController, onOpen: () -> Unit, modifier: Modifier = Modifier) {
+fun MiniPlayer(player: PlayerController, track: Track, onOpen: () -> Unit, modifier: Modifier = Modifier) {
     val colors = CodaTheme.colors
-    val track = player.currentTrack ?: return
     val art = rememberTrackArt(track, 128)
     val shape = RoundedCornerShape(50)
     Row(
@@ -141,7 +154,9 @@ fun MiniPlayer(player: PlayerController, onOpen: () -> Unit, modifier: Modifier 
         }
         MiniPlayerButton(CodaIcons.Previous, onClick = { player.previous() })
         Box(Modifier.size(34.dp).clip(CircleShape).tap { player.togglePlayPause() }, contentAlignment = Alignment.Center) {
-            CodaIcon(if (player.isPlaying) CodaIcons.Pause else CodaIcons.Play, colors.text, size = 24.dp)
+            Crossfade(targetState = player.isPlaying, animationSpec = tween(160, easing = CodaMotion.Ease), label = "miniPlay") { playing ->
+                CodaIcon(if (playing) CodaIcons.Pause else CodaIcons.Play, colors.text, size = 24.dp)
+            }
         }
         MiniPlayerButton(CodaIcons.Next, onClick = { player.next() })
     }
@@ -154,30 +169,55 @@ private fun MiniPlayerButton(icon: ImageVector, onClick: () -> Unit) {
     }
 }
 
-/** Floating pill tab bar with a soft oval highlight on the selected tab. */
+/** Floating pill tab bar: a soft highlight pill glides to the selected tab on the GPU. */
 @Composable
 fun CodaTabBar(current: CodaTab, onSelect: (CodaTab) -> Unit, modifier: Modifier = Modifier) {
     val colors = CodaTheme.colors
     val shape = RoundedCornerShape(34.dp)
-    Row(
+    val tabs = CodaTab.entries
+    val index by animateFloatAsState(
+        targetValue = tabs.indexOf(current).toFloat(),
+        animationSpec = CodaMotion.settle(stiffness = 320f),
+        label = "tabPill",
+    )
+    var innerWidth by remember { mutableIntStateOf(0) }
+    val tabWidthPx = innerWidth / tabs.size.toFloat()
+    val density = LocalDensity.current
+    Box(
         modifier = modifier
             .fillMaxWidth()
             .height(62.dp)
             .shadow(14.dp, shape, clip = false, ambientColor = Color.Black.copy(alpha = 0.22f), spotColor = Color.Black.copy(alpha = 0.22f))
             .clip(shape)
-            .background(colors.floatingBar)
-            .padding(horizontal = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
+            .background(colors.floatingBar),
     ) {
-        CodaTab.entries.forEach { tab ->
-            val selected = tab == current
+        Box(Modifier.matchParentSize().padding(horizontal = 6.dp).onSizeChanged { innerWidth = it.width }) {
             Box(
-                modifier = Modifier.weight(1f).height(50.dp).clip(RoundedCornerShape(26.dp)).background(if (selected) colors.accentSoft else Color.Transparent).tap { onSelect(tab) },
-                contentAlignment = Alignment.Center,
-            ) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    CodaIcon(tab.icon, if (selected) colors.accent else colors.floatingInactive, size = 22.dp)
-                    CodaText(tab.label, style = CodaType.TabLabel, color = if (selected) colors.accent else colors.floatingInactive, maxLines = 1)
+                Modifier
+                    .fillMaxHeight()
+                    .padding(vertical = 6.dp)
+                    .width(with(density) { tabWidthPx.toDp() })
+                    .graphicsLayer { translationX = index * tabWidthPx }
+                    .clip(RoundedCornerShape(26.dp))
+                    .background(colors.accentSoft),
+            )
+        }
+        Row(Modifier.matchParentSize().padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            tabs.forEach { tab ->
+                val selected = tab == current
+                val tint by animateColorAsState(
+                    targetValue = if (selected) colors.accent else colors.floatingInactive,
+                    animationSpec = tween(220, easing = CodaMotion.Ease),
+                    label = "tabTint",
+                )
+                Box(
+                    modifier = Modifier.weight(1f).height(50.dp).clip(RoundedCornerShape(26.dp)).tap { onSelect(tab) },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        CodaIcon(tab.icon, tint, size = 22.dp)
+                        CodaText(tab.label, style = CodaType.TabLabel, color = tint, maxLines = 1)
+                    }
                 }
             }
         }
@@ -193,12 +233,19 @@ fun BottomChrome(
     onOpenPlayer: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val track = player.currentTrack
+    var lastTrack by remember { mutableStateOf<Track?>(null) }
+    if (track != null) lastTrack = track
     Column(
-        modifier = modifier.fillMaxWidth().navigationBarsPadding().padding(start = 12.dp, end = 12.dp, bottom = 8.dp),
+        modifier = modifier.fillMaxWidth().navigationBarsPadding().cutoutSidePadding().padding(start = 12.dp, end = 12.dp, bottom = 8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        if (player.currentTrack != null) {
-            MiniPlayer(player, onOpenPlayer)
+        AnimatedVisibility(
+            visible = track != null,
+            enter = CodaMotion.riseEnter(fraction = 2f),
+            exit = CodaMotion.sinkExit(fraction = 2f),
+        ) {
+            lastTrack?.let { MiniPlayer(player, it, onOpenPlayer) }
         }
         CodaTabBar(currentTab, onSelectTab, Modifier.padding(horizontal = 4.dp))
     }

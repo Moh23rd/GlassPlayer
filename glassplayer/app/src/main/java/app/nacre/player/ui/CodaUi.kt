@@ -1,7 +1,10 @@
 package app.nacre.player.ui
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -29,6 +32,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
@@ -58,6 +62,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.Canvas
 import app.nacre.player.ui.theme.CodaTheme
+import kotlinx.coroutines.launch
 import app.nacre.player.ui.theme.CodaType
 
 /** Text with a Coda text style and colour. */
@@ -103,8 +108,8 @@ fun Modifier.tap(onClick: () -> Unit): Modifier {
     val source = remember { MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
     val scale by animateFloatAsState(
-        targetValue = if (pressed) 0.95f else 1f,
-        animationSpec = spring(dampingRatio = 0.7f, stiffness = 800f),
+        targetValue = if (pressed) 0.96f else 1f,
+        animationSpec = CodaMotion.settle(stiffness = 700f),
         label = "tap",
     )
     return this
@@ -316,23 +321,50 @@ fun OutlinedBadge(text: String, modifier: Modifier = Modifier, color: Color = Co
     }
 }
 
-/** Bottom sheet with a dim scrim and rounded top corners. */
+/**
+ * Bottom sheet with a dim scrim and rounded top corners. The scrim fades and
+ * the panel slides on a graphicsLayer, so the GPU moves it with no relayout.
+ * The caller keeps the sheet composed until [visible] turns false and the
+ * exit slide has ended.
+ */
 @Composable
 fun CodaSheet(
+    visible: Boolean,
     onDismiss: () -> Unit,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val colors = CodaTheme.colors
+    val lift = remember { Animatable(1f) }
+    val dim = remember { Animatable(0f) }
+    LaunchedEffect(visible) {
+        if (visible) {
+            launch { dim.animateTo(1f, tween(220, easing = CodaMotion.Ease)) }
+            lift.animateTo(0f, tween(360, easing = CodaMotion.Ease))
+        } else {
+            launch { dim.animateTo(0f, tween(180, easing = CodaMotion.Leave)) }
+            lift.animateTo(1f, tween(260, easing = CodaMotion.Leave))
+        }
+    }
     Box(Modifier.fillMaxSize()) {
-        Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.45f)).clickable(remember { MutableInteractionSource() }, indication = null, onClick = onDismiss))
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .graphicsLayer { alpha = dim.value }
+                .background(Color.Black.copy(alpha = 0.45f))
+                .clickable(remember { MutableInteractionSource() }, indication = null, onClick = onDismiss),
+        )
         Column(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
+                .graphicsLayer { translationY = lift.value * size.height }
                 .clip(RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp))
                 .background(colors.background)
                 .clickable(remember { MutableInteractionSource() }, indication = null, onClick = {})
                 .navigationBarsPadding()
+                .cutoutSidePadding()
+                // When one sheet hands over to a shorter or taller body, the panel height glides.
+                .animateContentSize(animationSpec = CodaMotion.settle(stiffness = 420f))
                 .padding(top = 8.dp, bottom = 18.dp),
         ) {
             Box(Modifier.align(Alignment.CenterHorizontally).width(38.dp).height(5.dp).clip(RoundedCornerShape(50)).background(colors.textTertiary))
@@ -368,13 +400,22 @@ fun SheetAction(
 @Composable
 fun CodaSwitch(checked: Boolean, onCheckedChange: (Boolean) -> Unit, modifier: Modifier = Modifier) {
     val colors = CodaTheme.colors
-    val offset by animateFloatAsState(if (checked) 1f else 0f, spring(dampingRatio = 0.8f, stiffness = 700f), label = "switch")
+    val offset by animateFloatAsState(
+        targetValue = if (checked) 1f else 0f,
+        animationSpec = CodaMotion.settle(stiffness = 500f),
+        label = "switch",
+    )
+    val track by animateColorAsState(
+        targetValue = if (checked) colors.accent else colors.surfaceStrong,
+        animationSpec = tween(220, easing = CodaMotion.Ease),
+        label = "switchTrack",
+    )
     Box(
         modifier = modifier
             .width(51.dp)
             .height(31.dp)
             .clip(RoundedCornerShape(50))
-            .background(if (checked) colors.accent else colors.surfaceStrong)
+            .background(track)
             .tap { onCheckedChange(!checked) }
             .padding(2.dp),
     ) {

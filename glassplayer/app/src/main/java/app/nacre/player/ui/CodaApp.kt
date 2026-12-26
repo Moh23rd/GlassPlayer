@@ -5,7 +5,13 @@ import android.app.Activity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
@@ -314,24 +320,46 @@ fun CodaApp(player: PlayerController) {
 
     // --- Layers: pages, bottom chrome, overlays, sheets --------------------------
     Box(Modifier.fillMaxSize().background(colors.background)) {
-        val route = controller.detail
-        when (route) {
-            null -> when (controller.tab) {
-                CodaTab.Home -> HomeScreen(controller)
-                CodaTab.Explore -> ExploreScreen(controller)
-                CodaTab.Library -> LibraryScreen(controller)
+        // Pages: tabs cross-fade calmly; pushed pages drift in from the side.
+        AnimatedContent(
+            targetState = controller.detail,
+            modifier = Modifier.fillMaxSize(),
+            transitionSpec = { CodaMotion.pageTransform(forward = targetState != null) },
+            label = "page",
+        ) { detail ->
+            if (detail == null) {
+                AnimatedContent(
+                    targetState = controller.tab,
+                    modifier = Modifier.fillMaxSize(),
+                    transitionSpec = { CodaMotion.tabTransform() },
+                    label = "tab",
+                ) { tab ->
+                    when (tab) {
+                        CodaTab.Home -> HomeScreen(controller)
+                        CodaTab.Explore -> ExploreScreen(controller)
+                        CodaTab.Library -> LibraryScreen(controller)
+                    }
+                }
+            } else {
+                when (detail) {
+                    is CodaDetail.Album -> AlbumScreen(controller, detail.key)
+                    is CodaDetail.Artist -> ArtistScreen(controller, detail.name)
+                    is CodaDetail.Playlist -> PlaylistScreen(controller, detail.id)
+                    is CodaDetail.Smart -> SmartPlaylistScreen(controller, detail.id)
+                    is CodaDetail.Genre -> GenreScreen(controller, detail.name)
+                    is CodaDetail.Mix -> MixScreen(controller, detail.kind)
+                    is CodaDetail.Collection -> CollectionScreen(controller, detail.kind)
+                }
             }
-            is CodaDetail.Album -> AlbumScreen(controller, route.key)
-            is CodaDetail.Artist -> ArtistScreen(controller, route.name)
-            is CodaDetail.Playlist -> PlaylistScreen(controller, route.id)
-            is CodaDetail.Smart -> SmartPlaylistScreen(controller, route.id)
-            is CodaDetail.Genre -> GenreScreen(controller, route.name)
-            is CodaDetail.Mix -> MixScreen(controller, route.kind)
-            is CodaDetail.Collection -> CollectionScreen(controller, route.kind)
         }
 
         val showChrome = !controller.showSearch && !controller.showSettings && !controller.showNowPlaying
-        if (showChrome) {
+        AnimatedVisibility(
+            visible = showChrome,
+            modifier = Modifier.align(Alignment.BottomCenter),
+            enter = CodaMotion.riseEnter(fraction = 3f),
+            exit = CodaMotion.sinkExit(fraction = 3f),
+        ) {
             BottomChrome(
                 player = player,
                 currentTab = controller.tab,
@@ -340,114 +368,135 @@ fun CodaApp(player: PlayerController) {
                     controller.tab = it
                 },
                 onOpenPlayer = { controller.showNowPlaying = true },
-                modifier = Modifier.align(Alignment.BottomCenter),
             )
         }
 
-        if (controller.showSearch) SearchScreen(controller)
-        if (controller.showSettings) SettingsScreen(controller)
+        AnimatedVisibility(
+            visible = controller.showSearch,
+            enter = CodaMotion.riseEnter(fraction = 20f),
+            exit = CodaMotion.sinkExit(fraction = 28f, duration = 240),
+        ) { SearchScreen(controller) }
+        AnimatedVisibility(
+            visible = controller.showSettings,
+            enter = CodaMotion.slideInFrom(fraction = 10f),
+            exit = CodaMotion.slideOutTo(fraction = 12f),
+        ) { SettingsScreen(controller) }
 
         AnimatedVisibility(
             visible = controller.showNowPlaying,
-            enter = slideInVertically(initialOffsetY = { it }),
-            exit = slideOutVertically(targetOffsetY = { it }),
+            enter = fadeIn(tween(CodaMotion.NORMAL, easing = CodaMotion.Ease)) +
+                slideInVertically(tween(420, easing = CodaMotion.Ease)) { it },
+            exit = fadeOut(tween(CodaMotion.NORMAL, delayMillis = 40, easing = CodaMotion.Leave)) +
+                slideOutVertically(tween(CodaMotion.SLOW, easing = CodaMotion.Leave)) { it },
         ) {
             NowPlayingOverlay(controller)
         }
 
-        controller.sheet?.let { state -> CodaSheets(controller, state) }
+        // Sheets: the last sheet stays composed while it slides down and fades.
+        val sheet = controller.sheet
+        var lastSheet by remember { mutableStateOf<CodaSheetState?>(null) }
+        if (sheet != null) lastSheet = sheet
+        AnimatedVisibility(
+            visible = sheet != null,
+            enter = EnterTransition.None,
+            exit = fadeOut(tween(CodaMotion.NORMAL + 60, easing = CodaMotion.Leave)),
+        ) {
+            lastSheet?.let { state -> CodaSheets(controller, state, sheetVisible = sheet != null) }
+        }
     }
 }
 
 /** All modal sheets: track menus, add-to-playlist, new playlist, sleep timer, playlist menu. */
 @Composable
-fun CodaSheets(controller: CodaController, state: CodaSheetState) {
+fun CodaSheets(controller: CodaController, state: CodaSheetState, sheetVisible: Boolean) {
+    CodaSheet(visible = sheetVisible, onDismiss = { controller.sheet = null }) {
+        // One sheet can hand over to another (track menu to add-to-playlist): cross-fade the bodies.
+        Crossfade(targetState = state, animationSpec = tween(180, easing = CodaMotion.Ease), label = "sheetBody") { current ->
+            Column(Modifier.fillMaxWidth()) { SheetBody(controller, current) }
+        }
+    }
+}
+
+@Composable
+private fun SheetBody(controller: CodaController, state: CodaSheetState) {
     val player = controller.player
     val context = controller.context
     val colors = CodaTheme.colors
     when (state) {
         is CodaSheetState.TrackMenu -> {
             val track = state.track
-            CodaSheet(onDismiss = { controller.sheet = null }) {
-                SheetTrackHeader(controller, track)
-                SheetAction(CodaIcons.ArrowUp, "Play next") {
-                    player.playNext(track)
-                    controller.sheet = null
-                }
-                SheetAction(CodaIcons.AddToQueue, "Add to queue") {
-                    player.addToQueue(track)
-                    controller.sheet = null
-                }
-                SheetAction(CodaIcons.Plus, "Add to playlist") { controller.sheet = CodaSheetState.AddToPlaylist(track) }
-                val liked = track.id in controller.liked
-                SheetAction(if (liked) CodaIcons.HeartOff else CodaIcons.Heart, if (liked) "Remove from Liked Songs" else "Add to Liked Songs") {
-                    controller.toggleLike(track)
-                    controller.sheet = null
-                }
-                SheetAction(CodaIcons.Album, "Go to album") { controller.sheet = null; controller.openAlbum(track) }
-                SheetAction(CodaIcons.Artist, "Go to artist") { controller.sheet = null; controller.openArtist(track) }
+            SheetTrackHeader(controller, track)
+            SheetAction(CodaIcons.ArrowUp, "Play next") {
+                player.playNext(track)
+                controller.sheet = null
             }
+            SheetAction(CodaIcons.AddToQueue, "Add to queue") {
+                player.addToQueue(track)
+                controller.sheet = null
+            }
+            SheetAction(CodaIcons.Plus, "Add to playlist") { controller.sheet = CodaSheetState.AddToPlaylist(track) }
+            val liked = track.id in controller.liked
+            SheetAction(if (liked) CodaIcons.HeartOff else CodaIcons.Heart, if (liked) "Remove from Liked Songs" else "Add to Liked Songs") {
+                controller.toggleLike(track)
+                controller.sheet = null
+            }
+            SheetAction(CodaIcons.Album, "Go to album") { controller.sheet = null; controller.openAlbum(track) }
+            SheetAction(CodaIcons.Artist, "Go to artist") { controller.sheet = null; controller.openArtist(track) }
         }
         is CodaSheetState.NowPlayingMore -> {
             val track = state.track
-            CodaSheet(onDismiss = { controller.sheet = null }) {
-                SheetTrackHeader(controller, track)
-                SheetAction(CodaIcons.ArrowUp, "Play next") {
-                    player.playNext(track)
-                    controller.sheet = null
-                }
-                SheetAction(CodaIcons.AddToQueue, "Add to queue") {
-                    player.addToQueue(track)
-                    controller.sheet = null
-                }
-                SheetAction(CodaIcons.Plus, "Add to playlist") { controller.sheet = CodaSheetState.AddToPlaylist(track) }
-                SheetAction(CodaIcons.Moon, "Sleep timer") { controller.sheet = CodaSheetState.SleepTimer }
-                SheetAction(CodaIcons.Album, "Go to album") { controller.sheet = null; controller.showNowPlaying = false; controller.openAlbum(track) }
-                SheetAction(CodaIcons.Artist, "Go to artist") { controller.sheet = null; controller.showNowPlaying = false; controller.openArtist(track) }
+            SheetTrackHeader(controller, track)
+            SheetAction(CodaIcons.ArrowUp, "Play next") {
+                player.playNext(track)
+                controller.sheet = null
             }
+            SheetAction(CodaIcons.AddToQueue, "Add to queue") {
+                player.addToQueue(track)
+                controller.sheet = null
+            }
+            SheetAction(CodaIcons.Plus, "Add to playlist") { controller.sheet = CodaSheetState.AddToPlaylist(track) }
+            SheetAction(CodaIcons.Moon, "Sleep timer") { controller.sheet = CodaSheetState.SleepTimer }
+            SheetAction(CodaIcons.Album, "Go to album") { controller.sheet = null; controller.showNowPlaying = false; controller.openAlbum(track) }
+            SheetAction(CodaIcons.Artist, "Go to artist") { controller.sheet = null; controller.showNowPlaying = false; controller.openArtist(track) }
         }
         is CodaSheetState.AddToPlaylist -> {
             val track = state.track
-            CodaSheet(onDismiss = { controller.sheet = null }) {
-                Box(Modifier.fillMaxWidth().padding(start = 22.dp, end = 22.dp, bottom = 8.dp)) {
-                    CodaText("Add to playlist", style = CodaType.SectionTitle)
-                }
-                val playlists = controller.playlists
-                if (playlists.isEmpty()) {
-                    CodaText(
-                        "No playlists yet",
-                        style = CodaType.Secondary,
-                        color = colors.textSecondary,
-                        modifier = Modifier.padding(horizontal = 22.dp, vertical = 10.dp),
-                    )
-                }
-                playlists.forEach { playlist ->
-                    SheetAction(CodaIcons.List, playlist.name, detail = "${playlist.trackIds.size} songs") { controller.addToPlaylist(track, playlist) }
-                }
-                SheetAction(CodaIcons.Plus, "New playlist") { controller.sheet = CodaSheetState.NewPlaylist(track.id) }
+            Box(Modifier.fillMaxWidth().padding(start = 22.dp, end = 22.dp, bottom = 8.dp)) {
+                CodaText("Add to playlist", style = CodaType.SectionTitle)
             }
+            val playlists = controller.playlists
+            if (playlists.isEmpty()) {
+                CodaText(
+                    "No playlists yet",
+                    style = CodaType.Secondary,
+                    color = colors.textSecondary,
+                    modifier = Modifier.padding(horizontal = 22.dp, vertical = 10.dp),
+                )
+            }
+            playlists.forEach { playlist ->
+                SheetAction(CodaIcons.List, playlist.name, detail = "${playlist.trackIds.size} songs") { controller.addToPlaylist(track, playlist) }
+            }
+            SheetAction(CodaIcons.Plus, "New playlist") { controller.sheet = CodaSheetState.NewPlaylist(track.id) }
         }
         is CodaSheetState.NewPlaylist -> NewPlaylistSheet(controller, state.firstTrackId)
         CodaSheetState.SleepTimer -> {
-            CodaSheet(onDismiss = { controller.sheet = null }) {
-                Box(Modifier.fillMaxWidth().padding(start = 22.dp, end = 22.dp, bottom = 8.dp)) {
-                    CodaText("Sleep timer", style = CodaType.SectionTitle)
-                }
-                listOf(5, 15, 30, 60).forEach { minutes ->
-                    val label = if (minutes == 60) "1 hour" else "$minutes minutes"
-                    SheetAction(CodaIcons.Moon, label) {
-                        player.startSleepTimer(minutes)
-                        controller.sheet = null
-                    }
-                }
-                SheetAction(CodaIcons.Clock, "End of current song") {
-                    player.stopAtEndOfTrack()
+            Box(Modifier.fillMaxWidth().padding(start = 22.dp, end = 22.dp, bottom = 8.dp)) {
+                CodaText("Sleep timer", style = CodaType.SectionTitle)
+            }
+            listOf(5, 15, 30, 60).forEach { minutes ->
+                val label = if (minutes == 60) "1 hour" else "$minutes minutes"
+                SheetAction(CodaIcons.Moon, label) {
+                    player.startSleepTimer(minutes)
                     controller.sheet = null
                 }
-                SheetAction(CodaIcons.Close, "Turn off timer", destructive = true) {
-                    player.cancelSleepTimer()
-                    controller.sheet = null
-                }
+            }
+            SheetAction(CodaIcons.Clock, "End of current song") {
+                player.stopAtEndOfTrack()
+                controller.sheet = null
+            }
+            SheetAction(CodaIcons.Close, "Turn off timer", destructive = true) {
+                player.cancelSleepTimer()
+                controller.sheet = null
             }
         }
         is CodaSheetState.AlbumMenu -> {
@@ -455,50 +504,46 @@ fun CodaSheets(controller: CodaController, state: CodaSheetState) {
                 groupAlbums(controller.tracks, controller.parsing).firstOrNull { it.key == state.key }
             }
             val list = album?.tracks.orEmpty()
-            CodaSheet(onDismiss = { controller.sheet = null }) {
-                Box(Modifier.fillMaxWidth().padding(start = 22.dp, end = 22.dp, bottom = 8.dp)) {
-                    CodaText(album?.title ?: "Album", style = CodaType.SectionTitle, maxLines = 1)
-                }
-                SheetAction(CodaIcons.Shuffle, "Shuffle album") {
-                    controller.shuffle(list)
-                    controller.sheet = null
-                }
-                SheetAction(CodaIcons.ArrowUp, "Play next") {
-                    list.asReversed().forEach { player.playNext(it) }
-                    controller.sheet = null
-                }
-                SheetAction(CodaIcons.AddToQueue, "Add to queue") {
-                    list.forEach { player.addToQueue(it) }
-                    controller.sheet = null
-                }
+            Box(Modifier.fillMaxWidth().padding(start = 22.dp, end = 22.dp, bottom = 8.dp)) {
+                CodaText(album?.title ?: "Album", style = CodaType.SectionTitle, maxLines = 1)
+            }
+            SheetAction(CodaIcons.Shuffle, "Shuffle album") {
+                controller.shuffle(list)
+                controller.sheet = null
+            }
+            SheetAction(CodaIcons.ArrowUp, "Play next") {
+                list.asReversed().forEach { player.playNext(it) }
+                controller.sheet = null
+            }
+            SheetAction(CodaIcons.AddToQueue, "Add to queue") {
+                list.forEach { player.addToQueue(it) }
+                controller.sheet = null
             }
         }
         is CodaSheetState.PlaylistMenu -> {
             val playlist = state.playlist
-            CodaSheet(onDismiss = { controller.sheet = null }) {
-                Box(Modifier.fillMaxWidth().padding(start = 22.dp, end = 22.dp, bottom = 8.dp)) {
-                    CodaText(playlist.name, style = CodaType.SectionTitle, maxLines = 1)
-                }
-                val list = remember(playlist.trackIds, controller.tracks) {
-                    playlist.trackIds.mapNotNull { id -> controller.tracks.firstOrNull { it.id == id } }
-                }
-                SheetAction(CodaIcons.Play, "Play") {
-                    controller.playAll(list)
-                    controller.sheet = null
-                }
-                SheetAction(CodaIcons.Shuffle, "Shuffle") {
-                    controller.shuffle(list)
-                    controller.sheet = null
-                }
-                SheetAction(CodaIcons.AddToQueue, "Add to queue") {
-                    list.forEach { player.addToQueue(it) }
-                    controller.sheet = null
-                }
-                SheetAction(CodaIcons.Trash, "Delete playlist", destructive = true) {
-                    PlaylistStore.delete(context, playlist.id)
-                    controller.sheet = null
-                    if ((controller.detail as? CodaDetail.Playlist)?.id == playlist.id) controller.detail = null
-                }
+            Box(Modifier.fillMaxWidth().padding(start = 22.dp, end = 22.dp, bottom = 8.dp)) {
+                CodaText(playlist.name, style = CodaType.SectionTitle, maxLines = 1)
+            }
+            val list = remember(playlist.trackIds, controller.tracks) {
+                playlist.trackIds.mapNotNull { id -> controller.tracks.firstOrNull { it.id == id } }
+            }
+            SheetAction(CodaIcons.Play, "Play") {
+                controller.playAll(list)
+                controller.sheet = null
+            }
+            SheetAction(CodaIcons.Shuffle, "Shuffle") {
+                controller.shuffle(list)
+                controller.sheet = null
+            }
+            SheetAction(CodaIcons.AddToQueue, "Add to queue") {
+                list.forEach { player.addToQueue(it) }
+                controller.sheet = null
+            }
+            SheetAction(CodaIcons.Trash, "Delete playlist", destructive = true) {
+                PlaylistStore.delete(context, playlist.id)
+                controller.sheet = null
+                if ((controller.detail as? CodaDetail.Playlist)?.id == playlist.id) controller.detail = null
             }
         }
     }
@@ -524,26 +569,24 @@ private fun SheetTrackHeader(controller: CodaController, track: Track) {
 @Composable
 private fun NewPlaylistSheet(controller: CodaController, firstTrackId: Long?) {
     var name by remember { mutableStateOf("") }
-    CodaSheet(onDismiss = { controller.sheet = null }) {
-        Box(Modifier.fillMaxWidth().padding(start = 22.dp, end = 22.dp, bottom = 10.dp)) {
-            CodaText("New playlist", style = CodaType.SectionTitle)
-        }
-        CodaInput(
-            value = name,
-            onValueChange = { name = it },
-            placeholder = "Playlist name",
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 22.dp),
-        )
-        Box(Modifier.height(12.dp))
-        PlayPill(
-            text = "Create",
-            onClick = {
-                val clean = name.trim().ifEmpty { "New playlist" }
-                val created = controller.createPlaylist(clean, firstTrackId)
-                if (firstTrackId == null) controller.open(CodaDetail.Playlist(created.id))
-            },
-            icon = null,
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 22.dp),
-        )
+    Box(Modifier.fillMaxWidth().padding(start = 22.dp, end = 22.dp, bottom = 10.dp)) {
+        CodaText("New playlist", style = CodaType.SectionTitle)
     }
+    CodaInput(
+        value = name,
+        onValueChange = { name = it },
+        placeholder = "Playlist name",
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 22.dp),
+    )
+    Box(Modifier.height(12.dp))
+    PlayPill(
+        text = "Create",
+        onClick = {
+            val clean = name.trim().ifEmpty { "New playlist" }
+            val created = controller.createPlaylist(clean, firstTrackId)
+            if (firstTrackId == null) controller.open(CodaDetail.Playlist(created.id))
+        },
+        icon = null,
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 22.dp),
+    )
 }

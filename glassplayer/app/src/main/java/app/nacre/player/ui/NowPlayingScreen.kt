@@ -1,6 +1,13 @@
 package app.nacre.player.ui
 
 import android.media.AudioManager
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.ScrollState
@@ -80,21 +87,29 @@ fun NowPlayingOverlay(controller: CodaController) {
     val palette = rememberPalette(track)
     Box(Modifier.fillMaxSize()) {
         BlurBackdrop(backdropArt, palette, Modifier.matchParentSize())
-        when (mode) {
-            NowPlayingMode.Player -> PlayerBody(
-                controller = controller,
-                track = track,
-                coverArt = coverArt,
-                onOpenLyrics = { mode = NowPlayingMode.Lyrics },
-                onOpenQueue = { mode = NowPlayingMode.Queue },
-            )
-            NowPlayingMode.Lyrics -> LyricsBody(
-                controller = controller,
-                track = track,
-                coverArt = coverArt,
-                onBack = { mode = NowPlayingMode.Player },
-            )
-            NowPlayingMode.Queue -> QueueBody(controller, onClose = { mode = NowPlayingMode.Player })
+        // Player, lyrics and queue cross-fade with a small rise on the GPU.
+        AnimatedContent(
+            targetState = mode,
+            modifier = Modifier.fillMaxSize(),
+            transitionSpec = { CodaMotion.modeTransform() },
+            label = "npMode",
+        ) { current ->
+            when (current) {
+                NowPlayingMode.Player -> PlayerBody(
+                    controller = controller,
+                    track = track,
+                    coverArt = coverArt,
+                    onOpenLyrics = { mode = NowPlayingMode.Lyrics },
+                    onOpenQueue = { mode = NowPlayingMode.Queue },
+                )
+                NowPlayingMode.Lyrics -> LyricsBody(
+                    controller = controller,
+                    track = track,
+                    coverArt = coverArt,
+                    onBack = { mode = NowPlayingMode.Player },
+                )
+                NowPlayingMode.Queue -> QueueBody(controller, onClose = { mode = NowPlayingMode.Player })
+            }
         }
     }
 }
@@ -192,17 +207,14 @@ private fun PlayerBody(
                 }
             }
             Spacer(Modifier.height(12.dp))
-            CodaSlider(
-                value = fraction,
+            ProgressSlider(
+                fraction = fraction,
+                scrubbing = scrub != null,
                 onValueChange = { scrub = it },
                 onValueChangeFinished = {
                     scrub?.let { player.seekToFraction(it) }
                     scrub = null
                 },
-                activeColor = Color.White,
-                inactiveColor = Color.White.copy(alpha = 0.30f),
-                height = 22.dp,
-                trackHeight = 5.dp,
             )
             Row(Modifier.fillMaxWidth().padding(horizontal = 2.dp), verticalAlignment = Alignment.CenterVertically) {
                 CodaText(
@@ -244,6 +256,29 @@ private fun PlayerBody(
     }
 }
 
+/**
+ * Progress bar: glides between the position updates so it never jumps, and
+ * follows the finger at once while the user drags. Only this small composable
+ * reads the animated value; its Canvas redraw is drawn by the GPU.
+ */
+@Composable
+private fun ProgressSlider(fraction: Float, scrubbing: Boolean, onValueChange: (Float) -> Unit, onValueChangeFinished: () -> Unit) {
+    val shown by animateFloatAsState(
+        targetValue = fraction,
+        animationSpec = if (scrubbing) snap() else tween(250, easing = LinearEasing),
+        label = "progress",
+    )
+    CodaSlider(
+        value = shown,
+        onValueChange = onValueChange,
+        onValueChangeFinished = onValueChangeFinished,
+        activeColor = Color.White,
+        inactiveColor = Color.White.copy(alpha = 0.30f),
+        height = 22.dp,
+        trackHeight = 5.dp,
+    )
+}
+
 @Composable
 private fun TransportRow(player: PlayerController) {
     val shuffleOn = player.queue.shuffled
@@ -252,12 +287,14 @@ private fun TransportRow(player: PlayerController) {
         TransportToggle(CodaIcons.Shuffle, active = shuffleOn, onClick = { player.setShuffle(!shuffleOn) })
         TransportButton(CodaFilledIcons.Previous, onClick = { player.previous() }, size = 36.dp)
         Box(Modifier.size(64.dp).clip(CircleShape).tap { player.togglePlayPause() }, contentAlignment = Alignment.Center) {
-            Image(
-                imageVector = if (player.isPlaying) CodaFilledIcons.Pause else CodaFilledIcons.Play,
-                contentDescription = null,
-                modifier = Modifier.size(46.dp),
-                colorFilter = ColorFilter.tint(Color.White),
-            )
+            Crossfade(targetState = player.isPlaying, animationSpec = tween(180, easing = CodaMotion.Ease), label = "playPause") { playing ->
+                Image(
+                    imageVector = if (playing) CodaFilledIcons.Pause else CodaFilledIcons.Play,
+                    contentDescription = null,
+                    modifier = Modifier.size(46.dp),
+                    colorFilter = ColorFilter.tint(Color.White),
+                )
+            }
         }
         TransportButton(CodaFilledIcons.Next, onClick = { player.next() }, size = 36.dp)
         TransportToggle(
@@ -277,11 +314,21 @@ private fun TransportButton(icon: ImageVector, onClick: () -> Unit, size: Dp) {
 
 @Composable
 private fun TransportToggle(icon: ImageVector, active: Boolean, onClick: () -> Unit) {
+    val fill by animateColorAsState(
+        targetValue = if (active) Color.White.copy(alpha = 0.18f) else Color.Transparent,
+        animationSpec = tween(200, easing = CodaMotion.Ease),
+        label = "toggleFill",
+    )
+    val tint by animateColorAsState(
+        targetValue = if (active) Color.White else Color.White.copy(alpha = 0.85f),
+        animationSpec = tween(200, easing = CodaMotion.Ease),
+        label = "toggleTint",
+    )
     Box(
         modifier = Modifier
             .size(40.dp)
             .clip(RoundedCornerShape(12.dp))
-            .background(if (active) Color.White.copy(alpha = 0.18f) else Color.Transparent)
+            .background(fill)
             .tap(onClick),
         contentAlignment = Alignment.Center,
     ) {
@@ -289,7 +336,7 @@ private fun TransportToggle(icon: ImageVector, active: Boolean, onClick: () -> U
             imageVector = icon,
             contentDescription = null,
             modifier = Modifier.size(22.dp),
-            colorFilter = ColorFilter.tint(if (active) Color.White else Color.White.copy(alpha = 0.85f)),
+            colorFilter = ColorFilter.tint(tint),
         )
     }
 }
@@ -421,12 +468,14 @@ private fun SyncedLyrics(lyrics: Lyrics, positionMs: Long, state: LazyListState,
         itemsIndexed(lines) { index, line ->
             val isActive = index == active
             val distance = if (active == null) 99 else abs(index - active)
-            val alpha = when {
+            val targetAlpha = when {
                 isActive -> 1f
                 distance == 1 -> 0.44f
                 distance == 2 -> 0.27f
                 else -> 0.16f
             }
+            // Brightness glides to the new line instead of snapping.
+            val alpha by animateFloatAsState(targetAlpha, tween(CodaMotion.SLOW, easing = CodaMotion.Ease), label = "lyricAlpha")
             CodaText(
                 text = line.text.ifBlank { " " },
                 style = CodaType.SectionTitle.copy(
@@ -528,11 +577,16 @@ private fun QueueBody(controller: CodaController, onClose: () -> Unit) {
 @Composable
 private fun QueueRow(track: Track, active: Boolean, onClick: () -> Unit) {
     val art = rememberTrackArt(track, 128)
+    val fill by animateColorAsState(
+        targetValue = if (active) Color.White.copy(alpha = 0.16f) else Color.Transparent,
+        animationSpec = tween(220, easing = CodaMotion.Ease),
+        label = "queueActive",
+    )
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(14.dp))
-            .background(if (active) Color.White.copy(alpha = 0.16f) else Color.Transparent)
+            .background(fill)
             .tap(onClick)
             .padding(horizontal = 8.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,

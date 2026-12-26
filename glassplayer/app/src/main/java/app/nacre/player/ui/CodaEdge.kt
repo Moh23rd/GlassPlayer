@@ -1,16 +1,21 @@
 package app.nacre.player.ui
 
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -39,6 +44,11 @@ fun statusBarHeight(): Dp = WindowInsets.statusBars.asPaddingValues().calculateT
 @Composable
 fun navigationBarHeight(): Dp = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
+/** Keeps content out of side cutouts (waterfall edges). Zero on phones with top cutouts only. */
+@Composable
+fun Modifier.cutoutSidePadding(): Modifier =
+    windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal))
+
 /**
  * Top edge effect for pages that scroll up. The page draws edge-to-edge and
  * gets a progressive blur at the top: the blur is strongest at the status bar
@@ -60,7 +70,11 @@ fun ScrollEdgeBlur(
     tint: Color = CodaTheme.colors.background,
     content: @Composable () -> Unit,
 ) {
-    val strength by animateFloatAsState(if (visible) 1f else 0f, label = "edgeBlur")
+    val strength by animateFloatAsState(
+        targetValue = if (visible) 1f else 0f,
+        animationSpec = tween(CodaMotion.NORMAL + 20, easing = CodaMotion.Ease),
+        label = "edgeBlur",
+    )
     Box(modifier.fillMaxSize()) {
         Box(
             modifier = Modifier
@@ -113,7 +127,11 @@ fun ShelfRow(
     content: LazyListScope.() -> Unit,
 ) {
     val state = rememberLazyListState()
-    val alpha by animateFloatAsState(if (state.canScrollForward) 1f else 0f, label = "shelfFade")
+    val alpha by animateFloatAsState(
+        targetValue = if (state.canScrollForward) 1f else 0f,
+        animationSpec = tween(240, easing = CodaMotion.Ease),
+        label = "shelfFade",
+    )
     val fadeWidth = 40.dp
     Box(
         modifier
