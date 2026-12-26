@@ -66,14 +66,22 @@ import app.nacre.player.lyrics.LyricsParser
 import app.nacre.player.lyrics.LyricsSource
 import app.nacre.player.player.PlayerController
 import app.nacre.player.player.RepeatMode
+import app.nacre.player.ui.theme.AlloRound
 import app.nacre.player.ui.theme.CodaTheme
 import app.nacre.player.ui.theme.CodaType
+import app.nacre.player.ui.theme.alloStyle
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
 private enum class NowPlayingMode { Player, Lyrics, Queue }
 
 /** Full-screen Now Playing layer with the lyrics and queue views on the same blurred backdrop. */
+// Allo styles for the lines that change size or weight on their own; built once.
+private val ArtistLineStyle = alloStyle(19f, 24f, FontWeight.Normal, tracking = 0.05f, roundness = AlloRound.Body)
+private val LyricActiveStyle = alloStyle(28f, 35f, FontWeight.Bold, tracking = -0.25f, roundness = AlloRound.Title)
+private val LyricIdleStyle = alloStyle(26f, 33f, FontWeight.Bold, tracking = -0.25f, roundness = AlloRound.Title)
+private val PlainLyricStyle = alloStyle(20f, 28f, FontWeight.SemiBold, tracking = -0.05f, roundness = AlloRound.Title)
+
 @Composable
 fun NowPlayingOverlay(controller: CodaController) {
     val track = controller.player.currentTrack
@@ -188,10 +196,10 @@ private fun PlayerBody(
             Spacer(Modifier.height(20.dp))
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    CodaText(track.title, style = CodaType.SectionTitle.copy(fontSize = 22.sp, lineHeight = 27.sp), color = Color.White, maxLines = 1)
+                    CodaText(track.title, style = CodaType.SectionTitle, color = Color.White, maxLines = 1)
                     CodaText(
                         track.artist.ifBlank { "Unknown artist" },
-                        style = CodaType.Body.copy(fontSize = 19.sp, lineHeight = 24.sp),
+                        style = ArtistLineStyle,
                         color = Color.White.copy(alpha = 0.82f),
                         maxLines = 1,
                     )
@@ -219,7 +227,7 @@ private fun PlayerBody(
             Row(Modifier.fillMaxWidth().padding(horizontal = 2.dp), verticalAlignment = Alignment.CenterVertically) {
                 CodaText(
                     formatTime(scrub?.let { (it * duration).toLong() } ?: position),
-                    style = CodaType.Secondary.copy(fontSize = 13.sp),
+                    style = CodaType.Secondary,
                     color = Color.White.copy(alpha = 0.8f),
                 )
                 Spacer(Modifier.weight(1f))
@@ -227,7 +235,7 @@ private fun PlayerBody(
                 Spacer(Modifier.weight(1f))
                 CodaText(
                     "-" + formatTime((duration - position).coerceAtLeast(0L)),
-                    style = CodaType.Secondary.copy(fontSize = 13.sp),
+                    style = CodaType.Secondary,
                     color = Color.White.copy(alpha = 0.8f),
                 )
             }
@@ -478,11 +486,7 @@ private fun SyncedLyrics(lyrics: Lyrics, positionMs: Long, state: LazyListState,
             val alpha by animateFloatAsState(targetAlpha, tween(CodaMotion.SLOW, easing = CodaMotion.Ease), label = "lyricAlpha")
             CodaText(
                 text = line.text.ifBlank { " " },
-                style = CodaType.SectionTitle.copy(
-                    fontSize = if (isActive) 28.sp else 26.sp,
-                    lineHeight = if (isActive) 35.sp else 33.sp,
-                    fontWeight = FontWeight.Bold,
-                ),
+                style = if (isActive) LyricActiveStyle else LyricIdleStyle,
                 color = Color.White.copy(alpha = alpha),
                 modifier = Modifier
                     .fillMaxWidth()
@@ -504,7 +508,7 @@ private fun PlainLyrics(lines: List<LyricLine>, scroll: ScrollState, topPad: Dp,
         lines.forEach { line ->
             CodaText(
                 line.text,
-                style = CodaType.CardTitle.copy(fontSize = 20.sp, lineHeight = 28.sp, fontWeight = FontWeight.SemiBold),
+                style = PlainLyricStyle,
                 color = Color.White.copy(alpha = 0.86f),
             )
         }

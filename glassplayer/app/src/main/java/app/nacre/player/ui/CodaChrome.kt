@@ -124,7 +124,7 @@ fun TrackRow(
                     CodaIcon(CodaIcons.More, colors.textSecondary, size = 18.dp)
                 }
             }
-            CodaText(formatTime(track.durationMs), style = CodaType.Secondary.copy(fontSize = 13.sp), color = colors.textSecondary, maxLines = 1)
+            CodaText(formatTime(track.durationMs), style = CodaType.Secondary, color = colors.textSecondary, maxLines = 1)
         }
     }
 }
@@ -150,7 +150,7 @@ fun MiniPlayer(player: PlayerController, track: Track, onOpen: () -> Unit, modif
         ArtworkImage(art, Modifier.size(44.dp), corner = 10.dp, seed = track.album.ifBlank { track.title }, glyph = CodaIcons.MusicNote, glyphSize = 18.dp)
         Column(Modifier.weight(1f)) {
             CodaText(track.title, style = CodaType.CardTitle.copy(fontSize = 15.sp), maxLines = 1)
-            CodaText(track.artist.ifBlank { "Nacre" }, style = CodaType.Secondary.copy(fontSize = 13.sp), color = colors.textSecondary, maxLines = 1)
+            CodaText(track.artist.ifBlank { "Nacre" }, style = CodaType.Secondary, color = colors.textSecondary, maxLines = 1)
         }
         MiniPlayerButton(CodaIcons.Previous, onClick = { player.previous() })
         Box(Modifier.size(34.dp).clip(CircleShape).tap { player.togglePlayPause() }, contentAlignment = Alignment.Center) {

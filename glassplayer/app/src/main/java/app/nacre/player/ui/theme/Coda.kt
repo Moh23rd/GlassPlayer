@@ -8,8 +8,13 @@ import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
+import app.nacre.player.R
 
 /** Colour tokens of the rebuilt Nacre interface (iOS-style light and dark palettes). */
 @Immutable
@@ -80,17 +85,78 @@ object CodaTheme {
         get() = LocalCodaColors.current
 }
 
-/** Type scale, close to the iOS Dynamic Type roles the layout follows. */
+/** Allo roundness by role: display and titles a little sharper, labels roundest. */
+object AlloRound {
+    const val Display = 34f
+    const val Title = 42f
+    const val Body = 48f
+    const val Label = 56f
+}
+
+/**
+ * Allo (https://allo.joshpuckett.me) on one optical size and roundness, from
+ * the one bundled variable font. Each weight pins its own wght value (a
+ * slightly fuller text weight, a calm medium, a clear semibold, a bold), so
+ * Compose never fakes a bold.
+ */
+private fun alloFamily(opsz: Float, rond: Float): FontFamily {
+    fun face(weight: FontWeight, wght: Int) = Font(
+        resId = R.font.allo_variable,
+        weight = weight,
+        style = FontStyle.Normal,
+        variationSettings = FontVariation.Settings(
+            FontVariation.weight(wght),
+            FontVariation.Setting("opsz", opsz),
+            FontVariation.Setting("ROND", rond),
+        ),
+    )
+    return FontFamily(
+        face(FontWeight.Normal, 425),
+        face(FontWeight.Medium, 540),
+        face(FontWeight.SemiBold, 610),
+        face(FontWeight.Bold, 700),
+    )
+}
+
+/** Optical size for a text size, clamped to Allo's 9..32 range. */
+private fun opszFor(size: Float): Float = when {
+    size >= 30f -> 32f
+    size >= 22f -> 26f
+    size >= 18f -> 20f
+    size >= 15f -> 16f
+    else -> size.coerceAtLeast(9f)
+}
+
+/**
+ * Allo text style for one size. Optical size follows the font size, roundness
+ * follows the role, and tracking stays close to Allo's own spacing. Sizes stay
+ * in sp, so Android's font scale changes every style together.
+ */
+fun alloStyle(
+    fontSize: Float,
+    lineHeight: Float,
+    weight: FontWeight,
+    tracking: Float = 0f,
+    roundness: Float = AlloRound.Title,
+): TextStyle = TextStyle(
+    fontFamily = alloFamily(opszFor(fontSize), roundness),
+    fontWeight = weight,
+    fontSize = fontSize.sp,
+    lineHeight = lineHeight.sp,
+    letterSpacing = tracking.sp,
+)
+
+/** Type scale in Allo, close to the iOS Dynamic Type roles the layout follows. */
 object CodaType {
-    val PageTitle = TextStyle(fontSize = 34.sp, lineHeight = 40.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.2.sp)
-    val SectionTitle = TextStyle(fontSize = 22.sp, lineHeight = 27.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.2.sp)
-    val DetailTitle = TextStyle(fontSize = 26.sp, lineHeight = 31.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.2.sp)
-    val CardTitle = TextStyle(fontSize = 17.sp, lineHeight = 21.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.1.sp)
-    val TrackTitle = TextStyle(fontSize = 16.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium, letterSpacing = 0.1.sp)
-    val Body = TextStyle(fontSize = 16.sp, lineHeight = 21.sp, fontWeight = FontWeight.Normal, letterSpacing = 0.1.sp)
-    val Secondary = TextStyle(fontSize = 14.sp, lineHeight = 18.sp, fontWeight = FontWeight.Normal, letterSpacing = 0.1.sp)
-    val Caption = TextStyle(fontSize = 12.sp, lineHeight = 15.sp, fontWeight = FontWeight.Normal, letterSpacing = 0.1.sp)
-    val Badge = TextStyle(fontSize = 11.sp, lineHeight = 13.sp, fontWeight = FontWeight.Medium, letterSpacing = 0.1.sp)
-    val TabLabel = TextStyle(fontSize = 10.sp, lineHeight = 12.sp, fontWeight = FontWeight.Medium, letterSpacing = 0.1.sp)
-    val Button = TextStyle(fontSize = 16.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.1.sp)
+    val PageTitle = alloStyle(34f, 42f, FontWeight.Bold, tracking = -0.5f, roundness = AlloRound.Display)
+    val SectionTitle = alloStyle(22f, 27f, FontWeight.SemiBold, tracking = -0.1f, roundness = AlloRound.Title)
+    val DetailTitle = alloStyle(26f, 32f, FontWeight.Bold, tracking = -0.25f, roundness = AlloRound.Title)
+    val CardTitle = alloStyle(17f, 21f, FontWeight.SemiBold, tracking = 0f, roundness = AlloRound.Title)
+    val TrackTitle = alloStyle(16f, 20f, FontWeight.Medium, tracking = 0f, roundness = AlloRound.Title)
+    val Body = alloStyle(16f, 21f, FontWeight.Normal, tracking = 0.05f, roundness = AlloRound.Body)
+    val Secondary = alloStyle(13f, 18f, FontWeight.Normal, tracking = 0.05f, roundness = AlloRound.Body)
+    val Caption = alloStyle(12f, 15f, FontWeight.Normal, tracking = 0.15f, roundness = AlloRound.Body)
+    val Badge = alloStyle(11f, 14f, FontWeight.Medium, tracking = 0.3f, roundness = AlloRound.Label)
+    val TabLabel = alloStyle(10f, 13f, FontWeight.Medium, tracking = 0.25f, roundness = AlloRound.Label)
+    val Button = alloStyle(16f, 21f, FontWeight.SemiBold, tracking = 0.1f, roundness = AlloRound.Label)
 }
