@@ -1,10 +1,16 @@
 package app.nacre.player.ui.shell
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -31,6 +37,7 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -42,13 +49,18 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
@@ -78,6 +90,7 @@ import app.nacre.player.ux.SkipDirection
 import app.nacre.player.ux.UxSettingsStore
 import app.nacre.player.ux.swipeSkipDirection
 import dev.supergooey.materialglass.glass.GlassScope
+import kotlin.math.abs
 import kotlin.math.roundToInt
 
 /**
@@ -107,6 +120,9 @@ object AmChrome {
 
     /** Furthest the mini-player content follows a swipe. */
     val SwipeMax: Dp = 150.dp
+
+    /** How far the chrome slides down and fades out while an overlay is open. */
+    val HideTravel: Dp = 24.dp
 
     /**
      * Bottom padding for scrolling screen content: the bars plus their gaps
@@ -168,9 +184,12 @@ class ChromeCollapseLogic(
 /** The result of [rememberChromeCollapse]: attach [connection] to the scrolling content. */
 class ChromeCollapse internal constructor(
     val connection: NestedScrollConnection,
-    val collapsed: Boolean,
+    private val state: State<Boolean>,
     val reset: () -> Unit,
-)
+) {
+    /** True while the content scrolls forward and the chrome sits low. */
+    val collapsed: Boolean get() = state.value
+}
 
 /**
  * Tracks [ChromeCollapseLogic] through nested scroll so the bottom chrome
@@ -189,28 +208,27 @@ fun rememberChromeCollapse(): ChromeCollapse {
             )
         }
     }
-    var collapsed by remember(logic) { mutableStateOf(false) }
+    val state = remember(logic) { mutableStateOf(false) }
     val connection = remember(logic) {
         object : NestedScrollConnection {
-            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
-                if (available.y != 0f) {
+            override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+                if (consumed.y != 0f) {
                     // Finger up (scrolling forward) gives a negative y.
-                    val now = logic.onScroll(-available.y)
-                    if (now != collapsed) collapsed = now
+                    val now = logic.onScroll(-consumed.y)
+                    if (now != state.value) state.value = now
                 }
                 return Offset.Zero
             }
         }
     }
-    return remember(connection, collapsed) {
-        ChromeCollapse(
-            connection = connection,
-            collapsed = collapsed,
-            reset = {
-                logic.reset()
-                collapsed = false
-            },
-        )
+    val reset = remember(logic) {
+        {
+            logic.reset()
+            state.value = false
+        }
+    }
+    return remember(connection, state, reset) {
+        ChromeCollapse(connection = connection, state = state, reset = reset)
     }
 }
 
@@ -235,15 +253,24 @@ fun GlassScope.AmPlayerChrome(
 ) {
     val homeLabel = stringResource(R.string.am_tab_home)
     val libraryLabel = stringResource(R.string.am_tab_library)
-    val entries = remember(tabs, homeLabel, libraryLabel) {
-        tabs.mapNotNull { tab ->
+    val searchLabel = stringResource(R.string.am_tab_search)
+    val entries = remember(tabs, homeLabel, libraryLabel, searchLabel) {
+        val content = tabs.mapNotNull { tab ->
             when (tab) {
                 AppTab.Home -> AmTabEntry(tab, homeLabel, GenIcons.Rounded.Home)
                 AppTab.Library -> AmTabEntry(tab, libraryLabel, GenIcons.Rounded.LibraryMusic)
                 AppTab.Search -> null
             }
         }
+        // When Search is the only visible tab, the pill holds it in place of
+        // the separate Search circle.
+        if (content.isEmpty() && AppTab.Search in tabs) {
+            listOf(AmTabEntry(AppTab.Search, searchLabel, GenIcons.Rounded.Search))
+        } else {
+            content
+        }
     }
+    val searchInPill = entries.any { it.tab == AppTab.Search }
     val track = controller.currentTrack
     val artwork = rememberTrackArtwork(track, 256)
     val duration = controller.durationMs
@@ -280,7 +307,7 @@ fun GlassScope.AmPlayerChrome(
         onSelectTab = onSelectTab,
         onSearchClick = { onSelectTab(AppTab.Search) },
         modifier = modifier,
-        showSearch = showSearch,
+        showSearch = showSearch && !searchInPill,
         collapsed = collapsed,
         visible = visible,
         miniPlayer = miniPlayer,
@@ -290,8 +317,8 @@ fun GlassScope.AmPlayerChrome(
 /**
  * The stateless bottom chrome: the mini-player slot (when a track is loaded)
  * above the tab pill and Search circle. With [collapsed] the whole chrome
- * sits [AmChrome.CollapseTravel] lower, and it is not composed at all while
- * [visible] is false (an overlay is open).
+ * sits [AmChrome.CollapseTravel] lower. While [visible] is false (an overlay
+ * is open) it slides down [AmChrome.HideTravel] and fades out over `Quick`.
  */
 @Composable
 fun GlassScope.AmBottomChrome(
@@ -305,7 +332,6 @@ fun GlassScope.AmBottomChrome(
     visible: Boolean = true,
     miniPlayer: (@Composable () -> Unit)? = null,
 ) {
-    if (!visible) return
     val colors = NacreTheme.colors
     val reduced = NacreTheme.reducedMotion
     val haptics = rememberAmHaptics()
@@ -315,50 +341,60 @@ fun GlassScope.AmBottomChrome(
         animationSpec = NacreMotion.quick(reduced),
         label = "amChromeShift",
     )
-    Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .offset { IntOffset(0, shift.roundToPx()) },
-        contentAlignment = Alignment.BottomCenter,
+    val hideTravel = with(LocalDensity.current) { AmChrome.HideTravel.roundToPx() }
+    AnimatedVisibility(
+        visible = visible,
+        modifier = modifier,
+        enter = fadeIn(NacreMotion.quick(reduced)) +
+            slideInVertically(NacreMotion.quick(reduced)) { hideTravel },
+        exit = fadeOut(NacreMotion.quick(reduced)) +
+            slideOutVertically(NacreMotion.quick(reduced)) { hideTravel },
     ) {
-        Column(
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .windowInsetsPadding(WindowInsets.navigationBars)
-                .padding(bottom = AmChrome.BottomMargin),
-            horizontalAlignment = Alignment.CenterHorizontally,
+                .offset { IntOffset(0, shift.roundToPx()) },
+            contentAlignment = Alignment.BottomCenter,
         ) {
-            if (miniPlayer != null) {
-                miniPlayer()
-                Spacer(Modifier.height(AmChrome.RowGap))
-            }
-            Row(
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = AmChrome.EdgeMargin),
-                verticalAlignment = Alignment.CenterVertically,
+                    .windowInsetsPadding(WindowInsets.navigationBars)
+                    .padding(bottom = AmChrome.BottomMargin),
+                horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                if (tabs.isNotEmpty()) {
-                    AmTabPill(
-                        tabs = tabs,
-                        selectedTab = currentTab,
-                        onSelectTab = onSelectTab,
-                        modifier = Modifier.weight(1f),
-                    )
-                } else {
-                    Spacer(Modifier.weight(1f))
+                if (miniPlayer != null) {
+                    miniPlayer()
+                    Spacer(Modifier.height(AmChrome.RowGap))
                 }
-                if (showSearch) {
-                    Spacer(Modifier.width(AmChrome.RowGap))
-                    AmChromeCircleButton(
-                        icon = GenIcons.Rounded.Search,
-                        contentDescription = searchLabel,
-                        onClick = {
-                            haptics(NacreHaptics.Kind.Selection)
-                            onSearchClick()
-                        },
-                        tint = if (currentTab == AppTab.Search) colors.accentText else colors.label,
-                    )
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = AmChrome.EdgeMargin),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    if (tabs.isNotEmpty()) {
+                        AmTabPill(
+                            tabs = tabs,
+                            selectedTab = currentTab,
+                            onSelectTab = onSelectTab,
+                            modifier = Modifier.weight(1f),
+                        )
+                    } else {
+                        Spacer(Modifier.weight(1f))
+                    }
+                    if (showSearch) {
+                        Spacer(Modifier.width(AmChrome.RowGap))
+                        AmChromeCircleButton(
+                            icon = GenIcons.Rounded.Search,
+                            contentDescription = searchLabel,
+                            onClick = {
+                                haptics(NacreHaptics.Kind.Selection)
+                                onSearchClick()
+                            },
+                            tint = if (currentTab == AppTab.Search) colors.accentText else colors.label,
+                        )
+                    }
                 }
             }
         }
@@ -523,16 +559,20 @@ fun GlassScope.AmMiniPlayerBar(
     val threshold = with(density) { AmChrome.SwipeThreshold.toPx() }
     val maxDrag = with(density) { AmChrome.SwipeMax.toPx() }
     var drag by remember { mutableFloatStateOf(0f) }
-    val swipeEnabled = onSwipeSkip != null
+    val skip = onSwipeSkip
+    val swipeEnabled = skip != null
     val playLabel = stringResource(if (isPlaying) R.string.am_pause else R.string.am_play)
     val openLabel = stringResource(R.string.am_open_now_playing)
     val nextLabel = stringResource(R.string.common_next)
 
+    // The pill stays still; only the content row follows the finger. The drag
+    // detector sits outside the translating layer, so the travel it measures
+    // is the finger's travel; moving the detector with the finger would
+    // cancel it out.
     Box(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = AmChrome.EdgeMargin)
-            .offset { IntOffset(drag.roundToInt(), 0) }
             .height(AmChrome.Height)
             .glass(
                 cornerRadius = AmChrome.Height / 2,
@@ -543,97 +583,137 @@ fun GlassScope.AmMiniPlayerBar(
             .border(0.5.dp, colors.label4, capsuleShape()),
         contentAlignment = Alignment.CenterStart,
     ) {
-        Row(
+        Box(
             modifier = Modifier
                 .fillMaxSize()
-                .clip(capsuleShape())
-                .pointerInput(swipeEnabled, threshold, maxDrag) {
-                    if (!swipeEnabled) return@pointerInput
-                    var armed = false
-                    detectHorizontalDragGestures(
-                        onDragStart = { armed = false },
-                        onHorizontalDrag = { change, amount ->
-                            change.consume()
-                            val next = (drag + amount).coerceIn(-maxDrag, maxDrag)
-                            drag = next
-                            val past = swipeSkipDirection(next, threshold) != SkipDirection.None
-                            if (past && !armed) haptics(NacreHaptics.Kind.DragStart)
-                            armed = past
-                        },
-                        onDragEnd = {
-                            val direction = swipeSkipDirection(drag, threshold)
-                            drag = 0f
-                            armed = false
-                            when (direction) {
-                                SkipDirection.Next -> {
-                                    haptics(NacreHaptics.Kind.DragDrop)
-                                    onSwipeSkip?.invoke(true)
+                .clip(capsuleShape()),
+            contentAlignment = Alignment.CenterStart,
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxSize()
+                    // One gesture handler for both the tap and the horizontal
+                    // swipe: a drag is tracked in this node's own coordinates,
+                    // and the content row alone moves (an inner graphicsLayer),
+                    // so the measured travel is the finger's travel.
+                    .pointerInput(swipeEnabled, threshold, maxDrag) {
+                        val slop = viewConfiguration.touchSlop
+                        awaitEachGesture {
+                            val down = awaitFirstDown(requireUnconsumed = false)
+                            // A press that another control (Play/Pause, Next) took
+                            // stays its own: it does not open Now Playing. A
+                            // swipe that starts there still skips, because the
+                            // drag consumes the moves and cancels the press.
+                            val ownPress = !down.isConsumed
+                            var dragging = false
+                            var armed = false
+                            var totalX = 0f
+                            var totalY = 0f
+                            var cancelled = false
+                            while (true) {
+                                val event = awaitPointerEvent()
+                                val change = event.changes.firstOrNull { it.id == down.id }
+                                if (change == null || change.isConsumed) {
+                                    cancelled = true
+                                    break
                                 }
-
-                                SkipDirection.Previous -> {
-                                    haptics(NacreHaptics.Kind.DragDrop)
-                                    onSwipeSkip?.invoke(false)
+                                // Read the travel of every event, the lift-off
+                                // included: a slow frame can batch a short flick
+                                // into the up event.
+                                val delta = change.positionChange()
+                                val lifted = !change.pressed
+                                if (!dragging) {
+                                    totalX += delta.x
+                                    totalY += delta.y
+                                    if (swipeEnabled && abs(totalX) > slop) {
+                                        dragging = true
+                                        drag = totalX.coerceIn(-maxDrag, maxDrag)
+                                        change.consume()
+                                        armed = swipeSkipDirection(drag, threshold) != SkipDirection.None
+                                        if (armed) haptics(NacreHaptics.Kind.DragStart)
+                                    }
+                                } else {
+                                    val next = (drag + delta.x).coerceIn(-maxDrag, maxDrag)
+                                    drag = next
+                                    change.consume()
+                                    val past = swipeSkipDirection(next, threshold) != SkipDirection.None
+                                    if (past && !armed) haptics(NacreHaptics.Kind.DragStart)
+                                    armed = past
                                 }
-
-                                SkipDirection.None -> Unit
+                                if (lifted) break
                             }
-                        },
-                        onDragCancel = {
-                            drag = 0f
-                            armed = false
-                        },
+                            if (dragging) {
+                                val direction = if (cancelled) SkipDirection.None else swipeSkipDirection(drag, threshold)
+                                drag = 0f
+                                when (direction) {
+                                    SkipDirection.Next -> {
+                                        haptics(NacreHaptics.Kind.DragDrop)
+                                        skip?.invoke(true)
+                                    }
+
+                                    SkipDirection.Previous -> {
+                                        haptics(NacreHaptics.Kind.DragDrop)
+                                        skip?.invoke(false)
+                                    }
+
+                                    SkipDirection.None -> Unit
+                                }
+                            } else if (ownPress && !cancelled && abs(totalY) <= slop) {
+                                haptics(NacreHaptics.Kind.Selection)
+                                onOpen()
+                            }
+                        }
+                    }
+                    .graphicsLayer { translationX = drag }
+                    .semantics {
+                        role = Role.Button
+                        onClick(label = openLabel) {
+                            onOpen()
+                            true
+                        }
+                    }
+                    .padding(start = 8.dp, end = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                AmArtwork(
+                    bitmap = artwork,
+                    modifier = Modifier.size(AmChrome.ArtSize),
+                    cornerRadius = NacreShape.artRow,
+                )
+                Spacer(Modifier.width(10.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = title,
+                        style = type.subheadEmphasized,
+                        color = colors.label,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        text = artist,
+                        style = type.footnote,
+                        color = colors.label2,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
-                .amPressable(
-                    onClick = {
-                        haptics(NacreHaptics.Kind.Selection)
-                        onOpen()
-                    },
-                    role = Role.Button,
-                    onClickLabel = openLabel,
-                    pressedFill = false,
+                AmIconButton(
+                    icon = if (isPlaying) GenIcons.Rounded.Pause else GenIcons.Rounded.PlayArrow,
+                    contentDescription = playLabel,
+                    onClick = onPlayPause,
+                    tint = colors.label,
+                    size = 44.dp,
+                    iconSize = 22.dp,
                 )
-                .padding(start = 8.dp, end = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            AmArtwork(
-                bitmap = artwork,
-                modifier = Modifier.size(AmChrome.ArtSize),
-                cornerRadius = NacreShape.artRow,
-            )
-            Spacer(Modifier.width(10.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = title,
-                    style = type.subheadEmphasized,
-                    color = colors.label,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    text = artist,
-                    style = type.footnote,
-                    color = colors.label2,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
+                AmIconButton(
+                    icon = GenIcons.Rounded.SkipNext,
+                    contentDescription = nextLabel,
+                    onClick = onNext,
+                    tint = colors.label,
+                    size = 44.dp,
+                    iconSize = 22.dp,
                 )
             }
-            AmIconButton(
-                icon = if (isPlaying) GenIcons.Rounded.Pause else GenIcons.Rounded.PlayArrow,
-                contentDescription = playLabel,
-                onClick = onPlayPause,
-                tint = colors.label,
-                size = 44.dp,
-                iconSize = 22.dp,
-            )
-            AmIconButton(
-                icon = GenIcons.Rounded.SkipNext,
-                contentDescription = nextLabel,
-                onClick = onNext,
-                tint = colors.label,
-                size = 44.dp,
-                iconSize = 22.dp,
-            )
         }
         AmProgressLine(
             progress = progress,

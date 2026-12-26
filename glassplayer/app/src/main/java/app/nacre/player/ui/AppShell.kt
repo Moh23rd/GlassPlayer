@@ -41,10 +41,7 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
-import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -71,11 +68,14 @@ import app.nacre.player.shell.DEFAULT_TABS
 import app.nacre.player.shell.resolveDefaultTab
 import app.nacre.player.shell.sanitizeTabs
 import app.nacre.player.stats.RecapPeriod
+import app.nacre.player.ui.components.AmGlassScope
+import app.nacre.player.ui.shell.AmChrome
+import app.nacre.player.ui.shell.AmPlayerChrome
+import app.nacre.player.ui.shell.rememberChromeCollapse
 import app.nacre.player.ux.NavLayout
 import app.nacre.player.ux.UxSettingsStore
 import app.nacre.player.ux.isSplitLayout
 import app.nacre.player.ux.resolveNavLayout
-import dev.supergooey.materialglass.glass.GlassScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -88,11 +88,11 @@ private enum class Overlay { None, NowPlaying, Lyrics, Settings, Stats, Recap, D
 private data class ShellPage(val tab: AppTab, val detail: LibraryDetail?)
 
 /**
- * The app shell: Home, Search and Library tabs under a floating glass
- * navigation bar ([ShellBottomBar]: the glass mini-player pill above the
- * glass tab pill and round Search button), the wide-screen navigation rail,
- * and the Now Playing, Lyrics, Settings, Listening stats, Recap, Daily Mix
- * and Your Mix overlays.
+ * The app shell: Home, Search and Library tabs under the floating glass
+ * bottom chrome ([AmPlayerChrome]: the glass mini-player bar above the glass
+ * tab pill and the round Search button), the wide-screen navigation rail, and
+ * the Now Playing, Lyrics, Settings, Listening stats, Recap, Daily Mix and
+ * Your Mix overlays.
  *
  * The shell owns the library load (one MediaStore read, kept in
  * [LibraryCache]) and the overlay/tab state. Home and Library pages scroll
@@ -103,11 +103,11 @@ private data class ShellPage(val tab: AppTab, val detail: LibraryDetail?)
  * buttons, the "Play all / Shuffle all" split button, the sort menu and the
  * Now Playing media controls. The scrolling lists are plain Material.
  *
- * The navigation bar floats over the content. It is expanded at the top of a
- * page and shrinks to one row while the content scrolls down; scrolling back
- * up expands it again ([navScrollConnection]). Tapping the mini-player opens
- * Now Playing. Tab visibility and order come from Settings → Appearance → App
- * shell. Library opens on its home page (category list and recently added
+ * The bottom chrome floats over the content and hides while an overlay or the
+ * playlist equaliser sheet is open. It slides down to the collapsed state
+ * while the content scrolls forward and returns when the content scrolls back
+ * ([rememberChromeCollapse]). Tapping the mini-player opens Now Playing. Tab
+ * visibility and order come from Settings → Appearance → App shell. Library opens on its home page (category list and recently added
  * grid); a section ([librarySection]) opens its own page with a back button.
  * The shell loads the library again when [LibraryEvents] asks for it (after
  * the metadata editor saved tags or the duplicate finder removed files) and
@@ -124,6 +124,10 @@ fun AppShell(player: PlayerController) {
 
     // Read the live settings state, so changes in Settings apply at once.
     val visibleTabs = sanitizeTabs(AppSettings.visibleTabsState).ifEmpty { DEFAULT_TABS }
+    // The tab pill holds Home and Library; Search is the separate circle. When
+    // Search is the only visible tab it moves into the pill instead.
+    val contentTabs = visibleTabs.filter { it != AppTab.Search }.ifEmpty { visibleTabs }
+    val showSearchCircle = AppTab.Search in visibleTabs && AppTab.Search !in contentTabs
     val defaultTab = resolveDefaultTab(AppSettings.defaultTabState, visibleTabs)
     var currentTab by rememberSaveable { mutableStateOf(defaultTab) }
     var librarySection by remember { mutableStateOf<LibrarySection?>(null) }
@@ -132,21 +136,9 @@ fun AppShell(player: PlayerController) {
     var overlay by rememberSaveable { mutableStateOf(Overlay.None) }
     var recapPeriod by remember { mutableStateOf<RecapPeriod?>(null) }
     var eqPlaylistId by remember { mutableStateOf<String?>(null) }
-    // The floating bottom navigation bar is expanded at rest and shrinks to
-    // one row while the content scrolls down; scrolling back up expands it.
-    var navExpanded by remember { mutableStateOf(true) }
-    val navScrollConnection = remember {
-        object : NestedScrollConnection {
-            override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
-                if (consumed.y < -1f) {
-                    navExpanded = false
-                } else if (consumed.y > 1f) {
-                    navExpanded = true
-                }
-                return Offset.Zero
-            }
-        }
-    }
+    // The floating bottom chrome slides down a little while the content
+    // scrolls forward and returns when the content scrolls back.
+    val chrome = rememberChromeCollapse()
     var hasPermission by remember { mutableStateOf(MediaStoreSource.hasPermission(context)) }
     var denied by remember { mutableStateOf(false) }
     var loading by remember { mutableStateOf(false) }
@@ -160,8 +152,8 @@ fun AppShell(player: PlayerController) {
         }
     }
 
-    // A new tab or detail screen starts with the navigation bar expanded.
-    LaunchedEffect(currentTab, detail) { navExpanded = true }
+    // A new tab, detail screen or library section starts with the chrome at rest.
+    LaunchedEffect(currentTab, detail, librarySection) { chrome.reset() }
 
     val loadLibrary: () -> Unit = {
         val granted = MediaStoreSource.hasPermission(context)
@@ -351,16 +343,14 @@ fun AppShell(player: PlayerController) {
         val widthDp = maxWidth.value
         val navLayout = resolveNavLayout(ui.navLayout, widthDp)
         val splitNow = isSplitLayout(widthDp) && (overlay == Overlay.NowPlaying || overlay == Overlay.Lyrics)
-        // Space the scrolling content keeps free below its last row for the floating bar.
+        // Space the scrolling content keeps free below its last row for the
+        // floating chrome: the bars, their gaps and the bottom margin, plus the
+        // system navigation bar. The mini-player row counts only while a song
+        // is loaded; the inset glides between the two heights.
         val density = LocalDensity.current
         val navInsetDp = with(density) { WindowInsets.navigationBars.getBottom(this).toDp() }
-        // The bar is two rows only while a song is loaded (the mini-player row
-        // joins it). With no song it stays one row, so the lists' floating
-        // buttons sit right above it instead of over an empty row. The inset
-        // glides between the two heights with the bar.
-        val barHeight = if (player.currentTrack != null) ShellNavDefaults.ExpandedHeight else ShellNavDefaults.Height
         val shellBottomInset by animateDpAsState(
-            targetValue = navInsetDp + barHeight + ShellNavDefaults.BottomMargin + 8.dp,
+            targetValue = navInsetDp + AmChrome.contentInset(hasTrack = player.currentTrack != null),
             animationSpec = NacreSpring.gentle(reduced),
             label = "shellBottomInset",
         )
@@ -393,7 +383,7 @@ fun AppShell(player: PlayerController) {
             }
             // The shell (tabs, mini-player, navigation bar) lives in one glass scope.
             Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
-        GlassScope(modifier = Modifier.fillMaxSize(), appearance = NacreGlass.Lens) {
+        AmGlassScope(modifier = Modifier.fillMaxSize()) {
             Box(modifier = Modifier.fillMaxSize()) {
                 // Home and Library sit on the plain page surface, like Settings;
                 // the Search tab keeps the dotted Nacre backdrop.
@@ -412,7 +402,7 @@ fun AppShell(player: PlayerController) {
                         modifier = Modifier
                             .fillMaxWidth()
                             .weight(1f)
-                            .nestedScroll(navScrollConnection),
+                            .nestedScroll(chrome.connection),
                     ) {
                         AnimatedContent(
                             targetState = ShellPage(currentTab, detail),
@@ -527,27 +517,23 @@ fun AppShell(player: PlayerController) {
                 }
 
                 if (navLayout == NavLayout.BottomBar) {
-                    // The floating glass navigation bar: the mini-player pill and
-                    // the tab pill with the Search button. It floats over the
-                    // content and shrinks to one row while the content scrolls down.
-                    ShellBottomBar(
-                        visibleTabs = visibleTabs,
-                        currentTab = currentTab,
-                        tabSelected = detail == null,
-                        expanded = navExpanded,
+                    // The floating glass bottom chrome: the mini-player bar, the
+                    // tab pill and the Search circle. It floats over the content,
+                    // slides down while the content scrolls forward, and hides
+                    // while an overlay or the playlist equaliser sheet is open.
+                    AmPlayerChrome(
                         controller = player,
+                        tabs = contentTabs,
+                        currentTab = currentTab,
                         onSelectTab = { tab ->
                             currentTab = tab
                             detail = null
                             if (tab == AppTab.Library) librarySection = null
                         },
                         onOpenNowPlaying = { overlay = Overlay.NowPlaying },
-                        onPlayFromIdle = if (tracks.isNotEmpty()) {
-                            { player.playAll(tracks) }
-                        } else {
-                            null
-                        },
-                        onExpand = { navExpanded = true },
+                        showSearch = showSearchCircle,
+                        collapsed = chrome.collapsed,
+                        visible = overlay == Overlay.None && eqPlaylistId == null,
                         modifier = Modifier.align(Alignment.BottomCenter),
                     )
                 }
