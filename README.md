@@ -856,8 +856,8 @@ The glass engine and components keep their original package names so they stay
 - `ui/icons/GenIcons.kt`: most in-app, widget, tile and notification icons
   come from Generative Icons (generativeicons.com) on one 32 px grid with
   one stroke weight; the rest poses are compiled to vectors.
-- `ui/icons/Lucide.kt`: the Now Playing screen (and the dock and transport it
-  shares with Lyrics) uses Lucide icons (lucide.dev) on one 24 px grid.
+- `ui/icons/Lucide.kt`: the Now Playing and Lyrics screens use Lucide icons
+  (lucide.dev) on one 24 px grid.
 - `ui/NacreAnim.kt`: the motion tokens (durations, curves and springs) every
   screen shares; reduced motion turns each token into an instant change.
 - The launcher icon is one adaptive vector icon with a monochrome layer.
@@ -949,7 +949,7 @@ Also: Material Kolor for animated color schemes. Allo by Josh Puckett
 Most in-app UI icons, the radial menu, widget, tile and notification icons
 come from Generative Icons (https://generativeicons.com, MIT License,
 Copyright (c) LottieFiles), exported at one rest pose and one weight. The Now
-Playing screen icons come from Lucide (https://lucide.dev, ISC License). The
-launcher icon is drawn for Nacre.
+Playing and Lyrics screen icons come from Lucide (https://lucide.dev, ISC
+License). The launcher icon is drawn for Nacre.
 
 Nacre itself is MIT licensed.
