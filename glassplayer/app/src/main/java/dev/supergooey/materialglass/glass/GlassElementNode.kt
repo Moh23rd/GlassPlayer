@@ -9,7 +9,9 @@ import androidx.compose.ui.node.CompositionLocalConsumerModifierNode
 import androidx.compose.ui.node.DrawModifierNode
 import androidx.compose.ui.node.GlobalPositionAwareModifierNode
 import androidx.compose.ui.node.ModifierNodeElement
+import androidx.compose.ui.node.TraversableNode
 import androidx.compose.ui.node.currentValueOf
+import androidx.compose.ui.node.traverseAncestors
 import androidx.compose.ui.platform.LocalGraphicsContext
 import androidx.compose.ui.unit.Dp
 
@@ -46,7 +48,10 @@ internal class GlassElementNode(
 ) : Modifier.Node(),
     DrawModifierNode,
     GlobalPositionAwareModifierNode,
-    CompositionLocalConsumerModifierNode {
+    CompositionLocalConsumerModifierNode,
+    TraversableNode {
+
+    override val traverseKey: Any = GlassElementKey
 
     var scope: GlassScopeImpl = scope
         private set
@@ -116,5 +121,27 @@ internal class GlassElementNode(
         // re-records (ripples, etc.) reach the overlay without redrawing it,
         // since the overlay only references this layer.
         layer.record { this@draw.drawContent() }
+        // An element that appears later (a top bar's glass, a menu) can first
+        // record under a cached ancestor layer, outside the scope's own draw
+        // pass. The overlay has then already drawn without this content, so
+        // ask it to draw again and pick the content up.
+        val root = scope.root
+        if (root != null && root.isAttached && !root.isDrawing) scope.invalidate()
     }
+}
+
+private object GlassElementKey
+
+/**
+ * How many glass elements enclose this one in the layout tree. An element
+ * with more draws after one with fewer, so a glass button on a glass bar
+ * stays on top of the bar.
+ */
+internal fun GlassElementNode.glassDepth(): Int {
+    var depth = 0
+    traverseAncestors(GlassElementKey) {
+        depth++
+        true
+    }
+    return depth
 }

@@ -80,8 +80,8 @@ fun GlassScope.AmTopBar(
             .fillMaxWidth()
             .height(NacreSpace.topBarHeight),
     ) {
-        // The title sits inside the glass node so it draws on top of the
-        // glass; a sibling would draw under the scope's glass overlay.
+        // The title and the controls sit inside the glass node so they draw on
+        // top of the glass; siblings would draw under the scope's glass overlay.
         Box(
             modifier = Modifier
                 .matchParentSize()
@@ -92,7 +92,6 @@ fun GlassScope.AmTopBar(
                         Modifier
                     },
                 ),
-            contentAlignment = Alignment.Center,
         ) {
             Text(
                 text = title,
@@ -102,30 +101,31 @@ fun GlassScope.AmTopBar(
                 overflow = TextOverflow.Ellipsis,
                 textAlign = TextAlign.Center,
                 modifier = Modifier
+                    .align(Alignment.Center)
                     .fillMaxWidth()
                     .padding(horizontal = 72.dp)
                     .graphicsLayer { alpha = titleAlpha },
             )
-        }
-        Row(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = NacreSpace.m),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            if (leadingIcon != null && leadingClick != null) {
-                AmGlassIconButton(
-                    icon = leadingIcon,
-                    contentDescription = leadingDescription,
-                    onClick = leadingClick,
-                    buttonSize = GlassButtonSize.Small,
-                    kind = kind,
-                )
-            }
-            Spacer(Modifier.weight(1f))
-            if (actions != null) {
-                Spacer(Modifier.width(NacreSpace.s))
-                actions()
+            Row(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(horizontal = NacreSpace.m),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (leadingIcon != null && leadingClick != null) {
+                    AmGlassIconButton(
+                        icon = leadingIcon,
+                        contentDescription = leadingDescription,
+                        onClick = leadingClick,
+                        buttonSize = GlassButtonSize.Small,
+                        kind = kind,
+                    )
+                }
+                Spacer(Modifier.weight(1f))
+                if (actions != null) {
+                    Spacer(Modifier.width(NacreSpace.s))
+                    actions()
+                }
             }
         }
     }

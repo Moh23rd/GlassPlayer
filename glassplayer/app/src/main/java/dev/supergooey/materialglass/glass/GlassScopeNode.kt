@@ -99,7 +99,20 @@ internal class GlassScopeNode(
         this.coordinates = coordinates
     }
 
+    /** True while this overlay is drawing; see [GlassElementNode.draw]. */
+    internal var isDrawing = false
+        private set
+
     override fun ContentDrawScope.draw() {
+        isDrawing = true
+        try {
+            drawOverlay()
+        } finally {
+            isDrawing = false
+        }
+    }
+
+    private fun ContentDrawScope.drawOverlay() {
         val backdrop = backdrop
             ?: createGlassBackdrop(currentValueOf(LocalGraphicsContext)).also { backdrop = it }
         with(backdrop) { drawScopeContent() }
@@ -152,11 +165,13 @@ internal class GlassScopeNode(
     /**
      * Splits the scope's elements into batches in registration order: each
      * group is one batch of up to [MAX_GLASS_SHAPES] members (overflow draws
-     * alone), and each ungrouped element is a batch of its own.
+     * alone), and each ungrouped element is a batch of its own. An element
+     * inside another glass element draws after it (see [glassDepth]).
      */
     private fun DrawScope.batchElements(root: LayoutCoordinates): List<GlassBatch> {
         val grouped = LinkedHashMap<Any, MutableList<GlassMember>>()
-        for (node in scope.elements) {
+        val ordered = scope.elements.sortedBy { it.glassDepth() }
+        for (node in ordered) {
             val member = node.memberIn(root, this) ?: continue
             grouped.getOrPut(node.group ?: node) { mutableListOf() } += member
         }
