@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Adaptive icon foreground: Phosphor Icons "music-note-fill" (MIT, phosphoricons.com),
+     white, 47 dp tall and centred inside the 66 dp safe zone of the 108 dp layer. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group
+        android:scaleX="0.235"
+        android:scaleY="0.235"
+        android:translateX="23.92"
+        android:translateY="22.98">
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M210.3,56.34l-80-24A8,8,0,0,0,120,40V148.26A48,48,0,1,0,136,184V98.75l69.7,20.91A8,8,0,0,0,216,112V64A8,8,0,0,0,210.3,56.34Z" />
+    </group>
+</vector>
