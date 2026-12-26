@@ -82,6 +82,7 @@ import dev.supergooey.materialglass.components.GlassIconButton
 import dev.supergooey.materialglass.glass.GlassAppearance
 import dev.supergooey.materialglass.glass.GlassScope
 import dev.supergooey.materialglass.ui.theme.ThemeSettings
+import app.nacre.player.ui.design.NacreGlass as NacreGlassTokens
 
 /**
  * Nacre's design tokens. One scale for spacing, shape, icon size and motion
@@ -137,16 +138,10 @@ object NacreGlass {
      * rim brightness. 12 dp of blur on top of the refraction frosts what
      * scrolls behind the glass.
      */
-    val Lens: GlassAppearance = GlassAppearance(
-        bevelWidth = 12.dp,
-        extrusion = 4.dp,
-        strength = 72f,
-        aberration = 10f,
-        blurRadius = 12.dp,
-    )
+    val Lens: GlassAppearance = NacreGlassTokens.Lens
 
     /** How much of its tint colour tinted glass carries: play pill, sheets and menu. */
-    const val TintAlpha = 0.80f
+    const val TintAlpha = NacreGlassTokens.TintAlpha
 
     /**
      * Clear chrome glass on the always-dark Now Playing and Lyrics stage (top
@@ -154,7 +149,7 @@ object NacreGlass {
      * blurred artwork. On theme pages the same clear glass carries the page
      * surface colour (see `rememberShellNavColours`) at [TintAlpha].
      */
-    val StageTint: Color = Color.White.copy(alpha = 0.14f)
+    val StageTint: Color = NacreGlassTokens.StageTint
 }
 
 /** Reads the phone's "Remove animations" setting and keeps it live. */
