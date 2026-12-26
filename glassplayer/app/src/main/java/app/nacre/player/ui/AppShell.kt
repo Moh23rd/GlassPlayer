@@ -69,6 +69,7 @@ import app.nacre.player.shell.resolveDefaultTab
 import app.nacre.player.shell.sanitizeTabs
 import app.nacre.player.stats.RecapPeriod
 import app.nacre.player.ui.components.AmGlassScope
+import app.nacre.player.ui.home.HomeScreen
 import app.nacre.player.ui.shell.AmChrome
 import app.nacre.player.ui.shell.AmPlayerChrome
 import app.nacre.player.ui.shell.rememberChromeCollapse
@@ -136,6 +137,7 @@ fun AppShell(player: PlayerController) {
     var overlay by rememberSaveable { mutableStateOf(Overlay.None) }
     var recapPeriod by remember { mutableStateOf<RecapPeriod?>(null) }
     var eqPlaylistId by remember { mutableStateOf<String?>(null) }
+    var showSetupWizard by remember { mutableStateOf(false) }
     // The floating bottom chrome slides down a little while the content
     // scrolls forward and returns when the content scrolls back.
     val chrome = rememberChromeCollapse()
@@ -445,7 +447,7 @@ fun AppShell(player: PlayerController) {
                                     onOpenArtist = { name -> detail = LibraryDetail.Artist(name) },
                                 )
 
-                                page.tab == AppTab.Home -> HomeTab(
+                                page.tab == AppTab.Home -> HomeScreen(
                                     controller = player,
                                     tracks = tracks,
                                     loading = loading,
@@ -457,12 +459,17 @@ fun AppShell(player: PlayerController) {
                                         librarySection = section
                                         currentTab = AppTab.Library
                                     },
-                                    onOpenAlbum = { key -> openDetail(LibraryDetail.Album(key), AppTab.Home) },
                                     onOpenStats = { overlay = Overlay.Stats },
+                                    onOpenRecap = { period ->
+                                        recapPeriod = period
+                                        overlay = Overlay.Recap
+                                    },
                                     onOpenDailyMix = { overlay = Overlay.DailyMix },
                                     onOpenYourMix = { overlay = Overlay.YourMix },
                                     onRequestPermission = requestPermission,
                                     onOpenAppSettings = { openAppSettings(context) },
+                                    onOpenSetupWizard = { showSetupWizard = true },
+                                    onRescan = { loadLibrary() },
                                 )
 
                                 page.tab == AppTab.Search -> tabStateHolder.SaveableStateProvider("tab-search") {
@@ -661,6 +668,16 @@ fun AppShell(player: PlayerController) {
                     )
                 }
             }
+        }
+
+        // The setup wizard, opened from the empty Home page (spec 6.2).
+        if (showSetupWizard) {
+            SetupWizard(
+                onDone = {
+                    showSetupWizard = false
+                    loadLibrary()
+                },
+            )
         }
     }
 }
