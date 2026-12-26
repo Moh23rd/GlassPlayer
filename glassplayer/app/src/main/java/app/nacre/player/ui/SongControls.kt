@@ -391,6 +391,8 @@ fun GlassScope.PlayAllButton(
         onCheckedChange = onShuffleChange,
         size = GlassButtonSize.Medium,
         modifier = modifier,
+        appearance = NacreGlass.Lens,
+        tintAlpha = NacreGlass.TintAlpha,
         trailingContentDescription = trailingDescription,
         trailingStateDescription = { if (it) "Shuffle on" else "Shuffle off" },
         trailingContent = {

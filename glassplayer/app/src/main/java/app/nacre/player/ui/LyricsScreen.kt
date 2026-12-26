@@ -230,7 +230,7 @@ fun LyricsScreen(
         }
     }
 
-    GlassScope(modifier = Modifier.fillMaxSize()) {
+    GlassScope(modifier = Modifier.fillMaxSize(), appearance = NacreGlass.Lens) {
         val host = remember(this, colours) { GlassSheetHost(this, colours) }
         CompositionLocalProvider(LocalGlassSheetHost provides host) {
         Box(
@@ -247,9 +247,10 @@ fun LyricsScreen(
                     .windowInsetsPadding(WindowInsets.statusBars)
                     .windowInsetsPadding(WindowInsets.navigationBars),
             ) {
-                // Top bar: the glass back button and the "•••" button, tinted
-                // with the artwork like the play pill, the menu and the
-                // sheets. Hidden in immersive mode.
+                // Top bar: the glass back button and the "•••" button in the
+                // stage's clear chrome glass, like the dock and the transport
+                // side buttons, with the same blur and rim. Hidden in
+                // immersive mode.
                 AnimatedVisibility(visible = chromeVisible, enter = chromeEnter, exit = chromeExit) {
                     Row(
                         modifier = Modifier

@@ -393,7 +393,7 @@ fun AppShell(player: PlayerController) {
             }
             // The shell (tabs, mini-player, navigation bar) lives in one glass scope.
             Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
-        GlassScope(modifier = Modifier.fillMaxSize()) {
+        GlassScope(modifier = Modifier.fillMaxSize(), appearance = NacreGlass.Lens) {
             Box(modifier = Modifier.fillMaxSize()) {
                 // Home and Library sit on the plain page surface, like Settings;
                 // the Search tab keeps the dotted Nacre backdrop.

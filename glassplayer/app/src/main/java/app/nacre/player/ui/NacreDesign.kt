@@ -79,6 +79,7 @@ import androidx.core.view.WindowCompat
 import app.nacre.player.ui.icons.GenIcons as Icons
 import dev.supergooey.materialglass.components.GlassButtonSize
 import dev.supergooey.materialglass.components.GlassIconButton
+import dev.supergooey.materialglass.glass.GlassAppearance
 import dev.supergooey.materialglass.glass.GlassScope
 import dev.supergooey.materialglass.ui.theme.ThemeSettings
 
@@ -120,6 +121,40 @@ object NacreIconSize {
     val medium: Dp = 20.dp
     val large: Dp = 24.dp
     val hero: Dp = 32.dp
+}
+
+/**
+ * The one Material Glass language of the app. Every glass surface (top bar,
+ * transport, dock, sheets, menu, mini player, navigation pills and icon
+ * buttons) uses the same lens, the same tint strength and the same blur, so
+ * blur, tint and the lit rim (the glass border) read the same everywhere.
+ */
+object NacreGlass {
+    /**
+     * Rim width, lift, light bend, colour split and backdrop blur shared by
+     * every glass surface. The rim comes from the bevel, so one lens gives a
+     * 48 dp button and a full bottom sheet the same edge width and the same
+     * rim brightness. 12 dp of blur on top of the refraction frosts what
+     * scrolls behind the glass.
+     */
+    val Lens: GlassAppearance = GlassAppearance(
+        bevelWidth = 12.dp,
+        extrusion = 4.dp,
+        strength = 72f,
+        aberration = 10f,
+        blurRadius = 12.dp,
+    )
+
+    /** How much of its tint colour tinted glass carries: play pill, sheets and menu. */
+    const val TintAlpha = 0.80f
+
+    /**
+     * Clear chrome glass on the always-dark Now Playing and Lyrics stage (top
+     * bar buttons, transport side buttons, dock): a faint white lift over the
+     * blurred artwork. On theme pages the same clear glass carries the page
+     * surface colour (see `rememberShellNavColours`) at [TintAlpha].
+     */
+    val StageTint: Color = Color.White.copy(alpha = 0.14f)
 }
 
 /** Reads the phone's "Remove animations" setting and keeps it live. */
@@ -631,6 +666,7 @@ fun GlassScope.NacreTopBar(
     titleColor: Color = Color.Unspecified,
     trailing: (@Composable RowScope.() -> Unit)? = null,
 ) {
+    val chrome = rememberShellNavColours()
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -638,9 +674,15 @@ fun GlassScope.NacreTopBar(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
+        // The same clear chrome glass as the shell's buttons and the other
+        // top bars: one tint, one blur and one rim across the app.
         GlassIconButton(
             onClick = onBack,
             size = GlassButtonSize.Medium,
+            containerColor = chrome.tint,
+            contentColor = chrome.content,
+            tintAlpha = 1f,
+            appearance = NacreGlass.Lens,
         ) {
             Icon(
                 imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
