@@ -59,6 +59,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.Canvas
+import app.nacre.player.ui.glass.GlassSwitch
 import app.nacre.player.ui.theme.CodaTheme
 import app.nacre.player.ui.theme.CodaType
 
@@ -268,7 +269,7 @@ fun SearchField(
     Row(
         modifier = modifier
             .height(height)
-            .clip(RoundedCornerShape(11.dp))
+            .clip(RoundedCornerShape(50))
             .background(background)
             .then(if (onTap != null) Modifier.tap(onTap) else Modifier)
             .padding(horizontal = 10.dp),
@@ -362,38 +363,10 @@ fun SheetAction(
     }
 }
 
-/** Small iOS-style switch drawn with the palette. */
+/** On/off switch, drawn by the glass kit's Switch: the knob swells while it crosses the track. */
 @Composable
 fun CodaSwitch(checked: Boolean, onCheckedChange: (Boolean) -> Unit, modifier: Modifier = Modifier) {
-    val colors = CodaTheme.colors
-    val offset by animateFloatAsState(
-        targetValue = if (checked) 1f else 0f,
-        animationSpec = CodaMotion.settle(stiffness = 500f),
-        label = "switch",
-    )
-    val track by animateColorAsState(
-        targetValue = if (checked) colors.accent else colors.surfaceStrong,
-        animationSpec = tween(220, easing = CodaMotion.Ease),
-        label = "switchTrack",
-    )
-    Box(
-        modifier = modifier
-            .width(51.dp)
-            .height(31.dp)
-            .clip(RoundedCornerShape(50))
-            .background(track)
-            .tap { onCheckedChange(!checked) }
-            .padding(2.dp),
-    ) {
-        Box(
-            Modifier
-                .size(27.dp)
-                .graphicsLayer { translationX = offset * 20.dp.toPx() }
-                .clip(CircleShape)
-                .background(Color.White)
-                .then(Modifier.border(0.5.dp, Color.Black.copy(alpha = 0.08f), CircleShape)),
-        )
-    }
+    GlassSwitch(checked = checked, onCheckedChange = onCheckedChange, modifier = modifier)
 }
 
 /** Text field row used by small sheets (playlist name, search box, etc.). */
@@ -406,7 +379,7 @@ fun CodaInput(
 ) {
     val colors = CodaTheme.colors
     Box(
-        modifier = modifier.height(46.dp).clip(RoundedCornerShape(12.dp)).background(colors.surface).padding(horizontal = 14.dp),
+        modifier = modifier.height(48.dp).clip(RoundedCornerShape(50)).background(colors.surface).padding(horizontal = 16.dp),
         contentAlignment = Alignment.CenterStart,
     ) {
         if (value.isEmpty()) CodaText(placeholder, style = CodaType.Body, color = colors.textTertiary, maxLines = 1)

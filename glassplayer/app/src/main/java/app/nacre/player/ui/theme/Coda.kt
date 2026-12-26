@@ -15,6 +15,9 @@ import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import app.nacre.player.R
+import app.nacre.player.ui.glass.DarkGlassPalette
+import app.nacre.player.ui.glass.LightGlassPalette
+import app.nacre.player.ui.glass.LocalGlassPalette
 
 /** Colour tokens of the rebuilt Nacre interface (iOS-style light and dark palettes). */
 @Immutable
@@ -68,11 +71,12 @@ val DarkCodaColors = CodaColors(
 
 val LocalCodaColors = staticCompositionLocalOf { LightCodaColors }
 
-/** Theme entry point: provides the light or dark [CodaColors]. */
+/** Theme entry point: provides the light or dark [CodaColors] and the matching glass palette. */
 @Composable
 fun CodaTheme(dark: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
     CompositionLocalProvider(
         LocalCodaColors provides if (dark) DarkCodaColors else LightCodaColors,
+        LocalGlassPalette provides if (dark) DarkGlassPalette else LightGlassPalette,
         content = content,
     )
 }

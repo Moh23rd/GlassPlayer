@@ -36,6 +36,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -66,6 +67,17 @@ import app.nacre.player.lyrics.LyricsParser
 import app.nacre.player.lyrics.LyricsSource
 import app.nacre.player.player.PlayerController
 import app.nacre.player.player.RepeatMode
+import app.nacre.player.ui.glass.GlassButtonGroup
+import app.nacre.player.ui.glass.GlassGroupAction
+import app.nacre.player.ui.glass.GlassGroupDivider
+import app.nacre.player.ui.glass.GlassIconButton
+import app.nacre.player.ui.glass.GlassMaterial
+import app.nacre.player.ui.glass.GlassRangeSlider
+import app.nacre.player.ui.glass.GlassSurface
+import app.nacre.player.ui.glass.LocalGlassBackdrop
+import app.nacre.player.ui.glass.LocalGlassSurface
+import app.nacre.player.ui.glass.glassSource
+import app.nacre.player.ui.glass.rememberGlassBackdropState
 import app.nacre.player.ui.theme.AlloRound
 import app.nacre.player.ui.theme.CodaTheme
 import app.nacre.player.ui.theme.CodaType
@@ -93,30 +105,39 @@ fun NowPlayingOverlay(controller: CodaController) {
     val backdropArt = rememberTrackArt(track, 256)
     val coverArt = rememberTrackArt(track, 800)
     val palette = rememberPalette(track)
+    // The blurred artwork is the backdrop layer the clear glass controls bend on this screen.
+    val backdrop = rememberGlassBackdropState()
     Box(Modifier.fillMaxSize()) {
-        BlurBackdrop(backdropArt, palette, Modifier.matchParentSize())
-        // Player, lyrics and queue cross-fade with a small rise on the GPU.
-        AnimatedContent(
-            targetState = mode,
-            modifier = Modifier.fillMaxSize(),
-            transitionSpec = { CodaMotion.modeTransform() },
-            label = "npMode",
-        ) { current ->
-            when (current) {
-                NowPlayingMode.Player -> PlayerBody(
-                    controller = controller,
-                    track = track,
-                    coverArt = coverArt,
-                    onOpenLyrics = { mode = NowPlayingMode.Lyrics },
-                    onOpenQueue = { mode = NowPlayingMode.Queue },
-                )
-                NowPlayingMode.Lyrics -> LyricsBody(
-                    controller = controller,
-                    track = track,
-                    coverArt = coverArt,
-                    onBack = { mode = NowPlayingMode.Player },
-                )
-                NowPlayingMode.Queue -> QueueBody(controller, onClose = { mode = NowPlayingMode.Player })
+        CompositionLocalProvider(
+            LocalGlassBackdrop provides backdrop,
+            LocalGlassSurface provides GlassSurface.Liquid,
+        ) {
+            Box(Modifier.matchParentSize().glassSource(backdrop)) {
+                BlurBackdrop(backdropArt, palette, Modifier.matchParentSize())
+            }
+            // Player, lyrics and queue cross-fade with a small rise on the GPU.
+            AnimatedContent(
+                targetState = mode,
+                modifier = Modifier.fillMaxSize(),
+                transitionSpec = { CodaMotion.modeTransform() },
+                label = "npMode",
+            ) { current ->
+                when (current) {
+                    NowPlayingMode.Player -> PlayerBody(
+                        controller = controller,
+                        track = track,
+                        coverArt = coverArt,
+                        onOpenLyrics = { mode = NowPlayingMode.Lyrics },
+                        onOpenQueue = { mode = NowPlayingMode.Queue },
+                    )
+                    NowPlayingMode.Lyrics -> LyricsBody(
+                        controller = controller,
+                        track = track,
+                        coverArt = coverArt,
+                        onBack = { mode = NowPlayingMode.Player },
+                    )
+                    NowPlayingMode.Queue -> QueueBody(controller, onClose = { mode = NowPlayingMode.Player })
+                }
             }
         }
     }
@@ -148,18 +169,6 @@ private fun DragHandle(controller: CodaController, onDragDown: (() -> Unit)? = n
         contentAlignment = Alignment.Center,
     ) {
         Box(Modifier.width(38.dp).height(5.dp).clip(RoundedCornerShape(50)).background(Color.White.copy(alpha = 0.5f)))
-    }
-}
-
-@Composable
-private fun IconTap(icon: ImageVector, onClick: () -> Unit, tint: Color, size: Dp = 24.dp) {
-    Box(Modifier.size(38.dp).clip(CircleShape).tap(onClick), contentAlignment = Alignment.Center) {
-        Image(
-            imageVector = icon,
-            contentDescription = null,
-            modifier = Modifier.size(size),
-            colorFilter = ColorFilter.tint(tint),
-        )
     }
 }
 
@@ -204,14 +213,28 @@ private fun PlayerBody(
                         maxLines = 1,
                     )
                 }
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                    IconTap(CodaIcons.AddToQueue, onClick = { player.addToQueue(track) }, tint = Color.White)
-                    IconTap(
-                        icon = if (liked) CodaFilledIcons.Heart else CodaIcons.Heart,
-                        onClick = { controller.toggleLike(track) },
-                        tint = if (liked) colors.accent else Color.White,
+                // Icons for actions: three clear glass buttons, 8 dp apart.
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    GlassIconButton(
+                        icon = CodaIcons.AddToQueue,
+                        contentDescription = "Add to queue",
+                        onClick = { player.addToQueue(track) },
+                        tintContent = Color.White,
                     )
-                    IconTap(CodaIcons.More, onClick = { controller.sheet = CodaSheetState.NowPlayingMore(track) }, tint = Color.White)
+                    GlassIconButton(
+                        icon = if (liked) CodaFilledIcons.Heart else CodaIcons.Heart,
+                        contentDescription = if (liked) "Remove from Liked Songs" else "Add to Liked Songs",
+                        onClick = { controller.toggleLike(track) },
+                        material = if (liked) GlassMaterial.Tinted else GlassMaterial.Clear,
+                        tint = colors.accent,
+                        tintContent = Color.White,
+                    )
+                    GlassIconButton(
+                        icon = CodaIcons.More,
+                        contentDescription = "More options",
+                        onClick = { controller.sheet = CodaSheetState.NowPlayingMore(track) },
+                        tintContent = Color.White,
+                    )
                 }
             }
             Spacer(Modifier.height(12.dp))
@@ -257,9 +280,12 @@ private fun PlayerBody(
             Spacer(Modifier.width(8.dp))
             CodaText("This phone", style = CodaType.Secondary.copy(fontSize = 15.sp, fontWeight = FontWeight.SemiBold), color = Color.White.copy(alpha = 0.95f), maxLines = 1)
             Spacer(Modifier.weight(1f))
-            IconTap(CodaIcons.Queue, onClick = onOpenQueue, tint = Color.White)
-            Spacer(Modifier.width(8.dp))
-            IconTap(CodaIcons.Lyrics, onClick = onOpenLyrics, tint = Color.White)
+            // Two actions sharing one glass body (the kit's Button Group), words for choices.
+            GlassButtonGroup(height = 44.dp) {
+                GlassGroupAction(text = "Queue", icon = CodaIcons.Queue, contentDescription = "Open queue", onClick = onOpenQueue, iconSize = 18.dp, contentColor = Color.White)
+                GlassGroupDivider(height = 18.dp, color = Color.White)
+                GlassGroupAction(text = "Lyrics", icon = CodaIcons.Lyrics, contentDescription = "Open lyrics", onClick = onOpenLyrics, iconSize = 18.dp, contentColor = Color.White)
+            }
         }
     }
 }
@@ -276,75 +302,80 @@ private fun ProgressSlider(fraction: Float, scrubbing: Boolean, onValueChange: (
         animationSpec = if (scrubbing) snap() else tween(250, easing = LinearEasing),
         label = "progress",
     )
-    CodaSlider(
+    // Glass slider: a white pill that opens into a clear lens that bends the backdrop while held.
+    GlassRangeSlider(
         value = shown,
         onValueChange = onValueChange,
         onValueChangeFinished = onValueChangeFinished,
         activeColor = Color.White,
-        inactiveColor = Color.White.copy(alpha = 0.30f),
-        height = 22.dp,
-        trackHeight = 5.dp,
+        trackColor = Color.White.copy(alpha = 0.28f),
+        trackHeight = 8.dp,
+        iconTint = Color.White,
     )
 }
 
+/**
+ * Transport: one tinted glass button (Play, the row's primary action) and clear
+ * glass buttons beside it. Toggled-on shuffle and repeat take the accent, as
+ * the kit's tinted glass does.
+ */
 @Composable
 private fun TransportRow(player: PlayerController) {
+    val colors = CodaTheme.colors
     val shuffleOn = player.queue.shuffled
     val repeat = player.repeatMode
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-        TransportToggle(CodaIcons.Shuffle, active = shuffleOn, onClick = { player.setShuffle(!shuffleOn) })
-        TransportButton(CodaFilledIcons.Previous, onClick = { player.previous() }, size = 36.dp)
-        Box(Modifier.size(64.dp).clip(CircleShape).tap { player.togglePlayPause() }, contentAlignment = Alignment.Center) {
-            Crossfade(targetState = player.isPlaying, animationSpec = tween(180, easing = CodaMotion.Ease), label = "playPause") { playing ->
-                Image(
-                    imageVector = if (playing) CodaFilledIcons.Pause else CodaFilledIcons.Play,
-                    contentDescription = null,
-                    modifier = Modifier.size(46.dp),
-                    colorFilter = ColorFilter.tint(Color.White),
-                )
-            }
-        }
-        TransportButton(CodaFilledIcons.Next, onClick = { player.next() }, size = 36.dp)
-        TransportToggle(
-            icon = if (repeat == RepeatMode.One) CodaIcons.RepeatOne else CodaIcons.Repeat,
-            active = repeat != RepeatMode.Off,
-            onClick = { player.cycleRepeat() },
+        GlassIconButton(
+            icon = CodaIcons.Shuffle,
+            contentDescription = if (shuffleOn) "Shuffle on" else "Shuffle off",
+            onClick = { player.setShuffle(!shuffleOn) },
+            size = 44.dp,
+            iconSize = 20.dp,
+            material = if (shuffleOn) GlassMaterial.Tinted else GlassMaterial.Clear,
+            tint = colors.accent,
+            tintContent = Color.White,
         )
-    }
-}
-
-@Composable
-private fun TransportButton(icon: ImageVector, onClick: () -> Unit, size: Dp) {
-    Box(Modifier.size(54.dp).clip(CircleShape).tap(onClick), contentAlignment = Alignment.Center) {
-        Image(imageVector = icon, contentDescription = null, modifier = Modifier.size(size), colorFilter = ColorFilter.tint(Color.White))
-    }
-}
-
-@Composable
-private fun TransportToggle(icon: ImageVector, active: Boolean, onClick: () -> Unit) {
-    val fill by animateColorAsState(
-        targetValue = if (active) Color.White.copy(alpha = 0.18f) else Color.Transparent,
-        animationSpec = tween(200, easing = CodaMotion.Ease),
-        label = "toggleFill",
-    )
-    val tint by animateColorAsState(
-        targetValue = if (active) Color.White else Color.White.copy(alpha = 0.85f),
-        animationSpec = tween(200, easing = CodaMotion.Ease),
-        label = "toggleTint",
-    )
-    Box(
-        modifier = Modifier
-            .size(40.dp)
-            .clip(RoundedCornerShape(12.dp))
-            .background(fill)
-            .tap(onClick),
-        contentAlignment = Alignment.Center,
-    ) {
-        Image(
-            imageVector = icon,
-            contentDescription = null,
-            modifier = Modifier.size(22.dp),
-            colorFilter = ColorFilter.tint(tint),
+        GlassIconButton(
+            icon = CodaFilledIcons.Previous,
+            contentDescription = "Previous",
+            onClick = { player.previous() },
+            size = 56.dp,
+            iconSize = 26.dp,
+            tintContent = Color.White,
+        )
+        Crossfade(targetState = player.isPlaying, animationSpec = tween(180, easing = CodaMotion.Ease), label = "playPause") { playing ->
+            GlassIconButton(
+                icon = if (playing) CodaFilledIcons.Pause else CodaFilledIcons.Play,
+                contentDescription = if (playing) "Pause" else "Play",
+                onClick = { player.togglePlayPause() },
+                size = 64.dp,
+                iconSize = 30.dp,
+                material = GlassMaterial.Tinted,
+                tint = colors.accent,
+                tintContent = Color.White,
+            )
+        }
+        GlassIconButton(
+            icon = CodaFilledIcons.Next,
+            contentDescription = "Next",
+            onClick = { player.next() },
+            size = 56.dp,
+            iconSize = 26.dp,
+            tintContent = Color.White,
+        )
+        GlassIconButton(
+            icon = if (repeat == RepeatMode.One) CodaIcons.RepeatOne else CodaIcons.Repeat,
+            contentDescription = when (repeat) {
+                RepeatMode.Off -> "Repeat off"
+                RepeatMode.All -> "Repeat all"
+                RepeatMode.One -> "Repeat one"
+            },
+            onClick = { player.cycleRepeat() },
+            size = 44.dp,
+            iconSize = 20.dp,
+            material = if (repeat != RepeatMode.Off) GlassMaterial.Tinted else GlassMaterial.Clear,
+            tint = colors.accent,
+            tintContent = Color.White,
         )
     }
 }
@@ -356,23 +387,20 @@ private fun VolumeRow() {
     val max = remember { (audio?.getStreamMaxVolume(AudioManager.STREAM_MUSIC) ?: 1).coerceAtLeast(1) }
     var volume by remember { mutableIntStateOf(audio?.getStreamVolume(AudioManager.STREAM_MUSIC) ?: 0) }
     val fraction = (volume.toFloat() / max).coerceIn(0f, 1f)
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        CodaIcon(CodaIcons.VolumeLow, Color.White.copy(alpha = 0.9f), size = 20.dp)
-        CodaSlider(
-            value = fraction,
-            onValueChange = { f ->
-                val v = (f * max).roundToInt().coerceIn(0, max)
-                if (audio != null) runCatching { audio.setStreamVolume(AudioManager.STREAM_MUSIC, v, 0) }
-                volume = v
-            },
-            modifier = Modifier.weight(1f),
-            activeColor = Color.White,
-            inactiveColor = Color.White.copy(alpha = 0.30f),
-            height = 24.dp,
-            trackHeight = 5.dp,
-        )
-        CodaIcon(CodaIcons.VolumeHigh, Color.White.copy(alpha = 0.9f), size = 20.dp)
-    }
+    GlassRangeSlider(
+        value = fraction,
+        onValueChange = { f ->
+            val v = (f * max).roundToInt().coerceIn(0, max)
+            if (audio != null) runCatching { audio.setStreamVolume(AudioManager.STREAM_MUSIC, v, 0) }
+            volume = v
+        },
+        activeColor = Color.White,
+        trackColor = Color.White.copy(alpha = 0.28f),
+        trackHeight = 12.dp,
+        startIcon = CodaIcons.VolumeLow,
+        endIcon = CodaIcons.VolumeHigh,
+        iconTint = Color.White.copy(alpha = 0.9f),
+    )
 }
 
 /** Lyrics page: small header with the song facts, then the big scrolling lines. */
@@ -443,14 +471,27 @@ private fun LyricsBody(controller: CodaController, track: Track, coverArt: Image
                     CodaText(track.title, style = CodaType.CardTitle.copy(fontSize = 17.sp), color = Color.White, maxLines = 1)
                     CodaText(track.artist.ifBlank { "Unknown artist" }, style = CodaType.Secondary.copy(fontSize = 15.sp), color = Color.White.copy(alpha = 0.8f), maxLines = 1)
                 }
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                    IconTap(CodaIcons.AddToQueue, onClick = { player.addToQueue(track) }, tint = Color.White)
-                    IconTap(
-                        icon = if (liked) CodaFilledIcons.Heart else CodaIcons.Heart,
-                        onClick = { controller.toggleLike(track) },
-                        tint = if (liked) colors.accent else Color.White,
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    GlassIconButton(
+                        icon = CodaIcons.AddToQueue,
+                        contentDescription = "Add to queue",
+                        onClick = { player.addToQueue(track) },
+                        tintContent = Color.White,
                     )
-                    IconTap(CodaIcons.More, onClick = { controller.sheet = CodaSheetState.NowPlayingMore(track) }, tint = Color.White)
+                    GlassIconButton(
+                        icon = if (liked) CodaFilledIcons.Heart else CodaIcons.Heart,
+                        contentDescription = if (liked) "Remove from Liked Songs" else "Add to Liked Songs",
+                        onClick = { controller.toggleLike(track) },
+                        material = if (liked) GlassMaterial.Tinted else GlassMaterial.Clear,
+                        tint = colors.accent,
+                        tintContent = Color.White,
+                    )
+                    GlassIconButton(
+                        icon = CodaIcons.More,
+                        contentDescription = "More options",
+                        onClick = { controller.sheet = CodaSheetState.NowPlayingMore(track) },
+                        tintContent = Color.White,
+                    )
                 }
             }
         }
@@ -572,7 +613,7 @@ private fun QueueBody(controller: CodaController, onClose: () -> Unit) {
             DragHandle(controller, onDragDown = onClose)
             Row(Modifier.fillMaxWidth().padding(start = 22.dp, end = 14.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 CodaText("Queue", style = CodaType.SectionTitle, color = Color.White, modifier = Modifier.weight(1f))
-                CircleButton(CodaIcons.Close, onClick = onClose, background = Color.White.copy(alpha = 0.16f), tint = Color.White, size = 36.dp, iconSize = 18.dp)
+                GlassIconButton(icon = CodaIcons.Close, contentDescription = "Close queue", onClick = onClose, iconSize = 18.dp, tintContent = Color.White)
             }
         }
     }
