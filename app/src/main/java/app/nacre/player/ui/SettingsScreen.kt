@@ -552,7 +552,7 @@ private fun SettingsHub(
 ) {
     val hubState = rememberLazyListState()
     val searchState = rememberLazyListState()
-    GlassScope(modifier = Modifier.fillMaxSize()) {
+    GlassScope(modifier = Modifier.fillMaxSize(), appearance = NacreGlass.Lens) {
         Box(modifier = Modifier.fillMaxSize()) {
             PlainPageBackdrop(Modifier.matchParentSize())
 
@@ -998,7 +998,7 @@ private fun SettingsCategoryScreen(
     }
     BackHandler(onBack = onBack)
 
-    GlassScope(modifier = Modifier.fillMaxSize()) {
+    GlassScope(modifier = Modifier.fillMaxSize(), appearance = NacreGlass.Lens) {
         Box(modifier = Modifier.fillMaxSize()) {
             PlainPageBackdrop(Modifier.matchParentSize())
 
@@ -1088,7 +1088,7 @@ private fun ProfileScreen(onBack: () -> Unit) {
     }
     BackHandler(onBack = onBack)
 
-    GlassScope(modifier = Modifier.fillMaxSize()) {
+    GlassScope(modifier = Modifier.fillMaxSize(), appearance = NacreGlass.Lens) {
         Box(modifier = Modifier.fillMaxSize()) {
             PlainPageBackdrop(Modifier.matchParentSize())
 

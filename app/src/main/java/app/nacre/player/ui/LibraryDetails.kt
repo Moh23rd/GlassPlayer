@@ -135,6 +135,7 @@ fun GlassScope.DetailHeader(
     onOpenSettings: () -> Unit,
     trailing: (@Composable () -> Unit)? = null,
 ) {
+    val chrome = rememberShellNavColours()
     // Glass action row on top, then the editorial title block at full width so
     // long album, artist and folder names get two lines even on narrow phones.
     Column(
@@ -151,6 +152,10 @@ fun GlassScope.DetailHeader(
                 onClick = onBack,
                 size = GlassButtonSize.Medium,
                 width = GlassIconButtonWidth.Default,
+                containerColor = chrome.tint,
+                contentColor = chrome.content,
+                tintAlpha = 1f,
+                appearance = NacreGlass.Lens,
             ) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
@@ -482,6 +487,7 @@ private fun GlassScope.FolderDetail(
             onOpenSettings = onOpenSettings,
             trailing = if (folderPath != null && folderPath.isNotEmpty()) {
                 {
+                    val chrome = rememberShellNavColours()
                     GlassIconButton(
                         onClick = {
                             AppSettings.excludeFolder(context, folderPath)
@@ -490,6 +496,10 @@ private fun GlassScope.FolderDetail(
                         },
                         size = GlassButtonSize.Medium,
                         width = GlassIconButtonWidth.Default,
+                        containerColor = chrome.tint,
+                        contentColor = chrome.content,
+                        tintAlpha = 1f,
+                        appearance = NacreGlass.Lens,
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.VisibilityOff,

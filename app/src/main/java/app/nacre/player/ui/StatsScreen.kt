@@ -91,7 +91,7 @@ fun StatsScreen(
     var deleting by remember { mutableStateOf<Bookmark?>(null) }
     var showReceipt by remember { mutableStateOf(false) }
 
-    GlassScope(modifier = Modifier.fillMaxSize()) {
+    GlassScope(modifier = Modifier.fillMaxSize(), appearance = NacreGlass.Lens) {
         Box(modifier = Modifier.fillMaxSize()) {
             CalmBackdrop(Modifier.matchParentSize())
 

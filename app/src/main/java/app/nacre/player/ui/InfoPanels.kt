@@ -117,7 +117,7 @@ private fun PanelScaffold(
     content: LazyListScope.() -> Unit,
 ) {
     BackHandler(onBack = onBack)
-    GlassScope(modifier = Modifier.fillMaxSize()) {
+    GlassScope(modifier = Modifier.fillMaxSize(), appearance = NacreGlass.Lens) {
         Box(modifier = Modifier.fillMaxSize()) {
             PlainPageBackdrop(Modifier.matchParentSize())
 

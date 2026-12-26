@@ -194,7 +194,7 @@ fun NowPlayingScreen(
         val colours = rememberNowPlayingColours(track)
         val horizontal = 20.dp
 
-        GlassScope(modifier = Modifier.fillMaxSize()) {
+        GlassScope(modifier = Modifier.fillMaxSize(), appearance = NacreGlass.Lens) {
             val host = remember(this, colours) { GlassSheetHost(this, colours) }
             CompositionLocalProvider(LocalGlassSheetHost provides host) {
                 Box(

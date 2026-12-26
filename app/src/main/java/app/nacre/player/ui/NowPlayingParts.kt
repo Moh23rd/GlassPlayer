@@ -110,7 +110,6 @@ import dev.supergooey.materialglass.glass.GlassAppearance
 import dev.supergooey.materialglass.glass.GlassCorners
 import dev.supergooey.materialglass.glass.GlassGroup
 import dev.supergooey.materialglass.glass.GlassScope
-import dev.supergooey.materialglass.glass.sizedFor
 import kotlinx.coroutines.delay
 import kotlin.math.pow
 import kotlin.math.roundToInt
@@ -130,11 +129,11 @@ internal data class NowPlayingColours(
     val halo: Color,
     /** Dark ink on the play/pause pill. */
     val onHalo: Color,
-    /** Faint white tint for the round Previous / Next glass buttons. */
+    /** Clear chrome glass for the round Previous / Next buttons: the same faint white lift as the dock. */
     val sideTint: Color,
-    /** Faint white tint for the bottom glass dock. */
+    /** Clear chrome glass for the bottom dock: the same faint white lift as the transport side buttons. */
     val dockTint: Color,
-    /** Pale artwork tint for the frosted popups: the ellipsis menu and every sheet. */
+    /** Pale artwork tint at [NacreGlass.TintAlpha] for the frosted popups (the ellipsis menu and every sheet) and the play/pause pill. */
     val panelTint: Color,
     /** Ink that reads on the pale popup glass: titles, labels and icons. */
     val onPanel: Color,
@@ -237,9 +236,9 @@ private fun coloursFor(palette: ArtPalette?, scheme: ColorScheme): NowPlayingCol
         glow = glow,
         halo = halo,
         onHalo = onHalo,
-        sideTint = Color.White.copy(alpha = 0.16f),
-        dockTint = Color.White.copy(alpha = 0.14f),
-        panelTint = halo.copy(alpha = NowPanelTintAlpha),
+        sideTint = NacreGlass.StageTint,
+        dockTint = NacreGlass.StageTint,
+        panelTint = halo.copy(alpha = NacreGlass.TintAlpha),
         onPanel = onHalo,
         panelAccent = quietForWhite(lerp(base, Color.Black, 0.25f)),
     )
@@ -251,9 +250,6 @@ private class NowColoursHolder {
 }
 
 /** How long the colours take to blend when the song changes. */
-
-/** How much of the pale artwork colour the popup glass carries over the blurred screen. */
-private const val NowPanelTintAlpha = 0.80f
 
 /** Darkens [colour] toward black (keeping its hue) until white reads on it at 4.5:1. */
 private fun quietForWhite(colour: Color): Color {
@@ -576,9 +572,10 @@ internal object NowTransportDefaults {
     /** Softer spring that shoves a pressed button's neighbors, as in GlassMediaControls. */
     const val ShoveStiffness = 60f
     const val ShoveDamping = 0.45f
-    const val TintAlpha = 0.82f
+    const val TintAlpha = NacreGlass.TintAlpha
 
-    val Appearance: GlassAppearance = GlassAppearance().sizedFor(Height)
+    /** The app-wide lens, so the transport's rim and blur match the dock, top bar and sheets. */
+    val Appearance: GlassAppearance = NacreGlass.Lens
 }
 
 /**
@@ -801,7 +798,6 @@ internal fun GlassScope.NowDock(
     onSleep: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val appearance = remember { GlassAppearance().sizedFor(NowDockHeight) }
     Box(
         modifier = modifier
             .widthIn(max = 320.dp)
@@ -810,7 +806,7 @@ internal fun GlassScope.NowDock(
             .glass(
                 cornerRadius = NowDockHeight / 2,
                 tint = colours.dockTint,
-                appearance = appearance,
+                appearance = NacreGlass.Lens,
             ),
     ) {
         Row(
@@ -1041,23 +1037,17 @@ internal fun MarqueeText(
 private val NowMenuWidth = 236.dp
 
 /**
- * The glass of every popup panel (the "•••" menu and all bottom sheets): a
- * narrow bevel so the panel reads as one sheet, little colour split, and a
- * backdrop blur that softens the art and text behind it without turning the
- * panel into flat colour. The tint comes from [NowPlayingColours.panelTint],
- * the same pale artwork tint as the play/pause pill.
+ * The glass of every popup panel (the "•••" menu and all bottom sheets). It
+ * is the app-wide [NacreGlass.Lens] with the pale artwork tint
+ * ([NowPlayingColours.panelTint], the same tint as the play/pause pill), so a
+ * sheet frosts, tints and catches the light like the rest of the glass.
  */
-internal val NowGlassPanelAppearance = GlassAppearance(
-    bevelWidth = 12.dp,
-    extrusion = 4.dp,
-    strength = 70f,
-    aberration = 10f,
-    blurRadius = 10.dp,
-)
+internal val NowGlassPanelAppearance: GlassAppearance = NacreGlass.Lens
 
 /**
- * A round glass icon button wearing the same artwork tint and ink as the
- * frosted popups, for the Lyrics top bar (back and "•••").
+ * A round glass icon button for the Lyrics top bar (back and "•••") and for
+ * the top bars over the dark Now Playing stage: the same clear chrome glass
+ * as the transport side buttons and the dock (faint white lift, white ink).
  */
 @Composable
 internal fun GlassScope.NowGlassIconButton(
@@ -1070,9 +1060,10 @@ internal fun GlassScope.NowGlassIconButton(
         onClick = onClick,
         modifier = modifier,
         size = GlassButtonSize.Medium,
-        containerColor = colours.panelTint,
-        contentColor = colours.onPanel,
+        containerColor = colours.sideTint,
+        contentColor = Color.White,
         tintAlpha = 1f,
+        appearance = NacreGlass.Lens,
         content = content,
     )
 }

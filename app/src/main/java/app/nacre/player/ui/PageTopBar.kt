@@ -98,10 +98,17 @@ fun GlassScope.PageTopBar(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (onBack != null) {
+                // The shell's clear chrome glass, so this top bar matches the
+                // navigation bar, the mini player and the other top bars.
+                val chrome = rememberShellNavColours()
                 GlassIconButton(
                     onClick = onBack,
                     size = GlassButtonSize.Medium,
                     width = GlassIconButtonWidth.Default,
+                    containerColor = chrome.tint,
+                    contentColor = chrome.content,
+                    tintAlpha = 1f,
+                    appearance = NacreGlass.Lens,
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Rounded.ArrowBack,

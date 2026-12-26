@@ -106,8 +106,8 @@ internal object ShellNavDefaults {
     /** Cover art size inside the mini-player pill. */
     val ArtSize: Dp = 40.dp
 
-    /** How much of the frosted surface colour the glass carries. */
-    const val TintAlpha = 0.82f
+    /** How much of the frosted surface colour the glass carries; the app-wide glass tint strength. */
+    const val TintAlpha = NacreGlass.TintAlpha
 }
 
 /**
@@ -119,17 +119,11 @@ internal object ShellNavDefaults {
 internal val LocalShellBottomInset = compositionLocalOf { 0.dp }
 
 /**
- * The glass of the navigation bar: a thin lens rim, little colour split and a
- * strong backdrop blur, so the content scrolling behind the pills dissolves
- * into a frosted surface like the other frosted glass of the app.
+ * The glass of the navigation bar, the mini player and the shell's round
+ * buttons. It is the app-wide [NacreGlass.Lens], so the bar frosts, tints
+ * and catches the light like the top bar, transport, dock and sheets.
  */
-internal val ShellNavGlassAppearance = GlassAppearance(
-    bevelWidth = 10.dp,
-    extrusion = 3.dp,
-    strength = 55f,
-    aberration = 6f,
-    blurRadius = 12.dp,
-)
+internal val ShellNavGlassAppearance: GlassAppearance = NacreGlass.Lens
 
 /** The colours the bottom bar paints from the Material theme; the settings glass controls share them. */
 internal data class ShellNavColours(

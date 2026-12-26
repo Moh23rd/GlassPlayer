@@ -441,6 +441,8 @@ private fun GlassScope.SongsSection(
                 expanded = fabExpanded,
                 onExpandedChange = { fabExpanded = it },
                 fabSize = GlassFabSize.Medium,
+                appearance = NacreGlass.Lens,
+                tintAlpha = NacreGlass.TintAlpha,
                 fabIcon = { _ ->
                     Icon(
                         imageVector = Icons.AutoMirrored.Rounded.Sort,
@@ -502,6 +504,8 @@ private fun GlassScope.SongsSection(
         GlassRadialMenu(
             state = radial,
             items = radialItems,
+            appearance = NacreGlass.Lens,
+            tintAlpha = NacreGlass.TintAlpha,
             lifted = { key ->
                 val track = (key as? Long)?.let { id -> songs.firstOrNull { it.id == id } }
                 if (track != null) {

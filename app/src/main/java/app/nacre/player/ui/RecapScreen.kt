@@ -77,7 +77,7 @@ fun RecapScreen(
     val mix = summary.replayMix
     var shuffleMode by rememberSaveable { mutableStateOf(false) }
 
-    GlassScope(modifier = Modifier.fillMaxSize()) {
+    GlassScope(modifier = Modifier.fillMaxSize(), appearance = NacreGlass.Lens) {
         Box(modifier = Modifier.fillMaxSize()) {
             CalmBackdrop(Modifier.matchParentSize())
 

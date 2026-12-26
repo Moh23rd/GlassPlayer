@@ -201,10 +201,15 @@ fun GlassScope.PlaylistDetailScreen(
             onOpenSettings = onOpenSettings,
             trailing = {
                 val ownEq = playlist.eq
+                val chrome = rememberShellNavColours()
                 GlassIconButton(
                     onClick = { onOpenPlaylistEq(playlist.id) },
                     size = GlassButtonSize.Medium,
                     width = GlassIconButtonWidth.Default,
+                    containerColor = chrome.tint,
+                    contentColor = chrome.content,
+                    tintAlpha = 1f,
+                    appearance = NacreGlass.Lens,
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.Equalizer,
