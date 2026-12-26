@@ -595,7 +595,7 @@ glass controls; every card has a switch in Settings → Appearance → Home:
   translated bullet lists. `releaseFor` matches exact versions, a `v` prefix
   and build suffixes such as `-beta` or `+debug`.
 - Open-source licences panel: Nacre and Material Glass (MIT), Material
-  Kolor, Jetpack Compose / Media3 / Glance / AndroidX, Generative Icons and
+  Kolor, Jetpack Compose / Media3 / Glance / AndroidX, Lucide, Generative Icons and
   Allo, and Kotlin (Apache 2.0, MIT or SIL OFL as listed), each with its
   copyright line,
   plus a note that the full texts are in LICENSE and NOTICE.
@@ -853,9 +853,11 @@ The glass engine and components keep their original package names so they stay
   (`res/font/allo_variable.ttf`). Each step pins its optical size, roundness
   and weight; the System font switch uses the platform font instead. Material
   Glass's bundled Google Sans Flex / IBM Plex Mono files are left out.
-- `ui/icons/GenIcons.kt`: every in-app, widget, tile and notification icon
-  comes from Generative Icons (generativeicons.com) on one 32 px grid with
+- `ui/icons/GenIcons.kt`: most in-app, widget, tile and notification icons
+  come from Generative Icons (generativeicons.com) on one 32 px grid with
   one stroke weight; the rest poses are compiled to vectors.
+- `ui/icons/Lucide.kt`: the Now Playing screen (and the dock and transport it
+  shares with Lyrics) uses Lucide icons (lucide.dev) on one 24 px grid.
 - `ui/NacreAnim.kt`: the motion tokens (durations, curves and springs) every
   screen shares; reduced motion turns each token into an instant change.
 - The launcher icon is one adaptive vector icon with a monochrome layer.
@@ -944,9 +946,10 @@ Rikin Marfatia. See [LICENSE](LICENSE) and [NOTICE](NOTICE).
 
 Also: Material Kolor for animated color schemes. Allo by Josh Puckett
 (https://allo.joshpuckett.me, SIL Open Font License 1.1, based on Inter).
-In-app UI icons, the radial menu, widget, tile and notification icons come
-from Generative Icons (https://generativeicons.com, MIT License, Copyright
-(c) LottieFiles), exported at one rest pose and one weight. The launcher icon
-is drawn for Nacre.
+Most in-app UI icons, the radial menu, widget, tile and notification icons
+come from Generative Icons (https://generativeicons.com, MIT License,
+Copyright (c) LottieFiles), exported at one rest pose and one weight. The Now
+Playing screen icons come from Lucide (https://lucide.dev, ISC License). The
+launcher icon is drawn for Nacre.
 
 Nacre itself is MIT licensed.
