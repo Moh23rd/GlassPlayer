@@ -1,6 +1,6 @@
 package app.nacre.player.ui
 
-import app.nacre.player.ui.icons.GenIcons as Icons
+import app.nacre.player.ui.icons.Lucide as Icons
 
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult

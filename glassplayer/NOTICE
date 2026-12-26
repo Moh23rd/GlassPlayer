@@ -25,9 +25,9 @@ Changes made for Nacre:
   icons come from Generative Icons (https://generativeicons.com, MIT License,
   Copyright (c) LottieFiles): one rest pose per icon on a 32 px grid at one
   outline weight, compiled to vectors in ui/icons/GenIcons.kt. The Now
-  Playing screen uses Lucide icons (one 24 px grid, 2 px stroke, round caps
-  and joins) from ui/icons/Lucide.kt. The Material Icons dependency is not
-  used.
+  Playing and Lyrics screens use Lucide icons (one 24 px grid, 2 px stroke,
+  round caps and joins) from ui/icons/Lucide.kt. The Material Icons
+  dependency is not used.
 - GlassMediaControls' side buttons show previous / next track.
 - Demo scenes, playground pages, sample media and network code were removed.
 - The bundled Google Sans Flex and IBM Plex Mono fonts were removed. The app
