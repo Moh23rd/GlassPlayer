@@ -2,7 +2,6 @@ package app.nacre.player.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -53,7 +52,7 @@ fun trackSubtitle(track: Track): String {
 
 /** Bottom space a scrolling page needs to clear the floating mini player and tab bar. */
 @Composable
-fun chromeClearance(hasMiniPlayer: Boolean): Dp = if (hasMiniPlayer) 158.dp else 100.dp
+fun chromeClearance(hasMiniPlayer: Boolean): Dp = (if (hasMiniPlayer) 158.dp else 100.dp) + navigationBarHeight()
 
 /**
  * One song row: optional rank number or cover, title, "artist - album" line and
@@ -70,7 +69,6 @@ fun TrackRow(
     subtitle: String? = null,
     isActive: Boolean = false,
     onMore: (() -> Unit)? = null,
-    durationColor: Color = CodaTheme.colors.textSecondary,
 ) {
     val colors = CodaTheme.colors
     val rowHeight = if (dense) 56.dp else 64.dp
@@ -112,7 +110,7 @@ fun TrackRow(
                     CodaIcon(CodaIcons.More, colors.textSecondary, size = 18.dp)
                 }
             }
-            CodaText(formatTime(track.durationMs), style = CodaType.Secondary.copy(fontSize = 13.sp), color = durationColor, maxLines = 1)
+            CodaText(formatTime(track.durationMs), style = CodaType.Secondary.copy(fontSize = 13.sp), color = colors.textSecondary, maxLines = 1)
         }
     }
 }
@@ -194,7 +192,6 @@ fun BottomChrome(
     onSelectTab: (CodaTab) -> Unit,
     onOpenPlayer: () -> Unit,
     modifier: Modifier = Modifier,
-    showTabs: Boolean = true,
 ) {
     Column(
         modifier = modifier.fillMaxWidth().navigationBarsPadding().padding(start = 12.dp, end = 12.dp, bottom = 8.dp),
@@ -203,9 +200,7 @@ fun BottomChrome(
         if (player.currentTrack != null) {
             MiniPlayer(player, onOpenPlayer)
         }
-        if (showTabs) {
-            CodaTabBar(currentTab, onSelectTab, Modifier.padding(horizontal = 4.dp))
-        }
+        CodaTabBar(currentTab, onSelectTab, Modifier.padding(horizontal = 4.dp))
     }
 }
 
@@ -226,46 +221,5 @@ fun LargeTitle(title: String, modifier: Modifier = Modifier, trailing: (@Composa
     Row(modifier.fillMaxWidth().padding(start = 20.dp, end = 16.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         CodaText(title, style = CodaType.PageTitle, modifier = Modifier.weight(1f), maxLines = 1)
         if (trailing != null) trailing()
-    }
-}
-
-/** Small square cover card (album, playlist, mix) with two text lines below. */
-@Composable
-fun CoverCard(
-    title: String,
-    subtitle: String,
-    seed: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    art: androidx.compose.ui.graphics.ImageBitmap? = null,
-    glyph: ImageVector? = null,
-    glyphSize: Dp = 44.dp,
-    badge: String? = null,
-    badgeIcon: ImageVector = CodaIcons.Play,
-    badgeColor: Color = Color.White,
-    background: Color = Color.Transparent,
-) {
-    val colors = CodaTheme.colors
-    Column(modifier.clip(RoundedCornerShape(22.dp)).then(if (background != Color.Transparent) Modifier.background(background) else Modifier).tap(onClick)) {
-        Box(Modifier.fillMaxWidth().aspectRatio(1f)) {
-            ArtworkImage(art, Modifier.fillMaxSize(), corner = 22.dp, seed = seed, glyph = glyph, glyphSize = glyphSize)
-            if (badge != null) {
-                Row(
-                    modifier = Modifier.align(Alignment.TopEnd).padding(8.dp).clip(RoundedCornerShape(50)).background(Color.Black.copy(alpha = 0.42f)).padding(horizontal = 8.dp, vertical = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    CodaIcon(badgeIcon, badgeColor, size = 11.dp)
-                    CodaText(badge, style = CodaType.Badge, color = badgeColor, maxLines = 1)
-                }
-            }
-        }
-        Spacer(Modifier.height(8.dp))
-        CodaText(title, style = CodaType.CardTitle, maxLines = 1, modifier = Modifier.padding(horizontal = 2.dp))
-        if (subtitle.isNotEmpty()) {
-            Spacer(Modifier.height(2.dp))
-            CodaText(subtitle, style = CodaType.Secondary.copy(fontSize = 13.sp), color = colors.textSecondary, maxLines = 1, modifier = Modifier.padding(horizontal = 2.dp))
-        }
-        Spacer(Modifier.height(4.dp))
     }
 }

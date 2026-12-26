@@ -27,7 +27,6 @@ data class CodaColors(
     val accentSoft: Color,
     val floatingBar: Color,
     val floatingInactive: Color,
-    val onAccent: Color = Color.White,
 )
 
 val LightCodaColors = CodaColors(
@@ -94,5 +93,4 @@ object CodaType {
     val Badge = TextStyle(fontSize = 11.sp, lineHeight = 13.sp, fontWeight = FontWeight.Medium, letterSpacing = 0.1.sp)
     val TabLabel = TextStyle(fontSize = 10.sp, lineHeight = 12.sp, fontWeight = FontWeight.Medium, letterSpacing = 0.1.sp)
     val Button = TextStyle(fontSize = 16.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.1.sp)
-    val BigIcon = TextStyle(fontSize = 22.sp, lineHeight = 26.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.sp)
 }

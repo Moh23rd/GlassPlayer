@@ -9,8 +9,10 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -21,7 +23,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -121,7 +122,6 @@ class CodaController(
     var hasPermission by mutableStateOf(MediaStoreSource.hasPermission(context))
     var denied by mutableStateOf(false)
     var loading by mutableStateOf(false)
-    var loadRequest by mutableIntStateOf(0)
 
     /** Set by the app root: asks Android for audio access. */
     var requestPermission: () -> Unit = {}
@@ -137,7 +137,6 @@ class CodaController(
      * can never cancel a load that is still running.
      */
     fun requestLibrary() {
-        loadRequest++
         scope.launch { loadLibrary() }
     }
 
@@ -508,10 +507,10 @@ fun CodaSheets(controller: CodaController, state: CodaSheetState) {
 @Composable
 private fun SheetTrackHeader(controller: CodaController, track: Track) {
     val art = rememberTrackArt(track, 128)
-    androidx.compose.foundation.layout.Row(
+    Row(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 22.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         ArtworkImage(art, Modifier.size(46.dp), corner = 9.dp, seed = track.album.ifBlank { track.title }, glyph = CodaIcons.MusicNote, glyphSize = 18.dp)
         Column(Modifier.weight(1f)) {

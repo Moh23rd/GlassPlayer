@@ -38,6 +38,7 @@ object MediaStoreSource {
             MediaStore.Audio.Media.GENRE,
             MediaStore.Audio.Media.RELATIVE_PATH,
             MediaStore.Audio.Media.TRACK,
+            MediaStore.Audio.Media.DISPLAY_NAME,
         )
         val selection = "${MediaStore.Audio.Media.DURATION} > 0"
         val tracks = mutableListOf<Track>()
@@ -54,6 +55,7 @@ object MediaStoreSource {
             val genreColumn = cursor.getColumnIndex(MediaStore.Audio.Media.GENRE)
             val folderColumn = cursor.getColumnIndex(MediaStore.Audio.Media.RELATIVE_PATH)
             val trackColumn = cursor.getColumnIndex(MediaStore.Audio.Media.TRACK)
+            val nameColumn = cursor.getColumnIndex(MediaStore.Audio.Media.DISPLAY_NAME)
             while (cursor.moveToNext()) {
                 val id = cursor.getLong(idColumn)
                 val title = cursor.getString(titleColumn)?.takeIf { it.isNotBlank() } ?: "Unknown title"
@@ -69,6 +71,7 @@ object MediaStoreSource {
                 val folder = if (folderColumn >= 0) folderPathOf(cursor.getString(folderColumn)) else ""
                 val rawTrack = if (trackColumn >= 0 && !cursor.isNull(trackColumn)) cursor.getInt(trackColumn) else 0
                 val trackNumber = if (rawTrack > 0) rawTrack % 1000 else 0
+                val displayName = if (nameColumn >= 0) cursor.getString(nameColumn).orEmpty() else ""
                 tracks += Track(
                     id = id,
                     uri = ContentUris.withAppendedId(collection, id).toString(),
@@ -82,6 +85,7 @@ object MediaStoreSource {
                     genre = genre,
                     folder = folder,
                     trackNumber = trackNumber,
+                    displayName = displayName,
                 )
             }
         }

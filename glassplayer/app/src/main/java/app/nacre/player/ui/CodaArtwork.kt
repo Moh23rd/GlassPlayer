@@ -5,7 +5,6 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -72,21 +71,6 @@ fun rememberTrackArt(track: Track?, maxSizePx: Int = 512): ImageBitmap? {
             return@LaunchedEffect
         }
         val loaded = withContext(Dispatchers.IO) { ArtworkLoader.loadBitmap(context, current, maxSizePx) }
-        art = loaded?.asImageBitmap()
-    }
-    return art
-}
-
-@Composable
-fun rememberUriArt(uri: String?, maxSizePx: Int = 512): ImageBitmap? {
-    val context = LocalContext.current
-    var art by remember(uri, maxSizePx) { mutableStateOf<ImageBitmap?>(null) }
-    LaunchedEffect(uri, maxSizePx) {
-        if (uri == null) {
-            art = null
-            return@LaunchedEffect
-        }
-        val loaded = withContext(Dispatchers.IO) { ArtworkLoader.loadBitmapForUri(context, uri, maxSizePx) }
         art = loaded?.asImageBitmap()
     }
     return art
@@ -197,7 +181,6 @@ fun BlurBackdrop(
     art: ImageBitmap?,
     palette: ArtPalette?,
     modifier: Modifier = Modifier,
-    strength: Float = 1f,
 ) {
     val primary = palette?.primary ?: Color(0xFF4B3A7A)
     val secondary = palette?.secondary ?: Color(0xFF2A1F4A)
@@ -224,13 +207,15 @@ fun BlurBackdrop(
                 contentScale = ContentScale.Crop,
             )
         }
-        // Colour wash, stronger when no cover is loaded.
+        // Soft dark shade so white text reads on bright covers too.
+        Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.40f)))
+        // Colour wash: a touch of the cover tint above, deep shade below.
         Box(
             Modifier.fillMaxSize().background(
                 Brush.verticalGradient(
-                    0f to primary.copy(alpha = 0.18f * strength),
+                    0f to primary.copy(alpha = 0.18f),
                     0.5f to Color.Transparent,
-                    1f to Color(0xFF0A0610).copy(alpha = 0.62f * strength),
+                    1f to Color(0xFF0A0610).copy(alpha = 0.62f),
                 ),
             ),
         )
@@ -247,20 +232,12 @@ fun BlurBackdrop(
     }
 }
 
-/** The placeholder block shown for an empty cover. */
-@Composable
-fun ArtBox(modifier: Modifier = Modifier, seed: String, glyph: ImageVector, corner: Dp = 8.dp, glyphColor: Color = Color.White.copy(alpha = 0.9f), glyphSize: Dp = 22.dp) {
-    Box(modifier.clip(RoundedCornerShape(corner)).background(placeholderBrush(seed)), contentAlignment = Alignment.Center) {
-        CodaIcon(glyph, glyphColor, size = glyphSize)
-    }
-}
-
 /** Light tinted page background for detail pages: blurred cover under a white wash. */
 @Composable
 fun LightArtBackdrop(art: ImageBitmap?, palette: ArtPalette?, modifier: Modifier = Modifier) {
     val dark = CodaTheme.colors.dark
-    val primary = palette?.primary ?: Color(0xFFE7E2F2)
-    val secondary = palette?.secondary ?: Color(0xFFD8D2E8)
+    val primary = palette?.primary ?: if (dark) Color(0xFF3A3452) else Color(0xFFE7E2F2)
+    val secondary = palette?.secondary ?: if (dark) Color(0xFF262238) else Color(0xFFD8D2E8)
     Box(modifier) {
         Box(
             Modifier.fillMaxSize().background(
@@ -280,13 +257,5 @@ fun LightArtBackdrop(art: ImageBitmap?, palette: ArtPalette?, modifier: Modifier
             )
             Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color.White.copy(alpha = 0.35f), 0.55f to Color.White.copy(alpha = 0.55f), 1f to Color.White.copy(alpha = 0.96f))))
         }
-    }
-}
-
-/** Decorative big heart used on Liked Songs covers (Coda style). */
-@Composable
-fun HeartCoverGlyph(modifier: Modifier = Modifier, size: Dp = 64.dp) {
-    Box(modifier.size(size), contentAlignment = Alignment.Center) {
-        CodaIcon(CodaIcons.Heart, Color.White.copy(alpha = 0.92f), size = size, strokeScale = 1f)
     }
 }

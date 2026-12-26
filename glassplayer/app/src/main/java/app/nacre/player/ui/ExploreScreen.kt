@@ -1,6 +1,5 @@
 package app.nacre.player.ui
 
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,9 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -53,11 +50,8 @@ fun ExploreScreen(controller: CodaController) {
 
         val genres = remember(tracks) { groupGenres(tracks) }
         if (genres.isNotEmpty()) {
-            Row(
-                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, top = 14.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                genres.take(10).forEach { genre ->
+            ShelfRow(spacing = 8.dp, contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 14.dp)) {
+                items(genres.take(10)) { genre ->
                     CodaChip(genre.name, onClick = { controller.open(CodaDetail.Genre(genre.name)) })
                 }
             }
@@ -115,10 +109,7 @@ fun ExploreScreen(controller: CodaController) {
         if (albums.isNotEmpty()) {
             Spacer(Modifier.height(6.dp))
             SectionHeader(title = "Albums", onClick = { controller.open(CodaDetail.Collection(CollectionKind.Albums)) })
-            LazyRow(
-                contentPadding = PaddingValues(horizontal = 20.dp),
-                horizontalArrangement = Arrangement.spacedBy(14.dp),
-            ) {
+            ShelfRow {
                 items(albums, key = { it.key }) { album ->
                     AlbumShelfCard(album, onClick = { controller.open(CodaDetail.Album(album.key)) }, width = 148.dp)
                 }
@@ -129,10 +120,7 @@ fun ExploreScreen(controller: CodaController) {
         if (artists.isNotEmpty()) {
             Spacer(Modifier.height(6.dp))
             SectionHeader(title = "Artists", onClick = { controller.open(CodaDetail.Collection(CollectionKind.Artists)) })
-            LazyRow(
-                contentPadding = PaddingValues(horizontal = 14.dp),
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
+            ShelfRow(spacing = 4.dp, contentPadding = PaddingValues(horizontal = 14.dp)) {
                 items(artists, key = { it.name }) { artist ->
                     ArtistBubble(artist.name, artist.tracks.firstOrNull(), onClick = { controller.open(CodaDetail.Artist(artist.name)) })
                 }

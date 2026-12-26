@@ -1,6 +1,7 @@
 package app.nacre.player.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -12,11 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -25,6 +22,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextAlign
@@ -37,20 +36,30 @@ import app.nacre.player.library.ArtistGroup
 import app.nacre.player.ui.theme.CodaTheme
 import app.nacre.player.ui.theme.CodaType
 
-/** A vertically scrolling page that starts below the status bar and clears the bottom chrome. */
+/**
+ * A vertically scrolling page. It draws edge-to-edge and adds a progressive
+ * blur under the status bar once the content scrolls up.
+ *
+ * @param edgeTint colour of the blur wash; pass [Color.Transparent] on pages
+ * with a tinted backdrop so only the blur shows.
+ */
 @Composable
 fun PageScroll(
     bottomPad: Dp,
     modifier: Modifier = Modifier,
+    edgeTint: Color = CodaTheme.colors.background,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    Column(modifier.fillMaxSize()) {
-        // Keep the status bar strip clear of scrolling content: the page
-        // backdrop (or the plain background) shows through instead.
-        Spacer(Modifier.windowInsetsTopHeight(WindowInsets.statusBars))
-        Column(
-            modifier = Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()),
-        ) {
+    val scroll = rememberScrollState()
+    val top = statusBarHeight()
+    ScrollEdgeBlur(
+        visible = scroll.value > 0,
+        bandHeight = top + 22.dp,
+        modifier = modifier,
+        tint = edgeTint,
+    ) {
+        Column(Modifier.fillMaxSize().verticalScroll(scroll)) {
+            Spacer(Modifier.height(top))
             content()
             Spacer(Modifier.height(bottomPad))
         }
@@ -71,7 +80,7 @@ fun ShelfCard(
     corner: Dp = 18.dp,
 ) {
     val colors = CodaTheme.colors
-    Column(modifier.width(width).clip(RoundedCornerShape(corner)).tap(onClick)) {
+    Column(modifier.width(width).tap(onClick)) {
         Box(Modifier.width(width).aspectRatio(1f)) {
             ArtworkImage(art, Modifier.fillMaxSize(), corner = corner, seed = seed, glyph = glyph, glyphSize = 42.dp)
         }
@@ -118,30 +127,30 @@ fun PlaylistCover(
     subtitle: String? = null,
 ) {
     val colors = CodaTheme.colors
-    Column(modifier.clip(RoundedCornerShape(20.dp)).tap(onClick)) {
+    // Only the cover is clipped: clipping the whole column would round the
+    // corners of the text lines under it and cut the first letters.
+    Column(modifier.tap(onClick)) {
         Box(Modifier.fillMaxWidth().aspectRatio(1f)) {
             if (accentCover) {
                 Box(
                     Modifier.fillMaxSize().clip(RoundedCornerShape(20.dp)).background(
-                        androidx.compose.ui.graphics.Brush.linearGradient(
-                            listOf(colors.accent, colors.accentDeep),
-                        ),
+                        Brush.linearGradient(listOf(colors.accent, colors.accentDeep)),
                     ),
                     contentAlignment = Alignment.Center,
                 ) {
-                    if (glyph != null) CodaIcon(glyph, androidx.compose.ui.graphics.Color.White, size = 54.dp)
+                    if (glyph != null) CodaIcon(glyph, Color.White, size = 54.dp)
                 }
             } else {
                 ArtworkImage(art, Modifier.fillMaxSize(), corner = 20.dp, seed = seed, glyph = glyph, glyphSize = 46.dp)
             }
             if (badge != null) {
                 Row(
-                    modifier = Modifier.align(Alignment.TopEnd).padding(8.dp).clip(RoundedCornerShape(50)).background(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.40f)).padding(horizontal = 8.dp, vertical = 4.dp),
+                    modifier = Modifier.align(Alignment.TopEnd).padding(8.dp).clip(RoundedCornerShape(50)).background(Color.Black.copy(alpha = 0.40f)).padding(horizontal = 8.dp, vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
-                    CodaIcon(CodaIcons.Play, androidx.compose.ui.graphics.Color.White, size = 11.dp)
-                    CodaText(badge, style = CodaType.Badge, color = androidx.compose.ui.graphics.Color.White, maxLines = 1)
+                    CodaIcon(CodaIcons.Play, Color.White, size = 11.dp)
+                    CodaText(badge, style = CodaType.Badge, color = Color.White, maxLines = 1)
                 }
             }
         }
@@ -162,11 +171,11 @@ fun ProfileAvatar(size: Dp = 56.dp, modifier: Modifier = Modifier) {
     val colors = CodaTheme.colors
     Box(
         modifier = modifier.size(size).clip(CircleShape).background(
-            androidx.compose.ui.graphics.Brush.linearGradient(listOf(colors.accent.copy(alpha = 0.95f), colors.accentDeep)),
+            Brush.linearGradient(listOf(colors.accent.copy(alpha = 0.95f), colors.accentDeep)),
         ),
         contentAlignment = Alignment.Center,
     ) {
-        CodaIcon(CodaIcons.MusicNote, androidx.compose.ui.graphics.Color.White, size = size * 0.45f)
+        CodaIcon(CodaIcons.MusicNote, Color.White, size = size * 0.45f)
     }
 }
 

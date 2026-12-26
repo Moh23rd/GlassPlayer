@@ -2,6 +2,7 @@ package app.nacre.player
 
 import android.content.ComponentName
 import android.os.Bundle
+import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
@@ -49,6 +50,10 @@ class MainActivity : ComponentActivity() {
             navigationBarStyle = SystemBarStyle.auto(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT),
         )
         window.isNavigationBarContrastEnforced = false
+        // Draw into the display cutout too, so no screen is clipped by it.
+        window.attributes = window.attributes.apply {
+            layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
+        }
 
         // Load the saved feature data the pages read.
         AppSettings.load(applicationContext)

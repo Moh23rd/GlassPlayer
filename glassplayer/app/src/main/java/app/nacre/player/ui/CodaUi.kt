@@ -36,6 +36,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -48,6 +49,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -55,9 +57,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.Canvas
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.text.TextRange
-import androidx.compose.ui.text.input.TextFieldValue
 import app.nacre.player.ui.theme.CodaTheme
 import app.nacre.player.ui.theme.CodaType
 
@@ -94,22 +93,6 @@ fun CodaIcon(
         imageVector = icon,
         contentDescription = null,
         modifier = modifier.size(size).graphicsLayer { scaleX = strokeScale; scaleY = strokeScale },
-        colorFilter = ColorFilter.tint(tint),
-    )
-}
-
-/** A filled glyph for heart-like icons that read better filled. */
-@Composable
-fun CodaGlyph(
-    icon: ImageVector,
-    tint: Color,
-    modifier: Modifier = Modifier,
-    size: Dp = 22.dp,
-) {
-    Image(
-        imageVector = icon,
-        contentDescription = null,
-        modifier = modifier.size(size),
         colorFilter = ColorFilter.tint(tint),
     )
 }
@@ -165,7 +148,7 @@ fun PillButton(
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         if (icon != null) CodaIcon(icon, foreground, size = 15.dp)
-        CodaText(text, style = CodaType.Caption.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold), color = foreground, maxLines = 1)
+        CodaText(text, style = CodaType.Caption.copy(fontWeight = FontWeight.SemiBold), color = foreground, maxLines = 1)
     }
 }
 
@@ -184,8 +167,10 @@ fun PlayPill(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center,
     ) {
-        if (icon != null) CodaIcon(icon, foreground, size = 19.dp)
-        if (icon != null) Box(Modifier.width(8.dp))
+        if (icon != null) {
+            CodaIcon(icon, foreground, size = 19.dp)
+            Box(Modifier.width(8.dp))
+        }
         CodaText(text, style = CodaType.Button, color = foreground, maxLines = 1)
     }
 }
@@ -277,7 +262,6 @@ fun SearchField(
     placeholderColor: Color = CodaTheme.colors.textTertiary,
     height: Dp = 40.dp,
     onSearch: (() -> Unit)? = null,
-    autoFocus: Boolean = false,
 ) {
     Row(
         modifier = modifier
@@ -295,10 +279,7 @@ fun SearchField(
         } else {
             Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
                 if (value.isEmpty()) CodaText(placeholder, style = CodaType.Body.copy(fontSize = 16.sp), color = placeholderColor, maxLines = 1)
-                val focusRequester = remember { androidx.compose.ui.focus.FocusRequester() }
-                if (autoFocus) {
-                    androidx.compose.runtime.LaunchedEffect(Unit) { runCatching { focusRequester.requestFocus() } }
-                }
+                val focusRequester = remember { FocusRequester() }
                 BasicTextField(
                     value = value,
                     onValueChange = onValueChange,
@@ -435,13 +416,13 @@ fun CodaInput(
 
 /** Small coloured chip used for genres and recent searches. */
 @Composable
-fun CodaChip(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, selected: Boolean = false) {
+fun CodaChip(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val colors = CodaTheme.colors
     CodaText(
         text = text,
-        modifier = modifier.clip(RoundedCornerShape(50)).background(if (selected) colors.accent else colors.accentSoft).tap(onClick).padding(horizontal = 14.dp, vertical = 8.dp),
-        style = CodaType.Secondary.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Medium),
-        color = if (selected) colors.onAccent else colors.accent,
+        modifier = modifier.clip(RoundedCornerShape(50)).background(colors.accentSoft).tap(onClick).padding(horizontal = 14.dp, vertical = 8.dp),
+        style = CodaType.Secondary.copy(fontWeight = FontWeight.Medium),
+        color = colors.accent,
         maxLines = 1,
     )
 }

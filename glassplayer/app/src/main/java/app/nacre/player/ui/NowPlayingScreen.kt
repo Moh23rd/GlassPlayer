@@ -3,6 +3,7 @@ package app.nacre.player.ui
 import android.media.AudioManager
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -20,10 +21,13 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -36,6 +40,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ImageBitmap
@@ -221,7 +226,11 @@ private fun PlayerBody(
             Spacer(Modifier.height(18.dp))
         }
         Row(
-            modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(start = 26.dp, end = 20.dp, bottom = 8.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.38f))))
+                .navigationBarsPadding()
+                .padding(start = 26.dp, end = 20.dp, top = 10.dp, bottom = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             CodaIcon(CodaIcons.Device, Color.White, size = 19.dp)
@@ -324,29 +333,12 @@ private fun LyricsBody(controller: CodaController, track: Track, coverArt: Image
         lyrics = LyricsSource.load(controller.context, track)
         loaded = true
     }
-    Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
-        DragHandle(controller, onDragDown = onBack)
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 10.dp, top = 2.dp, bottom = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            ArtworkImage(coverArt, Modifier.size(60.dp), corner = 13.dp, seed = track.album.ifBlank { track.title }, glyph = CodaIcons.MusicNote, glyphSize = 22.dp)
-            Column(Modifier.weight(1f)) {
-                CodaText(track.title, style = CodaType.CardTitle.copy(fontSize = 17.sp), color = Color.White, maxLines = 1)
-                CodaText(track.artist.ifBlank { "Unknown artist" }, style = CodaType.Secondary.copy(fontSize = 15.sp), color = Color.White.copy(alpha = 0.8f), maxLines = 1)
-            }
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                IconTap(CodaIcons.AddToQueue, onClick = { player.addToQueue(track) }, tint = Color.White)
-                IconTap(
-                    icon = if (liked) CodaFilledIcons.Heart else CodaIcons.Heart,
-                    onClick = { controller.toggleLike(track) },
-                    tint = if (liked) colors.accent else Color.White,
-                )
-                IconTap(CodaIcons.More, onClick = { controller.sheet = CodaSheetState.NowPlayingMore(track) }, tint = Color.White)
-            }
-        }
-        val current = lyrics
+    val topPad = statusBarHeight() + 108.dp
+    val nav = navigationBarHeight()
+    val syncedState = rememberLazyListState()
+    val plainScroll = rememberScrollState()
+    val current = lyrics
+    Box(Modifier.fillMaxSize()) {
         when {
             current == null && !loaded -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 CodaText("Loading lyrics…", style = CodaType.Body, color = Color.White.copy(alpha = 0.6f))
@@ -354,17 +346,66 @@ private fun LyricsBody(controller: CodaController, track: Track, coverArt: Image
             current == null || current.lines.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 CodaText("No lyrics for this song", style = CodaType.CardTitle, color = Color.White.copy(alpha = 0.75f))
             }
-            current.synced -> SyncedLyrics(current, player.positionMs, onSeek = { player.seekTo(it) })
-            else -> PlainLyrics(current.lines)
+            current.synced -> {
+                val scrolled = syncedState.firstVisibleItemIndex > 0 || syncedState.firstVisibleItemScrollOffset > 0
+                ScrollEdgeBlur(visible = scrolled, bandHeight = topPad + 16.dp, modifier = Modifier.fillMaxSize(), tint = Color.Transparent) {
+                    SyncedLyrics(current, player.positionMs, syncedState, topPad, 240.dp + nav, onSeek = { player.seekTo(it) })
+                }
+            }
+            else -> ScrollEdgeBlur(visible = plainScroll.value > 0, bandHeight = topPad + 16.dp, modifier = Modifier.fillMaxSize(), tint = Color.Transparent) {
+                PlainLyrics(current.lines, plainScroll, topPad, 120.dp + nav)
+            }
+        }
+        // Bottom fade: lines dissolve before the system navigation bar.
+        Box(
+            Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(72.dp + nav).background(
+                Brush.verticalGradient(0f to Color.Transparent, 0.5f to Color.Black.copy(alpha = 0.20f), 1f to Color.Black.copy(alpha = 0.52f)),
+            ),
+        )
+        // Header keeps a soft dark scrim so the title stays clear over scrolling lines.
+        Column(
+            Modifier
+                .align(Alignment.TopCenter)
+                .fillMaxWidth()
+                .background(
+                    Brush.verticalGradient(
+                        0f to Color.Black.copy(alpha = 0.90f),
+                        0.85f to Color.Black.copy(alpha = 0.82f),
+                        1f to Color.Transparent,
+                    ),
+                )
+                .statusBarsPadding()
+                .padding(bottom = 20.dp),
+        ) {
+            DragHandle(controller, onDragDown = onBack)
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 10.dp, top = 2.dp, bottom = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                ArtworkImage(coverArt, Modifier.size(60.dp), corner = 13.dp, seed = track.album.ifBlank { track.title }, glyph = CodaIcons.MusicNote, glyphSize = 22.dp)
+                Column(Modifier.weight(1f)) {
+                    CodaText(track.title, style = CodaType.CardTitle.copy(fontSize = 17.sp), color = Color.White, maxLines = 1)
+                    CodaText(track.artist.ifBlank { "Unknown artist" }, style = CodaType.Secondary.copy(fontSize = 15.sp), color = Color.White.copy(alpha = 0.8f), maxLines = 1)
+                }
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                    IconTap(CodaIcons.AddToQueue, onClick = { player.addToQueue(track) }, tint = Color.White)
+                    IconTap(
+                        icon = if (liked) CodaFilledIcons.Heart else CodaIcons.Heart,
+                        onClick = { controller.toggleLike(track) },
+                        tint = if (liked) colors.accent else Color.White,
+                    )
+                    IconTap(CodaIcons.More, onClick = { controller.sheet = CodaSheetState.NowPlayingMore(track) }, tint = Color.White)
+                }
+            }
         }
     }
 }
 
 @Composable
-private fun SyncedLyrics(lyrics: Lyrics, positionMs: Long, onSeek: (Long) -> Unit) {
+private fun SyncedLyrics(lyrics: Lyrics, positionMs: Long, state: LazyListState, topPad: Dp, bottomPad: Dp, onSeek: (Long) -> Unit) {
     val lines = lyrics.lines
     val active = LyricsParser.activeLineIndex(lines, positionMs)
-    val state = rememberLazyListState()
     LaunchedEffect(active) {
         if (active != null && lines.isNotEmpty()) {
             val target = (active - 2).coerceIn(0, lines.size - 1)
@@ -374,7 +415,7 @@ private fun SyncedLyrics(lyrics: Lyrics, positionMs: Long, onSeek: (Long) -> Uni
     LazyColumn(
         state = state,
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(top = 130.dp, bottom = 280.dp, start = 24.dp, end = 24.dp),
+        contentPadding = PaddingValues(top = topPad + 40.dp, bottom = bottomPad, start = 24.dp, end = 24.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         itemsIndexed(lines) { index, line ->
@@ -396,20 +437,22 @@ private fun SyncedLyrics(lyrics: Lyrics, positionMs: Long, onSeek: (Long) -> Uni
                 color = Color.White.copy(alpha = alpha),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .then(if (line.timeMs != null && isActive) Modifier.tap { val time = line.timeMs; if (time != null) onSeek(time) } else Modifier),
+                    .then(if (isActive && line.timeMs != null) Modifier.tap { onSeek(line.timeMs) } else Modifier),
             )
         }
     }
 }
 
 @Composable
-private fun PlainLyrics(lines: List<LyricLine>) {
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(top = 28.dp, bottom = 64.dp, start = 24.dp, end = 24.dp),
+private fun PlainLyrics(lines: List<LyricLine>, scroll: ScrollState, topPad: Dp, bottomPad: Dp) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(scroll)
+            .padding(start = 24.dp, end = 24.dp, top = topPad + 16.dp, bottom = bottomPad),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        itemsIndexed(lines) { _, line ->
+        lines.forEach { line ->
             CodaText(
                 line.text,
                 style = CodaType.CardTitle.copy(fontSize = 20.sp, lineHeight = 28.sp, fontWeight = FontWeight.SemiBold),
@@ -424,39 +467,66 @@ private fun PlainLyrics(lines: List<LyricLine>) {
 private fun QueueBody(controller: CodaController, onClose: () -> Unit) {
     val player = controller.player
     val queue = player.queue
-    Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
-        DragHandle(controller, onDragDown = onClose)
-        Row(Modifier.fillMaxWidth().padding(start = 22.dp, end = 14.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            CodaText("Queue", style = CodaType.SectionTitle, color = Color.White, modifier = Modifier.weight(1f))
-            CircleButton(CodaIcons.Close, onClick = onClose, background = Color.White.copy(alpha = 0.16f), tint = Color.White, size = 36.dp, iconSize = 18.dp)
-        }
-        LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 4.dp, bottom = 28.dp),
-            verticalArrangement = Arrangement.spacedBy(2.dp),
-        ) {
-            item {
-                CodaText(
-                    if (queue.shuffled) "PLAYING · SHUFFLED" else "NOW PLAYING",
-                    style = CodaType.Caption.copy(fontWeight = FontWeight.SemiBold, letterSpacing = 0.7.sp),
-                    color = Color.White.copy(alpha = 0.62f),
-                    modifier = Modifier.padding(start = 10.dp, top = 8.dp, bottom = 6.dp),
-                )
+    val nav = navigationBarHeight()
+    val topPad = statusBarHeight() + 100.dp
+    val state = rememberLazyListState()
+    val scrolled = state.firstVisibleItemIndex > 0 || state.firstVisibleItemScrollOffset > 0
+    Box(Modifier.fillMaxSize()) {
+        ScrollEdgeBlur(visible = scrolled, bandHeight = topPad + 12.dp, modifier = Modifier.fillMaxSize(), tint = Color.Transparent) {
+            LazyColumn(
+                state = state,
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = topPad, bottom = 44.dp + nav),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                item {
+                    CodaText(
+                        if (queue.shuffled) "PLAYING · SHUFFLED" else "NOW PLAYING",
+                        style = CodaType.Caption.copy(fontWeight = FontWeight.SemiBold, letterSpacing = 0.7.sp),
+                        color = Color.White.copy(alpha = 0.62f),
+                        modifier = Modifier.padding(start = 10.dp, top = 8.dp, bottom = 6.dp),
+                    )
+                }
+                itemsIndexed(queue.items) { index, track ->
+                    QueueRow(
+                        track = track,
+                        active = index == queue.currentIndex,
+                        onClick = { player.playAt(index) },
+                    )
+                }
             }
-            itemsIndexed(queue.items) { index, track ->
-                QueueRow(
-                    track = track,
-                    index = index,
-                    active = index == queue.currentIndex,
-                    onClick = { player.playAt(index) },
+        }
+        // Bottom fade under the last rows.
+        Box(
+            Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(44.dp + nav).background(
+                Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.45f))),
+            ),
+        )
+        Column(
+            Modifier
+                .align(Alignment.TopCenter)
+                .fillMaxWidth()
+                .background(
+                    Brush.verticalGradient(
+                        0f to Color.Black.copy(alpha = 0.90f),
+                        0.85f to Color.Black.copy(alpha = 0.82f),
+                        1f to Color.Transparent,
+                    ),
                 )
+                .statusBarsPadding()
+                .padding(bottom = 20.dp),
+        ) {
+            DragHandle(controller, onDragDown = onClose)
+            Row(Modifier.fillMaxWidth().padding(start = 22.dp, end = 14.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                CodaText("Queue", style = CodaType.SectionTitle, color = Color.White, modifier = Modifier.weight(1f))
+                CircleButton(CodaIcons.Close, onClick = onClose, background = Color.White.copy(alpha = 0.16f), tint = Color.White, size = 36.dp, iconSize = 18.dp)
             }
         }
     }
 }
 
 @Composable
-private fun QueueRow(track: Track, index: Int, active: Boolean, onClick: () -> Unit) {
+private fun QueueRow(track: Track, active: Boolean, onClick: () -> Unit) {
     val art = rememberTrackArt(track, 128)
     Row(
         modifier = Modifier
@@ -479,7 +549,8 @@ private fun QueueRow(track: Track, index: Int, active: Boolean, onClick: () -> U
 
 /** The codec badge shown under the progress bar ("FLAC · Lossless", "MP3", …). */
 fun qualityLabel(track: Track): String {
-    val name = track.uri.substringAfterLast('/').substringAfterLast("%2F").lowercase()
+    // MediaStore URIs carry no file extension: read the codec from the file name.
+    val name = track.displayName.ifBlank { track.uri.substringAfterLast('/').substringAfterLast("%2F") }.lowercase()
     val ext = name.substringAfterLast('.', "")
     val codec = when (ext) {
         "flac" -> "FLAC"

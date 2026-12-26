@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -26,6 +25,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -45,6 +45,7 @@ import app.nacre.player.playlist.playlistSubtitle
 import app.nacre.player.playlist.playlistTracks
 import app.nacre.player.playlist.smartPlaylistTracks
 import app.nacre.player.playlist.smartRuleSummary
+import app.nacre.player.settings.AppSettings
 import app.nacre.player.settings.LikedStore
 import app.nacre.player.stats.playsLabel
 import app.nacre.player.stats.recentlyPlayed
@@ -130,7 +131,7 @@ fun AlbumScreen(controller: CodaController, key: String) {
 
     Box(Modifier.fillMaxSize()) {
         LightArtBackdrop(backdropArt, palette, Modifier.matchParentSize())
-        PageScroll(bottomPad = chromeClearance(hasMini)) {
+        PageScroll(bottomPad = chromeClearance(hasMini), edgeTint = Color.Transparent) {
             DetailTopRow(controller, query, { query = it }, "Search in album", circleBack = false)
             HeroCover(coverArt, album.title, CodaIcons.Album, sidePadding = 62, corner = 18)
             Spacer(Modifier.height(16.dp))
@@ -244,7 +245,7 @@ fun ArtistScreen(controller: CodaController, name: String) {
 
     Box(Modifier.fillMaxSize()) {
         LightArtBackdrop(backdropArt, palette, Modifier.matchParentSize())
-        PageScroll(bottomPad = chromeClearance(hasMini)) {
+        PageScroll(bottomPad = chromeClearance(hasMini), edgeTint = Color.Transparent) {
             DetailTopRow(controller, null, {}, "", circleBack = false)
             Box(Modifier.fillMaxWidth().padding(top = 6.dp), contentAlignment = Alignment.Center) {
                 Box(
@@ -301,7 +302,7 @@ fun ArtistScreen(controller: CodaController, name: String) {
             if (albums.isNotEmpty()) {
                 Spacer(Modifier.height(4.dp))
                 SectionHeader(title = "Albums", onClick = { controller.open(CodaDetail.Collection(CollectionKind.Albums)) })
-                LazyRow(contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                ShelfRow {
                     items(albums, key = { it.key }) { album ->
                         AlbumShelfCard(album, onClick = { controller.open(CodaDetail.Album(album.key)) }, width = 148.dp)
                     }
@@ -337,7 +338,7 @@ fun PlaylistScreen(controller: CodaController, id: String) {
 
     Box(Modifier.fillMaxSize()) {
         LightArtBackdrop(backdropArt, palette, Modifier.matchParentSize())
-        PageScroll(bottomPad = chromeClearance(hasMini)) {
+        PageScroll(bottomPad = chromeClearance(hasMini), edgeTint = Color.Transparent) {
             DetailTopRow(controller, query, { query = it }, "Search in playlist", circleBack = true)
             HeroCover(art, playlist.name, CodaIcons.Heart, sidePadding = 74, corner = 22, glyphSize = 56)
             Spacer(Modifier.height(14.dp))
@@ -472,7 +473,7 @@ fun GenreScreen(controller: CodaController, name: String) {
     val currentId = controller.player.currentTrack?.id
     Box(Modifier.fillMaxSize()) {
         LightArtBackdrop(backdrop, palette, Modifier.matchParentSize())
-        PageScroll(bottomPad = chromeClearance(hasMini)) {
+        PageScroll(bottomPad = chromeClearance(hasMini), edgeTint = Color.Transparent) {
             DetailTopRow(controller, null, {}, "", circleBack = false)
             HeroCover(art, name, CodaIcons.Waveform, sidePadding = 84, corner = 22, glyphSize = 48)
             Spacer(Modifier.height(14.dp))
@@ -507,7 +508,7 @@ fun MixScreen(controller: CodaController, kind: MixKind) {
     val hasMini = controller.player.currentTrack != null
     val likedIds = controller.liked
     val stats = controller.stats
-    val tracks = remember(kind, controller.tracks, likedIds, stats, app.nacre.player.settings.AppSettings.mixExclusionsState) {
+    val tracks = remember(kind, controller.tracks, likedIds, stats, AppSettings.mixExclusionsState) {
         if (kind == MixKind.Daily) controller.dailyMixTracks() else controller.yourMixTracks()
     }
     val lead = if (kind == MixKind.Daily) tracks.firstOrNull() else tracks.lastOrNull()
@@ -517,7 +518,7 @@ fun MixScreen(controller: CodaController, kind: MixKind) {
     val currentId = controller.player.currentTrack?.id
     Box(Modifier.fillMaxSize()) {
         LightArtBackdrop(backdrop, palette, Modifier.matchParentSize())
-        PageScroll(bottomPad = chromeClearance(hasMini)) {
+        PageScroll(bottomPad = chromeClearance(hasMini), edgeTint = Color.Transparent) {
             DetailTopRow(controller, null, {}, "", circleBack = true)
             HeroCover(art, kind.title, if (kind == MixKind.Daily) CodaIcons.Waveform else CodaIcons.Waves, sidePadding = 74, corner = 22, glyphSize = 56)
             Spacer(Modifier.height(14.dp))
@@ -589,7 +590,7 @@ fun CollectionScreen(controller: CodaController, kind: CollectionKind) {
                             horizontalArrangement = Arrangement.spacedBy(14.dp),
                         ) {
                             ArtworkImage(rememberTrackArt(artist.tracks.firstOrNull(), 160), Modifier.size(56.dp), shape = CircleShape, seed = artist.name, glyph = CodaIcons.User, glyphSize = 22.dp)
-                            androidx.compose.foundation.layout.Column(Modifier.weight(1f)) {
+                            Column(Modifier.weight(1f)) {
                                 CodaText(artist.name, style = CodaType.CardTitle, maxLines = 1)
                                 CodaText("${songsLabel(artist.tracks.size)} · ${if (artist.albumCount == 1) "1 album" else "${artist.albumCount} albums"}", style = CodaType.Secondary.copy(fontSize = 13.sp), color = colors.textSecondary, maxLines = 1)
                             }
@@ -652,11 +653,7 @@ fun CollectionScreen(controller: CodaController, kind: CollectionKind) {
             else -> sortTracks(tracks, SortOrder.Title)
         }
     }
-    val lead = when (kind) {
-        CollectionKind.Liked -> null
-        CollectionKind.TopSongs -> list.firstOrNull()
-        else -> list.firstOrNull()
-    }
+    val lead = if (kind == CollectionKind.Liked) null else list.firstOrNull()
     val art = rememberTrackArt(lead, 700)
     val backdrop = rememberTrackArt(lead, 256)
     val palette = rememberPalette(lead)
@@ -676,7 +673,7 @@ fun CollectionScreen(controller: CodaController, kind: CollectionKind) {
 
     Box(Modifier.fillMaxSize()) {
         LightArtBackdrop(if (accent) null else backdrop, if (accent) null else palette, Modifier.matchParentSize())
-        PageScroll(bottomPad = chromeClearance(hasMini)) {
+        PageScroll(bottomPad = chromeClearance(hasMini), edgeTint = Color.Transparent) {
             DetailTopRow(controller, null, {}, "", circleBack = true)
             if (accent) {
                 // The Liked cover uses the accent gradient tile.
@@ -688,7 +685,7 @@ fun CollectionScreen(controller: CodaController, kind: CollectionKind) {
                             .aspectRatio(1f)
                             .shadow(22.dp, RoundedCornerShape(26.dp), clip = false, ambientColor = Color.Black.copy(alpha = 0.30f), spotColor = Color.Black.copy(alpha = 0.30f))
                             .clip(RoundedCornerShape(26.dp))
-                            .background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(colors.accent, colors.accentDeep))),
+                            .background(Brush.linearGradient(listOf(colors.accent, colors.accentDeep))),
                         contentAlignment = Alignment.Center,
                     ) {
                         CodaIcon(CodaIcons.Heart, Color.White, size = 72.dp)

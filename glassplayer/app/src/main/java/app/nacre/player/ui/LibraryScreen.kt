@@ -11,14 +11,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -33,7 +30,6 @@ import app.nacre.player.ui.theme.CodaTheme
 import app.nacre.player.ui.theme.CodaType
 
 private data class LibraryCell(
-    val key: String,
     val title: String,
     val subtitle: String,
     val glyph: ImageVector?,
@@ -98,7 +94,6 @@ fun LibraryScreen(controller: CodaController) {
         val cells = buildList {
             add(
                 LibraryCell(
-                    key = "liked",
                     title = "Liked Songs",
                     subtitle = songsLabel(likedCount),
                     glyph = CodaIcons.Heart,
@@ -111,7 +106,6 @@ fun LibraryScreen(controller: CodaController) {
             )
             add(
                 LibraryCell(
-                    key = "daily",
                     title = "Daily Mix",
                     subtitle = "Fresh picks every day",
                     glyph = CodaIcons.Waveform,
@@ -124,7 +118,6 @@ fun LibraryScreen(controller: CodaController) {
             )
             add(
                 LibraryCell(
-                    key = "yours",
                     title = "Your Mix",
                     subtitle = "From your likes and plays",
                     glyph = CodaIcons.Waves,
@@ -139,7 +132,6 @@ fun LibraryScreen(controller: CodaController) {
                 val list = playlistTracks(playlist, tracks)
                 add(
                     LibraryCell(
-                        key = playlist.id,
                         title = playlist.name,
                         subtitle = playlistSubtitle(list),
                         glyph = CodaIcons.List,
@@ -236,10 +228,7 @@ fun LibraryScreen(controller: CodaController) {
         if (artists.isNotEmpty()) {
             Spacer(Modifier.height(6.dp))
             SectionHeader(title = "Artists", onClick = { controller.open(CodaDetail.Collection(CollectionKind.Artists)) })
-            LazyRow(
-                contentPadding = PaddingValues(horizontal = 14.dp),
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
+            ShelfRow(spacing = 4.dp, contentPadding = PaddingValues(horizontal = 14.dp)) {
                 items(artists, key = { it.name }) { artist ->
                     ArtistBubble(artist.name, artist.tracks.firstOrNull(), onClick = { controller.open(CodaDetail.Artist(artist.name)) })
                 }
@@ -253,7 +242,7 @@ fun LibraryScreen(controller: CodaController) {
 fun AlbumGridCell(album: AlbumGroup, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val colors = CodaTheme.colors
     val art = rememberTrackArt(album.cover, 360)
-    Column(modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).tap(onClick)) {
+    Column(modifier.fillMaxWidth().tap(onClick)) {
         Box(Modifier.fillMaxWidth().aspectRatio(1f)) {
             ArtworkImage(art, Modifier.fillMaxSize(), corner = 20.dp, seed = album.title, glyph = CodaIcons.Album, glyphSize = 44.dp)
         }

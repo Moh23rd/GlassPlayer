@@ -9,12 +9,12 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -49,13 +49,17 @@ fun SettingsScreen(controller: CodaController) {
         runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull() ?: "1.1"
     }
 
-    Column(Modifier.fillMaxSize().background(colors.background).statusBarsPadding().navigationBarsPadding()) {
-        Row(Modifier.fillMaxWidth().padding(start = 8.dp, end = 18.dp, top = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-            BackButton(onBack = { controller.showSettings = false })
-            CodaText("Settings", style = CodaType.DetailTitle, modifier = Modifier.weight(1f))
-        }
-        Column(Modifier.fillMaxSize().verticalScroll(scroll)) {
-            SettingsSection("Playback")
+    val top = statusBarHeight()
+    val topPad = top + 56.dp
+    val headerFade = Brush.verticalGradient(
+        0f to colors.background,
+        0.72f to colors.background,
+        1f to colors.background.copy(alpha = 0f),
+    )
+    Box(Modifier.fillMaxSize().background(colors.background)) {
+        ScrollEdgeBlur(visible = scroll.value > 0, bandHeight = topPad + 16.dp, modifier = Modifier.fillMaxSize()) {
+            Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(top = topPad, bottom = navigationBarHeight())) {
+                SettingsSection("Playback")
             SettingsToggle("Keep screen awake", keepAwake, detail = "While music plays") { AppSettings.setKeepScreenAwake(context, it) }
             SettingsToggle("Skip silence", skipSilence, detail = "Jump over quiet parts") { value ->
                 skipSilence = value
@@ -112,7 +116,21 @@ fun SettingsScreen(controller: CodaController) {
                 color = colors.textSecondary,
                 modifier = Modifier.padding(horizontal = 20.dp),
             )
-            Spacer(Modifier.height(36.dp))
+                Spacer(Modifier.height(36.dp))
+            }
+        }
+        // Header keeps the page colour so scrolled rows never ghost behind the title.
+        Row(
+            Modifier
+                .align(Alignment.TopCenter)
+                .fillMaxWidth()
+                .background(headerFade)
+                .statusBarsPadding()
+                .padding(start = 8.dp, end = 18.dp, top = 2.dp, bottom = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            BackButton(onBack = { controller.showSettings = false })
+            CodaText("Settings", style = CodaType.DetailTitle, modifier = Modifier.weight(1f))
         }
     }
 }

@@ -40,4 +40,6 @@ data class Track(
     val folder: String = "",
     /** The track number from the file's tags (0 when the file has none). */
     val trackNumber: Int = 0,
+    /** The file name with its extension from MediaStore (empty when unknown). */
+    val displayName: String = "",
 )
