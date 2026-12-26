@@ -1,10 +1,11 @@
 package app.nacre.player.ui
 
-import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -24,7 +25,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -233,19 +233,19 @@ fun BottomChrome(
     onOpenPlayer: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val track = player.currentTrack
-    var lastTrack by remember { mutableStateOf<Track?>(null) }
-    if (track != null) lastTrack = track
     Column(
         modifier = modifier.fillMaxWidth().navigationBarsPadding().cutoutSidePadding().padding(start = 12.dp, end = 12.dp, bottom = 8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        AnimatedVisibility(
-            visible = track != null,
-            enter = CodaMotion.riseEnter(fraction = 2f),
-            exit = CodaMotion.sinkExit(fraction = 2f),
-        ) {
-            lastTrack?.let { MiniPlayer(player, it, onOpenPlayer) }
+        // The mini player rises in on the first song; the old track rides down if the queue is cleared.
+        // contentKey: a track change while it is shown updates the text with no new animation.
+        AnimatedContent(
+            targetState = player.currentTrack,
+            contentKey = { it != null },
+            transitionSpec = { CodaMotion.riseEnter(fraction = 2f) togetherWith CodaMotion.sinkExit(fraction = 2f) },
+            label = "miniPlayer",
+        ) { track ->
+            if (track != null) MiniPlayer(player, track, onOpenPlayer)
         }
         CodaTabBar(currentTab, onSelectTab, Modifier.padding(horizontal = 4.dp))
     }

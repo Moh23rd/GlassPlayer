@@ -8,13 +8,15 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
-import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -392,24 +394,49 @@ fun CodaApp(player: PlayerController) {
             NowPlayingOverlay(controller)
         }
 
-        // Sheets: the last sheet stays composed while it slides down and fades.
-        val sheet = controller.sheet
-        var lastSheet by remember { mutableStateOf<CodaSheetState?>(null) }
-        if (sheet != null) lastSheet = sheet
-        AnimatedVisibility(
-            visible = sheet != null,
-            enter = EnterTransition.None,
-            exit = fadeOut(tween(CodaMotion.NORMAL + 60, easing = CodaMotion.Leave)),
-        ) {
-            lastSheet?.let { state -> CodaSheets(controller, state, sheetVisible = sheet != null) }
-        }
+        SheetLayer(controller, Modifier.align(Alignment.BottomCenter))
+    }
+}
+
+/**
+ * Modal sheets layer: a dim scrim fades in and out, and the panel slides up
+ * from the bottom edge and away again. The scrim and the panel each keep
+ * themselves composed for their exit, so no "last sheet" state is needed.
+ */
+@Composable
+private fun SheetLayer(controller: CodaController, modifier: Modifier = Modifier) {
+    AnimatedVisibility(
+        visible = controller.sheet != null,
+        enter = fadeIn(tween(220, easing = CodaMotion.Ease)),
+        exit = fadeOut(tween(260, delayMillis = 40, easing = CodaMotion.Leave)),
+    ) {
+        Box(
+            Modifier
+                .fillMaxSize()
+                .background(Color.Black.copy(alpha = 0.45f))
+                .clickable(remember { MutableInteractionSource() }, indication = null, onClick = { controller.sheet = null }),
+        )
+    }
+    // Same contentKey: one sheet can hand over to another without a slide.
+    // On close, the target is null and the old sheet stays composed for the exit.
+    AnimatedContent(
+        targetState = controller.sheet,
+        modifier = modifier,
+        contentKey = { it != null },
+        transitionSpec = {
+            (slideInVertically(tween(360, easing = CodaMotion.Ease)) { it } + fadeIn(tween(220, easing = CodaMotion.Ease))) togetherWith
+                (slideOutVertically(tween(280, easing = CodaMotion.Leave)) { it } + fadeOut(tween(200, delayMillis = 40, easing = CodaMotion.Leave)))
+        },
+        label = "sheet",
+    ) { state ->
+        if (state != null) CodaSheets(controller, state)
     }
 }
 
 /** All modal sheets: track menus, add-to-playlist, new playlist, sleep timer, playlist menu. */
 @Composable
-fun CodaSheets(controller: CodaController, state: CodaSheetState, sheetVisible: Boolean) {
-    CodaSheet(visible = sheetVisible, onDismiss = { controller.sheet = null }) {
+fun CodaSheets(controller: CodaController, state: CodaSheetState) {
+    CodaSheet {
         // One sheet can hand over to another (track menu to add-to-playlist): cross-fade the bodies.
         Crossfade(targetState = state, animationSpec = tween(180, easing = CodaMotion.Ease), label = "sheetBody") { current ->
             Column(Modifier.fillMaxWidth()) { SheetBody(controller, current) }

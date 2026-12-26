@@ -35,26 +35,26 @@ object CodaMotion {
     const val SLOW = 320
 
     /** Spring with no bounce: settles softly. */
-    fun <T> settle(stiffness: Float = 380f): FiniteAnimationSpec<T> =
+    fun <T> settle(stiffness: Float): FiniteAnimationSpec<T> =
         spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = stiffness)
 
     /** Fade up from below by a slice of the content height (modal layers, chips). */
-    fun riseEnter(fraction: Float = 24f, duration: Int = SLOW): EnterTransition =
+    fun riseEnter(fraction: Float, duration: Int = SLOW): EnterTransition =
         fadeIn(tween(NORMAL, easing = Ease)) +
             slideInVertically(tween(duration, easing = Ease)) { (it / fraction).toInt() }
 
     /** Fade down by a slice of the content height. */
-    fun sinkExit(fraction: Float = 24f, duration: Int = NORMAL): ExitTransition =
+    fun sinkExit(fraction: Float, duration: Int = NORMAL): ExitTransition =
         fadeOut(tween(QUICK, easing = Leave)) +
             slideOutVertically(tween(duration, easing = Leave)) { (it / fraction).toInt() }
 
     /** Fade in from the side by a slice of the width (pushed pages). */
-    fun slideInFrom(fraction: Float = 12f, duration: Int = SLOW): EnterTransition =
+    fun slideInFrom(fraction: Float, duration: Int = SLOW): EnterTransition =
         fadeIn(tween(NORMAL, delayMillis = 30, easing = Ease)) +
             slideInHorizontally(tween(duration, easing = Ease)) { (it / fraction).toInt() }
 
     /** Fade out toward the side by a slice of the width. */
-    fun slideOutTo(fraction: Float = 12f, duration: Int = NORMAL): ExitTransition =
+    fun slideOutTo(fraction: Float, duration: Int = NORMAL): ExitTransition =
         fadeOut(tween(QUICK, easing = Leave)) +
             slideOutHorizontally(tween(duration, easing = Leave)) { (it / fraction).toInt() }
 
