@@ -420,13 +420,13 @@ private fun GlassScope.SongsSection(
         }
 
         // Bottom glass controls: Play all / shuffle split button and sort FAB menu.
-        Row(
+        // A Box, not a Row: the closed FAB menu is as wide as its widest
+        // label, so a Row would push the FAB past the trailing edge.
+        Box(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
                 .padding(start = 16.dp, end = 16.dp, bottom = 16.dp + LocalShellBottomInset.current),
-            verticalAlignment = Alignment.Bottom,
-            horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             PlayAllButton(
                 controller = controller,
@@ -434,8 +434,10 @@ private fun GlassScope.SongsSection(
                 shuffleMode = shuffleMode,
                 onShuffleChange = { shuffleMode = it },
                 onPlayed = onOpenNowPlaying,
+                modifier = Modifier.align(Alignment.BottomStart),
             )
             GlassFabMenu(
+                modifier = Modifier.align(Alignment.BottomEnd),
                 expanded = fabExpanded,
                 onExpandedChange = { fabExpanded = it },
                 fabSize = GlassFabSize.Medium,

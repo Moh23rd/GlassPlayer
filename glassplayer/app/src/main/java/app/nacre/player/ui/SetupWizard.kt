@@ -249,6 +249,9 @@ fun SetupWizard(onDone: () -> Unit) {
                 }
             }
 
+            // Keeps the scrolling text clear of the action buttons, so a half
+            // visible row cuts at a scroll edge and not against a button.
+            Spacer(Modifier.height(10.dp))
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
