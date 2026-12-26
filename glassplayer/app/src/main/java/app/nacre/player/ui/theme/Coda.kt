@@ -5,6 +5,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
@@ -15,6 +16,7 @@ import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import app.nacre.player.R
+import app.nacre.player.settings.AppSettings
 import app.nacre.player.ui.glass.DarkGlassPalette
 import app.nacre.player.ui.glass.LightGlassPalette
 import app.nacre.player.ui.glass.LocalGlassPalette
@@ -69,13 +71,71 @@ val DarkCodaColors = CodaColors(
     floatingInactive = Color(0xFF8E8E93),
 )
 
+/** The three accent shades of one colour: the bright tint, its deep pair and the soft tint behind highlights. */
+@Immutable
+data class AccentShades(val accent: Color, val deep: Color, val soft: Color)
+
+/** Accent colours a listener can pick in Settings. Red is the original Nacre accent. */
+enum class CodaAccent(val label: String, val light: AccentShades, val dark: AccentShades) {
+    Red(
+        "Red",
+        AccentShades(Color(0xFFEC4949), Color(0xFFC92929), Color(0xFFFCE7E7)),
+        AccentShades(Color(0xFFFF5B52), Color(0xFFE0433A), Color(0xFF3A1D1D)),
+    ),
+    Orange(
+        "Orange",
+        AccentShades(Color(0xFFF07A1F), Color(0xFFC95F0A), Color(0xFFFDEDE0)),
+        AccentShades(Color(0xFFFF9347), Color(0xFFE5732A), Color(0xFF3B2617)),
+    ),
+    Green(
+        "Green",
+        AccentShades(Color(0xFF2FA35A), Color(0xFF1F7F43), Color(0xFFE3F4E9)),
+        AccentShades(Color(0xFF4CC477), Color(0xFF33A55C), Color(0xFF17301F)),
+    ),
+    Teal(
+        "Teal",
+        AccentShades(Color(0xFF14A3A3), Color(0xFF0C7F80), Color(0xFFDEF4F4)),
+        AccentShades(Color(0xFF38C6C6), Color(0xFF22A6A6), Color(0xFF143030)),
+    ),
+    Blue(
+        "Blue",
+        AccentShades(Color(0xFF2F7CF6), Color(0xFF1C5FCC), Color(0xFFE3EDFD)),
+        AccentShades(Color(0xFF5A9BFF), Color(0xFF3F80EA), Color(0xFF172740)),
+    ),
+    Purple(
+        "Purple",
+        AccentShades(Color(0xFF8B5CF6), Color(0xFF6D3FD6), Color(0xFFEEE7FD)),
+        AccentShades(Color(0xFFA685FF), Color(0xFF8A64F0), Color(0xFF261D40)),
+    ),
+    Pink(
+        "Pink",
+        AccentShades(Color(0xFFE5488E), Color(0xFFC22B70), Color(0xFFFCE4EE)),
+        AccentShades(Color(0xFFFF6CA8), Color(0xFFE64C8D), Color(0xFF3D1B2B)),
+    ),
+    ;
+
+    companion object {
+        /** The accent with [name], or Red when the name is missing or unknown. */
+        fun fromName(name: String?): CodaAccent = entries.firstOrNull { it.name == name } ?: Red
+    }
+}
+
+/** This palette with the three shades of [accent]. */
+fun CodaColors.withAccent(accent: CodaAccent): CodaColors {
+    val shades = if (dark) accent.dark else accent.light
+    return copy(accent = shades.accent, accentDeep = shades.deep, accentSoft = shades.soft)
+}
+
 val LocalCodaColors = staticCompositionLocalOf { LightCodaColors }
 
-/** Theme entry point: provides the light or dark [CodaColors]. */
+/** Theme entry point: provides the light or dark [CodaColors] with the accent chosen in Settings. */
 @Composable
 fun CodaTheme(dark: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
+    val base = if (dark) DarkCodaColors else LightCodaColors
+    val accent = AppSettings.accentColorState
+    val colors = remember(base, accent) { base.withAccent(accent) }
     CompositionLocalProvider(
-        LocalCodaColors provides if (dark) DarkCodaColors else LightCodaColors,
+        LocalCodaColors provides colors,
         LocalGlassPalette provides if (dark) DarkGlassPalette else LightGlassPalette,
         content = content,
     )

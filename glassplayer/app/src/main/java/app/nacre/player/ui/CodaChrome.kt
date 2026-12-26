@@ -43,6 +43,9 @@ import androidx.compose.ui.unit.sp
 import app.nacre.player.data.Track
 import app.nacre.player.library.formatTime
 import app.nacre.player.player.PlayerController
+import app.nacre.player.ui.glass.Glass
+import app.nacre.player.ui.glass.GlassCorner
+import app.nacre.player.ui.glass.GlassSurface
 import app.nacre.player.ui.glass.GlassTabBar
 import app.nacre.player.ui.glass.GlassTabItem
 import app.nacre.player.ui.theme.CodaTheme
@@ -50,7 +53,7 @@ import app.nacre.player.ui.theme.CodaType
 
 /** The three bottom tabs. */
 enum class CodaTab(val label: String, val icon: ImageVector) {
-    Home("Recommended", CodaIcons.Home),
+    Home("Home", CodaIcons.Home),
     Explore("Explore", CodaIcons.Explore),
     Library("Library", CodaIcons.Library),
 }
@@ -131,36 +134,42 @@ fun TrackRow(
     }
 }
 
-/** Floating mini player: cover, title and the three main controls. Tap to open Now Playing. */
+/**
+ * Floating mini player: a pill of clear glass that bends the page behind it,
+ * with the cover, title and the three main controls. Tap to open Now Playing.
+ */
 @Composable
 fun MiniPlayer(player: PlayerController, track: Track, onOpen: () -> Unit, modifier: Modifier = Modifier) {
     val colors = CodaTheme.colors
     val art = rememberTrackArt(track, 128)
     val shape = RoundedCornerShape(50)
-    Row(
+    Glass(
         modifier = modifier
             .fillMaxWidth()
             .height(56.dp)
             .shadow(14.dp, shape, clip = false, ambientColor = Color.Black.copy(alpha = 0.25f), spotColor = Color.Black.copy(alpha = 0.25f))
-            .clip(shape)
-            .background(colors.floatingBar)
-            .tap(onOpen)
-            .padding(start = 6.dp, end = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+            .tap(onOpen),
+        corner = GlassCorner.Pill,
+        surface = GlassSurface.Hybrid,
     ) {
-        ArtworkImage(art, Modifier.size(44.dp), corner = 10.dp, seed = track.album.ifBlank { track.title }, glyph = CodaIcons.MusicNote, glyphSize = 18.dp)
-        Column(Modifier.weight(1f)) {
-            CodaText(track.title, style = CodaType.CardTitle.copy(fontSize = 15.sp), maxLines = 1)
-            CodaText(track.artist.ifBlank { "Nacre" }, style = CodaType.Secondary, color = colors.textSecondary, maxLines = 1)
-        }
-        MiniPlayerButton(CodaIcons.Previous, onClick = { player.previous() })
-        Box(Modifier.size(34.dp).clip(CircleShape).tap { player.togglePlayPause() }, contentAlignment = Alignment.Center) {
-            Crossfade(targetState = player.isPlaying, animationSpec = tween(160, easing = CodaMotion.Ease), label = "miniPlay") { playing ->
-                CodaIcon(if (playing) CodaIcons.Pause else CodaIcons.Play, colors.text, size = 24.dp)
+        Row(
+            modifier = Modifier.fillMaxSize().padding(start = 6.dp, end = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            ArtworkImage(art, Modifier.size(44.dp), corner = 10.dp, seed = track.album.ifBlank { track.title }, glyph = CodaIcons.MusicNote, glyphSize = 18.dp)
+            Column(Modifier.weight(1f)) {
+                CodaText(track.title, style = CodaType.CardTitle.copy(fontSize = 15.sp), color = colors.text, maxLines = 1)
+                CodaText(track.artist.ifBlank { "Nacre" }, style = CodaType.Secondary, color = colors.textSecondary, maxLines = 1)
             }
+            MiniPlayerButton(CodaIcons.Previous, onClick = { player.previous() })
+            Box(Modifier.size(34.dp).clip(CircleShape).tap { player.togglePlayPause() }, contentAlignment = Alignment.Center) {
+                Crossfade(targetState = player.isPlaying, animationSpec = tween(160, easing = CodaMotion.Ease), label = "miniPlay") { playing ->
+                    CodaIcon(if (playing) CodaIcons.Pause else CodaIcons.Play, colors.text, size = 24.dp)
+                }
+            }
+            MiniPlayerButton(CodaIcons.Next, onClick = { player.next() })
         }
-        MiniPlayerButton(CodaIcons.Next, onClick = { player.next() })
     }
 }
 

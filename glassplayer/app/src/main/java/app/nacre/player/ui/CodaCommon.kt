@@ -95,9 +95,9 @@ fun ShelfCard(
 
 /** Album cover card with its own cover art. */
 @Composable
-fun AlbumShelfCard(album: AlbumGroup, onClick: () -> Unit, modifier: Modifier = Modifier, width: Dp = 150.dp) {
+fun AlbumShelfCard(album: AlbumGroup, onClick: () -> Unit, modifier: Modifier = Modifier, width: Dp = 150.dp, corner: Dp = 18.dp) {
     val art = rememberTrackArt(album.cover, 320)
-    ShelfCard(album.title, album.artist, art, album.title, CodaIcons.Album, onClick, modifier, width)
+    ShelfCard(album.title, album.artist, art, album.title, CodaIcons.Album, onClick, modifier, width, corner)
 }
 
 /** Round artist portrait with the name below. */

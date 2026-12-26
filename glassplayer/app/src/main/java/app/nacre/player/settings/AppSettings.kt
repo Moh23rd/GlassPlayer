@@ -58,6 +58,7 @@ import app.nacre.player.mixes.encodeMixExclusions
 import app.nacre.player.mixes.mixAlbumKey
 import app.nacre.player.system.BluetoothAutoPlay
 import app.nacre.player.system.parseBluetoothAutoPlay
+import app.nacre.player.ui.theme.CodaAccent
 
 /**
  * Saves the app's feature choices (playback, library, mixes, lyrics files,
@@ -125,6 +126,7 @@ object AppSettings {
     private const val KEY_IMPORTED_LYRICS = "imported_lyrics"
     private const val KEY_ARTWORK_SETTINGS = "artwork_settings"
     private const val KEY_ARTWORK_FOLDER_URI = "artwork_folder_uri"
+    private const val KEY_ACCENT_COLOR = "accent_color"
 
     /** In-process copy of the Keep screen awake switch, so the player screen reacts at once. */
     var keepScreenAwakeState by mutableStateOf(false)
@@ -181,6 +183,9 @@ object AppSettings {
     /** Where artwork comes from, whether low-RAM decoding is on, and the chosen artwork folder. */
     var artworkSettingsState by mutableStateOf(ArtworkSettings())
         private set
+    /** The accent colour picked in Settings, so every page, switch and the tab bar recolours at once. */
+    var accentColorState by mutableStateOf(CodaAccent.Red)
+        private set
 
     /** Reads the saved choices into memory. Missing values keep the defaults. */
     fun load(context: Context) {
@@ -214,6 +219,18 @@ object AppSettings {
         mixExclusionsState = decodeMixExclusions(prefs.getString(KEY_MIX_EXCLUSIONS, null))
         collageSettingsState = decodeCollageSettings(prefs.getString(KEY_COLLAGE_SETTINGS, null))
         keepPlayingEnabledState = prefs.getBoolean(KEY_KEEP_PLAYING, false)
+        accentColorState = CodaAccent.fromName(prefs.getString(KEY_ACCENT_COLOR, null))
+    }
+
+    /** The accent colour picked in Settings (Red when none is saved). */
+    fun accentColor(context: Context): CodaAccent =
+        CodaAccent.fromName(prefs(context).getString(KEY_ACCENT_COLOR, null))
+
+    /** Saves the accent colour and recolours the app at once. */
+    fun setAccentColor(context: Context, accent: CodaAccent) {
+        if (accent == accentColorState) return
+        accentColorState = accent
+        prefs(context).edit().putString(KEY_ACCENT_COLOR, accent.name).apply()
     }
 
     /** Saves the artwork sources, low-RAM decoding and the chosen artwork folder. */
