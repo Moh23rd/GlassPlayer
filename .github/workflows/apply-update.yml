@@ -16,7 +16,8 @@ jobs:
         run: |
           set -euo pipefail
           PAGE=$(curl -sS -L "https://tmpfiles.org/wPAUNJfnGUIO/nacre-update.tar.gz")
-          DL=$(echo "$PAGE" | grep -oE 'https?://tmpfiles\.org/dl/[A-Za-z0-9./_-]+' | head -1)
+          DL=$(echo "$PAGE" | grep -oE 'tmpfiles\.org/dl/[A-Za-z0-9./_-]+' | head -1)
+          case "$DL" in http*) ;; *) DL="https://$DL" ;; esac
           echo "dl=$DL"
           curl -sS -L -o /tmp/update.tgz "$DL"
           echo "c2bf439b7afeac898eb78274b710dc9fccc335b6cdaad5b3146a71a45a807bf2  /tmp/update.tgz" | sha256sum -c -
@@ -27,7 +28,6 @@ jobs:
           git config user.name "Freebuff"
           git config user.email "noreply@freebuff.com"
           git add -A
-          git commit -m "Apply the Nacre UI rebuild update" -m "🤖 Generated with Freebuff
-
-Co-Authored-By: Freebuff <noreply@freebuff.com>"
+          MSG=$'Apply the Nacre UI rebuild update\n\n🤖 Generated with Freebuff\n\nCo-Authored-By: Freebuff <noreply@freebuff.com>'
+          git commit -m "$MSG"
           git push origin HEAD:main
