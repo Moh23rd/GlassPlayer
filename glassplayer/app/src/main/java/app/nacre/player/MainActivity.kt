@@ -57,7 +57,7 @@ import app.nacre.player.ui.SystemBarsState
 import app.nacre.player.ui.NacreMotion
 import app.nacre.player.ui.InfoPanelScreen
 import app.nacre.player.ui.SetupWizard
-import app.nacre.player.ui.SplashScreen
+import app.nacre.player.ui.onboarding.SplashScreen
 import app.nacre.player.ui.WhatsNewDialog
 import app.nacre.player.ux.UxHost
 import app.nacre.player.ux.UxSettingsStore
