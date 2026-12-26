@@ -374,51 +374,36 @@ private fun NacreDialogBars() {
 }
 
 /**
- * Nacre's backdrop: a flat theme surface with a fine dot lattice and two
- * off-canvas tonal "pearls". No gradient, no blur, no raster. It spans the
- * whole viewport behind the system bars and gives MaterialGlass shapes
- * something precise to refract.
+ * Nacre's backdrop: the plain theme surface with two very soft pools of tonal
+ * colour in opposite corners. There is no dot lattice, no pattern and no
+ * raster, so every page shares one calm ground. It spans the whole viewport
+ * behind the system bars.
  */
 @Composable
 fun NacreBackdrop(modifier: Modifier = Modifier) {
     val scheme = MaterialTheme.colorScheme
     val dark = scheme.surface.luminance() < 0.5f
     Canvas(modifier = modifier.fillMaxSize().background(scheme.surface)) {
-        val spacing = 22.dp.toPx()
-        val radius = 0.9.dp.toPx()
-        val dot = scheme.primary.copy(alpha = if (dark) 0.22f else 0.16f)
-        var y = spacing / 2f
-        while (y < size.height) {
-            var x = spacing / 2f
-            while (x < size.width) {
-                drawCircle(dot, radius, Offset(x, y))
-                x += spacing
-            }
-            y += spacing
-        }
         drawCircle(
-            color = scheme.primary.copy(alpha = if (dark) 0.12f else 0.08f),
-            radius = size.width * 0.62f,
-            center = Offset(size.width * 1.04f, -size.height * 0.02f),
+            color = scheme.primary.copy(alpha = if (dark) 0.10f else 0.06f),
+            radius = size.width * 0.78f,
+            center = Offset(size.width * 1.06f, -size.height * 0.03f),
         )
         drawCircle(
-            color = scheme.tertiary.copy(alpha = if (dark) 0.10f else 0.07f),
-            radius = size.width * 0.54f,
-            center = Offset(-size.width * 0.10f, size.height * 0.76f),
+            color = scheme.tertiary.copy(alpha = if (dark) 0.08f else 0.05f),
+            radius = size.width * 0.68f,
+            center = Offset(-size.width * 0.12f, size.height * 0.80f),
         )
     }
 }
 
 /**
- * A plain theme page: the theme surface colour and nothing else, with no dot
- * lattice and no pearls. It is light in the light theme, dark in the dark
- * theme (pure black with AMOLED true black) and follows the seed colour,
- * dynamic colour and cover colours. Settings, its info panels and the setup
- * wizard sit on this page.
+ * A plain theme page. It is the same ground as [NacreBackdrop], so Settings,
+ * info panels and the setup wizard do not look different from the tabs.
  */
 @Composable
 fun PlainPageBackdrop(modifier: Modifier = Modifier) {
-    Box(modifier = modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface))
+    NacreBackdrop(modifier)
 }
 
 private fun Color.luminance(): Float = 0.2126f * red + 0.7152f * green + 0.0722f * blue

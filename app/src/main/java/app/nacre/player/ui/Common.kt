@@ -141,8 +141,8 @@ fun AlbumArt(
  * The full-screen Now Playing and Lyrics backdrop. It always fills the whole
  * viewport behind the system bars: a blurred cover on a deep flat scrim, or
  * when the cover is not the chosen background, a flat ink field built from
- * the cover palette or the theme seed with a fine dot lattice and flat tonal
- * discs. No vertical gradient is used; white text and glass read on every
+ * the cover palette or the theme seed with two soft tonal discs and no
+ * pattern. No vertical gradient is used; white text and glass read on every
  * backdrop in both light and dark themes.
  */
 @Composable
@@ -229,17 +229,6 @@ fun AlbumBackdrop(track: Track, modifier: Modifier = Modifier) {
             }
         } else {
             Canvas(Modifier.fillMaxSize()) {
-                val spacing = 24.dp.toPx()
-                val dot = Color.White.copy(alpha = 0.10f)
-                var y = spacing / 2f
-                while (y < size.height) {
-                    var x = spacing / 2f
-                    while (x < size.width) {
-                        drawCircle(dot, 0.9.dp.toPx(), Offset(x, y))
-                        x += spacing
-                    }
-                    y += spacing
-                }
                 drawCircle(
                     color = pearlA.copy(alpha = 0.20f),
                     radius = size.width * 0.66f,

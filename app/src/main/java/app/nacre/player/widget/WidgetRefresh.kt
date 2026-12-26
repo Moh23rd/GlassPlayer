@@ -17,13 +17,23 @@ import kotlinx.coroutines.sync.withLock
 object WidgetRefresh {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val mutex = Mutex()
+    private var queued = false
 
-    /** Asks for a redraw without waiting for it. */
+    /**
+     * Asks for a redraw without waiting for it. Requests that arrive while a
+     * redraw is running collapse into one more redraw, so the once-a-second
+     * progress refresh never builds a queue on a slow phone.
+     */
     fun request(context: Context) {
         val app = context.applicationContext
         scope.launch {
+            if (queued) return@launch
+            queued = true
             runCatching {
-                mutex.withLock { updateAllWidgets(app) }
+                mutex.withLock {
+                    queued = false
+                    updateAllWidgets(app)
+                }
             }
         }
     }
