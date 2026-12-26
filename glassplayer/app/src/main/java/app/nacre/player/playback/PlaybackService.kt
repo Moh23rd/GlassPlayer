@@ -1,0 +1,295 @@
+@file:OptIn(androidx.media3.common.util.UnstableApi::class)
+
+package app.nacre.player.playback
+
+import android.app.PendingIntent
+import android.content.Intent
+import android.os.Bundle
+import androidx.annotation.OptIn
+import androidx.media3.common.MediaItem
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.session.MediaSession
+import androidx.media3.session.MediaSessionService
+import androidx.media3.session.SessionCommand
+import androidx.media3.session.SessionError
+import androidx.media3.session.SessionResult
+import com.google.common.util.concurrent.Futures
+import com.google.common.util.concurrent.ListenableFuture
+import app.nacre.player.MainActivity
+import app.nacre.player.player.TrackMediaItem
+import app.nacre.player.player.effectiveRepeatMode
+import app.nacre.player.player.toPlayerRepeatMode
+import app.nacre.player.settings.AppSettings
+import app.nacre.player.settings.LoudnessStore
+import app.nacre.player.sleep.SleepTimerCommands
+import app.nacre.player.sleep.SleepTimerController
+import app.nacre.player.system.LastQueueKeeper
+import app.nacre.player.system.SystemCommands
+import app.nacre.player.system.SystemIntegrationController
+import app.nacre.player.widget.WidgetCommands
+import app.nacre.player.widget.WidgetPlaybackController
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+
+/**
+ * Holds the playback engine and its MediaSession, so playback keeps going
+ * when the app is in the background or the screen is off.
+ *
+ * The session talks to [PlayPauseFadePlayer], which ramps the volume on play
+ * and pause. Under it sits [CrossfadePlayer], which owns two ExoPlayer decks
+ * behind one logical Player: it crossfades natural song changes, handles
+ * audio focus for both decks, and pauses when headphones are unplugged.
+ * [CrossfadeConfig] is read from the saved settings for every transition, so
+ * changing the crossfade switch, length, curve or a song-pair rule applies
+ * without a service restart. Repeat and the circular queue are saved settings
+ * too; the player gets the effective repeat mode as soon as it is built, so
+ * wrapping at the end of the queue also works with the app closed.
+ *
+ * MediaSessionService shows the media notification (play/pause, previous,
+ * next) and the lock screen controls, and keeps them in sync with the player.
+ * The session's [TrackArtworkLoader] gives both the cover from the audio
+ * file's embedded picture.
+ *
+ * The sleep timer runs here too ([SleepTimerController]). The UI changes it
+ * through custom session commands, but the countdown and fade-out jobs live
+ * in the service, so the timer keeps working when the app is closed and the
+ * screen is off. Its end-of-track hold goes through the crossfade player, so
+ * no crossfade starts while the hold is armed.
+ *
+ * The playback tools ([PlaybackToolsController]) also live here: skip
+ * silence, playback speed and A-B repeat. The speed and A-B loop keep working
+ * with the app closed and the screen off, and the Previous button and
+ * auto-play on skip settings are read from the saved settings on every skip,
+ * so they apply to the notification, the lock screen and headphones too.
+ *
+ * The equaliser ([EqualizerController]) also lives here: its audio effects
+ * attach to the two decks' audio sessions, so it keeps working across a
+ * crossfade and with the app closed. ReplayGain gain is read for each song
+ * from the saved settings and the song's tags or saved local loudness result
+ * and set in the decks' audio sink.
+ *
+ * The system integration ([SystemIntegrationController]) lives here too: the
+ * audio output picker's preferred output, headset resume, Bluetooth
+ * auto-play, rhythm haptics and the Quick Settings tile actions.
+ * [LastQueueKeeper] saves the queue, current song, position and playback
+ * modes, so the system media resume card and the headset Play button can
+ * bring the last queue back through Media3 playback resumption
+ * ([PlaybackSessionCallback.onPlaybackResumption]).
+ */
+class PlaybackService : MediaSessionService() {
+    private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private var mediaSession: MediaSession? = null
+    private var artworkLoader: TrackArtworkLoader? = null
+    private var sleepTimer: SleepTimerController? = null
+    private var playbackTools: PlaybackToolsController? = null
+    private var equalizer: EqualizerController? = null
+    private var systemIntegration: SystemIntegrationController? = null
+    private var lastQueueKeeper: LastQueueKeeper? = null
+    private var widgetPlayback: WidgetPlaybackController? = null
+
+    @OptIn(UnstableApi::class)
+    override fun onCreate() {
+        super.onCreate()
+        val crossfadePlayer = CrossfadePlayer(
+            context = this,
+            scope = serviceScope,
+            config = { AppSettings.crossfadeConfig(this) },
+            toolsConfig = {
+                PlaybackToolsConfig(
+                    previousButtonMode = AppSettings.previousButtonMode(this),
+                    autoPlayOnSkip = AppSettings.autoPlayOnSkip(this),
+                )
+            },
+            replayGainFor = { item -> replayGainVolumeFor(item) },
+        )
+        crossfadePlayer.repeatMode = effectiveRepeatMode(
+            AppSettings.repeatMode(this),
+            AppSettings.circularQueue(this),
+        ).toPlayerRepeatMode()
+        val tools = PlaybackToolsController(
+            context = this,
+            player = crossfadePlayer,
+            scope = serviceScope,
+        )
+        playbackTools = tools
+        LoudnessStore.load(this)
+        val eq = EqualizerController(
+            context = this,
+            sessionIdA = crossfadePlayer.deckAAudioSessionId,
+            sessionIdB = crossfadePlayer.deckBAudioSessionId,
+        )
+        equalizer = eq
+
+        val sessionActivity = PendingIntent.getActivity(
+            this,
+            0,
+            Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+        // The notification and the lock screen load the cover through this
+        // loader, using each item's artworkUri (its audio file).
+        val loader = TrackArtworkLoader(this)
+        artworkLoader = loader
+        val fadePlayer = PlayPauseFadePlayer(
+            engine = crossfadePlayer,
+            scope = serviceScope,
+            fadeDurationMs = { AppSettings.playPauseFadeMs(this) },
+        )
+        // Crossfade and skip auto-play follow the logical paused state of the
+        // fade player while a pause fade still lets the raw deck play.
+        crossfadePlayer.isLogicallyPaused = { !fadePlayer.playWhenReady }
+        // A skip that starts playback goes through the play/pause fade too.
+        crossfadePlayer.startPlaybackAction = { fadePlayer.play() }
+        // Outputs, headset resume, Bluetooth auto-play, rhythm haptics and the
+        // Quick Settings tile actions.
+        val system = SystemIntegrationController(
+            context = this,
+            player = fadePlayer,
+            engine = crossfadePlayer,
+            scope = serviceScope,
+            sessionIdA = crossfadePlayer.deckAAudioSessionId,
+            sessionIdB = crossfadePlayer.deckBAudioSessionId,
+            equalizer = eq,
+        )
+        systemIntegration = system
+        // Saves the last queue for the system resume card and the tiles.
+        lastQueueKeeper = LastQueueKeeper(this, fadePlayer, serviceScope)
+        // Keeps the home-screen widgets on this session: snapshot, palette, live lyrics,
+        // shuffle and repeat.
+        val widgets = WidgetPlaybackController(this, fadePlayer, serviceScope)
+        widgetPlayback = widgets
+        // The sleep timer fades the same logical volume the play/pause fader
+        // rests at, and routes its pause-at-end hold through the crossfade
+        // player so both agree on which deck is playing.
+        val timer = SleepTimerController(
+            context = this,
+            player = crossfadePlayer,
+            scope = serviceScope,
+            baseVolume = { fadePlayer.restedVolume() },
+            setPauseAtEnd = { crossfadePlayer.holdAtEndOfMediaItems = it },
+        )
+        sleepTimer = timer
+        mediaSession = MediaSession.Builder(this, fadePlayer)
+            .setSessionActivity(sessionActivity)
+            .setBitmapLoader(loader)
+            .setCallback(PlaybackSessionCallback(timer, tools, eq, system, widgets))
+            .build()
+    }
+
+    /** The ReplayGain volume for [item]'s song, from its tags or its saved local loudness result. */
+    private fun replayGainVolumeFor(item: MediaItem?): Float {
+        val track = item?.let { TrackMediaItem.toTrack(it) } ?: return 1f
+        val settings = AppSettings.replayGainSettings(this)
+        if (settings.mode == ReplayGainMode.Off) return 1f
+        val analysed = LoudnessStore.get(track)
+        val info = LoudnessInfo(
+            trackGainDb = track.rgTrackGainDb,
+            albumGainDb = track.rgAlbumGainDb,
+            trackPeak = track.rgTrackPeak,
+            albumPeak = track.rgAlbumPeak,
+            analysedLufs = analysed?.lufs,
+            analysedPeak = analysed?.peak,
+        )
+        return replayGainVolume(info, settings)
+    }
+
+    override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? = mediaSession
+
+    override fun onDestroy() {
+        widgetPlayback?.release()
+        widgetPlayback = null
+        lastQueueKeeper?.release()
+        lastQueueKeeper = null
+        systemIntegration?.release()
+        systemIntegration = null
+        sleepTimer?.release()
+        sleepTimer = null
+        playbackTools?.release()
+        playbackTools = null
+        equalizer?.release()
+        equalizer = null
+        serviceScope.cancel()
+        mediaSession?.run {
+            player.release()
+            release()
+        }
+        mediaSession = null
+        artworkLoader?.release()
+        artworkLoader = null
+        super.onDestroy()
+    }
+}
+
+/**
+ * Advertises the sleep timer, playback tools, equaliser and system commands
+ * and passes them to [SleepTimerController], [PlaybackToolsController],
+ * [EqualizerController] and [SystemIntegrationController]. Also answers Media3
+ * playback resumption (the system media resume card and the headset Play
+ * button) with the last saved queue.
+ */
+private class PlaybackSessionCallback(
+    private val sleepTimer: SleepTimerController,
+    private val playbackTools: PlaybackToolsController,
+    private val equalizer: EqualizerController,
+    private val system: SystemIntegrationController,
+    private val widgets: WidgetPlaybackController,
+) : MediaSession.Callback {
+    override fun onConnect(
+        session: MediaSession,
+        controller: MediaSession.ControllerInfo,
+    ): MediaSession.ConnectionResult {
+        val sessionCommands = MediaSession.ConnectionResult.DEFAULT_SESSION_COMMANDS
+            .buildUpon()
+            .addSessionCommands(SleepTimerCommands.all)
+            .addSessionCommands(PlaybackToolsCommands.all)
+            .addSessionCommands(EqualizerCommands.all)
+            .addSessionCommands(SystemCommands.all)
+            .addSessionCommands(WidgetCommands.all)
+            .build()
+        return MediaSession.ConnectionResult.AcceptedResultBuilder(session, controller)
+            .setAvailableSessionCommands(sessionCommands)
+            .build()
+    }
+
+    override fun onCustomCommand(
+        session: MediaSession,
+        controller: MediaSession.ControllerInfo,
+        customCommand: SessionCommand,
+        args: Bundle,
+    ): ListenableFuture<SessionResult> {
+        when {
+            customCommand.customAction == SystemCommands.ACTION_RELOAD_SETTINGS -> {
+                // A backup restore replaced the saved settings while the service
+                // kept running: reload every controller from the new values.
+                sleepTimer.reloadFromSettings()
+                playbackTools.reloadFromSettings()
+                equalizer.reloadFromSettings()
+                system.reloadFromSettings()
+                widgets.reloadFromSettings()
+            }
+            SleepTimerCommands.isSleepCommand(customCommand) ->
+                sleepTimer.handleCommand(customCommand.customAction, args)
+            PlaybackToolsCommands.isPlaybackToolsCommand(customCommand) ->
+                playbackTools.handleCommand(customCommand.customAction, args)
+            EqualizerCommands.isEqualizerCommand(customCommand) ->
+                equalizer.handleCommand(customCommand.customAction, args)
+            SystemCommands.isSystemCommand(customCommand) ->
+                system.handleCommand(customCommand.customAction, args)
+            WidgetCommands.isWidgetCommand(customCommand) ->
+                widgets.handleCommand(customCommand.customAction, args)
+            else -> return Futures.immediateFuture(SessionResult(SessionError.ERROR_NOT_SUPPORTED))
+        }
+        return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
+    }
+
+    override fun onPlaybackResumption(
+        session: MediaSession,
+        controller: MediaSession.ControllerInfo,
+        isForPlayback: Boolean,
+    ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> {
+        val request = system.resumptionRequest() ?: return Futures.immediateFuture(null)
+        return Futures.immediateFuture(request)
+    }
+}
