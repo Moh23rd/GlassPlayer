@@ -31,7 +31,7 @@ class TrackArtworkLoader(context: Context) : BitmapLoader {
     private val appContext = context.applicationContext
     private val executor: ListeningExecutorService = MoreExecutors.listeningDecorator(
         Executors.newSingleThreadExecutor { runnable ->
-            Thread(runnable, "glass-artwork").apply { isDaemon = true }
+            Thread(runnable, "nacre-artwork").apply { isDaemon = true }
         },
     )
 

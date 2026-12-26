@@ -15,7 +15,6 @@ import androidx.media3.session.SessionError
 import androidx.media3.session.SessionResult
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
-import app.nacre.player.MainActivity
 import app.nacre.player.player.TrackMediaItem
 import app.nacre.player.player.effectiveRepeatMode
 import app.nacre.player.player.toPlayerRepeatMode
@@ -26,8 +25,6 @@ import app.nacre.player.sleep.SleepTimerController
 import app.nacre.player.system.LastQueueKeeper
 import app.nacre.player.system.SystemCommands
 import app.nacre.player.system.SystemIntegrationController
-import app.nacre.player.widget.WidgetCommands
-import app.nacre.player.widget.WidgetPlaybackController
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -87,7 +84,6 @@ class PlaybackService : MediaSessionService() {
     private var equalizer: EqualizerController? = null
     private var systemIntegration: SystemIntegrationController? = null
     private var lastQueueKeeper: LastQueueKeeper? = null
-    private var widgetPlayback: WidgetPlaybackController? = null
 
     @OptIn(UnstableApi::class)
     override fun onCreate() {
@@ -122,12 +118,6 @@ class PlaybackService : MediaSessionService() {
         )
         equalizer = eq
 
-        val sessionActivity = PendingIntent.getActivity(
-            this,
-            0,
-            Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-        )
         // The notification and the lock screen load the cover through this
         // loader, using each item's artworkUri (its audio file).
         val loader = TrackArtworkLoader(this)
@@ -156,10 +146,6 @@ class PlaybackService : MediaSessionService() {
         systemIntegration = system
         // Saves the last queue for the system resume card and the tiles.
         lastQueueKeeper = LastQueueKeeper(this, fadePlayer, serviceScope)
-        // Keeps the home-screen widgets on this session: snapshot, palette, live lyrics,
-        // shuffle and repeat.
-        val widgets = WidgetPlaybackController(this, fadePlayer, serviceScope)
-        widgetPlayback = widgets
         // The sleep timer fades the same logical volume the play/pause fader
         // rests at, and routes its pause-at-end hold through the crossfade
         // player so both agree on which deck is playing.
@@ -171,11 +157,22 @@ class PlaybackService : MediaSessionService() {
             setPauseAtEnd = { crossfadePlayer.holdAtEndOfMediaItems = it },
         )
         sleepTimer = timer
-        mediaSession = MediaSession.Builder(this, fadePlayer)
-            .setSessionActivity(sessionActivity)
+        val sessionBuilder = MediaSession.Builder(this, fadePlayer)
             .setBitmapLoader(loader)
-            .setCallback(PlaybackSessionCallback(timer, tools, eq, system, widgets))
-            .build()
+            .setCallback(PlaybackSessionCallback(timer, tools, eq, system))
+        // The notification and lock screen open the app through its launcher
+        // activity when the app has one.
+        packageManager.getLaunchIntentForPackage(packageName)?.let { launch ->
+            sessionBuilder.setSessionActivity(
+                PendingIntent.getActivity(
+                    this,
+                    0,
+                    launch.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+                ),
+            )
+        }
+        mediaSession = sessionBuilder.build()
     }
 
     /** The ReplayGain volume for [item]'s song, from its tags or its saved local loudness result. */
@@ -198,8 +195,6 @@ class PlaybackService : MediaSessionService() {
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? = mediaSession
 
     override fun onDestroy() {
-        widgetPlayback?.release()
-        widgetPlayback = null
         lastQueueKeeper?.release()
         lastQueueKeeper = null
         systemIntegration?.release()
@@ -234,7 +229,6 @@ private class PlaybackSessionCallback(
     private val playbackTools: PlaybackToolsController,
     private val equalizer: EqualizerController,
     private val system: SystemIntegrationController,
-    private val widgets: WidgetPlaybackController,
 ) : MediaSession.Callback {
     override fun onConnect(
         session: MediaSession,
@@ -246,7 +240,6 @@ private class PlaybackSessionCallback(
             .addSessionCommands(PlaybackToolsCommands.all)
             .addSessionCommands(EqualizerCommands.all)
             .addSessionCommands(SystemCommands.all)
-            .addSessionCommands(WidgetCommands.all)
             .build()
         return MediaSession.ConnectionResult.AcceptedResultBuilder(session, controller)
             .setAvailableSessionCommands(sessionCommands)
@@ -267,7 +260,6 @@ private class PlaybackSessionCallback(
                 playbackTools.reloadFromSettings()
                 equalizer.reloadFromSettings()
                 system.reloadFromSettings()
-                widgets.reloadFromSettings()
             }
             SleepTimerCommands.isSleepCommand(customCommand) ->
                 sleepTimer.handleCommand(customCommand.customAction, args)
@@ -277,8 +269,6 @@ private class PlaybackSessionCallback(
                 equalizer.handleCommand(customCommand.customAction, args)
             SystemCommands.isSystemCommand(customCommand) ->
                 system.handleCommand(customCommand.customAction, args)
-            WidgetCommands.isWidgetCommand(customCommand) ->
-                widgets.handleCommand(customCommand.customAction, args)
             else -> return Futures.immediateFuture(SessionResult(SessionError.ERROR_NOT_SUPPORTED))
         }
         return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))

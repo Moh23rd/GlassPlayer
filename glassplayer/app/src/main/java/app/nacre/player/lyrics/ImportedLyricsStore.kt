@@ -9,7 +9,7 @@ import app.nacre.player.settings.AppSettings
 /**
  * Lyrics imported from a file or edited in the lyrics editor, kept by song id
  * and saved as text in the app settings (see [encodeImportedLyrics]). Compose
- * state, so the Lyrics screen, the editor and the share card sheet agree.
+ * state, so every reader of the store agrees.
  * Imported lyrics come before the tags and the lyrics folder file; removing
  * them brings the automatic lyrics back. Nothing leaves the phone.
  */

@@ -9,12 +9,12 @@ plugins {
 //   GLASS_PLAYER_KEYSTORE_PASSWORD store password
 //   GLASS_PLAYER_KEY_ALIAS         key alias
 //   GLASS_PLAYER_KEY_PASSWORD      key password
-// Without them, release builds are signed with the debug key, like Material Glass.
+// Without them, release builds are signed with the debug key.
 val releaseKeystore: String? = System.getenv("GLASS_PLAYER_KEYSTORE")?.takeIf { it.isNotBlank() }
 
 android {
     namespace = "app.nacre.player"
-    // 37.1: Compose 1.13 (progressive blur) won't compile against less.
+    // 37.1: Compose 1.13 won't compile against less.
     compileSdk {
         version = release(37) {
             minorApiLevel = 1
@@ -80,8 +80,6 @@ dependencies {
     implementation(libs.androidx.material3)
     implementation(libs.androidx.media3.exoplayer)
     implementation(libs.androidx.media3.session)
-    implementation(libs.material.kolor)
-    implementation(libs.androidx.glance.appwidget)
 
     debugImplementation(libs.androidx.ui.tooling)
     testImplementation(libs.junit)

@@ -22,9 +22,9 @@ val APP_CHANGELOG: List<ChangelogVersion> = listOf(
         version = "1.1",
         date = "2026-12-24",
         highlights = listOf(
-            "New setup wizard, splash screen and What's New panel.",
-            "About, open-source licences, device capabilities and changelog panels.",
             "Experimental settings and a local performance recorder.",
+            "Backup and restore of settings, playlists, likes, bookmarks and lyrics.",
+            "Per-pair crossfade rules and bar-aligned smart crossfade.",
             "15 languages with an in-app picker and correct plural forms.",
             "Still fully offline: no network code and no internet permission.",
         ),
@@ -33,8 +33,8 @@ val APP_CHANGELOG: List<ChangelogVersion> = listOf(
         version = "1.0",
         date = "2026-12-23",
         highlights = listOf(
-            "First release with offline music playback, playlists, lyrics, themes, stats, mixes and home-screen widgets.",
-            "Glass controls only on fixed floating controls.",
+            "First release with offline music playback, playlists, lyrics, stats and mixes.",
+            "Equaliser, ReplayGain loudness, sleep timer and playback tools.",
             "Local library, local cover art and local lyrics.",
             "No accounts, no ads and no analytics.",
         ),
@@ -68,13 +68,8 @@ data class LicenceEntry(
 /** The open-source projects bundled with or used to build Nacre. */
 val APP_LICENCES: List<LicenceEntry> = listOf(
     LicenceEntry("Nacre", LicenceKind.Mit, "Copyright (c) 2026 MOH23RD"),
-    LicenceEntry("Material Glass", LicenceKind.Mit, "Copyright (c) 2026 Rikin Marfatia"),
-    LicenceEntry("Material Kolor", LicenceKind.Apache, "Jordond"),
-    LicenceEntry("Jetpack Compose", LicenceKind.Apache, "Android Open Source Project"),
-    LicenceEntry("AndroidX Media3 and Glance", LicenceKind.Apache, "Android Open Source Project"),
-    LicenceEntry("Lucide Icons", LicenceKind.Isc, "Copyright (c) for portions of Lucide are held by Cole Bemis 2013-2022 as part of Feather (MIT). All other copyright (c) for Lucide are held by Lucide Contributors 2022."),
-    LicenceEntry("Generative Icons", LicenceKind.Mit, "Copyright (c) LottieFiles. Icons from generativeicons.com, MIT licence."),
-    LicenceEntry("Allo", LicenceKind.Ofl, "Copyright 2026 Josh Puckett. Based on Inter, Copyright (c) 2016 The Inter Project Authors. SIL Open Font License 1.1."),
+    LicenceEntry("AndroidX and Jetpack Compose", LicenceKind.Apache, "Android Open Source Project"),
+    LicenceEntry("AndroidX Media3", LicenceKind.Apache, "Android Open Source Project"),
     LicenceEntry("Kotlin", LicenceKind.Apache, "JetBrains"),
 )
 

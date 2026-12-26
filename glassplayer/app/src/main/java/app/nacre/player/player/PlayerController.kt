@@ -35,7 +35,6 @@ import app.nacre.player.sleep.SleepTimerCommands
 import app.nacre.player.stats.MIN_LISTENED_MS
 import app.nacre.player.stats.StatsStore
 import app.nacre.player.system.SystemCommands
-import app.nacre.player.widget.WidgetCommands
 import kotlin.random.Random
 
 /**
@@ -157,7 +156,7 @@ class PlayerController(private val player: MediaController, context: Context) {
         }
 
         override fun onRepeatModeChanged(repeatMode: Int) {
-            // A widget can cycle repeat for the same session; follow the saved choice.
+            // The service can cycle repeat for the same session; follow the saved choice.
             val saved = AppSettings.repeatMode(appContext)
             if (this@PlayerController.repeatMode != saved) this@PlayerController.repeatMode = saved
             val circular = AppSettings.circularQueue(appContext)
@@ -197,7 +196,7 @@ class PlayerController(private val player: MediaController, context: Context) {
                 restartListeningClock()
                 extendQueueIfNeeded()
             } else if (count > 0 && playerOrderDiffers()) {
-                // A widget shuffle reorders the same songs, so the song count stays the same.
+                // A shuffle from the service reorders the same songs, so the song count stays the same.
                 syncFromPlayer()
                 restoreShuffleState()
                 extendQueueIfNeeded()
@@ -205,7 +204,7 @@ class PlayerController(private val player: MediaController, context: Context) {
         }
     }
 
-    /** Follows shuffle and repeat changes made from a home-screen widget. */
+    /** Follows shuffle and repeat changes made outside the app. */
     private val serviceSync: () -> Unit = {
         activePlaylistId = PlaybackSync.activePlaylistId()
         repeatMode = AppSettings.repeatMode(appContext)
@@ -227,8 +226,7 @@ class PlayerController(private val player: MediaController, context: Context) {
         syncFromPlayer()
         applyRepeatMode()
         restoreShuffleState()
-        sendShuffleStateToWidgets()
-        sendRepeatStateToWidgets()
+        sendShuffleState()
     }
 
     /**
@@ -243,8 +241,7 @@ class PlayerController(private val player: MediaController, context: Context) {
         activePlaylistId = null
         applyRepeatMode()
         restoreShuffleState()
-        sendShuffleStateToWidgets()
-        sendRepeatStateToWidgets()
+        sendShuffleState()
         sendSystemCommand(SystemCommands.reloadSettings)
     }
 
@@ -730,9 +727,6 @@ class PlayerController(private val player: MediaController, context: Context) {
         repeatMode = mode
         AppSettings.setRepeatMode(appContext, mode)
         applyRepeatMode()
-        // Repeat Off and Repeat All look the same to the player while the
-        // circular queue is on, so tell the widget controller directly too.
-        sendRepeatStateToWidgets()
     }
 
     fun cycleRepeat() {
@@ -765,29 +759,16 @@ class PlayerController(private val player: MediaController, context: Context) {
 
     /** Saves the shuffle switch and the original queue order when Persistent shuffle is on. */
     private fun persistShuffleState() {
-        sendShuffleStateToWidgets()
+        sendShuffleState()
         if (!shufflePersistent) return
         AppSettings.setShuffleEnabled(appContext, queue.shuffled)
         AppSettings.setShuffleOriginalOrder(appContext, queue.originalOrder?.map { it.id }.orEmpty())
     }
 
-    /** Tells PlaybackService the queue's shuffle state so the widget shuffle buttons agree with the app. */
-    private fun sendShuffleStateToWidgets() {
+    /** Publishes the queue's shuffle state for the playback service. */
+    private fun sendShuffleState() {
         val originalIds = queue.originalOrder?.map { it.id }.orEmpty()
         PlaybackSync.publishShuffleState(queue.shuffled, originalIds)
-        val extras = Bundle().apply {
-            putBoolean(WidgetCommands.EXTRA_SHUFFLED, queue.shuffled)
-            putString(WidgetCommands.EXTRA_ORIGINAL_ORDER, encodeTrackIds(originalIds))
-        }
-        player.sendCustomCommand(WidgetCommands.setShuffleState, extras)
-    }
-
-    /** Tells PlaybackService the repeat choice so the widget's repeat icon follows circular-queue changes. */
-    private fun sendRepeatStateToWidgets() {
-        val extras = Bundle().apply {
-            putString(WidgetCommands.EXTRA_REPEAT_MODE, repeatMode.name)
-        }
-        player.sendCustomCommand(WidgetCommands.setRepeatState, extras)
     }
 
     private fun shuffleScope(): ShuffleScope = AppSettings.shuffleScope(appContext)

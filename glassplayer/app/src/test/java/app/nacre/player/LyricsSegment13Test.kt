@@ -3,19 +3,12 @@ package app.nacre.player
 import app.nacre.player.lyrics.LYRICS_SYNC_FINE_STEP_MS
 import app.nacre.player.lyrics.LYRICS_SYNC_STEP_MS
 import app.nacre.player.lyrics.LyricLine
-import app.nacre.player.lyrics.LyricsDisplaySettings
-import app.nacre.player.lyrics.LyricsFontSize
-import app.nacre.player.lyrics.LyricsHighlightStyle
 import app.nacre.player.lyrics.LyricsParser
 import app.nacre.player.lyrics.TtmlParser
 import app.nacre.player.lyrics.decodeImportedLyrics
-import app.nacre.player.lyrics.decodeLyricsDisplaySettings
 import app.nacre.player.lyrics.encodeImportedLyrics
-import app.nacre.player.lyrics.encodeLyricsDisplaySettings
-import app.nacre.player.lyrics.lyricsAutoHideLabel
 import app.nacre.player.lyrics.lyricsFileStem
 import app.nacre.player.lyrics.lyricsOffsetLabel
-import app.nacre.player.lyrics.sanitizeLyricsDisplaySettings
 import app.nacre.player.lyrics.searchLyrics
 import app.nacre.player.lyrics.shiftLyricsTimes
 import org.junit.Assert.assertEquals
@@ -245,57 +238,5 @@ class LyricsSegment13Test {
         assertEquals(mapOf(4L to "Fine"), decodeImportedLyrics(broken))
         assertTrue(decodeImportedLyrics(null).isEmpty())
         assertTrue(decodeImportedLyrics("").isEmpty())
-    }
-
-    // --- Display settings -------------------------------------------------------
-
-    @Test
-    fun displaySettingsDefaultsAndEncoding() {
-        val defaults = LyricsDisplaySettings()
-        assertEquals(LyricsFontSize.Medium, defaults.fontSize)
-        assertEquals(LyricsHighlightStyle.Bold, defaults.highlightStyle)
-        assertTrue(defaults.wordHighlight)
-        assertTrue(defaults.wordGlow)
-        assertTrue(defaults.duetLayout)
-        assertTrue(defaults.backgroundVocals)
-        assertTrue(defaults.animatedBlur)
-        assertEquals(5, defaults.autoHideDelaySec)
-        assertFalse(defaults.immersiveMode)
-        assertEquals(
-            "size=Medium;style=Bold;word=1;glow=1;duet=1;bg=1;blur=1;hide=5;immersive=0",
-            encodeLyricsDisplaySettings(defaults),
-        )
-        assertEquals(defaults, decodeLyricsDisplaySettings(null))
-        assertEquals(defaults, decodeLyricsDisplaySettings(""))
-
-        val custom = LyricsDisplaySettings(
-            fontSize = LyricsFontSize.ExtraLarge,
-            highlightStyle = LyricsHighlightStyle.Glow,
-            wordHighlight = false,
-            wordGlow = false,
-            duetLayout = false,
-            backgroundVocals = false,
-            animatedBlur = false,
-            autoHideDelaySec = 10,
-            immersiveMode = true,
-        )
-        assertEquals(custom, decodeLyricsDisplaySettings(encodeLyricsDisplaySettings(custom)))
-    }
-
-    @Test
-    fun displaySettingsDecodeKeepsDefaultsForBadPartsAndClampsDelay() {
-        val decoded = decodeLyricsDisplaySettings("size=Huge;style=Nope;word=0;hide=999;immersive=1")
-        assertEquals(LyricsFontSize.Medium, decoded.fontSize)
-        assertEquals(LyricsHighlightStyle.Bold, decoded.highlightStyle)
-        assertFalse(decoded.wordHighlight)
-        assertTrue(decoded.wordGlow)
-        assertEquals(60, decoded.autoHideDelaySec)
-        assertTrue(decoded.immersiveMode)
-        assertEquals(0, decodeLyricsDisplaySettings("hide=-4").autoHideDelaySec)
-        assertEquals(0, sanitizeLyricsDisplaySettings(LyricsDisplaySettings(autoHideDelaySec = -9)).autoHideDelaySec)
-        assertEquals("Never", lyricsAutoHideLabel(0))
-        assertEquals("5 s", lyricsAutoHideLabel(5))
-        assertEquals(1.38f, LyricsFontSize.ExtraLarge.scale)
-        assertTrue(LyricsHighlightStyle.entries.all { it.label.isNotBlank() && it.description.isNotBlank() })
     }
 }

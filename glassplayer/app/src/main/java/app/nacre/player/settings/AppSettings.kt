@@ -5,20 +5,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.toArgb
-import com.materialkolor.PaletteStyle
-import app.nacre.player.artwork.ArtPaletteEntry
 import app.nacre.player.artwork.ArtworkSettings
-import app.nacre.player.artwork.NowPlayingSettings
-import app.nacre.player.artwork.PaletteAccuracy
-import app.nacre.player.artwork.ThemePreset
-import app.nacre.player.artwork.decodeArtPaletteCache
 import app.nacre.player.artwork.decodeArtworkSettings
-import app.nacre.player.artwork.decodeNowPlayingSettings
-import app.nacre.player.artwork.encodeArtPaletteCache
 import app.nacre.player.artwork.encodeArtworkSettings
-import app.nacre.player.artwork.encodeNowPlayingSettings
 import app.nacre.player.playback.CrossfadeConfig
 import app.nacre.player.playback.EQ_DEFAULT_PRESET
 import app.nacre.player.playback.EqualizerSettings
@@ -51,10 +40,6 @@ import app.nacre.player.library.folderPathOf
 import app.nacre.player.library.nextSearchHistory
 import app.nacre.player.library.sanitizeArtCacheLimitMb
 import app.nacre.player.library.sanitizeLibraryFilter
-import app.nacre.player.lyrics.LyricsDisplaySettings
-import app.nacre.player.lyrics.decodeLyricsDisplaySettings
-import app.nacre.player.lyrics.encodeLyricsDisplaySettings
-import app.nacre.player.lyrics.sanitizeLyricsDisplaySettings
 import app.nacre.player.player.RepeatMode
 import app.nacre.player.player.ShuffleConfig
 import app.nacre.player.player.ShuffleRules
@@ -64,18 +49,6 @@ import app.nacre.player.player.decodeQueueSnapshot
 import app.nacre.player.player.decodeTrackIds
 import app.nacre.player.player.encodeQueueSnapshot
 import app.nacre.player.player.encodeTrackIds
-import app.nacre.player.shell.AppTab
-import app.nacre.player.shell.DEFAULT_TABS
-import app.nacre.player.shell.decodeDefaultTab
-import app.nacre.player.shell.decodeTabs
-import app.nacre.player.shell.encodeTabs
-import app.nacre.player.shell.resolveDefaultTab
-import app.nacre.player.shell.withMovedTab
-import app.nacre.player.shell.withTabVisible
-import app.nacre.player.stats.HomeCard
-import app.nacre.player.stats.HomeCards
-import app.nacre.player.stats.decodeHomeCards
-import app.nacre.player.stats.encodeHomeCards
 import app.nacre.player.mixes.CollageSettings
 import app.nacre.player.mixes.MixExclusions
 import app.nacre.player.mixes.decodeCollageSettings
@@ -83,25 +56,17 @@ import app.nacre.player.mixes.decodeMixExclusions
 import app.nacre.player.mixes.encodeCollageSettings
 import app.nacre.player.mixes.encodeMixExclusions
 import app.nacre.player.mixes.mixAlbumKey
-import app.nacre.player.share.ShareCardSize
-import app.nacre.player.share.ShareCardStyle
 import app.nacre.player.system.BluetoothAutoPlay
 import app.nacre.player.system.parseBluetoothAutoPlay
-import dev.supergooey.materialglass.ui.theme.Seeds
-import dev.supergooey.materialglass.ui.theme.ThemeMode
-import dev.supergooey.materialglass.ui.theme.ThemeSettings
-import dev.supergooey.materialglass.ui.theme.decodeThemeMode
 
 /**
- * Saves the theme choices (dark mode, seed colour, palette style) in
- * SharedPreferences so they survive an app restart. The values themselves
- * live in [ThemeSettings]; this only writes and reads them.
+ * Saves the app's feature choices (playback, library, mixes, lyrics files,
+ * stats, system integration) in SharedPreferences so they survive an app
+ * restart. The values the player reacts to at once also live in Compose
+ * state here; this writes and reads them.
  */
 object AppSettings {
     internal const val PREFS_NAME = "nacre_settings"
-    private const val KEY_DARK = "dark"
-    private const val KEY_SEED = "seed_index"
-    private const val KEY_STYLE = "palette_style"
     private const val KEY_SLEEP_FADE = "sleep_fade_out"
     private const val KEY_PLAY_PAUSE_FADE_MS = "play_pause_fade_ms"
     private const val KEY_CIRCULAR_QUEUE = "circular_queue"
@@ -136,13 +101,10 @@ object AppSettings {
     private const val KEY_HEADSET_RESUME = "headset_resume"
     private const val KEY_BLUETOOTH_AUTOPLAY = "bluetooth_autoplay"
     private const val KEY_LAST_QUEUE = "last_queue"
-    private const val KEY_TABS = "shell_tabs"
-    private const val KEY_DEFAULT_TAB = "shell_default_tab"
     private const val KEY_EXCLUDED_FOLDERS = "excluded_folders"
     private const val KEY_SEARCH_HISTORY = "search_history"
     private const val KEY_PLAYLISTS = "playlists"
     private const val KEY_SMART_PLAYLISTS = "smart_playlists"
-    private const val KEY_PLAYLISTS_GRID = "playlists_grid_view"
     private const val KEY_M3U_SYNC = "playlists_m3u_sync"
     private const val KEY_BLUETOOTH_PLAYLIST = "bluetooth_playlist_id"
     private const val KEY_LIBRARY_MIN_DURATION = "library_min_duration_sec"
@@ -157,37 +119,16 @@ object AppSettings {
     private const val KEY_LISTENING_STATS = "listening_stats"
     private const val KEY_LISTENING_STATS_ON = "listening_stats_on"
     private const val KEY_BOOKMARKS = "bookmarks"
-    private const val KEY_HOME_CARDS_HIDDEN = "home_cards_hidden"
     private const val KEY_MIX_EXCLUSIONS = "mix_exclusions"
     private const val KEY_COLLAGE_SETTINGS = "collage_settings"
     private const val KEY_KEEP_PLAYING = "keep_playing"
-    private const val KEY_SHARE_CARD_STYLE = "share_card_style"
-    private const val KEY_SHARE_CARD_SIZE = "share_card_size"
-    private const val KEY_LYRICS_DISPLAY = "lyrics_display"
     private const val KEY_IMPORTED_LYRICS = "imported_lyrics"
-    private const val KEY_THEME_MODE = "theme_mode"
-    private const val KEY_SEED_ARGB = "seed_argb"
-    private const val KEY_DYNAMIC_COLOR = "dynamic_color"
-    private const val KEY_AMOLED = "amoled_black"
-    private const val KEY_ART_APP_COLOURS = "art_app_colours"
-    private const val KEY_PALETTE_ACCURACY = "palette_accuracy"
-    private const val KEY_NOW_PLAYING = "now_playing_settings"
     private const val KEY_ARTWORK_SETTINGS = "artwork_settings"
     private const val KEY_ARTWORK_FOLDER_URI = "artwork_folder_uri"
-    private const val KEY_ART_PALETTE_CACHE = "art_palette_cache"
 
     /** In-process copy of the Keep screen awake switch, so the player screen reacts at once. */
     var keepScreenAwakeState by mutableStateOf(false)
         private set
-
-    /** The visible bottom tabs, in their order. Compose state, so the shell and Settings agree. */
-    var visibleTabsState by mutableStateOf(DEFAULT_TABS)
-        private set
-
-    /** The tab that opens when the app starts. Always one of [visibleTabsState]. */
-    var defaultTabState by mutableStateOf(AppTab.Home)
-        private set
-
     /** Folders the listener hid from folder browsing (the folder and its subfolders). */
     var excludedFoldersState by mutableStateOf<Set<String>>(emptySet())
         private set
@@ -195,11 +136,6 @@ object AppSettings {
     /** Recent search queries, newest first. */
     var searchHistoryState by mutableStateOf<List<String>>(emptyList())
         private set
-
-    /** True when the Playlists section shows a grid of covers; false shows rows. */
-    var playlistsGridViewState by mutableStateOf(false)
-        private set
-
     /** True when every playlist keeps an M3U8 copy in Downloads and updates it on change. */
     var m3uSyncState by mutableStateOf(false)
         private set
@@ -231,11 +167,6 @@ object AppSettings {
     /** True when Nacre records local listening stats. */
     var listeningStatsEnabledState by mutableStateOf(true)
         private set
-
-    /** The Home cards that are turned on or off in Settings → Appearance → Home. */
-    var homeCardsState by mutableStateOf(HomeCards())
-        private set
-
     /** The songs and albums left out of Daily Mix and Your Mix. */
     var mixExclusionsState by mutableStateOf(MixExclusions())
         private set
@@ -247,78 +178,16 @@ object AppSettings {
     /** True when Keep playing tops the queue up with similar songs near its end. */
     var keepPlayingEnabledState by mutableStateOf(false)
         private set
-
-    /** The style a new share card starts with. */
-    var shareCardStyleState by mutableStateOf(ShareCardStyle.Classic)
-        private set
-
-    /** The size a new share card starts with. */
-    var shareCardSizeState by mutableStateOf(ShareCardSize.Portrait)
-        private set
-
-    /** How lyrics look on the Lyrics screen: font size, highlight, duet, blur and immersive mode. */
-    var lyricsDisplayState by mutableStateOf(LyricsDisplaySettings())
-        private set
-
-    /** How Now Playing paints its background and whether blur is on. */
-    var nowPlayingSettingsState by mutableStateOf(NowPlayingSettings())
-        private set
-
     /** Where artwork comes from, whether low-RAM decoding is on, and the chosen artwork folder. */
     var artworkSettingsState by mutableStateOf(ArtworkSettings())
         private set
 
-    /** True when the palette is extracted with the High accuracy setting. */
-    var paletteAccuracyState by mutableStateOf(PaletteAccuracy.Standard)
-        private set
-
-    /** Saved cover-art palettes, newest first (the art-theme cache). */
-    var artPaletteEntriesState by mutableStateOf<List<ArtPaletteEntry>>(emptyList())
-        private set
-
-    /** The palette styles offered in Settings, with plain names. */
-    val styles: List<Pair<PaletteStyle, String>> = listOf(
-        PaletteStyle.TonalSpot to "Calm",
-        PaletteStyle.Expressive to "Expressive",
-        PaletteStyle.Vibrant to "Vibrant",
-        PaletteStyle.Monochrome to "Mono",
-    )
-
-    /** Reads the saved choices into [ThemeSettings]. Missing values keep the defaults. */
+    /** Reads the saved choices into memory. Missing values keep the defaults. */
     fun load(context: Context) {
-        ProfileStore.load(context)
         val prefs = prefs(context)
-        ThemeSettings.mode = decodeThemeMode(prefs.getString(KEY_THEME_MODE, null))
-            ?: if (prefs.getBoolean(KEY_DARK, ThemeSettings.dark)) ThemeMode.Dark else ThemeMode.System
-        ThemeSettings.dark = ThemeSettings.mode == ThemeMode.Dark
-        val seedIndex = prefs.getInt(KEY_SEED, Seeds.indexOf(ThemeSettings.seed))
-        val seedArgb = prefs.getInt(KEY_SEED_ARGB, Int.MIN_VALUE)
-        // Seeds[0] is the null "wallpaper colours" choice, so assign directly
-        // instead of skipping null with ?.let.
-        ThemeSettings.seed = if (seedArgb != Int.MIN_VALUE) {
-            Color(seedArgb)
-        } else {
-            Seeds.getOrNull(seedIndex.coerceIn(0, (Seeds.size - 1).coerceAtLeast(0)))
-        }
-        ThemeSettings.dynamicColor = prefs.getBoolean(KEY_DYNAMIC_COLOR, false)
-        ThemeSettings.amoled = prefs.getBoolean(KEY_AMOLED, false)
-        ThemeSettings.useArtworkColours = prefs.getBoolean(KEY_ART_APP_COLOURS, false)
-        paletteAccuracyState = PaletteAccuracy.entries.firstOrNull {
-            it.name == prefs.getString(KEY_PALETTE_ACCURACY, null)
-        } ?: PaletteAccuracy.Standard
-        nowPlayingSettingsState = decodeNowPlayingSettings(prefs.getString(KEY_NOW_PLAYING, null))
-        val artworkFolder = prefs.getString(KEY_ARTWORK_FOLDER_URI, "").orEmpty()
-        artworkSettingsState = decodeArtworkSettings(prefs.getString(KEY_ARTWORK_SETTINGS, null))
-            .copy(artworkFolderUri = artworkFolder)
-        artPaletteEntriesState = decodeArtPaletteCache(prefs.getString(KEY_ART_PALETTE_CACHE, null))
-        val styleName = prefs.getString(KEY_STYLE, null)
-        PaletteStyle.entries.firstOrNull { it.name == styleName }?.let { ThemeSettings.style = it }
         keepScreenAwakeState = prefs.getBoolean(KEY_KEEP_SCREEN_AWAKE, false)
-        visibleTabsState = decodeTabs(prefs.getString(KEY_TABS, null))
-        defaultTabState = resolveDefaultTab(decodeDefaultTab(prefs.getString(KEY_DEFAULT_TAB, null)), visibleTabsState)
         excludedFoldersState = decodeFolderList(prefs.getString(KEY_EXCLUDED_FOLDERS, null))
         searchHistoryState = decodeSearchHistory(prefs.getString(KEY_SEARCH_HISTORY, null))
-        playlistsGridViewState = prefs.getBoolean(KEY_PLAYLISTS_GRID, false)
         m3uSyncState = prefs.getBoolean(KEY_M3U_SYNC, false)
         bluetoothPlaylistIdState = prefs.getString(KEY_BLUETOOTH_PLAYLIST, "").orEmpty()
         libraryFilterState = sanitizeLibraryFilter(
@@ -336,135 +205,31 @@ object AppSettings {
         artCacheLimitMbState = sanitizeArtCacheLimitMb(
             prefs.getInt(KEY_ART_CACHE_LIMIT_MB, DEFAULT_ART_CACHE_LIMIT_MB),
         )
+        val artworkFolder = prefs.getString(KEY_ARTWORK_FOLDER_URI, "").orEmpty()
+        artworkSettingsState = decodeArtworkSettings(prefs.getString(KEY_ARTWORK_SETTINGS, null))
+            .copy(artworkFolderUri = artworkFolder)
         lrcAutoScanState = prefs.getBoolean(KEY_LRC_AUTO_SCAN, true)
         lrcFolderUriState = prefs.getString(KEY_LRC_FOLDER_URI, "").orEmpty()
         listeningStatsEnabledState = prefs.getBoolean(KEY_LISTENING_STATS_ON, true)
-        homeCardsState = decodeHomeCards(prefs.getString(KEY_HOME_CARDS_HIDDEN, null))
         mixExclusionsState = decodeMixExclusions(prefs.getString(KEY_MIX_EXCLUSIONS, null))
         collageSettingsState = decodeCollageSettings(prefs.getString(KEY_COLLAGE_SETTINGS, null))
         keepPlayingEnabledState = prefs.getBoolean(KEY_KEEP_PLAYING, false)
-        shareCardStyleState = ShareCardStyle.entries.firstOrNull {
-            it.name == prefs.getString(KEY_SHARE_CARD_STYLE, null)
-        } ?: ShareCardStyle.Classic
-        shareCardSizeState = ShareCardSize.entries.firstOrNull {
-            it.name == prefs.getString(KEY_SHARE_CARD_SIZE, null)
-        } ?: ShareCardSize.Portrait
-        lyricsDisplayState = decodeLyricsDisplaySettings(prefs.getString(KEY_LYRICS_DISPLAY, null))
-    }
-
-    /** Light, dark or follow the system theme. */
-    fun setThemeMode(context: Context, mode: ThemeMode) {
-        ThemeSettings.mode = mode
-        ThemeSettings.dark = mode == ThemeMode.Dark
-        prefs(context).edit()
-            .putString(KEY_THEME_MODE, mode.name)
-            .putBoolean(KEY_DARK, mode == ThemeMode.Dark)
-            .apply()
-    }
-
-    fun setDark(context: Context, dark: Boolean) {
-        setThemeMode(context, if (dark) ThemeMode.Dark else ThemeMode.Light)
-    }
-
-    fun setSeed(context: Context, seed: Color?) {
-        ThemeSettings.seed = seed
-        prefs(context).edit().apply {
-            putInt(KEY_SEED, Seeds.indexOf(seed))
-            if (seed == null) remove(KEY_SEED_ARGB) else putInt(KEY_SEED_ARGB, seed.toArgb())
-        }.apply()
-    }
-
-    fun setStyle(context: Context, style: PaletteStyle) {
-        ThemeSettings.style = style
-        prefs(context).edit().putString(KEY_STYLE, style.name).apply()
-    }
-
-    /** Uses the wallpaper's colours instead of the seed colour. */
-    fun setDynamicColor(context: Context, enabled: Boolean) {
-        ThemeSettings.dynamicColor = enabled
-        prefs(context).edit().putBoolean(KEY_DYNAMIC_COLOR, enabled).apply()
-    }
-
-    /** True black surfaces in the dark theme, for AMOLED screens. */
-    fun setAmoled(context: Context, enabled: Boolean) {
-        ThemeSettings.amoled = enabled
-        prefs(context).edit().putBoolean(KEY_AMOLED, enabled).apply()
-    }
-
-    /** Takes the app colours from the current song's cover art. */
-    fun setUseArtworkColours(context: Context, enabled: Boolean) {
-        ThemeSettings.useArtworkColours = enabled
-        prefs(context).edit().putBoolean(KEY_ART_APP_COLOURS, enabled).apply()
-    }
-
-    /** Applies a preset: its seed colour and palette style, with dynamic colour and cover-art colours off. */
-    fun applyThemePreset(context: Context, preset: ThemePreset) {
-        val seed = Color(preset.seedArgb)
-        ThemeSettings.seed = seed
-        ThemeSettings.style = preset.style
-        ThemeSettings.dynamicColor = false
-        ThemeSettings.useArtworkColours = false
-        prefs(context).edit()
-            .putInt(KEY_SEED, Seeds.indexOf(seed))
-            .putInt(KEY_SEED_ARGB, seed.toArgb())
-            .putString(KEY_STYLE, preset.style.name)
-            .putBoolean(KEY_DYNAMIC_COLOR, false)
-            .putBoolean(KEY_ART_APP_COLOURS, false)
-            .apply()
-    }
-
-    /** Saves the palette extraction accuracy. Changing it clears the cached palettes. */
-    fun setPaletteAccuracy(context: Context, accuracy: PaletteAccuracy) {
-        if (accuracy == paletteAccuracyState) return
-        paletteAccuracyState = accuracy
-        prefs(context).edit().putString(KEY_PALETTE_ACCURACY, accuracy.name).apply()
-        if (artPaletteEntriesState.isNotEmpty()) {
-            artPaletteEntriesState = emptyList()
-            prefs(context).edit().remove(KEY_ART_PALETTE_CACHE).apply()
-        }
-    }
-
-    /** Saves the Now Playing background and blur choices. */
-    fun setNowPlayingSettings(context: Context, settings: NowPlayingSettings) {
-        if (settings == nowPlayingSettingsState) return
-        nowPlayingSettingsState = settings
-        prefs(context).edit().putString(KEY_NOW_PLAYING, encodeNowPlayingSettings(settings)).apply()
     }
 
     /** Saves the artwork sources, low-RAM decoding and the chosen artwork folder. */
     fun setArtworkSettings(context: Context, settings: ArtworkSettings) {
         if (settings == artworkSettingsState) return
-        val previous = artworkSettingsState
         artworkSettingsState = settings
-        val artworkChanged = previous.embedded != settings.embedded ||
-            previous.folderCovers != settings.folderCovers ||
-            previous.artistImages != settings.artistImages ||
-            previous.artworkFolderUri != settings.artworkFolderUri
         prefs(context).edit().apply {
             putString(KEY_ARTWORK_SETTINGS, encodeArtworkSettings(settings))
             putString(KEY_ARTWORK_FOLDER_URI, settings.artworkFolderUri)
-            if (artworkChanged) remove(KEY_ART_PALETTE_CACHE)
         }.apply()
-        if (artworkChanged && artPaletteEntriesState.isNotEmpty()) {
-            artPaletteEntriesState = emptyList()
-        }
     }
 
     /** Saves the SAF folder used for folder cover files and local artist images. */
     fun setArtworkFolderUri(context: Context, uri: String) {
         setArtworkSettings(context, artworkSettingsState.copy(artworkFolderUri = uri))
     }
-
-    /** Saves the art-theme palette cache ("" stores nothing). */
-    fun setArtPaletteEntries(context: Context, entries: List<ArtPaletteEntry>) {
-        if (entries == artPaletteEntriesState) return
-        artPaletteEntriesState = entries
-        prefs(context).edit().apply {
-            if (entries.isEmpty()) remove(KEY_ART_PALETTE_CACHE)
-            else putString(KEY_ART_PALETTE_CACHE, encodeArtPaletteCache(entries))
-        }.apply()
-    }
-
     /** Whether a countdown sleep timer fades the volume out before pausing. */
     fun sleepFadeOut(context: Context): Boolean =
         prefs(context).getBoolean(KEY_SLEEP_FADE, true)
@@ -806,36 +571,6 @@ object AppSettings {
     fun clearLastQueue(context: Context) {
         prefs(context).edit().remove(KEY_LAST_QUEUE).apply()
     }
-
-    /** Shows or hides a bottom tab and saves the visible tabs. The last visible tab stays visible. */
-    fun setTabVisible(context: Context, tab: AppTab, visible: Boolean) {
-        val updated = withTabVisible(visibleTabsState, tab, visible)
-        if (updated == visibleTabsState) return
-        visibleTabsState = updated
-        defaultTabState = resolveDefaultTab(defaultTabState, updated)
-        prefs(context).edit()
-            .putString(KEY_TABS, encodeTabs(updated))
-            .putString(KEY_DEFAULT_TAB, defaultTabState.name)
-            .apply()
-    }
-
-    /** Moves a visible tab one place up (towards the start) or down and saves the order. */
-    fun moveVisibleTab(context: Context, tab: AppTab, up: Boolean) {
-        val updated = withMovedTab(visibleTabsState, tab, up)
-        if (updated == visibleTabsState) return
-        visibleTabsState = updated
-        prefs(context).edit().putString(KEY_TABS, encodeTabs(updated)).apply()
-    }
-
-    /** Chooses the tab that opens when the app starts. A hidden tab falls back to the first visible tab. */
-    fun setDefaultTab(context: Context, tab: AppTab) {
-        val resolved = resolveDefaultTab(tab, visibleTabsState)
-        if (resolved == defaultTabState) return
-        defaultTabState = resolved
-        prefs(context).edit().putString(KEY_DEFAULT_TAB, resolved.name).apply()
-    }
-
-
     /** Hides a folder (and its subfolders) from folder browsing and saves the choice. */
     fun excludeFolder(context: Context, path: String) {
         val folder = folderPathOf(path)
@@ -882,13 +617,6 @@ object AppSettings {
     fun setSmartPlaylistsText(context: Context, text: String) {
         prefs(context).edit().putString(KEY_SMART_PLAYLISTS, text).apply()
     }
-
-    /** Switches the Playlists section between a grid of covers and a list of rows and saves the choice. */
-    fun setPlaylistsGridView(context: Context, grid: Boolean) {
-        playlistsGridViewState = grid
-        prefs(context).edit().putBoolean(KEY_PLAYLISTS_GRID, grid).apply()
-    }
-
     /** Turns M3U8 copies in Downloads on or off and saves the choice. */
     fun setM3uSync(context: Context, enabled: Boolean) {
         m3uSyncState = enabled
@@ -951,7 +679,7 @@ object AppSettings {
         prefs(context).edit().putString(KEY_LRC_FOLDER_URI, clean).apply()
     }
 
-    // --- Listening stats, bookmarks and Home cards ---------------------------------
+    // --- Listening stats and bookmarks ---------------------------------------------
 
     /** True when Nacre records local listening stats. */
     fun listeningStatsEnabled(context: Context): Boolean =
@@ -980,16 +708,7 @@ object AppSettings {
     fun setBookmarksText(context: Context, text: String) {
         prefs(context).edit().putString(KEY_BOOKMARKS, text).apply()
     }
-
-    /** Shows or hides one Home card and saves the choice. */
-    fun setHomeCardVisible(context: Context, card: HomeCard, visible: Boolean) {
-        val updated = homeCardsState.with(card, visible)
-        if (updated == homeCardsState) return
-        homeCardsState = updated
-        prefs(context).edit().putString(KEY_HOME_CARDS_HIDDEN, encodeHomeCards(updated)).apply()
-    }
-
-    // --- Mixes, Keep playing, Your Mix collage and share cards ---------------------
+    // --- Mixes, Keep playing and Your Mix collage ---------------------------------
 
     /** Leaves [trackId] out of Daily Mix and Your Mix ([excluded] true) or puts it back, and saves. */
     fun setMixTrackExcluded(context: Context, trackId: Long, excluded: Boolean) {
@@ -1031,30 +750,7 @@ object AppSettings {
         keepPlayingEnabledState = enabled
         prefs(context).edit().putBoolean(KEY_KEEP_PLAYING, enabled).apply()
     }
-
-    /** Saves the style a new share card starts with. */
-    fun setShareCardStyle(context: Context, style: ShareCardStyle) {
-        if (style == shareCardStyleState) return
-        shareCardStyleState = style
-        prefs(context).edit().putString(KEY_SHARE_CARD_STYLE, style.name).apply()
-    }
-
-    /** Saves the size a new share card starts with. */
-    fun setShareCardSize(context: Context, size: ShareCardSize) {
-        if (size == shareCardSizeState) return
-        shareCardSizeState = size
-        prefs(context).edit().putString(KEY_SHARE_CARD_SIZE, size.name).apply()
-    }
-
     // --- Lyrics display, importing and editing -------------------------------------
-
-    /** Saves the lyrics display choices (font size, highlight style, word highlight, duet, blur, immersive). */
-    fun setLyricsDisplay(context: Context, settings: LyricsDisplaySettings) {
-        val clean = sanitizeLyricsDisplaySettings(settings)
-        if (clean == lyricsDisplayState) return
-        lyricsDisplayState = clean
-        prefs(context).edit().putString(KEY_LYRICS_DISPLAY, encodeLyricsDisplaySettings(clean)).apply()
-    }
 
     /** The saved imported or edited lyrics as text (see encodeImportedLyrics). */
     fun importedLyricsText(context: Context): String =
@@ -1075,7 +771,6 @@ object AppSettings {
      */
     val backupExcludedKeys: Set<String> = setOf(
         KEY_LAST_QUEUE,
-        KEY_ART_PALETTE_CACHE,
         KEY_ANALYSED_LOUDNESS,
         KEY_LIKED_TRACKS,
         KEY_SHUFFLE_ENABLED,

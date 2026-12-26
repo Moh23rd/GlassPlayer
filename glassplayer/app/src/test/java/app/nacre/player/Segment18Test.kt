@@ -128,7 +128,7 @@ class Segment18Test {
         assertFalse(analysis.encrypted)
         assertEquals(document, analysis.document)
         assertEquals(setOf(1L), analysis.matchedLikedIds)
-        assertEquals(RestoreCounts(preferences = 10, playlists = 2, favourites = 1, bookmarks = 1, lyrics = 2, transitions = 1, stats = 2), analysis.counts)
+        assertEquals(RestoreCounts(preferences = 8, playlists = 2, favourites = 1, bookmarks = 1, lyrics = 2, transitions = 1, stats = 2), analysis.counts)
         assertEquals(listOf(BackupWarning(BackupWarningCode.LikedUnmatched, 1)), analysis.warnings)
         assertEquals(1, analysis.warningCount)
     }
@@ -405,7 +405,7 @@ class Segment18Test {
             val settings = preferences.values["settings"] as JsonValue.Obj
             val ints = settings.values["ints"] as JsonValue.Obj
             ints.values["bad_int"] = JsonValue.Str("oops")
-            preferences.values["ux"] = JsonValue.Num("12")
+            preferences.values["experimental"] = JsonValue.Num("12")
 
             val playlists = root.values["playlists"] as JsonValue.Obj
             playlists.values["regular"] = JsonValue.Str(encodePlaylists(base.playlists) + "\nP\nname=Broken")
@@ -439,7 +439,6 @@ class Segment18Test {
         assertEquals(2, analysis.document.favourites.size)
         assertEquals(3000, analysis.document.preferences.settings.ints["crossfade_ms"])
         assertNull(analysis.document.preferences.settings.ints["bad_int"])
-        assertEquals("", analysis.document.preferences.ux)
     }
 
     @Test
@@ -467,7 +466,7 @@ class Segment18Test {
             (settings.values["longs"] as JsonValue.Obj).values["bad_long"] = JsonValue.Str("big")
             (settings.values["floats"] as JsonValue.Obj).values["bad_float"] = JsonValue.Bool(true)
             (settings.values["booleans"] as JsonValue.Obj).values["bad_bool"] = JsonValue.Str("yes")
-            preferences.values["widgets"] = JsonValue.Num("12")
+            preferences.values["language"] = JsonValue.Num("12")
         }
         val analysis = analyzeBackupText(mutated, null, sampleLibrary())
         // Five wrong values inside the buckets plus one wrong extra section.
@@ -585,23 +584,21 @@ class Segment18Test {
         assertEquals(0, BackupPreferences().restoredValueCount)
         val prefs = BackupPreferences(
             settings = PreferenceBuckets(strings = mapOf("a" to "1"), booleans = mapOf("b" to true)),
-            ux = "ux",
             experimental = "",
-            widgets = "widgets",
             language = "",
         )
-        assertEquals(4, prefs.restoredValueCount)
+        assertEquals(2, prefs.restoredValueCount)
     }
 
     @Test
     fun backupExcludedKeysCoverCachesSessionStateDataAndLikes() {
         val excluded = AppSettings.backupExcludedKeys
         listOf(
-            "last_queue", "art_palette_cache", "analysed_loudness", "liked_tracks",
+            "last_queue", "analysed_loudness", "liked_tracks",
             "shuffle_enabled", "shuffle_original_order",
             "playlists", "smart_playlists", "listening_stats", "bookmarks", "imported_lyrics", "crossfade_rules",
         ).forEach { key -> assertTrue("missing excluded key $key", key in excluded) }
-        assertEquals(12, excluded.size)
+        assertEquals(11, excluded.size)
         assertEquals("nacre_settings", AppSettings.PREFS_NAME)
     }
 
@@ -731,9 +728,7 @@ class Segment18Test {
                 floats = mapOf("playback_speed" to 1.25f),
                 booleans = mapOf("amoled_black" to true),
             ),
-            ux = "ux_settings_text",
             experimental = "waveform=1;recorder=0",
-            widgets = "widget_settings_text",
             language = "de",
         ),
         playlists = listOf(

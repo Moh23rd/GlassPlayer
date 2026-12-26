@@ -17,25 +17,10 @@
     <application
         android:allowBackup="true"
         android:dataExtractionRules="@xml/data_extraction_rules"
-        android:enableOnBackInvokedCallback="true"
         android:fullBackupContent="@xml/backup_rules"
-        android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:localeConfig="@xml/locales_config"
-        android:roundIcon="@mipmap/ic_launcher_round"
-        android:supportsRtl="true"
-        android:theme="@style/Theme.Nacre">
-        <activity
-            android:name=".MainActivity"
-            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|smallestScreenSize|uiMode"
-            android:exported="true"
-            android:launchMode="singleTop"
-            android:theme="@style/Theme.Nacre">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-        </activity>
+        android:supportsRtl="true">
 
         <!-- Plays in the background and shows the media notification and lock screen controls. -->
         <service
@@ -88,63 +73,5 @@
                 <action android:name="android.service.quicksettings.action.QS_TILE" />
             </intent-filter>
         </service>
-
-        <!-- Home-screen widgets: Glance widgets that share the PlaybackService session. -->
-        <receiver
-            android:name=".widget.BarWidgetReceiver"
-            android:exported="false"
-            android:label="@string/widget_bar_name">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/widget_bar_info" />
-        </receiver>
-        <receiver
-            android:name=".widget.ControlsWidgetReceiver"
-            android:exported="false"
-            android:label="@string/widget_controls_name">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/widget_controls_info" />
-        </receiver>
-        <receiver
-            android:name=".widget.GridWidgetReceiver"
-            android:exported="false"
-            android:label="@string/widget_grid_name">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/widget_grid_info" />
-        </receiver>
-        <receiver
-            android:name=".widget.PillWidgetReceiver"
-            android:exported="false"
-            android:label="@string/widget_pill_name">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/widget_pill_info" />
-        </receiver>
-        <receiver
-            android:name=".widget.LyricsWidgetReceiver"
-            android:exported="false"
-            android:label="@string/widget_lyrics_name">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/widget_lyrics_info" />
-        </receiver>
     </application>
-
 </manifest>

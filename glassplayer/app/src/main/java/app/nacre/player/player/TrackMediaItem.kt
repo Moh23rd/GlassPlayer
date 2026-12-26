@@ -19,18 +19,18 @@ import app.nacre.player.data.Track
  * the item it is playing.
  */
 object TrackMediaItem {
-    private const val KEY_ID = "glassplayer.track.id"
-    private const val KEY_URI = "glassplayer.track.uri"
-    private const val KEY_ALBUM = "glassplayer.track.album"
-    private const val KEY_DURATION = "glassplayer.track.duration"
-    private const val KEY_ADDED = "glassplayer.track.added"
-    private const val KEY_BPM = "glassplayer.track.bpm"
-    private const val KEY_SIZE = "glassplayer.track.size"
-    private const val KEY_MODIFIED = "glassplayer.track.modified"
-    private const val KEY_RG_TRACK_GAIN = "glassplayer.track.rg_track_gain"
-    private const val KEY_RG_ALBUM_GAIN = "glassplayer.track.rg_album_gain"
-    private const val KEY_RG_TRACK_PEAK = "glassplayer.track.rg_track_peak"
-    private const val KEY_RG_ALBUM_PEAK = "glassplayer.track.rg_album_peak"
+    private const val KEY_ID = "nacre.track.id"
+    private const val KEY_URI = "nacre.track.uri"
+    private const val KEY_ALBUM = "nacre.track.album"
+    private const val KEY_DURATION = "nacre.track.duration"
+    private const val KEY_ADDED = "nacre.track.added"
+    private const val KEY_BPM = "nacre.track.bpm"
+    private const val KEY_SIZE = "nacre.track.size"
+    private const val KEY_MODIFIED = "nacre.track.modified"
+    private const val KEY_RG_TRACK_GAIN = "nacre.track.rg_track_gain"
+    private const val KEY_RG_ALBUM_GAIN = "nacre.track.rg_album_gain"
+    private const val KEY_RG_TRACK_PEAK = "nacre.track.rg_track_peak"
+    private const val KEY_RG_ALBUM_PEAK = "nacre.track.rg_album_peak"
 
     fun from(track: Track): MediaItem {
         val extras = Bundle().apply {

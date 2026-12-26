@@ -341,7 +341,7 @@ class SystemIntegrationController(
 
     /** The playlist chosen for Bluetooth auto-play, when it exists and has songs. */
     private fun chosenPlaylist(): Playlist? {
-        // Read preferences directly: the service can start from a tile or widget
+        // Read preferences directly: the service can start from a tile
         // after process death, before the activity calls AppSettings.load().
         val id = AppSettings.bluetoothPlaylistId(context)
         if (id.isBlank()) return null

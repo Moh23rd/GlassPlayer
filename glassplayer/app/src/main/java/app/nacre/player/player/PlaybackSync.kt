@@ -5,10 +5,10 @@ import java.util.concurrent.CopyOnWriteArrayList
 /**
  * In-process change notices from PlaybackService to a connected
  * [PlayerController]. The playback service and the app share one process, so
- * after a widget changes shuffle or repeat the service calls
- * [notifyChanged] and the app's queue and mode buttons follow at once, even
- * when the media player event itself did not change (for example repeat
- * Off → All while the circular queue is on).
+ * after the service changes shuffle or repeat it calls [notifyChanged] and
+ * the app's queue and mode buttons follow at once, even when the media player
+ * event itself did not change (for example repeat Off → All while the
+ * circular queue is on).
  */
 /** The current session's shuffle state, shared even when Persistent shuffle is off. */
 data class SessionShuffleState(
@@ -25,7 +25,7 @@ object PlaybackSync {
     @Volatile
     private var activePlaylist: String? = null
 
-    /** Publishes the live queue's shuffle state for the app, service and widgets in this process. */
+    /** Publishes the live queue's shuffle state for the app and service in this process. */
     fun publishShuffleState(shuffled: Boolean, originalOrderIds: List<Long>) {
         sessionShuffle = SessionShuffleState(shuffled, originalOrderIds)
     }

@@ -16,7 +16,7 @@ const val DEFAULT_PLAYLIST_NAME = "New playlist"
 
 /**
  * The cover colours offered for a playlist (ARGB values). A playlist without
- * one uses the theme's surface colour behind its collage.
+ * one has no colour tint behind its collage.
  */
 val PLAYLIST_COLORS: List<Int> = listOf(
     0xFFE57373.toInt(), // red

@@ -66,23 +66,6 @@ object ArtworkLoader {
         return decodeDownsampled(bytes, maxSizePx.coerceAtLeast(32))
     }
 
-    /**
-     * Extracts the colour palette from [track]'s cover art, or returns null
-     * when the song has no usable artwork. Blocking; call off the main thread.
-     */
-    fun loadPalette(context: Context, track: Track, accuracy: PaletteAccuracy): ArtPalette? {
-        val app = context.applicationContext
-        val bytes = loadBytes(app, track, AppSettings.artworkSettingsState) ?: return null
-        val bitmap = decodeDownsampled(bytes, 64) ?: return null
-        return try {
-            val pixels = IntArray(bitmap.width * bitmap.height)
-            bitmap.getPixels(pixels, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
-            extractPalette(pixels, accuracy)
-        } finally {
-            bitmap.recycle()
-        }
-    }
-
     /** Resolves the cover bytes for [track] from the first source that has an image. */
     private fun loadBytes(app: Context, track: Track, settings: ArtworkSettings): ByteArray? {
         val key = artworkCacheKey(track, settings)

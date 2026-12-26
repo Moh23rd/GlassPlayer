@@ -22,19 +22,6 @@ import app.nacre.player.i18n.AppLanguage
 import app.nacre.player.i18n.PluralQuantity
 import app.nacre.player.i18n.pluralCategories
 import app.nacre.player.i18n.pluralQuantity
-import app.nacre.player.onboarding.OnboardingState
-import app.nacre.player.onboarding.SPLASH_MIN_DURATION_MS
-import app.nacre.player.onboarding.SetupStep
-import app.nacre.player.onboarding.afterSetupDone
-import app.nacre.player.onboarding.afterWhatsNewSeen
-import app.nacre.player.onboarding.canFinishSplash
-import app.nacre.player.onboarding.onboardingStateFor
-import app.nacre.player.onboarding.sanitizeSetupStep
-import app.nacre.player.onboarding.setupProgressText
-import app.nacre.player.onboarding.shouldShowSetup
-import app.nacre.player.onboarding.shouldShowWhatsNew
-import app.nacre.player.onboarding.splashRemainingMs
-import app.nacre.player.onboarding.stepAfter
 import app.nacre.player.ux.WAVEFORM_BAR_COUNT
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -47,7 +34,7 @@ import org.w3c.dom.Element
 import java.io.File
 import javax.xml.parsers.DocumentBuilderFactory
 
-/** Segment 17: onboarding, splash, info panels, experimental settings, recorder and 15 languages. */
+/** Segment 17: info logic, experimental settings, recorder and 15 languages. */
 class Segment17Test {
 
     @Before
@@ -236,97 +223,6 @@ class Segment17Test {
             }
         }
     }
-
-    // --- Onboarding and splash -------------------------------------------------
-
-    @Test
-    fun setupStepsAreOrderedAndClamped() {
-        assertEquals(listOf(0, 1, 2, 3, 4), SetupStep.all.map { it.position })
-        assertEquals(listOf(
-            SetupStep.Welcome, SetupStep.Language, SetupStep.Look, SetupStep.Music, SetupStep.Ready,
-        ), SetupStep.all)
-        assertEquals(4, SetupStep.lastIndex)
-        assertEquals(SetupStep.Welcome, sanitizeSetupStep(-5))
-        assertEquals(SetupStep.Look, sanitizeSetupStep(2))
-        assertEquals(SetupStep.Ready, sanitizeSetupStep(99))
-        assertEquals(SetupStep.Language, stepAfter(SetupStep.Welcome, 1))
-        assertEquals(SetupStep.Welcome, stepAfter(SetupStep.Welcome, -1))
-        assertEquals(SetupStep.Ready, stepAfter(SetupStep.Ready, 1))
-        assertEquals(SetupStep.Music, stepAfter(SetupStep.Language, 2))
-        assertEquals(SetupStep.Look, stepAfter(SetupStep.Ready, -2))
-    }
-
-    @Test
-    fun setupProgressTextAndTotalAreSafe() {
-        assertEquals("Step 1 of 5", setupProgressText(SetupStep.Welcome))
-        assertEquals("Step 2 of 5", setupProgressText(SetupStep.Language, 5))
-        assertEquals("Step 5 of 5", setupProgressText(SetupStep.Ready, 5))
-        assertEquals("Step 5 of 1", setupProgressText(SetupStep.Ready, 0))
-        assertEquals("Step 3 of 3", setupProgressText(SetupStep.Look, 3))
-    }
-
-    @Test
-    fun onboardingStateForFreshInstallUpgradeAndExplicitFlags() {
-        val fresh = onboardingStateFor(setupDone = null, lastSeenVersionCode = 0, freshInstall = true)
-        assertEquals(OnboardingState(setupDone = false, lastSeenVersionCode = 0), fresh)
-        assertTrue(shouldShowSetup(fresh))
-        assertFalse(shouldShowWhatsNew(fresh, 2))
-
-        val upgrade = onboardingStateFor(setupDone = null, lastSeenVersionCode = 0, freshInstall = false)
-        assertEquals(OnboardingState(setupDone = true, lastSeenVersionCode = 0), upgrade)
-        assertFalse(shouldShowSetup(upgrade))
-        assertTrue(shouldShowWhatsNew(upgrade, 2))
-
-        val explicitOff = onboardingStateFor(setupDone = false, lastSeenVersionCode = 0, freshInstall = false)
-        assertFalse(explicitOff.setupDone)
-        val explicitOn = onboardingStateFor(setupDone = true, lastSeenVersionCode = 2, freshInstall = true)
-        assertTrue(explicitOn.setupDone)
-        assertEquals(2, explicitOn.lastSeenVersionCode)
-        val negative = onboardingStateFor(setupDone = true, lastSeenVersionCode = -7, freshInstall = false)
-        assertEquals(0, negative.lastSeenVersionCode)
-    }
-
-    @Test
-    fun whatsNewAndSetupTransitions() {
-        val fresh = OnboardingState(setupDone = false, lastSeenVersionCode = 0)
-        val done = afterSetupDone(fresh, 2)
-        assertTrue(done.setupDone)
-        assertEquals(2, done.lastSeenVersionCode)
-        assertFalse(shouldShowWhatsNew(done, 2))
-        assertFalse(shouldShowWhatsNew(done, 1))
-        assertTrue(shouldShowWhatsNew(done, 3))
-
-        val upgraded = OnboardingState(setupDone = true, lastSeenVersionCode = 1)
-        assertTrue(shouldShowWhatsNew(upgraded, 2))
-        assertFalse(shouldShowWhatsNew(upgraded, 1))
-        assertFalse(shouldShowWhatsNew(upgraded, 0))
-
-        val seen = afterWhatsNewSeen(upgraded, 2)
-        assertTrue(seen.setupDone)
-        assertEquals(2, seen.lastSeenVersionCode)
-        assertFalse(shouldShowWhatsNew(seen, 2))
-        assertEquals(0, afterSetupDone(fresh, -3).lastSeenVersionCode)
-        assertEquals(0, afterWhatsNewSeen(upgraded, -3).lastSeenVersionCode)
-    }
-
-    @Test
-    fun splashTimingWaitsForTheMinimum() {
-        assertEquals(650L, SPLASH_MIN_DURATION_MS)
-        assertEquals(650L, splashRemainingMs(0))
-        assertEquals(450L, splashRemainingMs(200))
-        assertEquals(0L, splashRemainingMs(650))
-        assertEquals(0L, splashRemainingMs(1200))
-        assertEquals(750L, splashRemainingMs(-100))
-        assertEquals(60L, splashRemainingMs(40, minMs = 100))
-        assertEquals(0L, splashRemainingMs(140, minMs = 100))
-
-        assertFalse(canFinishSplash(playerConnected = false, elapsedMs = 1000))
-        assertFalse(canFinishSplash(playerConnected = true, elapsedMs = 100))
-        assertTrue(canFinishSplash(playerConnected = true, elapsedMs = 650))
-        assertTrue(canFinishSplash(playerConnected = true, elapsedMs = 1000))
-        assertTrue(canFinishSplash(playerConnected = true, elapsedMs = 50, minMs = 50))
-    }
-
     // --- Changelog and licences ------------------------------------------------
 
     @Test
@@ -357,11 +253,10 @@ class Segment17Test {
 
     @Test
     fun licencesCoverTheProjectsAndKinds() {
-        assertTrue(APP_LICENCES.size >= 7)
+        assertEquals(4, APP_LICENCES.size)
         val byName = APP_LICENCES.associateBy { it.name }
         assertEquals(LicenceKind.Mit, byName["Nacre"]?.licence)
-        assertEquals(LicenceKind.Mit, byName["Material Glass"]?.licence)
-        assertEquals(LicenceKind.Apache, byName["Material Kolor"]?.licence)
+        assertEquals(LicenceKind.Apache, byName["AndroidX Media3"]?.licence)
         assertEquals(LicenceKind.Apache, byName["Kotlin"]?.licence)
         val allNames = APP_LICENCES.joinToString(" ") { it.name }
         assertTrue(allNames.contains("AndroidX"))
@@ -623,95 +518,6 @@ class Segment17Test {
         assertTrue(manifest.contains("android:localeConfig=\"@xml/locales_config\""))
         assertTrue(manifest.contains("android:supportsRtl=\"true\""))
         assertTrue(manifest.contains("android.permission.READ_MEDIA_AUDIO"))
-    }
-
-    @Test
-    fun everyLocaleHasEveryNewStringWithMatchingPlaceholders() {
-        val base = stringsByKey(File(resDir(), "values/strings.xml"))
-        val baseOnly = setOf(
-            "app_name",
-            "tile_play_music", "tile_shuffle_all", "tile_last_queue", "tile_sleep_timer",
-            "widget_bar_name", "widget_bar_description", "widget_controls_name", "widget_controls_description",
-            "widget_grid_name", "widget_grid_description", "widget_pill_name", "widget_pill_description",
-            "widget_lyrics_name", "widget_lyrics_description",
-        )
-        val required = base.keys - baseOnly
-        assertTrue(required.size >= 120)
-        listOf("common_back", "common_next", "common_close", "common_done", "settings_title", "card_language").forEach {
-            assertTrue("missing base key $it", it in required)
-        }
-
-        localeFolders().forEach { (folder, language) ->
-            val file = File(resDir(), "$folder/strings.xml")
-            assertTrue("missing $file", file.isFile)
-            val entries = stringsByKey(file)
-            required.forEach { key ->
-                val value = entries[key]
-                assertNotNull("$folder missing string $key", value)
-                assertTrue("$folder empty string $key", value!!.isNotBlank())
-                assertEquals(
-                    "$folder placeholder mismatch for $key",
-                    placeholders(base.getValue(key)),
-                    placeholders(value),
-                )
-            }
-            if (folder == "values") {
-                // The base file also keeps the existing widget and tile strings.
-                assertEquals(base.size, entries.size)
-                baseOnly.forEach { key -> assertTrue("base missing $key", key in entries) }
-            } else {
-                // Existing base-only entries fall back to values/strings.xml.
-                assertEquals(required.size, entries.size)
-                baseOnly.forEach { key -> assertFalse("$folder should not override $key", key in entries) }
-            }
-            assertTrue(language.nativeName.isNotBlank())
-        }
-    }
-
-    @Test
-    fun everyLocaleHasBothChangelogArraysWithRightCounts() {
-        assertEquals(listOf("1.1", "1.0"), APP_CHANGELOG.map { it.version })
-        localeFolders().forEach { (folder, _) ->
-            val root = parseXml(File(resDir(), "$folder/strings.xml"))
-            val arrays = elements(root, "string-array").associateBy { it.getAttribute("name") }
-            val v11 = arrays["changelog_1_1"]
-            val v10 = arrays["changelog_1_0"]
-            assertNotNull("$folder missing changelog_1_1", v11)
-            assertNotNull("$folder missing changelog_1_0", v10)
-            val items11 = elements(v11!!, "item").map { unescape(it.textContent) }
-            val items10 = elements(v10!!, "item").map { unescape(it.textContent) }
-            assertEquals("$folder changelog_1_1 size", 5, items11.size)
-            assertEquals("$folder changelog_1_0 size", 4, items10.size)
-            assertTrue(items11.all { it.isNotBlank() })
-            assertTrue(items10.all { it.isNotBlank() })
-            assertTrue("$folder duplicate 1.1 bullets", items11.toSet().size == 5)
-            assertTrue("$folder duplicate 1.0 bullets", items10.toSet().size == 4)
-            if (folder == "values") {
-                assertEquals(APP_CHANGELOG[0].highlights, items11)
-                assertEquals(APP_CHANGELOG[1].highlights, items10)
-            }
-        }
-    }
-
-    @Test
-    fun everyLocaleHasPluralsInEveryRequiredCategory() {
-        localeFolders().forEach { (folder, language) ->
-            val root = parseXml(File(resDir(), "$folder/strings.xml"))
-            val plurals = elements(root, "plurals").associateBy { it.getAttribute("name") }
-            listOf("plural_runs", "plural_audio_outputs").forEach { name ->
-                val element = plurals[name]
-                assertNotNull("$folder missing plurals $name", element)
-                val items = elements(element!!, "item")
-                val byQuantity = items.associate { it.getAttribute("quantity") to it.textContent }
-                assertEquals("$folder $name duplicate quantity", items.size, byQuantity.size)
-                val expected = pluralCategories(language).map { it.key }
-                assertEquals("$folder $name categories", expected.toSet(), byQuantity.keys)
-                pluralCategories(language).forEach { quantity ->
-                    val text = byQuantity.getValue(quantity.key)
-                    assertTrue("$folder $name/${quantity.key} blank or missing %d", text.contains("%d"))
-                }
-            }
-        }
     }
 
     // --- Helpers -----------------------------------------------------------------

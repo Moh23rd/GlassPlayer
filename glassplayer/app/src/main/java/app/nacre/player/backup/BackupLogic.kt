@@ -67,17 +67,15 @@ data class PreferenceBuckets(
     val size: Int get() = strings.size + ints.size + longs.size + floats.size + booleans.size
 }
 
-/** The preference part of a backup: the main settings plus the look, experimental, widget and language choices. */
+/** The preference part of a backup: the main settings plus the experimental and language choices. */
 data class BackupPreferences(
     val settings: PreferenceBuckets = PreferenceBuckets(),
-    val ux: String = "",
     val experimental: String = "",
-    val widgets: String = "",
     val language: String = "",
 ) {
     /** The number of saved preference values and non-empty extra sections shown in restore history. */
     val restoredValueCount: Int
-        get() = settings.size + listOf(ux, experimental, widgets, language).count { it.isNotEmpty() }
+        get() = settings.size + listOf(experimental, language).count { it.isNotEmpty() }
 }
 
 /**
@@ -410,9 +408,7 @@ private fun documentToJson(document: BackupDocument): JsonValue.Obj {
         "appVersion" to JsonValue.Str(document.appVersion),
         "preferences" to objectOf(
             "settings" to bucketsToJson(preferences.settings),
-            "ux" to JsonValue.Str(preferences.ux),
             "experimental" to JsonValue.Str(preferences.experimental),
-            "widgets" to JsonValue.Str(preferences.widgets),
             "language" to JsonValue.Str(preferences.language),
         ),
         "playlists" to objectOf(
@@ -683,9 +679,7 @@ private fun decodePreferences(obj: JsonValue.Obj, warnings: MutableList<BackupWa
     )
     val preferences = BackupPreferences(
         settings = settings,
-        ux = extraText("ux"),
         experimental = extraText("experimental"),
-        widgets = extraText("widgets"),
         language = extraText("language"),
     )
     addWarning(warnings, BackupWarningCode.PreferencesSkipped, skipped)

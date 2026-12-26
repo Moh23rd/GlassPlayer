@@ -11,15 +11,11 @@ import app.nacre.player.info.ExperimentalStore
 import app.nacre.player.library.ArtCache
 import app.nacre.player.library.LibraryCache
 import app.nacre.player.lyrics.ImportedLyricsStore
-import app.nacre.player.onboarding.OnboardingStore
 import app.nacre.player.playback.LoudnessAnalysis
 import app.nacre.player.playlist.PlaylistStore
 import app.nacre.player.settings.AppSettings
 import app.nacre.player.settings.LikedStore
 import app.nacre.player.stats.StatsStore
-import app.nacre.player.ux.UxSettingsStore
-import app.nacre.player.widget.WidgetRefresh
-import app.nacre.player.widget.WidgetSettingsStore
 import java.io.IOException
 import java.util.Locale
 
@@ -38,6 +34,11 @@ object BackupStore {
     private const val PREFS = "nacre_backup"
     private const val KEY_HISTORY = "restore_history"
 
+    /** The app's version name, or "" when the package manager has none. */
+    private fun appVersionName(context: Context): String = runCatching {
+        context.packageManager.getPackageInfo(context.packageName, 0).versionName
+    }.getOrNull().orEmpty()
+
     /** The suggested name for a new backup file. */
     fun suggestedFileName(nowMs: Long = System.currentTimeMillis()): String = backupFileName(nowMs)
 
@@ -55,14 +56,12 @@ object BackupStore {
         val mainPrefs = app.getSharedPreferences(AppSettings.PREFS_NAME, Context.MODE_PRIVATE)
         val preferences = BackupPreferences(
             settings = preferenceBuckets(mainPrefs.all, AppSettings.backupExcludedKeys),
-            ux = UxSettingsStore.backupText(app),
             experimental = ExperimentalStore.backupText(app),
-            widgets = WidgetSettingsStore.backupText(app),
             language = AppLocaleStore.saved(app).tag,
         )
         val document = buildBackupDocument(
             nowSec = nowSec,
-            appVersion = OnboardingStore.versionName(app),
+            appVersion = appVersionName(app),
             preferences = preferences,
             playlists = PlaylistStore.playlists,
             smartPlaylists = PlaylistStore.smartPlaylists,
@@ -99,9 +98,7 @@ object BackupStore {
         val document = analysis.document
 
         applyMainPreferences(app, document.preferences.settings)
-        UxSettingsStore.restoreBackupText(app, document.preferences.ux)
         ExperimentalStore.restoreBackupText(app, document.preferences.experimental)
-        WidgetSettingsStore.restoreBackupText(app, document.preferences.widgets)
         AppSettings.load(app)
 
         LikedStore.replaceAll(app, analysis.matchedLikedIds)
@@ -113,12 +110,10 @@ object BackupStore {
         AppSettings.setCrossfadeRules(app, document.transitions)
 
         // Apply the restored settings to the parts of the app that keep their
-        // own runtime copies: album-art cache, charging analysis
-        // watch and home-screen widgets. The playback service reloads its
-        // controllers through the app's PlayerController.
+        // own runtime copies: album-art cache and the charging analysis watch.
+        // The playback service reloads its controllers on its own.
         ArtCache.configure(app)
         LoudnessAnalysis.setChargingWatch(app, AppSettings.analyzeWhileCharging(app))
-        WidgetRefresh.request(app)
 
         val entry = RestoreHistoryEntry(
             atSec = nowSec.coerceAtLeast(0L),
