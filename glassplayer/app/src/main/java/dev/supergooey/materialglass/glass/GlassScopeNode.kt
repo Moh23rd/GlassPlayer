@@ -133,8 +133,9 @@ internal class GlassScopeNode(
             with(renderer) { draw(batch, batchAppearance, scopeBounds) }
             for (member in batch.members) {
                 val content = member.node.contentLayer ?: continue
-                // The content shrinks and fades with any [glassShrink] above it.
-                content.alpha = member.shrink.coerceIn(0f, 1f)
+                // The content shrinks and fades with any [glassShrink] or
+                // [glassAlpha] above it.
+                content.alpha = (member.shrink * member.alpha).coerceIn(0f, 1f)
                 translate(member.topLeft.x, member.topLeft.y) {
                     scale(member.shrink, pivot = Offset.Zero) { drawLayer(content) }
                 }
@@ -162,8 +163,8 @@ internal class GlassScopeNode(
         return buildList {
             for ((key, members) in grouped) {
                 val mergeRadius = (key as? GlassGroup)?.mergeRadius ?: 0.dp
-                add(GlassBatch(key, mergeRadius, members.take(MAX_GLASS_SHAPES)))
-                members.drop(MAX_GLASS_SHAPES).forEach { add(GlassBatch(it.node, 0.dp, listOf(it))) }
+                add(GlassBatch(key, mergeRadius, members.take(MAX_GLASS_SHAPES), members.minOf { it.alpha }))
+                members.drop(MAX_GLASS_SHAPES).forEach { add(GlassBatch(it.node, 0.dp, listOf(it), it.alpha)) }
             }
         }
     }
@@ -175,6 +176,8 @@ private class GlassMember(
     val topLeft: Offset,
     /** How much [glassShrink]s above the element scale its content. */
     val shrink: Float,
+    /** The product of the [glassAlpha]s above the element. */
+    val alpha: Float,
     val bounds: GlassBounds,
 )
 
@@ -182,6 +185,8 @@ private class GlassBatch(
     val key: Any,
     val mergeRadius: Dp,
     val members: List<GlassMember>,
+    /** The batch's fade: the lowest member alpha, so no member shows too strong. */
+    val alpha: Float,
 )
 
 private fun GlassElementNode.memberIn(root: LayoutCoordinates, density: Density): GlassMember? {
@@ -191,14 +196,16 @@ private fun GlassElementNode.memberIn(root: LayoutCoordinates, density: Density)
     val height = coords.size.height.toFloat()
     val center = topLeft + Offset(width / 2f, height / 2f)
     val shrink = glassShrink(root, center)
-    // Shrunk all the way away: skip the shader pass entirely.
-    if (shrink.scale <= 0f) return null
+    val alpha = glassAlphaFactor()
+    // Shrunk or faded all the way away: skip the shader pass entirely.
+    if (shrink.scale <= 0f || alpha <= 0f) return null
     val glassScale = scale * shrink.scale
     val radii = corners.resolve(currentValueOf(LocalLayoutDirection)) { with(density) { it.toPx() } }
     return GlassMember(
         node = this,
         topLeft = shrink.apply(topLeft),
         shrink = shrink.scale,
+        alpha = alpha,
         bounds = GlassBounds(
             center = shrink.apply(center),
             halfSize = Size(width / 2f * glassScale, height / 2f * glassScale),
@@ -218,6 +225,7 @@ private class GlassBatchRenderer(private val surface: GlassBackdrop.Surface) {
     private val shader = RuntimeShader(GlassShaderSource)
 
     fun DrawScope.draw(batch: GlassBatch, appearance: GlassAppearance, scopeBounds: IntRect) {
+        if (batch.alpha <= 0f) return
         // The group's radius is every member's floor.
         val groupMergePx = batch.mergeRadius.toPx()
         val shapes = batch.members.map { it.bounds.copy(mergeRadius = maxOf(it.bounds.mergeRadius, groupMergePx)) }
@@ -233,7 +241,7 @@ private class GlassBatchRenderer(private val surface: GlassBackdrop.Surface) {
 
         shader.setGlassAppearanceUniforms(this, appearance)
         shader.setGlassGeometryUniforms(shapes, Offset(bounds.left.toFloat(), bounds.top.toFloat()))
-        with(surface) { draw(bounds, glassRenderEffect(shader, blurRadiusPx)) }
+        with(surface) { draw(bounds, glassRenderEffect(shader, blurRadiusPx), batch.alpha) }
     }
 
     fun release() = surface.release()

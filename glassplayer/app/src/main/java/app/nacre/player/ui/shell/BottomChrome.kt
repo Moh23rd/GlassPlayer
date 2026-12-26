@@ -1,12 +1,9 @@
 package app.nacre.player.ui.shell
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -37,7 +34,9 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -90,6 +89,7 @@ import app.nacre.player.ux.SkipDirection
 import app.nacre.player.ux.UxSettingsStore
 import app.nacre.player.ux.swipeSkipDirection
 import dev.supergooey.materialglass.glass.GlassScope
+import dev.supergooey.materialglass.glass.glassAlpha
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
@@ -123,6 +123,9 @@ object AmChrome {
 
     /** How far the chrome slides down and fades out while an overlay is open. */
     val HideTravel: Dp = 24.dp
+
+    /** Opacity of the bars while the chrome is collapsed on a forward scroll (spec 4.3). */
+    const val CollapseAlpha: Float = 0.92f
 
     /**
      * Bottom padding for scrolling screen content: the bars plus their gaps
@@ -341,60 +344,74 @@ fun GlassScope.AmBottomChrome(
         animationSpec = NacreMotion.quick(reduced),
         label = "amChromeShift",
     )
+    val restAlpha by animateFloatAsState(
+        targetValue = if (collapsed) AmChrome.CollapseAlpha else 1f,
+        animationSpec = NacreMotion.quick(reduced),
+        label = "amChromeRestAlpha",
+    )
     val hideTravel = with(LocalDensity.current) { AmChrome.HideTravel.roundToPx() }
-    AnimatedVisibility(
-        visible = visible,
-        modifier = modifier,
-        enter = fadeIn(NacreMotion.quick(reduced)) +
-            slideInVertically(NacreMotion.quick(reduced)) { hideTravel },
-        exit = fadeOut(NacreMotion.quick(reduced)) +
-            slideOutVertically(NacreMotion.quick(reduced)) { hideTravel },
+    // 0 = shown, 1 = hidden. Animated here rather than with AnimatedVisibility:
+    // glass draws in the scope's overlay, where an ancestor's graphics-layer
+    // alpha and translation do not reach. The slide is a layout offset and the
+    // fade goes through glassAlpha, so the glass moves and fades with its text.
+    val hide = remember { Animatable(if (visible) 0f else 1f, visibilityThreshold = 0.001f) }
+    LaunchedEffect(visible) {
+        if (visible) {
+            hide.animateTo(0f, NacreMotion.quick(reduced))
+        } else {
+            hide.animateTo(1f, NacreMotion.quick(reduced))
+        }
+    }
+    // Once hidden, leave the composition so the chrome adds no glass at all.
+    val gone by remember { derivedStateOf { hide.value >= 1f } }
+    if (gone) return
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .offset {
+                IntOffset(0, shift.roundToPx() + (hide.value * hideTravel).roundToInt())
+            }
+            .glassAlpha { restAlpha * (1f - hide.value) },
+        contentAlignment = Alignment.BottomCenter,
     ) {
-        Box(
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .offset { IntOffset(0, shift.roundToPx()) },
-            contentAlignment = Alignment.BottomCenter,
+                .windowInsetsPadding(WindowInsets.navigationBars)
+                .padding(bottom = AmChrome.BottomMargin),
+            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Column(
+            if (miniPlayer != null) {
+                miniPlayer()
+                Spacer(Modifier.height(AmChrome.RowGap))
+            }
+            Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .windowInsetsPadding(WindowInsets.navigationBars)
-                    .padding(bottom = AmChrome.BottomMargin),
-                horizontalAlignment = Alignment.CenterHorizontally,
+                    .padding(horizontal = AmChrome.EdgeMargin),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                if (miniPlayer != null) {
-                    miniPlayer()
-                    Spacer(Modifier.height(AmChrome.RowGap))
+                if (tabs.isNotEmpty()) {
+                    AmTabPill(
+                        tabs = tabs,
+                        selectedTab = currentTab,
+                        onSelectTab = onSelectTab,
+                        modifier = Modifier.weight(1f),
+                    )
+                } else {
+                    Spacer(Modifier.weight(1f))
                 }
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = AmChrome.EdgeMargin),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    if (tabs.isNotEmpty()) {
-                        AmTabPill(
-                            tabs = tabs,
-                            selectedTab = currentTab,
-                            onSelectTab = onSelectTab,
-                            modifier = Modifier.weight(1f),
-                        )
-                    } else {
-                        Spacer(Modifier.weight(1f))
-                    }
-                    if (showSearch) {
-                        Spacer(Modifier.width(AmChrome.RowGap))
-                        AmChromeCircleButton(
-                            icon = GenIcons.Rounded.Search,
-                            contentDescription = searchLabel,
-                            onClick = {
-                                haptics(NacreHaptics.Kind.Selection)
-                                onSearchClick()
-                            },
-                            tint = if (currentTab == AppTab.Search) colors.accentText else colors.label,
-                        )
-                    }
+                if (showSearch) {
+                    Spacer(Modifier.width(AmChrome.RowGap))
+                    AmChromeCircleButton(
+                        icon = GenIcons.Rounded.Search,
+                        contentDescription = searchLabel,
+                        onClick = {
+                            haptics(NacreHaptics.Kind.Selection)
+                            onSearchClick()
+                        },
+                        tint = if (currentTab == AppTab.Search) colors.accentText else colors.label,
+                    )
                 }
             }
         }

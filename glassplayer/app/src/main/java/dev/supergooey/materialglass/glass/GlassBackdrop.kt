@@ -32,9 +32,10 @@ internal interface GlassBackdrop {
     interface Surface {
         /**
          * Draws the backdrop under [bounds] (scope pixels), filtered through
-         * [effect]. The effect's coordinates are local to [bounds]' top-left.
+         * [effect], at [alpha] (1 = opaque, 0 = invisible). The effect's
+         * coordinates are local to [bounds]' top-left.
          */
-        fun DrawScope.draw(bounds: IntRect, effect: RenderEffect)
+        fun DrawScope.draw(bounds: IntRect, effect: RenderEffect, alpha: Float = 1f)
 
         fun release()
     }
@@ -61,13 +62,14 @@ private class CapturedGlassBackdrop(
     override fun createSurface(): GlassBackdrop.Surface = object : GlassBackdrop.Surface {
         private val layer = graphicsContext.createGraphicsLayer()
 
-        override fun DrawScope.draw(bounds: IntRect, effect: RenderEffect) {
+        override fun DrawScope.draw(bounds: IntRect, effect: RenderEffect, alpha: Float) {
             val left = bounds.left.toFloat()
             val top = bounds.top.toFloat()
             layer.record(size = bounds.size) {
                 translate(-left, -top) { drawLayer(contentLayer) }
             }
             layer.renderEffect = effect.asComposeRenderEffect()
+            layer.alpha = alpha
             translate(left, top) { drawLayer(layer) }
         }
 
