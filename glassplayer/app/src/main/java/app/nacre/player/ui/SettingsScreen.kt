@@ -120,7 +120,7 @@ fun SettingsScreen(controller: CodaController) {
             }
             Spacer(Modifier.height(14.dp))
             CodaText(
-                "In-app icons from Lucide (ISC licence). Launcher icon from Phosphor Icons (MIT licence).",
+                "Icons from Lucide (ISC licence).",
                 style = CodaType.Caption,
                 color = colors.textSecondary,
                 modifier = Modifier.padding(horizontal = 20.dp),
