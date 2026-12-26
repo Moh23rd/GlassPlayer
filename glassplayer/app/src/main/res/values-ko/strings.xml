@@ -147,4 +147,18 @@
     <plurals name="plural_audio_outputs">
         <item quantity="other">오디오 출력 %d개</item>
     </plurals>
+    <string name="am_play">재생</string>
+    <string name="am_pause">일시정지</string>
+    <string name="am_shuffle">셔플</string>
+    <string name="am_previous">이전</string>
+    <string name="am_more_options">더 많은 옵션</string>
+    <string name="am_liked">좋아요</string>
+    <string name="am_reorder">순서 변경</string>
+    <string name="am_search">검색</string>
+    <string name="am_clear">지우기</string>
+    <string name="am_tab_home">홈</string>
+    <string name="am_tab_library">라이브러리</string>
+    <string name="am_tab_search">검색</string>
+    <string name="am_open_now_playing">지금 재생 중 열기</string>
+    <string name="splash_starting">재생을 시작하는 중…</string>
 </resources>

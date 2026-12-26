@@ -42,6 +42,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -49,6 +50,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import app.nacre.player.R
 import app.nacre.player.ui.design.NacreMotion
 import app.nacre.player.ui.design.NacreShape
 import app.nacre.player.ui.design.NacreSpace
@@ -236,12 +238,13 @@ fun AmSheetHeader(
     modifier: Modifier = Modifier,
     subtitle: String? = null,
     onClose: (() -> Unit)? = null,
-    closeDescription: String = "Close",
+    closeDescription: String? = null,
     leading: (@Composable () -> Unit)? = null,
     actions: (@Composable RowScope.() -> Unit)? = null,
 ) {
     val colors = NacreTheme.colors
     val type = NacreTheme.type
+    val closeLabel = closeDescription ?: stringResource(R.string.common_close)
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -274,7 +277,7 @@ fun AmSheetHeader(
         if (onClose != null) {
             AmIconButton(
                 icon = GenIcons.Rounded.Close,
-                contentDescription = closeDescription,
+                contentDescription = closeLabel,
                 onClick = onClose,
                 tint = colors.label2,
             )

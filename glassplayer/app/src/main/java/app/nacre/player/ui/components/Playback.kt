@@ -1,5 +1,6 @@
 package app.nacre.player.ui.components
 
+import androidx.annotation.StringRes
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateDpAsState
@@ -41,12 +42,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import app.nacre.player.R
 import app.nacre.player.ui.design.NacreHaptics
 import app.nacre.player.ui.design.NacreMotion
 import app.nacre.player.ui.design.NacreSpace
@@ -216,14 +219,18 @@ fun GlassScope.AmTransport(
     previousEnabled: Boolean = true,
     nextEnabled: Boolean = true,
     stage: Boolean = true,
-    playLabel: String = "Play",
-    pauseLabel: String = "Pause",
-    previousDescription: String = "Previous",
-    nextDescription: String = "Next",
+    @StringRes playLabelRes: Int = R.string.am_play,
+    @StringRes pauseLabelRes: Int = R.string.am_pause,
+    @StringRes previousDescriptionRes: Int = R.string.am_previous,
+    @StringRes nextDescriptionRes: Int = R.string.common_next,
 ) {
     val colors = NacreTheme.colors
     val reduced = NacreTheme.reducedMotion
     val haptics = rememberAmHaptics()
+    val playLabel = stringResource(playLabelRes)
+    val pauseLabel = stringResource(pauseLabelRes)
+    val previousDescription = stringResource(previousDescriptionRes)
+    val nextDescription = stringResource(nextDescriptionRes)
     val playSize = if (stage) 76.dp else 64.dp
     Row(
         modifier = modifier.fillMaxWidth(),

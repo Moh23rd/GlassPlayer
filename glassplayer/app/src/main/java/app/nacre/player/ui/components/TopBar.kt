@@ -1,5 +1,6 @@
 package app.nacre.player.ui.components
 
+import androidx.annotation.StringRes
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -22,9 +23,11 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import app.nacre.player.R
 import app.nacre.player.ui.design.NacreMotion
 import app.nacre.player.ui.design.NacreSpace
 import app.nacre.player.ui.design.NacreTheme
@@ -51,9 +54,9 @@ fun GlassScope.AmTopBar(
     modifier: Modifier = Modifier,
     collapsed: Boolean = true,
     onBack: (() -> Unit)? = null,
-    backDescription: String = "Back",
+    @StringRes backDescriptionRes: Int = R.string.common_back,
     navigationIcon: ImageVector? = null,
-    navigationDescription: String? = null,
+    @StringRes navigationDescriptionRes: Int? = null,
     onNavigationClick: (() -> Unit)? = null,
     stage: Boolean = false,
     actions: (@Composable RowScope.() -> Unit)? = null,
@@ -70,33 +73,40 @@ fun GlassScope.AmTopBar(
     val appearance = amGlassAppearance()
     val leadingIcon = navigationIcon ?: if (onBack != null) GenIcons.AutoMirrored.Rounded.ArrowBack else null
     val leadingClick = onNavigationClick ?: onBack
-    val leadingDescription = navigationDescription ?: backDescription
+    val leadingDescription = stringResource(navigationDescriptionRes ?: backDescriptionRes)
 
     Box(
         modifier = modifier
             .fillMaxWidth()
             .height(NacreSpace.topBarHeight),
     ) {
-        if (collapsed) {
-            Box(
+        // The title sits inside the glass node so it draws on top of the
+        // glass; a sibling would draw under the scope's glass overlay.
+        Box(
+            modifier = Modifier
+                .matchParentSize()
+                .then(
+                    if (collapsed) {
+                        Modifier.glass(cornerRadius = 0.dp, tint = tint, appearance = appearance)
+                    } else {
+                        Modifier
+                    },
+                ),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                text = title,
+                style = NacreTheme.type.headline,
+                color = if (stage) colors.onStage else colors.label,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center,
                 modifier = Modifier
-                    .matchParentSize()
-                    .glass(cornerRadius = 0.dp, tint = tint, appearance = appearance),
+                    .fillMaxWidth()
+                    .padding(horizontal = 72.dp)
+                    .graphicsLayer { alpha = titleAlpha },
             )
         }
-        Text(
-            text = title,
-            style = NacreTheme.type.headline,
-            color = if (stage) colors.onStage else colors.label,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            textAlign = TextAlign.Center,
-            modifier = Modifier
-                .align(Alignment.Center)
-                .fillMaxWidth()
-                .padding(horizontal = 72.dp)
-                .graphicsLayer { alpha = titleAlpha },
-        )
         Row(
             modifier = Modifier
                 .fillMaxSize()

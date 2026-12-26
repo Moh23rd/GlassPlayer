@@ -149,4 +149,18 @@
         <item quantity="one">%d ses çıkışı</item>
         <item quantity="other">%d ses çıkışı</item>
     </plurals>
+    <string name="am_play">Çal</string>
+    <string name="am_pause">Duraklat</string>
+    <string name="am_shuffle">Karıştır</string>
+    <string name="am_previous">Önceki</string>
+    <string name="am_more_options">Diğer seçenekler</string>
+    <string name="am_liked">Beğenildi</string>
+    <string name="am_reorder">Yeniden sırala</string>
+    <string name="am_search">Ara</string>
+    <string name="am_clear">Temizle</string>
+    <string name="am_tab_home">Ana sayfa</string>
+    <string name="am_tab_library">Kitaplık</string>
+    <string name="am_tab_search">Ara</string>
+    <string name="am_open_now_playing">Şimdi çalıyor penceresini aç</string>
+    <string name="splash_starting">Oynatma başlatılıyor…</string>
 </resources>

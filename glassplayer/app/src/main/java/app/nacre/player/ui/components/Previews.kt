@@ -174,7 +174,7 @@ private fun AmInputsAndPlaybackPreview() {
                     modifier = Modifier.fillMaxSize().padding(NacreSpace.l),
                     verticalArrangement = Arrangement.spacedBy(NacreSpace.l),
                 ) {
-                    AmSearchField(query = "beta", onQueryChange = {})
+                    AmSearchField(query = "beta", onQueryChange = {}, placeholder = "Search songs")
                     AmSegmented(options = listOf("Week", "Month", "Year"), selectedIndex = 1, onSelect = {})
                     AmSlider(value = 0.4f, onValueChange = {}, description = "Volume")
                     Spacer(Modifier.height(NacreSpace.xl))

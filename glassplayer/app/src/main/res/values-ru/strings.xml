@@ -153,4 +153,18 @@
         <item quantity="many">%d аудиовыходов</item>
         <item quantity="other">%d аудиовыхода</item>
     </plurals>
+    <string name="am_play">Воспроизвести</string>
+    <string name="am_pause">Пауза</string>
+    <string name="am_shuffle">Перемешивание</string>
+    <string name="am_previous">Предыдущий</string>
+    <string name="am_more_options">Ещё</string>
+    <string name="am_liked">Нравится</string>
+    <string name="am_reorder">Изменить порядок</string>
+    <string name="am_search">Поиск</string>
+    <string name="am_clear">Очистить</string>
+    <string name="am_tab_home">Главная</string>
+    <string name="am_tab_library">Библиотека</string>
+    <string name="am_tab_search">Поиск</string>
+    <string name="am_open_now_playing">Открыть «Сейчас играет»</string>
+    <string name="splash_starting">Запуск воспроизведения…</string>
 </resources>

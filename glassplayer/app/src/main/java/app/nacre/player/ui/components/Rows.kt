@@ -1,5 +1,6 @@
 package app.nacre.player.ui.components
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -32,12 +33,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import app.nacre.player.R
 import app.nacre.player.ui.design.NacreHaptics
 import app.nacre.player.ui.design.NacreShape
 import app.nacre.player.ui.design.NacreSpace
@@ -100,8 +103,8 @@ fun AmSongRow(
     duration: String? = null,
     onArtistClick: (() -> Unit)? = null,
     onMoreClick: (() -> Unit)? = null,
-    moreDescription: String = "More options",
-    likedDescription: String = "Liked",
+    @StringRes moreDescriptionRes: Int = R.string.am_more_options,
+    @StringRes likedDescriptionRes: Int = R.string.am_liked,
     onLongClick: (() -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
 ) {
@@ -109,6 +112,8 @@ fun AmSongRow(
     val type = NacreTheme.type
     val haptics = rememberAmHaptics()
     val height = if (singleLine) NacreSpace.rowMin else NacreSpace.rowTwoLine
+    val moreDescription = stringResource(moreDescriptionRes)
+    val likedDescription = stringResource(likedDescriptionRes)
     val longPress: (() -> Unit)? = onLongClick?.let { action ->
         {
             haptics(NacreHaptics.Kind.Menu)
@@ -480,7 +485,7 @@ fun AmSwitch(
 @Composable
 fun AmMoveHandle(
     modifier: Modifier = Modifier,
-    description: String = "Reorder",
+    @StringRes descriptionRes: Int = R.string.am_reorder,
 ) {
     Box(
         modifier = modifier.size(NacreSpace.buttonCompact),
@@ -488,7 +493,7 @@ fun AmMoveHandle(
     ) {
         Icon(
             imageVector = GenIcons.Rounded.Menu,
-            contentDescription = description,
+            contentDescription = stringResource(descriptionRes),
             tint = NacreTheme.colors.label3,
             modifier = Modifier.size(20.dp),
         )

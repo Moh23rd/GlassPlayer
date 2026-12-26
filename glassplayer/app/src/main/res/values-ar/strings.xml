@@ -157,4 +157,18 @@
         <item quantity="many">مخارج الصوت: %d</item>
         <item quantity="other">مخارج الصوت: %d</item>
     </plurals>
+    <string name="am_play">تشغيل</string>
+    <string name="am_pause">إيقاف مؤقت</string>
+    <string name="am_shuffle">خلط عشوائي</string>
+    <string name="am_previous">السابق</string>
+    <string name="am_more_options">خيارات أخرى</string>
+    <string name="am_liked">أعجبك</string>
+    <string name="am_reorder">إعادة الترتيب</string>
+    <string name="am_search">بحث</string>
+    <string name="am_clear">مسح</string>
+    <string name="am_tab_home">الرئيسية</string>
+    <string name="am_tab_library">المكتبة</string>
+    <string name="am_tab_search">بحث</string>
+    <string name="am_open_now_playing">فتح «التشغيل الآن»</string>
+    <string name="splash_starting">جارٍ بدء التشغيل…</string>
 </resources>
