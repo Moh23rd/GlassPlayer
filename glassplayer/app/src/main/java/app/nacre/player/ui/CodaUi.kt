@@ -262,7 +262,7 @@ fun SearchField(
     onTap: (() -> Unit)? = null,
     background: Color = CodaTheme.colors.surface,
     textColor: Color = CodaTheme.colors.text,
-    placeholderColor: Color = CodaTheme.colors.textTertiary,
+    placeholderColor: Color = CodaTheme.colors.textSecondary,
     height: Dp = 40.dp,
     onSearch: (() -> Unit)? = null,
 ) {
@@ -382,7 +382,7 @@ fun CodaInput(
         modifier = modifier.height(46.dp).clip(RoundedCornerShape(12.dp)).background(colors.surface).padding(horizontal = 14.dp),
         contentAlignment = Alignment.CenterStart,
     ) {
-        if (value.isEmpty()) CodaText(placeholder, style = CodaType.Body, color = colors.textTertiary, maxLines = 1)
+        if (value.isEmpty()) CodaText(placeholder, style = CodaType.Body, color = colors.textSecondary, maxLines = 1)
         BasicTextField(
             value = value,
             onValueChange = onValueChange,

@@ -71,7 +71,7 @@ fun trackSubtitle(track: Track): String {
 
 /** Bottom space a scrolling page needs to clear the floating mini player and tab bar. */
 @Composable
-fun chromeClearance(hasMiniPlayer: Boolean): Dp = (if (hasMiniPlayer) 158.dp else 100.dp) + navigationBarHeight()
+fun chromeClearance(hasMiniPlayer: Boolean): Dp = (if (hasMiniPlayer) 160.dp else 100.dp) + navigationBarHeight()
 
 /**
  * One song row: optional rank number or cover, title, "artist - album" line and
@@ -143,29 +143,31 @@ fun MiniPlayer(player: PlayerController, track: Track, onOpen: () -> Unit, modif
     val colors = CodaTheme.colors
     val art = rememberTrackArt(track, 128)
     val shape = RoundedCornerShape(50)
+    // Same height as the tab bar, with the cover inset equally from the top and bottom
+    // and clear of the pill's curve: a 46 dp cover in a 62 dp pill, 8 dp from each edge.
     Glass(
         modifier = modifier
             .fillMaxWidth()
-            .height(56.dp)
-            .shadow(14.dp, shape, clip = false, ambientColor = Color.Black.copy(alpha = 0.25f), spotColor = Color.Black.copy(alpha = 0.25f))
+            .height(62.dp)
+            .shadow(16.dp, shape, clip = false, ambientColor = Color.Black.copy(alpha = 0.22f), spotColor = Color.Black.copy(alpha = 0.22f))
             .tap(onOpen),
         corner = GlassCorner.Pill,
         surface = GlassSurface.Hybrid,
     ) {
         Row(
-            modifier = Modifier.fillMaxSize().padding(start = 6.dp, end = 8.dp),
+            modifier = Modifier.fillMaxSize().padding(start = 8.dp, end = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            ArtworkImage(art, Modifier.size(44.dp), corner = 10.dp, seed = track.album.ifBlank { track.title }, glyph = CodaIcons.MusicNote, glyphSize = 18.dp)
+            ArtworkImage(art, Modifier.size(46.dp), corner = 14.dp, seed = track.album.ifBlank { track.title }, glyph = CodaIcons.MusicNote, glyphSize = 19.dp)
             Column(Modifier.weight(1f)) {
                 CodaText(track.title, style = CodaType.CardTitle.copy(fontSize = 15.sp), color = colors.text, maxLines = 1)
-                CodaText(track.artist.ifBlank { "Nacre" }, style = CodaType.Secondary, color = colors.textSecondary, maxLines = 1)
+                CodaText(track.artist.ifBlank { "Unknown artist" }, style = CodaType.Secondary, color = colors.textSecondary, maxLines = 1)
             }
             MiniPlayerButton(CodaIcons.Previous, onClick = { player.previous() })
             Box(Modifier.size(34.dp).clip(CircleShape).tap { player.togglePlayPause() }, contentAlignment = Alignment.Center) {
                 Crossfade(targetState = player.isPlaying, animationSpec = tween(160, easing = CodaMotion.Ease), label = "miniPlay") { playing ->
-                    CodaIcon(if (playing) CodaIcons.Pause else CodaIcons.Play, colors.text, size = 24.dp)
+                    CodaIcon(if (playing) CodaFilledIcons.Pause else CodaFilledIcons.Play, colors.text, size = 24.dp)
                 }
             }
             MiniPlayerButton(CodaIcons.Next, onClick = { player.next() })

@@ -127,8 +127,8 @@ val LightGlassPalette = GlassPalette(
     shine = 0.198f,
     hairline = 0.38f,
     hairlineCap = 0.30f,
-    tintHybrid = 0.50f,
-    tintFrosted = 0.58f,
+    tintHybrid = 0.60f,
+    tintFrosted = 0.66f,
     restingPill = Color(0x13000000),
 )
 
@@ -238,11 +238,11 @@ private fun DrawScope.drawFrozen(
     // The kit's backdrop grade toward the glass tone, then the surface colour.
     when (surface) {
         GlassSurface.Hybrid -> {
-            if (p.dark) drawRect(Color.Black.copy(alpha = 0.14f)) else drawRect(Color.White.copy(alpha = 0.16f))
+            if (p.dark) drawRect(Color.Black.copy(alpha = 0.14f)) else drawRect(Color.White.copy(alpha = 0.24f))
             if (cover > 0f) drawRect(p.surface.copy(alpha = cover))
         }
         GlassSurface.Frosted -> {
-            if (p.dark) drawRect(Color.Black.copy(alpha = 0.20f)) else drawRect(Color.White.copy(alpha = 0.28f))
+            if (p.dark) drawRect(Color.Black.copy(alpha = 0.20f)) else drawRect(Color.White.copy(alpha = 0.32f))
             if (cover > 0f) drawRect(Brush.verticalGradient(listOf(p.frostCenter.copy(alpha = cover), p.frostEdge.copy(alpha = cover))))
         }
     }

@@ -130,7 +130,7 @@ fun HomeScreen(controller: CodaController) {
                 },
             )
             add(
-                HomePick("Your Mix", "From your likes and plays", yours.lastOrNull(), "your-mix", CodaIcons.Waves) {
+                HomePick("Your Mix", "Your likes and plays", yours.lastOrNull(), "your-mix", CodaIcons.Waves) {
                     controller.open(CodaDetail.Mix(MixKind.Yours))
                 },
             )
@@ -191,7 +191,7 @@ fun HomeScreen(controller: CodaController) {
                 },
             )
             add(
-                HomeCard("Your Mix", "From your likes and plays", yours.lastOrNull(), "your-mix", CodaIcons.Waves) {
+                HomeCard("Your Mix", "Your likes and plays", yours.lastOrNull(), "your-mix", CodaIcons.Waves) {
                     controller.open(CodaDetail.Mix(MixKind.Yours))
                 },
             )

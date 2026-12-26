@@ -119,7 +119,7 @@ fun LibraryScreen(controller: CodaController) {
             add(
                 LibraryCell(
                     title = "Your Mix",
-                    subtitle = "From your likes and plays",
+                    subtitle = "Your likes and plays",
                     glyph = CodaIcons.Waves,
                     badge = songsLabel(yours.size),
                     accent = false,

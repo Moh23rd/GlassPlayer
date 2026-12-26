@@ -3,6 +3,8 @@ package app.nacre.player.ui
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -28,6 +30,7 @@ import app.nacre.player.ui.theme.CodaTheme
 import app.nacre.player.ui.theme.CodaType
 
 /** Tab 2 · Explore: search, genres, the song chart, mixes and shelves of albums and artists. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ExploreScreen(controller: CodaController) {
     val tracks = controller.tracks
@@ -50,8 +53,13 @@ fun ExploreScreen(controller: CodaController) {
 
         val genres = remember(tracks) { groupGenres(tracks) }
         if (genres.isNotEmpty()) {
-            ShelfRow(spacing = 8.dp, contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 14.dp)) {
-                items(genres.take(10)) { genre ->
+            // Wrap the genre chips instead of cutting the last one at the screen edge.
+            FlowRow(
+                modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                genres.take(10).forEach { genre ->
                     CodaChip(genre.name, onClick = { controller.open(CodaDetail.Genre(genre.name)) })
                 }
             }
@@ -100,7 +108,7 @@ fun ExploreScreen(controller: CodaController) {
                     badge = songsLabel(yours.size),
                     onClick = { controller.open(CodaDetail.Mix(MixKind.Yours)) },
                     title = "Your Mix",
-                    subtitle = "From your likes and plays",
+                    subtitle = "Your likes and plays",
                 )
             }
         }

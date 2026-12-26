@@ -90,7 +90,7 @@ sealed interface CodaDetail {
 
 enum class MixKind(val title: String, val subtitle: String) {
     Daily("Daily Mix", "Fresh picks every day"),
-    Yours("Your Mix", "From your likes and plays"),
+    Yours("Your Mix", "Your likes and plays"),
 }
 
 enum class CollectionKind(val title: String) {
