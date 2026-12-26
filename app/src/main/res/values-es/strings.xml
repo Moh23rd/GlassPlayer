@@ -151,4 +151,18 @@
         <item quantity="many">%d salidas de audio</item>
         <item quantity="other">%d salidas de audio</item>
     </plurals>
+    <string name="am_play">Reproducir</string>
+    <string name="am_pause">Pausa</string>
+    <string name="am_shuffle">Aleatorio</string>
+    <string name="am_previous">Anterior</string>
+    <string name="am_more_options">Más opciones</string>
+    <string name="am_liked">Te gusta</string>
+    <string name="am_reorder">Reordenar</string>
+    <string name="am_search">Buscar</string>
+    <string name="am_clear">Borrar</string>
+    <string name="am_tab_home">Inicio</string>
+    <string name="am_tab_library">Biblioteca</string>
+    <string name="am_tab_search">Buscar</string>
+    <string name="am_open_now_playing">Abrir Reproduciendo</string>
+    <string name="splash_starting">Iniciando la reproducción…</string>
 </resources>

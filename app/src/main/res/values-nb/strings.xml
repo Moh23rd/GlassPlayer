@@ -149,4 +149,18 @@
         <item quantity="one">%d lydutgang</item>
         <item quantity="other">%d lydutganger</item>
     </plurals>
+    <string name="am_play">Spill av</string>
+    <string name="am_pause">Pause</string>
+    <string name="am_shuffle">Tilfeldig</string>
+    <string name="am_previous">Forrige</string>
+    <string name="am_more_options">Flere alternativer</string>
+    <string name="am_liked">Likte</string>
+    <string name="am_reorder">Endre rekkefølge</string>
+    <string name="am_search">Søk</string>
+    <string name="am_clear">Tøm</string>
+    <string name="am_tab_home">Hjem</string>
+    <string name="am_tab_library">Bibliotek</string>
+    <string name="am_tab_search">Søk</string>
+    <string name="am_open_now_playing">Åpne Spilles nå</string>
+    <string name="splash_starting">Starter avspilling…</string>
 </resources>

@@ -147,4 +147,18 @@
     <plurals name="plural_audio_outputs">
         <item quantity="other">%d 个音频输出</item>
     </plurals>
+    <string name="am_play">播放</string>
+    <string name="am_pause">暂停</string>
+    <string name="am_shuffle">随机播放</string>
+    <string name="am_previous">上一首</string>
+    <string name="am_more_options">更多选项</string>
+    <string name="am_liked">已喜欢</string>
+    <string name="am_reorder">重新排序</string>
+    <string name="am_search">搜索</string>
+    <string name="am_clear">清除</string>
+    <string name="am_tab_home">首页</string>
+    <string name="am_tab_library">音乐库</string>
+    <string name="am_tab_search">搜索</string>
+    <string name="am_open_now_playing">打开正在播放</string>
+    <string name="splash_starting">正在开始播放…</string>
 </resources>

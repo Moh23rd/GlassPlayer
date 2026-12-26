@@ -147,4 +147,18 @@
     <plurals name="plural_audio_outputs">
         <item quantity="other">%d đầu ra âm thanh</item>
     </plurals>
+    <string name="am_play">Phát</string>
+    <string name="am_pause">Tạm dừng</string>
+    <string name="am_shuffle">Phát ngẫu nhiên</string>
+    <string name="am_previous">Bài trước</string>
+    <string name="am_more_options">Tùy chọn khác</string>
+    <string name="am_liked">Đã thích</string>
+    <string name="am_reorder">Sắp xếp lại</string>
+    <string name="am_search">Tìm kiếm</string>
+    <string name="am_clear">Xóa</string>
+    <string name="am_tab_home">Trang chủ</string>
+    <string name="am_tab_library">Thư viện</string>
+    <string name="am_tab_search">Tìm kiếm</string>
+    <string name="am_open_now_playing">Mở Đang phát</string>
+    <string name="splash_starting">Đang bắt đầu phát…</string>
 </resources>

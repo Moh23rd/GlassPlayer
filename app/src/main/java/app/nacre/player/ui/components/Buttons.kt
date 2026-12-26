@@ -1,5 +1,6 @@
 package app.nacre.player.ui.components
 
+import androidx.annotation.StringRes
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -28,10 +29,12 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import app.nacre.player.R
 import app.nacre.player.ui.design.NacreHaptics
 import app.nacre.player.ui.design.NacreMotion
 import app.nacre.player.ui.design.NacreSpace
@@ -233,9 +236,9 @@ fun AmPlaySplit(
     onShuffle: () -> Unit,
     modifier: Modifier = Modifier,
     onMore: (() -> Unit)? = null,
-    moreDescription: String = "More options",
-    playLabel: String = "Play",
-    shuffleLabel: String = "Shuffle",
+    @StringRes moreDescriptionRes: Int = R.string.am_more_options,
+    @StringRes playLabelRes: Int = R.string.am_play,
+    @StringRes shuffleLabelRes: Int = R.string.am_shuffle,
     playEnabled: Boolean = true,
     shuffleEnabled: Boolean = true,
 ) {
@@ -245,7 +248,7 @@ fun AmPlaySplit(
         horizontalArrangement = Arrangement.spacedBy(NacreSpace.m),
     ) {
         AmButton(
-            text = playLabel,
+            text = stringResource(playLabelRes),
             onClick = onPlay,
             modifier = Modifier.weight(1f),
             kind = AmButtonKind.Filled,
@@ -253,7 +256,7 @@ fun AmPlaySplit(
             enabled = playEnabled,
         )
         AmButton(
-            text = shuffleLabel,
+            text = stringResource(shuffleLabelRes),
             onClick = onShuffle,
             modifier = Modifier.weight(1f),
             kind = AmButtonKind.Tinted,
@@ -263,7 +266,7 @@ fun AmPlaySplit(
         if (onMore != null) {
             AmIconButton(
                 icon = GenIcons.Rounded.MoreVert,
-                contentDescription = moreDescription,
+                contentDescription = stringResource(moreDescriptionRes),
                 onClick = onMore,
             )
         }

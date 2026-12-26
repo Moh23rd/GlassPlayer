@@ -47,6 +47,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -54,6 +55,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import app.nacre.player.R
 import app.nacre.player.ui.design.NacreHaptics
 import app.nacre.player.ui.design.NacreMotion
 import app.nacre.player.ui.design.NacreSpace
@@ -71,15 +73,16 @@ import app.nacre.player.ui.icons.GenIcons
 fun AmSearchField(
     query: String,
     onQueryChange: (String) -> Unit,
+    placeholder: String,
     modifier: Modifier = Modifier,
-    placeholder: String = "Search",
     onSearch: (() -> Unit)? = null,
-    clearDescription: String = "Clear",
+    clearDescription: String? = null,
 ) {
     val colors = NacreTheme.colors
     val type = NacreTheme.type
     val haptics = rememberAmHaptics()
     val focusManager = LocalFocusManager.current
+    val clearLabel = clearDescription ?: stringResource(R.string.am_clear)
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -131,7 +134,7 @@ fun AmSearchField(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null,
                         role = Role.Button,
-                        onClickLabel = clearDescription,
+                        onClickLabel = clearLabel,
                         onClick = {
                             haptics(NacreHaptics.Kind.Selection)
                             onQueryChange("")
@@ -141,7 +144,7 @@ fun AmSearchField(
             ) {
                 Icon(
                     imageVector = GenIcons.Rounded.Close,
-                    contentDescription = clearDescription,
+                    contentDescription = clearLabel,
                     tint = colors.label2,
                     modifier = Modifier.size(18.dp),
                 )

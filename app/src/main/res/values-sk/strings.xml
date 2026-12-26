@@ -153,4 +153,18 @@
         <item quantity="many">%d zvukového výstupu</item>
         <item quantity="other">%d zvukových výstupov</item>
     </plurals>
+    <string name="am_play">Prehrať</string>
+    <string name="am_pause">Pozastaviť</string>
+    <string name="am_shuffle">Náhodné prehrávanie</string>
+    <string name="am_previous">Predchádzajúce</string>
+    <string name="am_more_options">Ďalšie možnosti</string>
+    <string name="am_liked">Obľúbené</string>
+    <string name="am_reorder">Zmeniť poradie</string>
+    <string name="am_search">Hľadať</string>
+    <string name="am_clear">Vymazať</string>
+    <string name="am_tab_home">Domov</string>
+    <string name="am_tab_library">Knižnica</string>
+    <string name="am_tab_search">Hľadať</string>
+    <string name="am_open_now_playing">Otvoriť Teraz sa prehráva</string>
+    <string name="splash_starting">Spúšťa sa prehrávanie…</string>
 </resources>

@@ -164,4 +164,20 @@
         <item quantity="one">%d audio output</item>
         <item quantity="other">%d audio outputs</item>
     </plurals>
+
+    <!-- Rebuilt UI components (Am*) and the new shell -->
+    <string name="am_play">Play</string>
+    <string name="am_pause">Pause</string>
+    <string name="am_shuffle">Shuffle</string>
+    <string name="am_previous">Previous</string>
+    <string name="am_more_options">More options</string>
+    <string name="am_liked">Liked</string>
+    <string name="am_reorder">Reorder</string>
+    <string name="am_search">Search</string>
+    <string name="am_clear">Clear</string>
+    <string name="am_tab_home">Home</string>
+    <string name="am_tab_library">Library</string>
+    <string name="am_tab_search">Search</string>
+    <string name="am_open_now_playing">Open Now Playing</string>
+    <string name="splash_starting">Starting playback…</string>
 </resources>

@@ -147,4 +147,18 @@
     <plurals name="plural_audio_outputs">
         <item quantity="other">%d keluaran audio</item>
     </plurals>
+    <string name="am_play">Putar</string>
+    <string name="am_pause">Jeda</string>
+    <string name="am_shuffle">Acak</string>
+    <string name="am_previous">Sebelumnya</string>
+    <string name="am_more_options">Opsi lainnya</string>
+    <string name="am_liked">Disukai</string>
+    <string name="am_reorder">Ubah urutan</string>
+    <string name="am_search">Cari</string>
+    <string name="am_clear">Hapus</string>
+    <string name="am_tab_home">Beranda</string>
+    <string name="am_tab_library">Pustaka</string>
+    <string name="am_tab_search">Cari</string>
+    <string name="am_open_now_playing">Buka Sedang diputar</string>
+    <string name="splash_starting">Memulai pemutaran…</string>
 </resources>
