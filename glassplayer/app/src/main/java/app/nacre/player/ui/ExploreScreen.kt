@@ -1,0 +1,170 @@
+package app.nacre.player.ui
+
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import app.nacre.player.data.Track
+import app.nacre.player.library.groupAlbums
+import app.nacre.player.library.groupArtists
+import app.nacre.player.library.groupGenres
+import app.nacre.player.settings.AppSettings
+import app.nacre.player.stats.playsLabel
+import app.nacre.player.stats.topSongs
+import app.nacre.player.ui.theme.CodaTheme
+import app.nacre.player.ui.theme.CodaType
+
+/** Tab 2 · Explore: search, genres, the song chart, mixes and shelves of albums and artists. */
+@Composable
+fun ExploreScreen(controller: CodaController) {
+    val tracks = controller.tracks
+    val hasMini = controller.player.currentTrack != null
+    val stats = controller.stats
+    val parsing = controller.parsing
+    PageScroll(bottomPad = chromeClearance(hasMini)) {
+        LargeTitle("Explore")
+        SearchField(
+            value = "",
+            onValueChange = {},
+            placeholder = "Songs, artists, albums, playlists",
+            onTap = { controller.startSearch() },
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
+        )
+        if (tracks.isEmpty()) {
+            LibraryEmptyState(controller)
+            return@PageScroll
+        }
+
+        val genres = remember(tracks) { groupGenres(tracks) }
+        if (genres.isNotEmpty()) {
+            Row(
+                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, top = 14.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                genres.take(10).forEach { genre ->
+                    CodaChip(genre.name, onClick = { controller.open(CodaDetail.Genre(genre.name)) })
+                }
+            }
+        }
+
+        val chart = remember(tracks, stats) {
+            val ranked = topSongs(stats, tracks, 0L, Long.MAX_VALUE, 5)
+            if (ranked.isNotEmpty()) ranked.map { it.track to it.plays }
+            else tracks.take(5).map { it to 0 }
+        }
+        SectionHeader(title = "Top Songs", onClick = { controller.open(CodaDetail.Collection(CollectionKind.TopSongs)) })
+        val chartTracks = chart.map { it.first }
+        chart.forEachIndexed { index, (track, plays) ->
+            ChartRow(
+                index = index,
+                track = track,
+                plays = plays,
+                isActive = controller.player.currentTrack?.id == track.id,
+                onClick = { controller.play(track, chartTracks) },
+            )
+        }
+
+        val likedIds = controller.liked
+        val exclusions = AppSettings.mixExclusionsState
+        val daily = remember(tracks, likedIds, stats, exclusions) { controller.dailyMixTracks() }
+        val yours = remember(tracks, likedIds, stats, exclusions) { controller.yourMixTracks() }
+        Spacer(Modifier.height(6.dp))
+        SectionHeader(title = "Made For You")
+        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Box(Modifier.weight(1f)) {
+                PlaylistCover(
+                    art = rememberTrackArt(daily.firstOrNull(), 320),
+                    seed = "daily-mix",
+                    glyph = CodaIcons.Waveform,
+                    badge = songsLabel(daily.size),
+                    onClick = { controller.open(CodaDetail.Mix(MixKind.Daily)) },
+                    title = "Daily Mix",
+                    subtitle = "Fresh picks every day",
+                )
+            }
+            Box(Modifier.weight(1f)) {
+                PlaylistCover(
+                    art = rememberTrackArt(yours.lastOrNull(), 320),
+                    seed = "your-mix",
+                    glyph = CodaIcons.Waves,
+                    badge = songsLabel(yours.size),
+                    onClick = { controller.open(CodaDetail.Mix(MixKind.Yours)) },
+                    title = "Your Mix",
+                    subtitle = "From your likes and plays",
+                )
+            }
+        }
+
+        val albums = remember(tracks, parsing) { groupAlbums(tracks, parsing) }
+        if (albums.isNotEmpty()) {
+            Spacer(Modifier.height(6.dp))
+            SectionHeader(title = "Albums", onClick = { controller.open(CodaDetail.Collection(CollectionKind.Albums)) })
+            LazyRow(
+                contentPadding = PaddingValues(horizontal = 20.dp),
+                horizontalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                items(albums, key = { it.key }) { album ->
+                    AlbumShelfCard(album, onClick = { controller.open(CodaDetail.Album(album.key)) }, width = 148.dp)
+                }
+            }
+        }
+
+        val artists = remember(tracks, parsing) { groupArtists(tracks, parsing) }
+        if (artists.isNotEmpty()) {
+            Spacer(Modifier.height(6.dp))
+            SectionHeader(title = "Artists", onClick = { controller.open(CodaDetail.Collection(CollectionKind.Artists)) })
+            LazyRow(
+                contentPadding = PaddingValues(horizontal = 14.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                items(artists, key = { it.name }) { artist ->
+                    ArtistBubble(artist.name, artist.tracks.firstOrNull(), onClick = { controller.open(CodaDetail.Artist(artist.name)) })
+                }
+            }
+        }
+    }
+}
+
+/** Chart row: cover, title, "artist - album", and the rank (red for the top three) with the play count. */
+@Composable
+private fun ChartRow(index: Int, track: Track, plays: Int, isActive: Boolean, onClick: () -> Unit) {
+    val colors = CodaTheme.colors
+    val art = rememberTrackArt(track, 160)
+    Row(
+        modifier = Modifier.fillMaxWidth().height(64.dp).tap(onClick).padding(horizontal = 20.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        ArtworkImage(art, Modifier.size(48.dp), seed = track.album.ifBlank { track.title }, glyph = CodaIcons.MusicNote, glyphSize = 18.dp)
+        Column(Modifier.weight(1f)) {
+            CodaText(track.title, style = CodaType.TrackTitle, color = if (isActive) colors.accent else colors.text, maxLines = 1)
+            CodaText(trackSubtitle(track), style = CodaType.Secondary, color = colors.textSecondary, maxLines = 1)
+        }
+        Column(horizontalAlignment = Alignment.End) {
+            CodaText(
+                "${index + 1}",
+                style = CodaType.CardTitle.copy(fontSize = 18.sp),
+                color = if (index < 3) colors.accent else colors.textSecondary,
+            )
+            if (plays > 0) {
+                CodaText(playsLabel(plays), style = CodaType.Caption, color = colors.textSecondary, maxLines = 1)
+            }
+        }
+    }
+}

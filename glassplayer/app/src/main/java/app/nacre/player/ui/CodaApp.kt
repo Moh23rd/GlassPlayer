@@ -1,0 +1,550 @@
+package app.nacre.player.ui
+
+import android.Manifest
+import android.app.Activity
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.core.content.ContextCompat
+import androidx.core.view.WindowCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import app.nacre.player.data.Track
+import app.nacre.player.library.ArtistParsing
+import app.nacre.player.library.LibraryCache
+import app.nacre.player.library.MediaStoreSource
+import app.nacre.player.library.albumKey
+import app.nacre.player.library.groupAlbums
+import app.nacre.player.library.artistName
+import app.nacre.player.mixes.dailyMix
+import app.nacre.player.mixes.yourMix
+import app.nacre.player.player.PlayerController
+import app.nacre.player.playlist.Playlist
+import app.nacre.player.playlist.PlaylistStore
+import app.nacre.player.playlist.SmartPlaylist as SmartPlaylistModel
+import app.nacre.player.settings.AppSettings
+import app.nacre.player.settings.LikedStore
+import app.nacre.player.stats.ListeningStats
+import app.nacre.player.stats.StatsStore
+import app.nacre.player.ui.theme.CodaTheme
+import app.nacre.player.ui.theme.CodaType
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+/** Pages pushed on top of the tabs. */
+sealed interface CodaDetail {
+    data class Album(val key: String) : CodaDetail
+    data class Artist(val name: String) : CodaDetail
+    data class Playlist(val id: String) : CodaDetail
+    data class Smart(val id: String) : CodaDetail
+    data class Genre(val name: String) : CodaDetail
+    data class Mix(val kind: MixKind) : CodaDetail
+    data class Collection(val kind: CollectionKind) : CodaDetail
+}
+
+enum class MixKind(val title: String, val subtitle: String) {
+    Daily("Daily Mix", "Fresh picks every day"),
+    Yours("Your Mix", "From your likes and plays"),
+}
+
+enum class CollectionKind(val title: String) {
+    Liked("Liked Songs"),
+    Recent("Recently Played"),
+    AllSongs("Songs"),
+    TopSongs("Top Songs"),
+    Albums("Albums"),
+    Artists("Artists"),
+    Playlists("Playlists"),
+}
+
+/** Modal sheets shown above the pages. */
+sealed interface CodaSheetState {
+    data class TrackMenu(val track: Track) : CodaSheetState
+    data class NowPlayingMore(val track: Track) : CodaSheetState
+    data class AddToPlaylist(val track: Track) : CodaSheetState
+    data class NewPlaylist(val firstTrackId: Long?) : CodaSheetState
+    data object SleepTimer : CodaSheetState
+    data class PlaylistMenu(val playlist: Playlist) : CodaSheetState
+    data class AlbumMenu(val key: String) : CodaSheetState
+}
+
+/**
+ * Shared app state of the rebuilt UI: the current tab, pushed page, overlays,
+ * the loaded library and the playback actions the pages call.
+ */
+class CodaController(
+    val context: android.content.Context,
+    val player: PlayerController,
+    private val scope: CoroutineScope,
+) {
+    var tab by mutableStateOf(CodaTab.Home)
+    var detail by mutableStateOf<CodaDetail?>(null)
+    var showSearch by mutableStateOf(false)
+    var showSettings by mutableStateOf(false)
+    var showNowPlaying by mutableStateOf(false)
+    var sheet by mutableStateOf<CodaSheetState?>(null)
+    var searchQuery by mutableStateOf("")
+    var tracks by mutableStateOf(LibraryCache.tracks)
+    var hasPermission by mutableStateOf(MediaStoreSource.hasPermission(context))
+    var denied by mutableStateOf(false)
+    var loading by mutableStateOf(false)
+    var loadRequest by mutableIntStateOf(0)
+
+    /** Set by the app root: asks Android for audio access. */
+    var requestPermission: () -> Unit = {}
+
+    val parsing: ArtistParsing get() = AppSettings.artistParsingState
+    val stats: ListeningStats get() = StatsStore.stats
+    val liked: Set<Long> get() = LikedStore.ids
+    val playlists: List<Playlist> get() = PlaylistStore.playlists
+    val smartPlaylists: List<SmartPlaylistModel> get() = PlaylistStore.smartPlaylists
+
+    /**
+     * Starts a library load in the controller's own scope, so a recomposition
+     * can never cancel a load that is still running.
+     */
+    fun requestLibrary() {
+        loadRequest++
+        scope.launch { loadLibrary() }
+    }
+
+    suspend fun loadLibrary() {
+        if (loading) return
+        val granted = MediaStoreSource.hasPermission(context)
+        hasPermission = granted
+        if (!granted) {
+            tracks = emptyList()
+            LibraryCache.tracks = emptyList()
+            return
+        }
+        loading = true
+        try {
+            val fresh = withContext(Dispatchers.IO) { MediaStoreSource.load(context) }
+            LibraryCache.tracks = fresh
+            tracks = fresh
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            // Keep what was loaded before.
+            android.util.Log.w("NacreLibrary", "Library load failed", e)
+        } finally {
+            loading = false
+        }
+    }
+
+    /** Daily Mix from the current likes, history and library. */
+    fun dailyMixTracks(): List<Track> = dailyMix(
+        tracks = tracks,
+        stats = stats,
+        likedIds = liked,
+        exclusions = AppSettings.mixExclusionsState,
+        limit = 30,
+    )
+
+    /** Your Mix from the current likes, history and library. */
+    fun yourMixTracks(): List<Track> = yourMix(
+        tracks = tracks,
+        stats = stats,
+        likedIds = liked,
+        exclusions = AppSettings.mixExclusionsState,
+        limit = 30,
+    )
+
+    fun play(track: Track, list: List<Track> = tracks) {
+        player.playTrack(track, if (list.isEmpty()) tracks else list)
+    }
+
+    fun playAll(list: List<Track>) {
+        if (list.isNotEmpty()) player.playAll(list)
+    }
+
+    fun shuffle(list: List<Track>) {
+        if (list.isNotEmpty()) player.shuffleAll(list)
+    }
+
+    fun toggleLike(track: Track) {
+        LikedStore.toggle(context, track.id)
+    }
+
+    fun open(route: CodaDetail) {
+        showSearch = false
+        showSettings = false
+        detail = route
+    }
+
+    fun openAlbum(track: Track) {
+        open(CodaDetail.Album(albumKey(track)))
+    }
+
+    fun openArtist(track: Track) {
+        open(CodaDetail.Artist(artistName(track)))
+    }
+
+    fun startSearch(query: String = "") {
+        searchQuery = query
+        showSearch = true
+        detail = null
+    }
+
+    fun canGoBack(): Boolean =
+        sheet != null || showNowPlaying || showSettings || showSearch || detail != null || tab != CodaTab.Home
+
+    fun back() {
+        when {
+            sheet != null -> sheet = null
+            showNowPlaying -> showNowPlaying = false
+            showSettings -> showSettings = false
+            showSearch -> showSearch = false
+            detail != null -> detail = null
+            tab != CodaTab.Home -> tab = CodaTab.Home
+        }
+    }
+
+    fun addToPlaylist(track: Track, playlist: Playlist) {
+        PlaylistStore.addTracks(context, playlist.id, listOf(track))
+        sheet = null
+    }
+
+    fun createPlaylist(name: String, firstTrackId: Long?): Playlist {
+        val created = PlaylistStore.create(context, name, listOfNotNull(firstTrackId))
+        sheet = null
+        return created
+    }
+}
+
+/** The whole rebuilt app: tabs, pushed pages, overlays and bottom chrome. */
+@Composable
+fun CodaApp(player: PlayerController) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val controller = remember(player) { CodaController(context.applicationContext, player, scope) }
+    val colors = CodaTheme.colors
+
+    // --- Library loading and audio permission ------------------------------------
+    val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        controller.hasPermission = granted
+        controller.denied = !granted
+        if (granted) controller.requestLibrary()
+    }
+    controller.requestPermission = { permissionLauncher.launch(Manifest.permission.READ_MEDIA_AUDIO) }
+    LaunchedEffect(Unit) {
+        if (!MediaStoreSource.hasPermission(context)) {
+            controller.requestPermission()
+        }
+        controller.requestLibrary()
+    }
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                val granted = MediaStoreSource.hasPermission(context)
+                if (granted) {
+                    controller.denied = false
+                    if ((!controller.hasPermission || controller.tracks.isEmpty()) && !controller.loading) {
+                        controller.requestLibrary()
+                    }
+                } else if (controller.hasPermission || controller.tracks.isNotEmpty()) {
+                    controller.hasPermission = false
+                    controller.tracks = emptyList()
+                    LibraryCache.tracks = emptyList()
+                }
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
+    // --- Keep the progress moving and the screen awake while music plays ---------
+    val playing = player.isPlaying
+    LaunchedEffect(playing) {
+        while (playing) {
+            player.refreshProgress()
+            delay(250)
+        }
+    }
+    val view = LocalView.current
+    val keepAwake = AppSettings.keepScreenAwakeState && playing
+    DisposableEffect(keepAwake) {
+        view.keepScreenOn = keepAwake
+        onDispose { view.keepScreenOn = false }
+    }
+    // Light status bar icons on dark pages and in dark theme.
+    val darkStage = controller.showNowPlaying || colors.dark
+    DisposableEffect(darkStage) {
+        val window = (view.context as? Activity)?.window
+        if (window != null) {
+            WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = !darkStage
+        }
+        onDispose {}
+    }
+
+    BackHandler(enabled = controller.canGoBack()) { controller.back() }
+
+    // --- Layers: pages, bottom chrome, overlays, sheets --------------------------
+    Box(Modifier.fillMaxSize().background(colors.background)) {
+        val route = controller.detail
+        when (route) {
+            null -> when (controller.tab) {
+                CodaTab.Home -> HomeScreen(controller)
+                CodaTab.Explore -> ExploreScreen(controller)
+                CodaTab.Library -> LibraryScreen(controller)
+            }
+            is CodaDetail.Album -> AlbumScreen(controller, route.key)
+            is CodaDetail.Artist -> ArtistScreen(controller, route.name)
+            is CodaDetail.Playlist -> PlaylistScreen(controller, route.id)
+            is CodaDetail.Smart -> SmartPlaylistScreen(controller, route.id)
+            is CodaDetail.Genre -> GenreScreen(controller, route.name)
+            is CodaDetail.Mix -> MixScreen(controller, route.kind)
+            is CodaDetail.Collection -> CollectionScreen(controller, route.kind)
+        }
+
+        val showChrome = !controller.showSearch && !controller.showSettings && !controller.showNowPlaying
+        if (showChrome) {
+            BottomChrome(
+                player = player,
+                currentTab = controller.tab,
+                onSelectTab = {
+                    controller.detail = null
+                    controller.tab = it
+                },
+                onOpenPlayer = { controller.showNowPlaying = true },
+                modifier = Modifier.align(Alignment.BottomCenter),
+            )
+        }
+
+        if (controller.showSearch) SearchScreen(controller)
+        if (controller.showSettings) SettingsScreen(controller)
+
+        AnimatedVisibility(
+            visible = controller.showNowPlaying,
+            enter = slideInVertically(initialOffsetY = { it }),
+            exit = slideOutVertically(targetOffsetY = { it }),
+        ) {
+            NowPlayingOverlay(controller)
+        }
+
+        controller.sheet?.let { state -> CodaSheets(controller, state) }
+    }
+}
+
+/** All modal sheets: track menus, add-to-playlist, new playlist, sleep timer, playlist menu. */
+@Composable
+fun CodaSheets(controller: CodaController, state: CodaSheetState) {
+    val player = controller.player
+    val context = controller.context
+    val colors = CodaTheme.colors
+    when (state) {
+        is CodaSheetState.TrackMenu -> {
+            val track = state.track
+            CodaSheet(onDismiss = { controller.sheet = null }) {
+                SheetTrackHeader(controller, track)
+                SheetAction(CodaIcons.ArrowUp, "Play next") {
+                    player.playNext(track)
+                    controller.sheet = null
+                }
+                SheetAction(CodaIcons.AddToQueue, "Add to queue") {
+                    player.addToQueue(track)
+                    controller.sheet = null
+                }
+                SheetAction(CodaIcons.Plus, "Add to playlist") { controller.sheet = CodaSheetState.AddToPlaylist(track) }
+                val liked = track.id in controller.liked
+                SheetAction(if (liked) CodaIcons.HeartOff else CodaIcons.Heart, if (liked) "Remove from Liked Songs" else "Add to Liked Songs") {
+                    controller.toggleLike(track)
+                    controller.sheet = null
+                }
+                SheetAction(CodaIcons.Album, "Go to album") { controller.sheet = null; controller.openAlbum(track) }
+                SheetAction(CodaIcons.Artist, "Go to artist") { controller.sheet = null; controller.openArtist(track) }
+            }
+        }
+        is CodaSheetState.NowPlayingMore -> {
+            val track = state.track
+            CodaSheet(onDismiss = { controller.sheet = null }) {
+                SheetTrackHeader(controller, track)
+                SheetAction(CodaIcons.ArrowUp, "Play next") {
+                    player.playNext(track)
+                    controller.sheet = null
+                }
+                SheetAction(CodaIcons.AddToQueue, "Add to queue") {
+                    player.addToQueue(track)
+                    controller.sheet = null
+                }
+                SheetAction(CodaIcons.Plus, "Add to playlist") { controller.sheet = CodaSheetState.AddToPlaylist(track) }
+                SheetAction(CodaIcons.Moon, "Sleep timer") { controller.sheet = CodaSheetState.SleepTimer }
+                SheetAction(CodaIcons.Album, "Go to album") { controller.sheet = null; controller.showNowPlaying = false; controller.openAlbum(track) }
+                SheetAction(CodaIcons.Artist, "Go to artist") { controller.sheet = null; controller.showNowPlaying = false; controller.openArtist(track) }
+            }
+        }
+        is CodaSheetState.AddToPlaylist -> {
+            val track = state.track
+            CodaSheet(onDismiss = { controller.sheet = null }) {
+                Box(Modifier.fillMaxWidth().padding(start = 22.dp, end = 22.dp, bottom = 8.dp)) {
+                    CodaText("Add to playlist", style = CodaType.SectionTitle)
+                }
+                val playlists = controller.playlists
+                if (playlists.isEmpty()) {
+                    CodaText(
+                        "No playlists yet",
+                        style = CodaType.Secondary,
+                        color = colors.textSecondary,
+                        modifier = Modifier.padding(horizontal = 22.dp, vertical = 10.dp),
+                    )
+                }
+                playlists.forEach { playlist ->
+                    SheetAction(CodaIcons.List, playlist.name, detail = "${playlist.trackIds.size} songs") { controller.addToPlaylist(track, playlist) }
+                }
+                SheetAction(CodaIcons.Plus, "New playlist") { controller.sheet = CodaSheetState.NewPlaylist(track.id) }
+            }
+        }
+        is CodaSheetState.NewPlaylist -> NewPlaylistSheet(controller, state.firstTrackId)
+        CodaSheetState.SleepTimer -> {
+            CodaSheet(onDismiss = { controller.sheet = null }) {
+                Box(Modifier.fillMaxWidth().padding(start = 22.dp, end = 22.dp, bottom = 8.dp)) {
+                    CodaText("Sleep timer", style = CodaType.SectionTitle)
+                }
+                listOf(5, 15, 30, 60).forEach { minutes ->
+                    val label = if (minutes == 60) "1 hour" else "$minutes minutes"
+                    SheetAction(CodaIcons.Moon, label) {
+                        player.startSleepTimer(minutes)
+                        controller.sheet = null
+                    }
+                }
+                SheetAction(CodaIcons.Clock, "End of current song") {
+                    player.stopAtEndOfTrack()
+                    controller.sheet = null
+                }
+                SheetAction(CodaIcons.Close, "Turn off timer", destructive = true) {
+                    player.cancelSleepTimer()
+                    controller.sheet = null
+                }
+            }
+        }
+        is CodaSheetState.AlbumMenu -> {
+            val album = remember(state.key, controller.tracks, controller.parsing) {
+                groupAlbums(controller.tracks, controller.parsing).firstOrNull { it.key == state.key }
+            }
+            val list = album?.tracks.orEmpty()
+            CodaSheet(onDismiss = { controller.sheet = null }) {
+                Box(Modifier.fillMaxWidth().padding(start = 22.dp, end = 22.dp, bottom = 8.dp)) {
+                    CodaText(album?.title ?: "Album", style = CodaType.SectionTitle, maxLines = 1)
+                }
+                SheetAction(CodaIcons.Shuffle, "Shuffle album") {
+                    controller.shuffle(list)
+                    controller.sheet = null
+                }
+                SheetAction(CodaIcons.ArrowUp, "Play next") {
+                    list.asReversed().forEach { player.playNext(it) }
+                    controller.sheet = null
+                }
+                SheetAction(CodaIcons.AddToQueue, "Add to queue") {
+                    list.forEach { player.addToQueue(it) }
+                    controller.sheet = null
+                }
+            }
+        }
+        is CodaSheetState.PlaylistMenu -> {
+            val playlist = state.playlist
+            CodaSheet(onDismiss = { controller.sheet = null }) {
+                Box(Modifier.fillMaxWidth().padding(start = 22.dp, end = 22.dp, bottom = 8.dp)) {
+                    CodaText(playlist.name, style = CodaType.SectionTitle, maxLines = 1)
+                }
+                val list = remember(playlist.trackIds, controller.tracks) {
+                    playlist.trackIds.mapNotNull { id -> controller.tracks.firstOrNull { it.id == id } }
+                }
+                SheetAction(CodaIcons.Play, "Play") {
+                    controller.playAll(list)
+                    controller.sheet = null
+                }
+                SheetAction(CodaIcons.Shuffle, "Shuffle") {
+                    controller.shuffle(list)
+                    controller.sheet = null
+                }
+                SheetAction(CodaIcons.AddToQueue, "Add to queue") {
+                    list.forEach { player.addToQueue(it) }
+                    controller.sheet = null
+                }
+                SheetAction(CodaIcons.Trash, "Delete playlist", destructive = true) {
+                    PlaylistStore.delete(context, playlist.id)
+                    controller.sheet = null
+                    if ((controller.detail as? CodaDetail.Playlist)?.id == playlist.id) controller.detail = null
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SheetTrackHeader(controller: CodaController, track: Track) {
+    val art = rememberTrackArt(track, 128)
+    androidx.compose.foundation.layout.Row(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 22.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp),
+    ) {
+        ArtworkImage(art, Modifier.size(46.dp), corner = 9.dp, seed = track.album.ifBlank { track.title }, glyph = CodaIcons.MusicNote, glyphSize = 18.dp)
+        Column(Modifier.weight(1f)) {
+            CodaText(track.title, style = CodaType.CardTitle, maxLines = 1)
+            CodaText(trackSubtitle(track), style = CodaType.Secondary, color = CodaTheme.colors.textSecondary, maxLines = 1)
+        }
+    }
+    Box(Modifier.height(8.dp))
+}
+
+@Composable
+private fun NewPlaylistSheet(controller: CodaController, firstTrackId: Long?) {
+    var name by remember { mutableStateOf("") }
+    CodaSheet(onDismiss = { controller.sheet = null }) {
+        Box(Modifier.fillMaxWidth().padding(start = 22.dp, end = 22.dp, bottom = 10.dp)) {
+            CodaText("New playlist", style = CodaType.SectionTitle)
+        }
+        CodaInput(
+            value = name,
+            onValueChange = { name = it },
+            placeholder = "Playlist name",
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 22.dp),
+        )
+        Box(Modifier.height(12.dp))
+        PlayPill(
+            text = "Create",
+            onClick = {
+                val clean = name.trim().ifEmpty { "New playlist" }
+                val created = controller.createPlaylist(clean, firstTrackId)
+                if (firstTrackId == null) controller.open(CodaDetail.Playlist(created.id))
+            },
+            icon = null,
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 22.dp),
+        )
+    }
+}

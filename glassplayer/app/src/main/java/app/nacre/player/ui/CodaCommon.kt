@@ -1,0 +1,227 @@
+package app.nacre.player.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsTopHeight
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import app.nacre.player.data.Track
+import app.nacre.player.library.AlbumGroup
+import app.nacre.player.library.ArtistGroup
+import app.nacre.player.ui.theme.CodaTheme
+import app.nacre.player.ui.theme.CodaType
+
+/** A vertically scrolling page that starts below the status bar and clears the bottom chrome. */
+@Composable
+fun PageScroll(
+    bottomPad: Dp,
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Column(modifier.fillMaxSize()) {
+        // Keep the status bar strip clear of scrolling content: the page
+        // backdrop (or the plain background) shows through instead.
+        Spacer(Modifier.windowInsetsTopHeight(WindowInsets.statusBars))
+        Column(
+            modifier = Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()),
+        ) {
+            content()
+            Spacer(Modifier.height(bottomPad))
+        }
+    }
+}
+
+/** Round-square cover card used in horizontal shelves (albums, playlists, artists). */
+@Composable
+fun ShelfCard(
+    title: String,
+    subtitle: String,
+    art: ImageBitmap?,
+    seed: String,
+    glyph: ImageVector?,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    width: Dp = 150.dp,
+    corner: Dp = 18.dp,
+) {
+    val colors = CodaTheme.colors
+    Column(modifier.width(width).clip(RoundedCornerShape(corner)).tap(onClick)) {
+        Box(Modifier.width(width).aspectRatio(1f)) {
+            ArtworkImage(art, Modifier.fillMaxSize(), corner = corner, seed = seed, glyph = glyph, glyphSize = 42.dp)
+        }
+        Spacer(Modifier.height(8.dp))
+        CodaText(title, style = CodaType.CardTitle.copy(fontSize = 16.sp), maxLines = 1)
+        if (subtitle.isNotEmpty()) {
+            Spacer(Modifier.height(2.dp))
+            CodaText(subtitle, style = CodaType.Secondary.copy(fontSize = 13.sp), color = colors.textSecondary, maxLines = 1)
+        }
+    }
+}
+
+/** Album cover card with its own cover art. */
+@Composable
+fun AlbumShelfCard(album: AlbumGroup, onClick: () -> Unit, modifier: Modifier = Modifier, width: Dp = 150.dp) {
+    val art = rememberTrackArt(album.cover, 320)
+    ShelfCard(album.title, album.artist, art, album.title, CodaIcons.Album, onClick, modifier, width)
+}
+
+/** Round artist portrait with the name below. */
+@Composable
+fun ArtistBubble(name: String, track: Track?, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val art = rememberTrackArt(track, 256)
+    Column(modifier.width(92.dp).tap(onClick), horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(Modifier.size(84.dp).clip(CircleShape)) {
+            ArtworkImage(art, Modifier.fillMaxSize(), shape = CircleShape, seed = name, glyph = CodaIcons.User, glyphSize = 30.dp)
+        }
+        Spacer(Modifier.height(5.dp))
+        CodaText(name, style = CodaType.Secondary.copy(fontSize = 13.sp), maxLines = 1, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+    }
+}
+
+/** A playlist-style cover card: blurred cover, icon overlay and count badge (like Coda's collections). */
+@Composable
+fun PlaylistCover(
+    art: ImageBitmap?,
+    seed: String,
+    glyph: ImageVector?,
+    badge: String?,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    accentCover: Boolean = false,
+    title: String? = null,
+    subtitle: String? = null,
+) {
+    val colors = CodaTheme.colors
+    Column(modifier.clip(RoundedCornerShape(20.dp)).tap(onClick)) {
+        Box(Modifier.fillMaxWidth().aspectRatio(1f)) {
+            if (accentCover) {
+                Box(
+                    Modifier.fillMaxSize().clip(RoundedCornerShape(20.dp)).background(
+                        androidx.compose.ui.graphics.Brush.linearGradient(
+                            listOf(colors.accent, colors.accentDeep),
+                        ),
+                    ),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    if (glyph != null) CodaIcon(glyph, androidx.compose.ui.graphics.Color.White, size = 54.dp)
+                }
+            } else {
+                ArtworkImage(art, Modifier.fillMaxSize(), corner = 20.dp, seed = seed, glyph = glyph, glyphSize = 46.dp)
+            }
+            if (badge != null) {
+                Row(
+                    modifier = Modifier.align(Alignment.TopEnd).padding(8.dp).clip(RoundedCornerShape(50)).background(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.40f)).padding(horizontal = 8.dp, vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(4.dp),
+                ) {
+                    CodaIcon(CodaIcons.Play, androidx.compose.ui.graphics.Color.White, size = 11.dp)
+                    CodaText(badge, style = CodaType.Badge, color = androidx.compose.ui.graphics.Color.White, maxLines = 1)
+                }
+            }
+        }
+        if (title != null) {
+            Spacer(Modifier.height(8.dp))
+            CodaText(title, style = CodaType.CardTitle, maxLines = 1, modifier = Modifier.padding(horizontal = 2.dp))
+            if (!subtitle.isNullOrEmpty()) {
+                Spacer(Modifier.height(2.dp))
+                CodaText(subtitle, style = CodaType.Secondary.copy(fontSize = 13.sp), color = colors.textSecondary, maxLines = 1, modifier = Modifier.padding(horizontal = 2.dp))
+            }
+        }
+    }
+}
+
+/** Round gradient avatar with a music note (the local profile header). */
+@Composable
+fun ProfileAvatar(size: Dp = 56.dp, modifier: Modifier = Modifier) {
+    val colors = CodaTheme.colors
+    Box(
+        modifier = modifier.size(size).clip(CircleShape).background(
+            androidx.compose.ui.graphics.Brush.linearGradient(listOf(colors.accent.copy(alpha = 0.95f), colors.accentDeep)),
+        ),
+        contentAlignment = Alignment.Center,
+    ) {
+        CodaIcon(CodaIcons.MusicNote, androidx.compose.ui.graphics.Color.White, size = size * 0.45f)
+    }
+}
+
+/** Library loading, permission and empty states. */
+@Composable
+fun LibraryEmptyState(controller: CodaController, modifier: Modifier = Modifier) {
+    val colors = CodaTheme.colors
+    when {
+        !controller.hasPermission -> EmptyState(
+            icon = CodaIcons.Waveform,
+            title = "Your music, offline",
+            subtitle = "Allow access to audio files so Nacre can build your library on this phone.",
+            modifier = modifier,
+            action = { PlayPill("Allow access", onClick = { controller.requestPermission() }) },
+        )
+        controller.loading -> EmptyState(
+            icon = CodaIcons.Waveform,
+            title = "Reading your library…",
+            subtitle = "Looking for audio files on this phone.",
+            modifier = modifier,
+        )
+        else -> EmptyState(
+            icon = CodaIcons.MusicNote,
+            title = "No music yet",
+            subtitle = "Add audio files to your phone, then pull to refresh the library.",
+            modifier = modifier,
+            action = { PillButton("Refresh library", onClick = { controller.requestLibrary() }, icon = CodaIcons.History) },
+        )
+    }
+    if (controller.denied && !controller.hasPermission) {
+        CodaText(
+            "You can turn on music access in Android Settings › Apps › Nacre › Permissions.",
+            style = CodaType.Caption,
+            color = colors.textSecondary,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 36.dp),
+        )
+    }
+}
+
+/** Round-robin merge of several song lists, without duplicates. */
+fun interleave(groups: List<List<Track>>, limit: Int, excluding: Set<Long> = emptySet()): List<Track> {
+    if (limit <= 0) return emptyList()
+    val seen = excluding.toMutableSet()
+    val result = ArrayList<Track>()
+    val longest = groups.maxOfOrNull { it.size } ?: 0
+    for (i in 0 until longest) {
+        for (group in groups) {
+            val track = group.getOrNull(i) ?: continue
+            if (seen.add(track.id)) result.add(track)
+            if (result.size >= limit) return result
+        }
+    }
+    return result
+}
+
+/** "N songs" label. */
+fun songsLabel(count: Int): String = if (count == 1) "1 song" else "$count songs"

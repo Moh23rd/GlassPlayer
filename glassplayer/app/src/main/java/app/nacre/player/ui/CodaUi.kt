@@ -1,0 +1,465 @@
+package app.nacre.player.ui
+
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.drag
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.Canvas
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.TextFieldValue
+import app.nacre.player.ui.theme.CodaTheme
+import app.nacre.player.ui.theme.CodaType
+
+/** Text with a Coda text style and colour. */
+@Composable
+fun CodaText(
+    text: String,
+    modifier: Modifier = Modifier,
+    style: TextStyle = CodaType.Body,
+    color: Color = CodaTheme.colors.text,
+    maxLines: Int = Int.MAX_VALUE,
+    overflow: TextOverflow = TextOverflow.Ellipsis,
+    textAlign: TextAlign? = null,
+) {
+    BasicText(
+        text = text,
+        modifier = modifier,
+        style = style.copy(color = color, textAlign = textAlign ?: TextAlign.Unspecified),
+        maxLines = maxLines,
+        overflow = overflow,
+    )
+}
+
+/** A tinted line icon. */
+@Composable
+fun CodaIcon(
+    icon: ImageVector,
+    tint: Color = CodaTheme.colors.text,
+    modifier: Modifier = Modifier,
+    size: Dp = 22.dp,
+    strokeScale: Float = 1f,
+) {
+    Image(
+        imageVector = icon,
+        contentDescription = null,
+        modifier = modifier.size(size).graphicsLayer { scaleX = strokeScale; scaleY = strokeScale },
+        colorFilter = ColorFilter.tint(tint),
+    )
+}
+
+/** A filled glyph for heart-like icons that read better filled. */
+@Composable
+fun CodaGlyph(
+    icon: ImageVector,
+    tint: Color,
+    modifier: Modifier = Modifier,
+    size: Dp = 22.dp,
+) {
+    Image(
+        imageVector = icon,
+        contentDescription = null,
+        modifier = modifier.size(size),
+        colorFilter = ColorFilter.tint(tint),
+    )
+}
+
+/** Clickable with a small press-down scale, like the iOS buttons. */
+@Composable
+fun Modifier.tap(onClick: () -> Unit): Modifier {
+    val source = remember { MutableInteractionSource() }
+    val pressed by source.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = if (pressed) 0.95f else 1f,
+        animationSpec = spring(dampingRatio = 0.7f, stiffness = 800f),
+        label = "tap",
+    )
+    return this
+        .graphicsLayer { scaleX = scale; scaleY = scale }
+        .clickable(interactionSource = source, indication = null, enabled = true, onClick = onClick)
+}
+
+/** Round icon button on a tinted circle. */
+@Composable
+fun CircleButton(
+    icon: ImageVector,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    size: Dp = 38.dp,
+    background: Color = CodaTheme.colors.background,
+    tint: Color = CodaTheme.colors.text,
+    iconSize: Dp = 19.dp,
+) {
+    Box(
+        modifier = modifier.size(size).clip(CircleShape).background(background).tap(onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        CodaIcon(icon, tint, size = iconSize)
+    }
+}
+
+/** Small coloured pill button with an optional leading icon. */
+@Composable
+fun PillButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    icon: ImageVector? = null,
+    background: Color = CodaTheme.colors.accentSoft,
+    foreground: Color = CodaTheme.colors.accent,
+    height: Dp = 32.dp,
+) {
+    Row(
+        modifier = modifier.height(height).clip(RoundedCornerShape(50)).background(background).tap(onClick).padding(horizontal = 11.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        if (icon != null) CodaIcon(icon, foreground, size = 15.dp)
+        CodaText(text, style = CodaType.Caption.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold), color = foreground, maxLines = 1)
+    }
+}
+
+/** Large action pill: "Play" on detail pages. */
+@Composable
+fun PlayPill(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    background: Color = CodaTheme.colors.text,
+    foreground: Color = CodaTheme.colors.background,
+    icon: ImageVector? = CodaIcons.Play,
+) {
+    Row(
+        modifier = modifier.height(50.dp).clip(RoundedCornerShape(50)).background(background).tap(onClick).padding(horizontal = 28.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.Center,
+    ) {
+        if (icon != null) CodaIcon(icon, foreground, size = 19.dp)
+        if (icon != null) Box(Modifier.width(8.dp))
+        CodaText(text, style = CodaType.Button, color = foreground, maxLines = 1)
+    }
+}
+
+/** A slider drawn from scratch: works on the light and on the blurred dark backdrop. */
+@Composable
+fun CodaSlider(
+    value: Float,
+    onValueChange: (Float) -> Unit,
+    modifier: Modifier = Modifier,
+    onValueChangeFinished: (() -> Unit)? = null,
+    activeColor: Color = Color.White,
+    inactiveColor: Color = Color.White.copy(alpha = 0.28f),
+    height: Dp = 26.dp,
+    trackHeight: Dp = 4.dp,
+    thumbRadius: Dp = 0.dp,
+) {
+    var widthPx by remember { mutableIntStateOf(1) }
+    val set: (Float) -> Unit = { raw -> onValueChange(raw.coerceIn(0f, 1f)) }
+    Box(
+        modifier = modifier
+            .height(height)
+            .fillMaxWidth()
+            .onSizeChanged { widthPx = it.width.coerceAtLeast(1) }
+            .pointerInput(widthPx) {
+                awaitEachGesture {
+                    val down = awaitFirstDown()
+                    set(down.position.x / widthPx)
+                    drag(down.id) { change ->
+                        set(change.position.x / widthPx)
+                        change.consume()
+                    }
+                    onValueChangeFinished?.invoke()
+                }
+            },
+    ) {
+        Canvas(Modifier.fillMaxSize()) {
+            val cy = size.height / 2f
+            val th = trackHeight.toPx()
+            val radius = CornerRadius(th / 2f, th / 2f)
+            drawRoundRect(inactiveColor, topLeft = Offset(0f, cy - th / 2f), size = Size(size.width, th), cornerRadius = radius)
+            val w = size.width * value.coerceIn(0f, 1f)
+            if (w > 0f) {
+                drawRoundRect(activeColor, topLeft = Offset(0f, cy - th / 2f), size = Size(w, th), cornerRadius = radius)
+            }
+            if (thumbRadius > 0.dp) {
+                drawCircle(activeColor, radius = thumbRadius.toPx(), center = Offset(w.coerceIn(0f, size.width), cy))
+            }
+        }
+    }
+}
+
+/** A title row: section title, chevron and optional trailing buttons. */
+@Composable
+fun SectionHeader(
+    title: String,
+    modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null,
+    trailing: (@Composable RowScope.() -> Unit)? = null,
+) {
+    Row(
+        modifier = modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 18.dp, bottom = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Row(
+            modifier = Modifier.then(if (onClick != null) Modifier.clip(RoundedCornerShape(8.dp)).tap(onClick) else Modifier),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            CodaText(title, style = CodaType.SectionTitle, maxLines = 1)
+            if (onClick != null) CodaIcon(CodaIcons.ChevronRight, CodaTheme.colors.text.copy(alpha = 0.55f), size = 20.dp)
+        }
+        Box(Modifier.weight(1f))
+        if (trailing != null) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp), content = trailing)
+        }
+    }
+}
+
+/** Rounded search field; read-only when [onTap] is set (opens the search page). */
+@Composable
+fun SearchField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    placeholder: String,
+    modifier: Modifier = Modifier,
+    onTap: (() -> Unit)? = null,
+    background: Color = CodaTheme.colors.surface,
+    textColor: Color = CodaTheme.colors.text,
+    placeholderColor: Color = CodaTheme.colors.textTertiary,
+    height: Dp = 40.dp,
+    onSearch: (() -> Unit)? = null,
+    autoFocus: Boolean = false,
+) {
+    Row(
+        modifier = modifier
+            .height(height)
+            .clip(RoundedCornerShape(11.dp))
+            .background(background)
+            .then(if (onTap != null) Modifier.tap(onTap) else Modifier)
+            .padding(horizontal = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        CodaIcon(CodaIcons.Search, placeholderColor, size = 18.dp)
+        if (onTap != null) {
+            CodaText(placeholder, style = CodaType.Body.copy(fontSize = 16.sp), color = placeholderColor, maxLines = 1, modifier = Modifier.weight(1f))
+        } else {
+            Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+                if (value.isEmpty()) CodaText(placeholder, style = CodaType.Body.copy(fontSize = 16.sp), color = placeholderColor, maxLines = 1)
+                val focusRequester = remember { androidx.compose.ui.focus.FocusRequester() }
+                if (autoFocus) {
+                    androidx.compose.runtime.LaunchedEffect(Unit) { runCatching { focusRequester.requestFocus() } }
+                }
+                BasicTextField(
+                    value = value,
+                    onValueChange = onValueChange,
+                    singleLine = true,
+                    textStyle = CodaType.Body.copy(color = textColor),
+                    cursorBrush = SolidColor(CodaTheme.colors.accent),
+                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = ImeAction.Search),
+                    keyboardActions = androidx.compose.foundation.text.KeyboardActions(onSearch = { onSearch?.invoke() }),
+                    modifier = Modifier.fillMaxWidth().focusRequester(focusRequester),
+                )
+            }
+            if (value.isNotEmpty()) {
+                Box(Modifier.size(22.dp).clip(CircleShape).tap { onValueChange("") }, contentAlignment = Alignment.Center) {
+                    CodaIcon(CodaIcons.Close, CodaTheme.colors.textSecondary, size = 15.dp)
+                }
+            }
+        }
+    }
+}
+
+/** Outlined small badge, like the quality tag under the progress bar. */
+@Composable
+fun OutlinedBadge(text: String, modifier: Modifier = Modifier, color: Color = Color.White.copy(alpha = 0.85f)) {
+    Row(
+        modifier = modifier
+            .height(26.dp)
+            .clip(RoundedCornerShape(50))
+            .border(1.dp, color.copy(alpha = 0.55f), RoundedCornerShape(50))
+            .padding(horizontal = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        CodaText(text, style = CodaType.Caption, color = color, maxLines = 1)
+    }
+}
+
+/** Bottom sheet with a dim scrim and rounded top corners. */
+@Composable
+fun CodaSheet(
+    onDismiss: () -> Unit,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val colors = CodaTheme.colors
+    Box(Modifier.fillMaxSize()) {
+        Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.45f)).clickable(remember { MutableInteractionSource() }, indication = null, onClick = onDismiss))
+        Column(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp))
+                .background(colors.background)
+                .clickable(remember { MutableInteractionSource() }, indication = null, onClick = {})
+                .navigationBarsPadding()
+                .padding(top = 8.dp, bottom = 18.dp),
+        ) {
+            Box(Modifier.align(Alignment.CenterHorizontally).width(38.dp).height(5.dp).clip(RoundedCornerShape(50)).background(colors.textTertiary))
+            Box(Modifier.height(8.dp))
+            content()
+        }
+    }
+}
+
+/** One row inside a sheet menu. */
+@Composable
+fun SheetAction(
+    icon: ImageVector,
+    label: String,
+    tint: Color = CodaTheme.colors.text,
+    destructive: Boolean = false,
+    detail: String? = null,
+    onClick: () -> Unit,
+) {
+    val colors = CodaTheme.colors
+    Row(
+        modifier = Modifier.fillMaxWidth().tap(onClick).padding(horizontal = 22.dp, vertical = 13.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        CodaIcon(icon, tint, size = 21.dp)
+        CodaText(label, style = CodaType.Body.copy(fontSize = 17.sp), color = if (destructive) colors.accent else tint, modifier = Modifier.weight(1f), maxLines = 1)
+        if (detail != null) CodaText(detail, style = CodaType.Body.copy(fontSize = 16.sp), color = colors.textSecondary, maxLines = 1)
+    }
+}
+
+/** Small iOS-style switch drawn with the palette. */
+@Composable
+fun CodaSwitch(checked: Boolean, onCheckedChange: (Boolean) -> Unit, modifier: Modifier = Modifier) {
+    val colors = CodaTheme.colors
+    val offset by animateFloatAsState(if (checked) 1f else 0f, spring(dampingRatio = 0.8f, stiffness = 700f), label = "switch")
+    Box(
+        modifier = modifier
+            .width(51.dp)
+            .height(31.dp)
+            .clip(RoundedCornerShape(50))
+            .background(if (checked) colors.accent else colors.surfaceStrong)
+            .tap { onCheckedChange(!checked) }
+            .padding(2.dp),
+    ) {
+        Box(
+            Modifier
+                .size(27.dp)
+                .graphicsLayer { translationX = offset * 20.dp.toPx() }
+                .clip(CircleShape)
+                .background(Color.White)
+                .then(Modifier.border(0.5.dp, Color.Black.copy(alpha = 0.08f), CircleShape)),
+        )
+    }
+}
+
+/** Text field row used by small sheets (playlist name, search box, etc.). */
+@Composable
+fun CodaInput(
+    value: String,
+    onValueChange: (String) -> Unit,
+    placeholder: String,
+    modifier: Modifier = Modifier,
+) {
+    val colors = CodaTheme.colors
+    Box(
+        modifier = modifier.height(46.dp).clip(RoundedCornerShape(12.dp)).background(colors.surface).padding(horizontal = 14.dp),
+        contentAlignment = Alignment.CenterStart,
+    ) {
+        if (value.isEmpty()) CodaText(placeholder, style = CodaType.Body, color = colors.textTertiary, maxLines = 1)
+        BasicTextField(
+            value = value,
+            onValueChange = onValueChange,
+            singleLine = true,
+            textStyle = CodaType.Body.copy(color = colors.text),
+            cursorBrush = SolidColor(colors.accent),
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
+}
+
+/** Small coloured chip used for genres and recent searches. */
+@Composable
+fun CodaChip(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, selected: Boolean = false) {
+    val colors = CodaTheme.colors
+    CodaText(
+        text = text,
+        modifier = modifier.clip(RoundedCornerShape(50)).background(if (selected) colors.accent else colors.accentSoft).tap(onClick).padding(horizontal = 14.dp, vertical = 8.dp),
+        style = CodaType.Secondary.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Medium),
+        color = if (selected) colors.onAccent else colors.accent,
+        maxLines = 1,
+    )
+}
+
+/** Empty-state block used by pages and sections. */
+@Composable
+fun EmptyState(icon: ImageVector, title: String, subtitle: String, modifier: Modifier = Modifier, action: (@Composable () -> Unit)? = null) {
+    val colors = CodaTheme.colors
+    Column(modifier.fillMaxWidth().padding(horizontal = 32.dp, vertical = 36.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Box(Modifier.size(64.dp).clip(CircleShape).background(colors.surface), contentAlignment = Alignment.Center) {
+            CodaIcon(icon, colors.textSecondary, size = 28.dp)
+        }
+        Box(Modifier.height(4.dp))
+        CodaText(title, style = CodaType.CardTitle, textAlign = TextAlign.Center)
+        CodaText(subtitle, style = CodaType.Secondary, color = colors.textSecondary, textAlign = TextAlign.Center)
+        if (action != null) {
+            Box(Modifier.height(8.dp))
+            action()
+        }
+    }
+}

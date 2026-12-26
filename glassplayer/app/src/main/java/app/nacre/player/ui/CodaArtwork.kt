@@ -1,0 +1,292 @@
+package app.nacre.player.ui
+
+import android.graphics.Bitmap
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.blur
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import app.nacre.player.artwork.ArtworkLoader
+import app.nacre.player.data.Track
+import app.nacre.player.ui.theme.CodaTheme
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
+/** Colours taken from a cover: used for blurred backdrops and gradients. */
+@Immutable
+data class ArtPalette(val primary: Color, val secondary: Color, val base: Color)
+
+/** Soft gradient pairs for covers that are missing or still loading. */
+private val PlaceholderGradients = listOf(
+    Pair(Color(0xFF8DB2F7), Color(0xFFB79CF2)),
+    Pair(Color(0xFFF2A65A), Color(0xFFE86A5B)),
+    Pair(Color(0xFF6FD3B4), Color(0xFF5EA8E8)),
+    Pair(Color(0xFFF08DB5), Color(0xFF9C8DEB)),
+    Pair(Color(0xFFF3BF62), Color(0xFFE2748A)),
+    Pair(Color(0xFF79C7E8), Color(0xFF6A8DEB)),
+    Pair(Color(0xFFE98A6B), Color(0xFFC467B0)),
+    Pair(Color(0xFF8FD98A), Color(0xFF4FB6A8)),
+)
+
+/** The placeholder gradient of a key (album, artist, playlist name). */
+fun placeholderBrush(seed: String): Brush {
+    val index = ((seed.hashCode() % PlaceholderGradients.size) + PlaceholderGradients.size) % PlaceholderGradients.size
+    val (a, b) = PlaceholderGradients[index]
+    return Brush.linearGradient(listOf(a, b))
+}
+
+/** Loads the cover of [track] (embedded, folder or artist image) off the main thread. */
+@Composable
+fun rememberTrackArt(track: Track?, maxSizePx: Int = 512): ImageBitmap? {
+    val context = LocalContext.current
+    val uri = track?.uri
+    val modified = track?.fileModifiedSec ?: 0L
+    var art by remember(uri, modified, maxSizePx) { mutableStateOf<ImageBitmap?>(null) }
+    LaunchedEffect(uri, modified, maxSizePx) {
+        val current = track
+        if (current == null) {
+            art = null
+            return@LaunchedEffect
+        }
+        val loaded = withContext(Dispatchers.IO) { ArtworkLoader.loadBitmap(context, current, maxSizePx) }
+        art = loaded?.asImageBitmap()
+    }
+    return art
+}
+
+@Composable
+fun rememberUriArt(uri: String?, maxSizePx: Int = 512): ImageBitmap? {
+    val context = LocalContext.current
+    var art by remember(uri, maxSizePx) { mutableStateOf<ImageBitmap?>(null) }
+    LaunchedEffect(uri, maxSizePx) {
+        if (uri == null) {
+            art = null
+            return@LaunchedEffect
+        }
+        val loaded = withContext(Dispatchers.IO) { ArtworkLoader.loadBitmapForUri(context, uri, maxSizePx) }
+        art = loaded?.asImageBitmap()
+    }
+    return art
+}
+
+/** The palette of [track]'s cover, or null while loading or without a cover. */
+@Composable
+fun rememberPalette(track: Track?): ArtPalette? {
+    val context = LocalContext.current
+    val uri = track?.uri
+    val modified = track?.fileModifiedSec ?: 0L
+    var palette by remember(uri, modified) { mutableStateOf<ArtPalette?>(null) }
+    LaunchedEffect(uri, modified) {
+        val current = track
+        if (current == null) {
+            palette = null
+            return@LaunchedEffect
+        }
+        palette = withContext(Dispatchers.IO) {
+            ArtworkLoader.loadBitmap(context, current, 64)?.let { paletteFromBitmap(it) }
+        }
+    }
+    return palette
+}
+
+/** Picks the dominant vivid colour of a cover and builds a matching pair of shades. */
+fun paletteFromBitmap(bitmap: Bitmap): ArtPalette {
+    val side = 24
+    val small = Bitmap.createScaledBitmap(bitmap, side, side, true)
+    val pixels = IntArray(side * side)
+    small.getPixels(pixels, 0, side, 0, 0, side, side)
+    val sums = HashMap<Int, FloatArray>()
+    val hsv = FloatArray(3)
+    for (c in pixels) {
+        val a = (c ushr 24) and 0xFF
+        if (a < 128) continue
+        val r = (c shr 16) and 0xFF
+        val g = (c shr 8) and 0xFF
+        val b = c and 0xFF
+        android.graphics.Color.RGBToHSV(r, g, b, hsv)
+        val s = hsv[1]
+        val v = hsv[2]
+        if (v > 0.94f && s < 0.08f) continue
+        if (v < 0.06f) continue
+        val w = 0.2f + s * (0.4f + 0.6f * v)
+        val key = ((r / 48) shl 16) or ((g / 48) shl 8) or (b / 48)
+        val acc = sums.getOrPut(key) { FloatArray(4) }
+        acc[0] += r * w
+        acc[1] += g * w
+        acc[2] += b * w
+        acc[3] += w
+    }
+    val best = sums.values.maxByOrNull { it[3] }
+    if (best == null || best[3] <= 0f) {
+        return ArtPalette(Color(0xFF6B5AA6), Color(0xFF3C2F63), Color(0xFF171226))
+    }
+    val r = (best[0] / best[3]).toInt().coerceIn(0, 255)
+    val g = (best[1] / best[3]).toInt().coerceIn(0, 255)
+    val b = (best[2] / best[3]).toInt().coerceIn(0, 255)
+    android.graphics.Color.RGBToHSV(r, g, b, hsv)
+    var h = hsv[0]
+    var s = hsv[1]
+    var v = hsv[2]
+    if (s < 0.12f) {
+        // Greyscale cover: keep it neutral.
+        s = 0.06f
+        v = v.coerceIn(0.35f, 0.62f)
+    } else {
+        s = s.coerceIn(0.32f, 0.9f)
+        v = v.coerceIn(0.5f, 0.86f)
+    }
+    val primary = Color(android.graphics.Color.HSVToColor(floatArrayOf(h, s, v)))
+    val secondHue = (h + 30f) % 360f
+    val secondary = Color(android.graphics.Color.HSVToColor(floatArrayOf(secondHue, (s * 0.9f).coerceIn(0.25f, 0.9f), (v * 0.66f).coerceIn(0.28f, 0.7f))))
+    val base = Color(android.graphics.Color.HSVToColor(floatArrayOf(secondHue, (s * 0.7f).coerceIn(0.2f, 0.7f), (v * 0.2f).coerceIn(0.08f, 0.2f))))
+    return ArtPalette(primary, secondary, base)
+}
+
+/** Square cover image with rounded corners; a soft gradient and glyph show while there is no art. */
+@Composable
+fun ArtworkImage(
+    art: ImageBitmap?,
+    modifier: Modifier = Modifier,
+    corner: Dp = 8.dp,
+    shape: Shape = RoundedCornerShape(corner),
+    seed: String = "",
+    glyph: ImageVector? = null,
+    glyphColor: Color = Color.White.copy(alpha = 0.9f),
+    glyphSize: Dp = 22.dp,
+) {
+    Box(modifier.clip(shape).background(placeholderBrush(seed)), contentAlignment = Alignment.Center) {
+        if (art != null) {
+            Image(
+                bitmap = art,
+                contentDescription = null,
+                modifier = Modifier.fillMaxSize(),
+                contentScale = ContentScale.Crop,
+            )
+        } else if (glyph != null) {
+            CodaIcon(glyph, glyphColor, size = glyphSize)
+        }
+    }
+}
+
+/** Full-screen blurred cover backdrop with a dark shade so white text stays readable. */
+@Composable
+fun BlurBackdrop(
+    art: ImageBitmap?,
+    palette: ArtPalette?,
+    modifier: Modifier = Modifier,
+    strength: Float = 1f,
+) {
+    val primary = palette?.primary ?: Color(0xFF4B3A7A)
+    val secondary = palette?.secondary ?: Color(0xFF2A1F4A)
+    Box(modifier) {
+        Box(
+            Modifier.fillMaxSize().background(
+                Brush.verticalGradient(
+                    listOf(
+                        primary,
+                        secondary,
+                        Color(0xFF0B0710),
+                    ),
+                ),
+            ),
+        )
+        if (art != null) {
+            Image(
+                bitmap = art,
+                contentDescription = null,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .graphicsLayer { scaleX = 1.45f; scaleY = 1.45f }
+                    .blur(64.dp, edgeTreatment = androidx.compose.ui.draw.BlurredEdgeTreatment.Unbounded),
+                contentScale = ContentScale.Crop,
+            )
+        }
+        // Colour wash, stronger when no cover is loaded.
+        Box(
+            Modifier.fillMaxSize().background(
+                Brush.verticalGradient(
+                    0f to primary.copy(alpha = 0.18f * strength),
+                    0.5f to Color.Transparent,
+                    1f to Color(0xFF0A0610).copy(alpha = 0.62f * strength),
+                ),
+            ),
+        )
+        // Top shade so the status bar and header read on bright covers.
+        Box(
+            Modifier.fillMaxSize().background(
+                Brush.verticalGradient(
+                    0f to Color.Black.copy(alpha = 0.42f),
+                    0.22f to Color.Black.copy(alpha = 0.12f),
+                    0.4f to Color.Transparent,
+                ),
+            ),
+        )
+    }
+}
+
+/** The placeholder block shown for an empty cover. */
+@Composable
+fun ArtBox(modifier: Modifier = Modifier, seed: String, glyph: ImageVector, corner: Dp = 8.dp, glyphColor: Color = Color.White.copy(alpha = 0.9f), glyphSize: Dp = 22.dp) {
+    Box(modifier.clip(RoundedCornerShape(corner)).background(placeholderBrush(seed)), contentAlignment = Alignment.Center) {
+        CodaIcon(glyph, glyphColor, size = glyphSize)
+    }
+}
+
+/** Light tinted page background for detail pages: blurred cover under a white wash. */
+@Composable
+fun LightArtBackdrop(art: ImageBitmap?, palette: ArtPalette?, modifier: Modifier = Modifier) {
+    val dark = CodaTheme.colors.dark
+    val primary = palette?.primary ?: Color(0xFFE7E2F2)
+    val secondary = palette?.secondary ?: Color(0xFFD8D2E8)
+    Box(modifier) {
+        Box(
+            Modifier.fillMaxSize().background(
+                if (dark) {
+                    Brush.verticalGradient(listOf(primary.copy(alpha = 0.38f), secondary.copy(alpha = 0.30f), Color(0xFF0C0A12)))
+                } else {
+                    Brush.verticalGradient(listOf(primary.copy(alpha = 0.42f), secondary.copy(alpha = 0.26f), Color(0xFFFFFFFF)))
+                },
+            ),
+        )
+        if (art != null && !dark) {
+            Image(
+                bitmap = art,
+                contentDescription = null,
+                modifier = Modifier.fillMaxSize().graphicsLayer { scaleX = 1.5f; scaleY = 1.5f; alpha = 0.55f }.blur(70.dp, edgeTreatment = androidx.compose.ui.draw.BlurredEdgeTreatment.Unbounded),
+                contentScale = ContentScale.Crop,
+            )
+            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color.White.copy(alpha = 0.35f), 0.55f to Color.White.copy(alpha = 0.55f), 1f to Color.White.copy(alpha = 0.96f))))
+        }
+    }
+}
+
+/** Decorative big heart used on Liked Songs covers (Coda style). */
+@Composable
+fun HeartCoverGlyph(modifier: Modifier = Modifier, size: Dp = 64.dp) {
+    Box(modifier.size(size), contentAlignment = Alignment.Center) {
+        CodaIcon(CodaIcons.Heart, Color.White.copy(alpha = 0.92f), size = size, strokeScale = 1f)
+    }
+}

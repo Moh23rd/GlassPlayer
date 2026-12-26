@@ -1,0 +1,749 @@
+package app.nacre.player.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import app.nacre.player.data.Track
+import app.nacre.player.library.SortOrder
+import app.nacre.player.library.albumKey
+import app.nacre.player.library.filterTracks
+import app.nacre.player.library.formatTotalDuration
+import app.nacre.player.library.groupAlbums
+import app.nacre.player.library.groupArtists
+import app.nacre.player.library.groupGenres
+import app.nacre.player.library.sortTracks
+import app.nacre.player.playlist.playlistSubtitle
+import app.nacre.player.playlist.playlistTracks
+import app.nacre.player.playlist.smartPlaylistTracks
+import app.nacre.player.playlist.smartRuleSummary
+import app.nacre.player.settings.LikedStore
+import app.nacre.player.stats.playsLabel
+import app.nacre.player.stats.recentlyPlayed
+import app.nacre.player.stats.topSongs
+import app.nacre.player.ui.theme.CodaTheme
+import app.nacre.player.ui.theme.CodaType
+
+/** Top row of a detail page: back button and, optionally, an in-page search field. */
+@Composable
+private fun DetailTopRow(
+    controller: CodaController,
+    query: String?,
+    onQuery: (String) -> Unit,
+    placeholder: String,
+    circleBack: Boolean,
+) {
+    val colors = CodaTheme.colors
+    Column(Modifier.fillMaxWidth().padding(top = 2.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            BackButton(
+                onBack = { controller.detail = null },
+                background = if (circleBack) colors.background.copy(alpha = 0.72f) else null,
+            )
+        }
+        if (query != null) {
+            SearchField(
+                value = query,
+                onValueChange = onQuery,
+                placeholder = placeholder,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 6.dp),
+                background = if (colors.dark) colors.surface else Color.White.copy(alpha = 0.62f),
+            )
+        }
+    }
+}
+
+/** Big square cover art centred in a detail page. */
+@Composable
+private fun HeroCover(art: ImageBitmap?, seed: String, glyph: ImageVector?, sidePadding: Int, corner: Int = 18, glyphSize: Int = 64) {
+    Box(Modifier.fillMaxWidth().padding(top = 6.dp), contentAlignment = Alignment.Center) {
+        Box(
+            Modifier
+                .padding(horizontal = sidePadding.dp)
+                .fillMaxWidth()
+                .aspectRatio(1f)
+                .shadow(22.dp, RoundedCornerShape(corner.dp), clip = false, ambientColor = Color.Black.copy(alpha = 0.30f), spotColor = Color.Black.copy(alpha = 0.30f))
+                .clip(RoundedCornerShape(corner.dp)),
+        ) {
+            ArtworkImage(art, Modifier.fillMaxSize(), corner = corner.dp, seed = seed, glyph = glyph, glyphSize = glyphSize.dp)
+        }
+    }
+}
+
+/** Album page: tinted backdrop, large cover, facts, actions and the numbered track list. */
+@Composable
+fun AlbumScreen(controller: CodaController, key: String) {
+    val colors = CodaTheme.colors
+    val tracks = controller.tracks
+    val parsing = controller.parsing
+    val album = remember(tracks, parsing, key) { groupAlbums(tracks, parsing).firstOrNull { it.key == key } }
+    val hasMini = controller.player.currentTrack != null
+    if (album == null) {
+        PageScroll(chromeClearance(hasMini)) {
+            DetailTopRow(controller, null, {}, "", circleBack = false)
+            EmptyState(CodaIcons.Album, "Album not found", "It may have been moved or removed from your library.")
+        }
+        return
+    }
+    val coverArt = rememberTrackArt(album.cover, 800)
+    val backdropArt = rememberTrackArt(album.cover, 256)
+    val palette = rememberPalette(album.cover)
+    val artistArt = rememberTrackArt(album.tracks.firstOrNull(), 96)
+    val likedIds = controller.liked
+    val allLiked = remember(album.tracks, likedIds) { album.tracks.isNotEmpty() && album.tracks.all { it.id in likedIds } }
+    val variedArtists = remember(album.tracks) { album.tracks.map { it.artist.trim() }.distinct().size > 1 }
+    val context = controller.context
+    var query by remember { mutableStateOf("") }
+    val visible = remember(album.tracks, query) { if (query.isBlank()) album.tracks else filterTracks(album.tracks, query) }
+    val currentId = controller.player.currentTrack?.id
+
+    Box(Modifier.fillMaxSize()) {
+        LightArtBackdrop(backdropArt, palette, Modifier.matchParentSize())
+        PageScroll(bottomPad = chromeClearance(hasMini)) {
+            DetailTopRow(controller, query, { query = it }, "Search in album", circleBack = false)
+            HeroCover(coverArt, album.title, CodaIcons.Album, sidePadding = 62, corner = 18)
+            Spacer(Modifier.height(16.dp))
+            CodaText(
+                album.title,
+                style = CodaType.DetailTitle,
+                textAlign = TextAlign.Center,
+                maxLines = 2,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp),
+            )
+            Spacer(Modifier.height(10.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp),
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                ArtworkImage(artistArt, Modifier.size(28.dp), shape = CircleShape, seed = album.artist, glyph = CodaIcons.User, glyphSize = 14.dp)
+                Spacer(Modifier.width(8.dp))
+                CodaText(
+                    album.artist,
+                    style = CodaType.CardTitle,
+                    maxLines = 1,
+                    modifier = Modifier.tap { controller.open(CodaDetail.Artist(album.artist)) },
+                )
+            }
+            Spacer(Modifier.height(6.dp))
+            CodaText(
+                "${songsLabel(album.tracks.size)} · ${formatTotalDuration(album.tracks.sumOf { it.durationMs })}",
+                style = CodaType.Secondary,
+                color = colors.textSecondary,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Spacer(Modifier.height(16.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp),
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                CircleButton(
+                    icon = if (allLiked) CodaFilledIcons.Star else CodaIcons.Star,
+                    onClick = { album.tracks.forEach { LikedStore.setLiked(context, it.id, !allLiked) } },
+                    background = colors.background.copy(alpha = 0.72f),
+                    tint = if (allLiked) colors.accent else colors.text,
+                    size = 46.dp,
+                    iconSize = 21.dp,
+                )
+                Spacer(Modifier.width(12.dp))
+                PlayPill(
+                    text = "Play",
+                    onClick = { controller.playAll(album.tracks) },
+                    icon = CodaFilledIcons.Play,
+                    background = colors.text,
+                    foreground = colors.background,
+                )
+                Spacer(Modifier.width(12.dp))
+                CircleButton(
+                    icon = CodaIcons.More,
+                    onClick = { controller.sheet = CodaSheetState.AlbumMenu(album.key) },
+                    background = colors.background.copy(alpha = 0.72f),
+                    size = 46.dp,
+                    iconSize = 21.dp,
+                )
+            }
+            Spacer(Modifier.height(18.dp))
+            visible.forEach { track ->
+                TrackRow(
+                    track = track,
+                    onClick = { controller.play(track, album.tracks) },
+                    index = album.tracks.indexOf(track),
+                    showArtwork = false,
+                    subtitle = if (variedArtists) track.artist.trim() else "",
+                    isActive = track.id == currentId,
+                    onMore = { controller.sheet = CodaSheetState.TrackMenu(track) },
+                    modifier = Modifier.padding(horizontal = 8.dp),
+                )
+            }
+            if (visible.isEmpty()) {
+                EmptyState(CodaIcons.Search, "No songs match", "Try another search in this album.")
+            }
+        }
+    }
+}
+
+/** Artist page: circular portrait, facts, actions, top songs and the albums shelf. */
+@Composable
+fun ArtistScreen(controller: CodaController, name: String) {
+    val colors = CodaTheme.colors
+    val tracks = controller.tracks
+    val parsing = controller.parsing
+    val artist = remember(tracks, parsing, name) { groupArtists(tracks, parsing).firstOrNull { it.name == name } }
+    val hasMini = controller.player.currentTrack != null
+    if (artist == null) {
+        PageScroll(chromeClearance(hasMini)) {
+            DetailTopRow(controller, null, {}, "", circleBack = false)
+            EmptyState(CodaIcons.Artist, "Artist not found", "It may have been moved or removed from your library.")
+        }
+        return
+    }
+    val lead = artist.tracks.firstOrNull()
+    val portraitArt = rememberTrackArt(lead, 600)
+    val backdropArt = rememberTrackArt(lead, 256)
+    val palette = rememberPalette(lead)
+    val stats = controller.stats
+    val ranked = remember(artist.tracks, stats) {
+        val top = topSongs(stats, artist.tracks, 0L, Long.MAX_VALUE, 5).map { it.track }
+        if (top.isNotEmpty()) top else artist.tracks.take(5)
+    }
+    val albums = remember(artist.tracks, parsing) { groupAlbums(artist.tracks, parsing) }
+    val currentId = controller.player.currentTrack?.id
+
+    Box(Modifier.fillMaxSize()) {
+        LightArtBackdrop(backdropArt, palette, Modifier.matchParentSize())
+        PageScroll(bottomPad = chromeClearance(hasMini)) {
+            DetailTopRow(controller, null, {}, "", circleBack = false)
+            Box(Modifier.fillMaxWidth().padding(top = 6.dp), contentAlignment = Alignment.Center) {
+                Box(
+                    Modifier
+                        .size(188.dp)
+                        .shadow(22.dp, CircleShape, clip = false, ambientColor = Color.Black.copy(alpha = 0.30f), spotColor = Color.Black.copy(alpha = 0.30f))
+                        .clip(CircleShape),
+                ) {
+                    ArtworkImage(portraitArt, Modifier.fillMaxSize(), shape = CircleShape, seed = name, glyph = CodaIcons.User, glyphSize = 72.dp)
+                }
+            }
+            Spacer(Modifier.height(16.dp))
+            CodaText(name, style = CodaType.DetailTitle, textAlign = TextAlign.Center, maxLines = 2, modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp))
+            Spacer(Modifier.height(6.dp))
+            CodaText(
+                "${songsLabel(artist.tracks.size)} · ${if (artist.albumCount == 1) "1 album" else "${artist.albumCount} albums"}",
+                style = CodaType.Secondary,
+                color = colors.textSecondary,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Spacer(Modifier.height(16.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp),
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                CircleButton(
+                    icon = CodaIcons.Shuffle,
+                    onClick = { controller.shuffle(artist.tracks) },
+                    background = colors.background.copy(alpha = 0.72f),
+                    size = 46.dp,
+                    iconSize = 20.dp,
+                )
+                Spacer(Modifier.width(12.dp))
+                PlayPill(
+                    text = "Play",
+                    onClick = { controller.playAll(artist.tracks) },
+                    icon = CodaFilledIcons.Play,
+                    background = colors.text,
+                    foreground = colors.background,
+                )
+            }
+            SectionHeader(title = "Top Songs")
+            ranked.forEach { track ->
+                TrackRow(
+                    track = track,
+                    onClick = { controller.play(track, artist.tracks) },
+                    isActive = track.id == currentId,
+                    onMore = { controller.sheet = CodaSheetState.TrackMenu(track) },
+                    modifier = Modifier.padding(horizontal = 8.dp),
+                )
+            }
+            if (albums.isNotEmpty()) {
+                Spacer(Modifier.height(4.dp))
+                SectionHeader(title = "Albums", onClick = { controller.open(CodaDetail.Collection(CollectionKind.Albums)) })
+                LazyRow(contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                    items(albums, key = { it.key }) { album ->
+                        AlbumShelfCard(album, onClick = { controller.open(CodaDetail.Album(album.key)) }, width = 148.dp)
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** Playlist page: cover with the heart, creator line, actions and the numbered songs. */
+@Composable
+fun PlaylistScreen(controller: CodaController, id: String) {
+    val colors = CodaTheme.colors
+    val playlist = controller.playlists.firstOrNull { it.id == id }
+    val hasMini = controller.player.currentTrack != null
+    if (playlist == null) {
+        PageScroll(chromeClearance(hasMini)) {
+            DetailTopRow(controller, null, {}, "", circleBack = true)
+            EmptyState(CodaIcons.List, "Playlist not found", "It may have been deleted.")
+        }
+        return
+    }
+    val tracks = remember(playlist.trackIds, controller.tracks) { playlistTracks(playlist, controller.tracks) }
+    val art = rememberTrackArt(tracks.firstOrNull(), 700)
+    val backdropArt = rememberTrackArt(tracks.firstOrNull(), 256)
+    val palette = rememberPalette(tracks.firstOrNull())
+    val likedIds = controller.liked
+    val allLiked = remember(tracks, likedIds) { tracks.isNotEmpty() && tracks.all { it.id in likedIds } }
+    val context = controller.context
+    var query by remember { mutableStateOf("") }
+    val visible = remember(tracks, query) { if (query.isBlank()) tracks else filterTracks(tracks, query) }
+    val currentId = controller.player.currentTrack?.id
+
+    Box(Modifier.fillMaxSize()) {
+        LightArtBackdrop(backdropArt, palette, Modifier.matchParentSize())
+        PageScroll(bottomPad = chromeClearance(hasMini)) {
+            DetailTopRow(controller, query, { query = it }, "Search in playlist", circleBack = true)
+            HeroCover(art, playlist.name, CodaIcons.Heart, sidePadding = 74, corner = 22, glyphSize = 56)
+            Spacer(Modifier.height(14.dp))
+            CodaText(playlist.name, style = CodaType.DetailTitle, textAlign = TextAlign.Center, maxLines = 2, modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp))
+            Spacer(Modifier.height(8.dp))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                ProfileAvatar(24.dp)
+                Spacer(Modifier.width(6.dp))
+                CodaText("Created by you", style = CodaType.Secondary, color = colors.textSecondary, maxLines = 1)
+            }
+            Spacer(Modifier.height(4.dp))
+            CodaText(playlistSubtitle(tracks), style = CodaType.Secondary, color = colors.textSecondary, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+            Spacer(Modifier.height(14.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp),
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                CircleButton(
+                    icon = if (allLiked) CodaFilledIcons.Heart else CodaIcons.Heart,
+                    onClick = { tracks.forEach { LikedStore.setLiked(context, it.id, !allLiked) } },
+                    background = colors.background.copy(alpha = 0.72f),
+                    tint = if (allLiked) colors.accent else colors.text,
+                    size = 46.dp,
+                    iconSize = 20.dp,
+                )
+                Spacer(Modifier.width(12.dp))
+                PlayPill(
+                    text = "Play",
+                    onClick = { controller.playAll(tracks) },
+                    icon = CodaFilledIcons.Play,
+                    background = colors.text,
+                    foreground = colors.background,
+                )
+                Spacer(Modifier.width(12.dp))
+                CircleButton(
+                    icon = CodaIcons.More,
+                    onClick = { controller.sheet = CodaSheetState.PlaylistMenu(playlist) },
+                    background = colors.background.copy(alpha = 0.72f),
+                    size = 46.dp,
+                    iconSize = 21.dp,
+                )
+            }
+            Spacer(Modifier.height(16.dp))
+            if (tracks.isEmpty()) {
+                EmptyState(CodaIcons.List, "No songs yet", "Open a song's menu and choose Add to playlist.")
+            }
+            visible.forEach { track ->
+                TrackRow(
+                    track = track,
+                    onClick = { controller.play(track, tracks) },
+                    index = tracks.indexOf(track),
+                    showArtwork = false,
+                    isActive = track.id == currentId,
+                    onMore = { controller.sheet = CodaSheetState.TrackMenu(track) },
+                    modifier = Modifier.padding(horizontal = 8.dp),
+                )
+            }
+            if (tracks.isNotEmpty() && visible.isEmpty()) {
+                EmptyState(CodaIcons.Search, "No songs match", "Try another search in this playlist.")
+            }
+        }
+    }
+}
+
+/** Track list page for a smart playlist, with its rule summary on top. */
+@Composable
+fun SmartPlaylistScreen(controller: CodaController, id: String) {
+    val colors = CodaTheme.colors
+    val smart = controller.smartPlaylists.firstOrNull { it.id == id }
+    val hasMini = controller.player.currentTrack != null
+    if (smart == null) {
+        PageScroll(chromeClearance(hasMini)) {
+            DetailTopRow(controller, null, {}, "", circleBack = true)
+            EmptyState(CodaIcons.Shuffle, "Smart playlist not found", "It may have been deleted.")
+        }
+        return
+    }
+    val likedIds = controller.liked
+    val tracks = remember(smart.rules, smart.name, controller.tracks, likedIds) {
+        smartPlaylistTracks(controller.tracks, smart.rules, likedIds, System.currentTimeMillis() / 1000L)
+    }
+    val currentId = controller.player.currentTrack?.id
+    Box(Modifier.fillMaxSize()) {
+        Box(Modifier.matchParentSize().background(colors.background))
+        PageScroll(bottomPad = chromeClearance(hasMini)) {
+            DetailTopRow(controller, null, {}, "", circleBack = true)
+            HeroCover(rememberTrackArt(tracks.firstOrNull(), 600), smart.name, CodaIcons.Shuffle, sidePadding = 84, corner = 22, glyphSize = 48)
+            Spacer(Modifier.height(14.dp))
+            CodaText(smart.name, style = CodaType.DetailTitle, textAlign = TextAlign.Center, maxLines = 2, modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp))
+            Spacer(Modifier.height(6.dp))
+            CodaText(
+                smartRuleSummary(smart.rules),
+                style = CodaType.Secondary,
+                color = colors.textSecondary,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 30.dp),
+            )
+            Spacer(Modifier.height(4.dp))
+            CodaText(songsLabel(tracks.size), style = CodaType.Secondary, color = colors.textSecondary, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+            Spacer(Modifier.height(14.dp))
+            Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                CircleButton(CodaIcons.Shuffle, onClick = { controller.shuffle(tracks) }, background = colors.surface, size = 46.dp, iconSize = 20.dp)
+                Spacer(Modifier.width(12.dp))
+                PlayPill("Play", onClick = { controller.playAll(tracks) }, icon = CodaFilledIcons.Play, background = colors.text, foreground = colors.background)
+            }
+            Spacer(Modifier.height(16.dp))
+            if (tracks.isEmpty()) EmptyState(CodaIcons.Shuffle, "No songs match the rules", "Edit the smart playlist to widen its rules.")
+            tracks.forEach { track ->
+                TrackRow(
+                    track = track,
+                    onClick = { controller.play(track, tracks) },
+                    showArtwork = true,
+                    isActive = track.id == currentId,
+                    onMore = { controller.sheet = CodaSheetState.TrackMenu(track) },
+                    modifier = Modifier.padding(horizontal = 8.dp),
+                )
+            }
+        }
+    }
+}
+
+/** Genre page: songs that carry the genre. */
+@Composable
+fun GenreScreen(controller: CodaController, name: String) {
+    val colors = CodaTheme.colors
+    val hasMini = controller.player.currentTrack != null
+    val tracks = remember(controller.tracks, name) { groupGenres(controller.tracks).firstOrNull { it.name.equals(name, ignoreCase = true) }?.tracks.orEmpty() }
+    val art = rememberTrackArt(tracks.firstOrNull(), 600)
+    val backdrop = rememberTrackArt(tracks.firstOrNull(), 256)
+    val palette = rememberPalette(tracks.firstOrNull())
+    val currentId = controller.player.currentTrack?.id
+    Box(Modifier.fillMaxSize()) {
+        LightArtBackdrop(backdrop, palette, Modifier.matchParentSize())
+        PageScroll(bottomPad = chromeClearance(hasMini)) {
+            DetailTopRow(controller, null, {}, "", circleBack = false)
+            HeroCover(art, name, CodaIcons.Waveform, sidePadding = 84, corner = 22, glyphSize = 48)
+            Spacer(Modifier.height(14.dp))
+            CodaText(name, style = CodaType.DetailTitle, textAlign = TextAlign.Center, maxLines = 2, modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp))
+            Spacer(Modifier.height(6.dp))
+            CodaText(songsLabel(tracks.size), style = CodaType.Secondary, color = colors.textSecondary, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+            Spacer(Modifier.height(14.dp))
+            Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                CircleButton(CodaIcons.Shuffle, onClick = { controller.shuffle(tracks) }, background = colors.background.copy(alpha = 0.72f), size = 46.dp, iconSize = 20.dp)
+                Spacer(Modifier.width(12.dp))
+                PlayPill("Play", onClick = { controller.playAll(tracks) }, icon = CodaFilledIcons.Play, background = colors.text, foreground = colors.background)
+            }
+            Spacer(Modifier.height(16.dp))
+            tracks.forEach { track ->
+                TrackRow(
+                    track = track,
+                    onClick = { controller.play(track, tracks) },
+                    showArtwork = true,
+                    isActive = track.id == currentId,
+                    onMore = { controller.sheet = CodaSheetState.TrackMenu(track) },
+                    modifier = Modifier.padding(horizontal = 8.dp),
+                )
+            }
+        }
+    }
+}
+
+/** Daily Mix and Your Mix pages. */
+@Composable
+fun MixScreen(controller: CodaController, kind: MixKind) {
+    val colors = CodaTheme.colors
+    val hasMini = controller.player.currentTrack != null
+    val likedIds = controller.liked
+    val stats = controller.stats
+    val tracks = remember(kind, controller.tracks, likedIds, stats, app.nacre.player.settings.AppSettings.mixExclusionsState) {
+        if (kind == MixKind.Daily) controller.dailyMixTracks() else controller.yourMixTracks()
+    }
+    val lead = if (kind == MixKind.Daily) tracks.firstOrNull() else tracks.lastOrNull()
+    val art = rememberTrackArt(lead, 700)
+    val backdrop = rememberTrackArt(lead, 256)
+    val palette = rememberPalette(lead)
+    val currentId = controller.player.currentTrack?.id
+    Box(Modifier.fillMaxSize()) {
+        LightArtBackdrop(backdrop, palette, Modifier.matchParentSize())
+        PageScroll(bottomPad = chromeClearance(hasMini)) {
+            DetailTopRow(controller, null, {}, "", circleBack = true)
+            HeroCover(art, kind.title, if (kind == MixKind.Daily) CodaIcons.Waveform else CodaIcons.Waves, sidePadding = 74, corner = 22, glyphSize = 56)
+            Spacer(Modifier.height(14.dp))
+            CodaText(kind.title, style = CodaType.DetailTitle, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp))
+            Spacer(Modifier.height(6.dp))
+            CodaText(kind.subtitle, style = CodaType.Secondary, color = colors.textSecondary, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+            Spacer(Modifier.height(4.dp))
+            CodaText(songsLabel(tracks.size), style = CodaType.Secondary, color = colors.textSecondary, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+            Spacer(Modifier.height(14.dp))
+            Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                CircleButton(CodaIcons.Shuffle, onClick = { controller.shuffle(tracks) }, background = colors.background.copy(alpha = 0.72f), size = 46.dp, iconSize = 20.dp)
+                Spacer(Modifier.width(12.dp))
+                PlayPill("Play", onClick = { controller.playAll(tracks) }, icon = CodaFilledIcons.Play, background = colors.text, foreground = colors.background)
+            }
+            Spacer(Modifier.height(16.dp))
+            if (tracks.isEmpty()) EmptyState(CodaIcons.Waveform, "Nothing in this mix yet", "Like songs or play some music and the mix fills up.")
+            tracks.forEachIndexed { index, track ->
+                TrackRow(
+                    track = track,
+                    onClick = { controller.play(track, tracks) },
+                    index = index,
+                    showArtwork = false,
+                    isActive = track.id == currentId,
+                    onMore = { controller.sheet = CodaSheetState.TrackMenu(track) },
+                    modifier = Modifier.padding(horizontal = 8.dp),
+                )
+            }
+        }
+    }
+}
+
+/** Collection pages behind the "see all" links: Liked, Recent, Songs, Top Songs, Albums, Artists, Playlists. */
+@Composable
+fun CollectionScreen(controller: CodaController, kind: CollectionKind) {
+    val colors = CodaTheme.colors
+    val tracks = controller.tracks
+    val likedIds = controller.liked
+    val stats = controller.stats
+    val parsing = controller.parsing
+    val hasMini = controller.player.currentTrack != null
+
+    if (kind == CollectionKind.Albums || kind == CollectionKind.Artists || kind == CollectionKind.Playlists) {
+        PageScroll(bottomPad = chromeClearance(hasMini)) {
+            Row(Modifier.fillMaxWidth().padding(start = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                BackButton(onBack = { controller.detail = null })
+                CodaText(kind.title, style = CodaType.DetailTitle, modifier = Modifier.weight(1f))
+                Spacer(Modifier.width(12.dp))
+            }
+            when (kind) {
+                CollectionKind.Albums -> {
+                    val albums = remember(tracks, parsing) { groupAlbums(tracks, parsing) }
+                    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                        albums.chunked(2).forEach { row ->
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                row.forEach { album ->
+                                    Box(Modifier.weight(1f)) { AlbumGridCell(album, onClick = { controller.open(CodaDetail.Album(album.key)) }) }
+                                }
+                                if (row.size == 1) Box(Modifier.weight(1f))
+                            }
+                        }
+                    }
+                }
+                CollectionKind.Artists -> {
+                    val artists = remember(tracks, parsing) { groupArtists(tracks, parsing) }
+                    artists.forEach { artist ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth().tap { controller.open(CodaDetail.Artist(artist.name)) }.padding(horizontal = 20.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(14.dp),
+                        ) {
+                            ArtworkImage(rememberTrackArt(artist.tracks.firstOrNull(), 160), Modifier.size(56.dp), shape = CircleShape, seed = artist.name, glyph = CodaIcons.User, glyphSize = 22.dp)
+                            androidx.compose.foundation.layout.Column(Modifier.weight(1f)) {
+                                CodaText(artist.name, style = CodaType.CardTitle, maxLines = 1)
+                                CodaText("${songsLabel(artist.tracks.size)} · ${if (artist.albumCount == 1) "1 album" else "${artist.albumCount} albums"}", style = CodaType.Secondary.copy(fontSize = 13.sp), color = colors.textSecondary, maxLines = 1)
+                            }
+                            CodaIcon(CodaIcons.ChevronRight, colors.textTertiary, size = 18.dp)
+                        }
+                    }
+                }
+                else -> {
+                    val cells = buildList {
+                        add(PlaylistCell("Liked Songs", songsLabel(tracks.count { it.id in likedIds }), null, "liked", CodaIcons.Heart, true) { controller.open(CodaDetail.Collection(CollectionKind.Liked)) })
+                        controller.playlists.forEach { p ->
+                            val list = playlistTracks(p, tracks)
+                            add(PlaylistCell(p.name, playlistSubtitle(list), list.firstOrNull(), p.name, CodaIcons.List, false) { controller.open(CodaDetail.Playlist(p.id)) })
+                        }
+                        controller.smartPlaylists.forEach { sp ->
+                            val list = smartPlaylistTracks(tracks, sp.rules, likedIds, System.currentTimeMillis() / 1000L)
+                            add(PlaylistCell(sp.name, smartRuleSummary(sp.rules), list.firstOrNull(), sp.name, CodaIcons.Shuffle, false) { controller.open(CodaDetail.Smart(sp.id)) })
+                        }
+                    }
+                    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                        cells.chunked(2).forEach { row ->
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                row.forEach { cell ->
+                                    Box(Modifier.weight(1f)) {
+                                        PlaylistCover(
+                                            art = rememberTrackArt(cell.track, 320),
+                                            seed = cell.seed,
+                                            glyph = cell.glyph,
+                                            badge = null,
+                                            onClick = cell.onClick,
+                                            accentCover = cell.accent,
+                                            title = cell.title,
+                                            subtitle = cell.subtitle,
+                                        )
+                                    }
+                                }
+                                if (row.size == 1) Box(Modifier.weight(1f))
+                            }
+                        }
+                    }
+                    Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                        CircleButton(CodaIcons.Plus, onClick = { controller.sheet = CodaSheetState.NewPlaylist(null) }, background = colors.surface, size = 34.dp, iconSize = 18.dp)
+                        Spacer(Modifier.width(10.dp))
+                        CodaText("New playlist", style = CodaType.TrackTitle, color = colors.accent, modifier = Modifier.tap { controller.sheet = CodaSheetState.NewPlaylist(null) })
+                    }
+                }
+            }
+        }
+        return
+    }
+
+    val list: List<Track> = remember(tracks, likedIds, stats, kind) {
+        when (kind) {
+            CollectionKind.Liked -> sortTracks(tracks.filter { it.id in likedIds }, SortOrder.Title)
+            CollectionKind.Recent -> recentlyPlayed(stats, tracks, 50)
+            CollectionKind.TopSongs -> {
+                val ranked = topSongs(stats, tracks, 0L, Long.MAX_VALUE, 50).map { it.track }
+                if (ranked.isNotEmpty()) ranked else sortTracks(tracks, SortOrder.Title)
+            }
+            else -> sortTracks(tracks, SortOrder.Title)
+        }
+    }
+    val lead = when (kind) {
+        CollectionKind.Liked -> null
+        CollectionKind.TopSongs -> list.firstOrNull()
+        else -> list.firstOrNull()
+    }
+    val art = rememberTrackArt(lead, 700)
+    val backdrop = rememberTrackArt(lead, 256)
+    val palette = rememberPalette(lead)
+    val currentId = controller.player.currentTrack?.id
+    val accent = kind == CollectionKind.Liked
+    val glyph = when (kind) {
+        CollectionKind.Liked -> CodaIcons.Heart
+        CollectionKind.Recent -> CodaIcons.Clock
+        CollectionKind.TopSongs -> CodaIcons.Stats
+        else -> CodaIcons.MusicNote
+    }
+    val subtitle = when (kind) {
+        CollectionKind.Recent -> if (list.isEmpty()) "Songs you play show up here" else "${songsLabel(list.size)} · most recent first"
+        CollectionKind.TopSongs -> if (list.isEmpty()) "Play songs to build your chart" else "${songsLabel(list.size)} · most played first"
+        else -> songsLabel(list.size)
+    }
+
+    Box(Modifier.fillMaxSize()) {
+        LightArtBackdrop(if (accent) null else backdrop, if (accent) null else palette, Modifier.matchParentSize())
+        PageScroll(bottomPad = chromeClearance(hasMini)) {
+            DetailTopRow(controller, null, {}, "", circleBack = true)
+            if (accent) {
+                // The Liked cover uses the accent gradient tile.
+                Box(Modifier.fillMaxWidth().padding(top = 6.dp), contentAlignment = Alignment.Center) {
+                    Box(
+                        Modifier
+                            .padding(horizontal = 84.dp)
+                            .fillMaxWidth()
+                            .aspectRatio(1f)
+                            .shadow(22.dp, RoundedCornerShape(26.dp), clip = false, ambientColor = Color.Black.copy(alpha = 0.30f), spotColor = Color.Black.copy(alpha = 0.30f))
+                            .clip(RoundedCornerShape(26.dp))
+                            .background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(colors.accent, colors.accentDeep))),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        CodaIcon(CodaIcons.Heart, Color.White, size = 72.dp)
+                    }
+                }
+            } else {
+                HeroCover(art, kind.title, glyph, sidePadding = 84, corner = 22, glyphSize = 50)
+            }
+            Spacer(Modifier.height(14.dp))
+            CodaText(kind.title, style = CodaType.DetailTitle, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp))
+            Spacer(Modifier.height(6.dp))
+            CodaText(subtitle, style = CodaType.Secondary, color = colors.textSecondary, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp))
+            Spacer(Modifier.height(14.dp))
+            Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                CircleButton(CodaIcons.Shuffle, onClick = { controller.shuffle(list) }, background = colors.background.copy(alpha = 0.72f), size = 46.dp, iconSize = 20.dp)
+                Spacer(Modifier.width(12.dp))
+                PlayPill("Play", onClick = { controller.playAll(list) }, icon = CodaFilledIcons.Play, background = colors.text, foreground = colors.background)
+            }
+            Spacer(Modifier.height(16.dp))
+            if (list.isEmpty()) {
+                EmptyState(
+                    icon = glyph,
+                    title = when (kind) {
+                        CollectionKind.Liked -> "No liked songs yet"
+                        CollectionKind.Recent -> "Nothing played yet"
+                        else -> "No songs yet"
+                    },
+                    subtitle = when (kind) {
+                        CollectionKind.Liked -> "Tap the heart on a song and it lands here."
+                        CollectionKind.Recent -> "Play a song and it shows up in this list."
+                        else -> "Add audio files to your phone to fill the library."
+                    },
+                )
+            }
+            list.forEachIndexed { index, track ->
+                TrackRow(
+                    track = track,
+                    onClick = { controller.play(track, list) },
+                    index = if (kind == CollectionKind.TopSongs) index else null,
+                    showArtwork = kind != CollectionKind.TopSongs,
+                    isActive = track.id == currentId,
+                    onMore = { controller.sheet = CodaSheetState.TrackMenu(track) },
+                    modifier = Modifier.padding(horizontal = 8.dp),
+                )
+            }
+        }
+    }
+}
+
+private data class PlaylistCell(
+    val title: String,
+    val subtitle: String,
+    val track: Track?,
+    val seed: String,
+    val glyph: ImageVector,
+    val accent: Boolean,
+    val onClick: () -> Unit,
+)
