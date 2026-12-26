@@ -81,6 +81,7 @@ fun NowPlayingScreen(
     controller: PlayerController,
     onBack: () -> Unit,
     onOpenLyrics: () -> Unit,
+    onOpenArtist: ((String) -> Unit)? = null,
 ) {
     val track = controller.currentTrack ?: return
     val context = LocalContext.current
@@ -219,6 +220,7 @@ fun NowPlayingScreen(
                         NowTitleRow(
                             track = track,
                             liked = liked,
+                            onArtist = onOpenArtist?.let { open -> { open(track.artist) } },
                             onLike = {
                                 LikedStore.toggle(context, track.id)
                                 haptics(HapticKind.Tick)
@@ -303,19 +305,47 @@ fun NowPlayingScreen(
 private fun NowTitleRow(
     track: Track,
     liked: Boolean,
+    onArtist: (() -> Unit)?,
     onLike: () -> Unit,
     onMenuOpen: () -> Unit,
     onMenuAnchor: (LayoutCoordinates) -> Unit,
 ) {
     Column(Modifier.fillMaxWidth()) {
-        Text(
-            text = track.artist,
-            style = MaterialTheme.typography.bodyMedium,
-            color = Color.White.copy(alpha = 0.74f),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.fillMaxWidth(),
-        )
+        if (onArtist != null) {
+            // The artist line is a link to the artist page, marked with a small
+            // chevron so the tap target is easy to find.
+            Row(
+                modifier = Modifier
+                    .clip(CircleShape)
+                    .clickable(role = Role.Button, onClick = onArtist)
+                    .padding(end = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = track.artist,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = Color.White.copy(alpha = 0.82f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false),
+                )
+                Icon(
+                    imageVector = Icons.AutoMirrored.Rounded.ChevronRight,
+                    contentDescription = "Open artist",
+                    tint = Color.White.copy(alpha = 0.62f),
+                    modifier = Modifier.size(18.dp),
+                )
+            }
+        } else {
+            Text(
+                text = track.artist,
+                style = MaterialTheme.typography.bodyMedium,
+                color = Color.White.copy(alpha = 0.74f),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,

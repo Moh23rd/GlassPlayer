@@ -6,7 +6,9 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -34,6 +36,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
@@ -111,7 +114,11 @@ import kotlin.math.abs
  * local file or search the chosen lyrics folder. Tapping a line seeks to it.
  */
 @Composable
-fun LyricsScreen(controller: PlayerController, onBack: () -> Unit) {
+fun LyricsScreen(
+    controller: PlayerController,
+    onBack: () -> Unit,
+    onOpenArtist: ((String) -> Unit)? = null,
+) {
     val track = controller.currentTrack ?: return
     val context = LocalContext.current
     val notify = rememberNotifier()
@@ -285,14 +292,39 @@ fun LyricsScreen(controller: PlayerController, onBack: () -> Unit) {
                             .fillMaxWidth()
                             .padding(horizontal = 20.dp),
                     ) {
-                        Text(
-                            text = track.artist,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = Color.White.copy(alpha = 0.74f),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.fillMaxWidth(),
-                        )
+                        if (onOpenArtist != null) {
+                            Row(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(50))
+                                    .clickable { onOpenArtist(track.artist) }
+                                    .padding(end = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    text = track.artist,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = Color.White.copy(alpha = 0.82f),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f, fill = false),
+                                )
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Rounded.ChevronRight,
+                                    contentDescription = "Open artist",
+                                    tint = Color.White.copy(alpha = 0.62f),
+                                    modifier = Modifier.size(18.dp),
+                                )
+                            }
+                        } else {
+                            Text(
+                                text = track.artist,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = Color.White.copy(alpha = 0.74f),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                        }
                         MarqueeText(
                             text = track.title,
                             style = MaterialTheme.typography.titleLarge,
@@ -549,8 +581,7 @@ private fun LyricsLineRow(
     )
     val scale = settings.fontSize.scale
     val baseStyle = when {
-        isActive -> MaterialTheme.typography.titleLarge
-        isBackground -> MaterialTheme.typography.bodyMedium
+        isBackground && !isActive -> MaterialTheme.typography.bodyMedium
         else -> MaterialTheme.typography.bodyLarge
     }
     val style = baseStyle.copy(
@@ -561,13 +592,29 @@ private fun LyricsLineRow(
             null
         },
     )
-    val color = when {
+    val targetColor = when {
         !synced -> Color.White.copy(alpha = if (isBackground) 0.6f else 0.88f)
         isActive && wordsHighlighted -> Color.White.copy(alpha = 0.66f)
         isActive -> highlightColor
         isBackground -> Color.White.copy(alpha = 0.38f)
         else -> Color.White.copy(alpha = 0.55f)
     }
+    val reduced = rememberReducedMotion()
+    val color by animateColorAsState(
+        targetValue = targetColor,
+        animationSpec = NacreTween.colour(reduced),
+        label = "lyricsColor",
+    )
+    // The active line lifts to the title size with a soft spring instead of
+    // jumping there. Every synced line keeps the same slot height, so a line
+    // change is a smooth swell and never a layout jump.
+    val titleEmphasis = MaterialTheme.typography.titleLarge.fontSize.value /
+        MaterialTheme.typography.bodyLarge.fontSize.value
+    val emphasis by animateFloatAsState(
+        targetValue = if (isActive) titleEmphasis.coerceAtLeast(1f) else 1f,
+        animationSpec = NacreSpring.gentle(reduced),
+        label = "lyricsEmphasis",
+    )
     val textAlign = when {
         !synced -> TextAlign.Start
         isBackground -> TextAlign.Center
@@ -585,7 +632,6 @@ private fun LyricsLineRow(
     } else {
         0f
     }
-    val reduced = rememberReducedMotion()
     val blurRadius by animateDpAsState(
         targetValue = blurTarget.dp,
         animationSpec = NacreTween.blend(reduced),
@@ -597,11 +643,15 @@ private fun LyricsLineRow(
         style = style,
         color = color,
         fontWeight = if (isActive) FontWeight.SemiBold else null,
-        fontStyle = if (isBackground) FontStyle.Italic else null,
+        fontStyle = if (isBackground && !isActive) FontStyle.Italic else null,
         textAlign = textAlign,
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(16.dp))
+            .graphicsLayer {
+                scaleX = emphasis
+                scaleY = emphasis
+            }
             .then(if (blurRadius > 0.dp) Modifier.blur(blurRadius) else Modifier)
             .clickable(onClick = onTap)
             .padding(horizontal = 8.dp, vertical = 6.dp),

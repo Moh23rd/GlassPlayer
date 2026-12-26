@@ -2,6 +2,7 @@ package app.nacre.player.ui
 
 import app.nacre.player.ui.icons.GenIcons as Icons
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,6 +20,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -32,6 +34,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import app.nacre.player.data.Track
 import app.nacre.player.library.FolderNode
@@ -105,6 +108,7 @@ fun GlassScope.LibraryDetailScreen(
     onOpenNowPlaying: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenPlaylistEq: (String) -> Unit,
+    onOpenArtist: (String) -> Unit = {},
 ) {
     val filter = AppSettings.libraryFilterState
     val parsing = AppSettings.artistParsingState
@@ -112,7 +116,7 @@ fun GlassScope.LibraryDetailScreen(
         if (applyFilters) applyLibraryFilters(tracks, filter, parsing) else tracks
     }
     when (detail) {
-        is LibraryDetail.Album -> AlbumDetail(controller, visibleTracks, detail.key, onBack, onOpenNowPlaying, onOpenSettings)
+        is LibraryDetail.Album -> AlbumDetail(controller, visibleTracks, detail.key, onBack, onOpenNowPlaying, onOpenSettings, onOpenArtist)
         is LibraryDetail.Artist -> ArtistDetail(controller, visibleTracks, detail.name, onBack, onOpenNowPlaying, onOpenSettings)
         is LibraryDetail.Genre -> GenreDetail(controller, visibleTracks, detail.name, onBack, onOpenNowPlaying, onOpenSettings)
         is LibraryDetail.Folder -> FolderDetail(controller, visibleTracks, detail.path, onBack, onOpenDetail, onOpenNowPlaying, onOpenSettings)
@@ -190,6 +194,7 @@ private fun GlassScope.AlbumDetail(
     onBack: () -> Unit,
     onOpenNowPlaying: () -> Unit,
     onOpenSettings: () -> Unit,
+    onOpenArtist: (String) -> Unit = {},
 ) {
     val parsing = AppSettings.artistParsingState
     val album = remember(tracks, key, parsing) { groupAlbums(tracks, parsing).firstOrNull { it.key == key } }
@@ -238,13 +243,30 @@ private fun GlassScope.AlbumDetail(
                                 maxLines = 2,
                                 overflow = TextOverflow.Ellipsis,
                             )
-                            Text(
-                                text = album.artist,
-                                style = MaterialTheme.typography.bodyLarge,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
+                            // The artist line under the album title opens the
+                            // artist page; the chevron marks it as a link.
+                            Row(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(50))
+                                    .clickable { onOpenArtist(album.artist) }
+                                    .padding(end = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    text = album.artist,
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f, fill = false),
+                                )
+                                Icon(
+                                    imageVector = Icons.Rounded.ChevronRight,
+                                    contentDescription = "Open artist",
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                            }
                             Text(
                                 text = "${songCountLabel(album.tracks.size)} · ${formatTotalDuration(album.tracks.sumOf { it.durationMs })}",
                                 style = MaterialTheme.typography.bodySmall,

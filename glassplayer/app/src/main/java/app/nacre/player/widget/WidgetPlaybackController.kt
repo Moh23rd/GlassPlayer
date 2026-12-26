@@ -378,6 +378,6 @@ class WidgetPlaybackController(
         const val TICK_MS = 250L
 
         /** How often the progress bars redraw while music plays. */
-        const val PROGRESS_REFRESH_MS = 10_000L
+        const val PROGRESS_REFRESH_MS = 1_000L
     }
 }

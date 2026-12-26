@@ -307,6 +307,13 @@ fun AppShell(player: PlayerController) {
         detailFromTab = from
     }
 
+    // An artist name on Now Playing or Lyrics opens the artist page in the tab
+    // the listener came from.
+    val openArtistFromOverlay: (String) -> Unit = { name ->
+        overlay = Overlay.None
+        openDetail(LibraryDetail.Artist(name), currentTab)
+    }
+
     val closeDetail: () -> Unit = {
         val current = detail
         if (current is LibraryDetail.Folder && current.path.isNotEmpty()) {
@@ -445,6 +452,7 @@ fun AppShell(player: PlayerController) {
                                     onOpenNowPlaying = { overlay = Overlay.NowPlaying },
                                     onOpenSettings = { overlay = Overlay.Settings },
                                     onOpenPlaylistEq = { id -> eqPlaylistId = id },
+                                    onOpenArtist = { name -> detail = LibraryDetail.Artist(name) },
                                 )
 
                                 page.tab == AppTab.Home -> HomeTab(
@@ -580,9 +588,14 @@ fun AppShell(player: PlayerController) {
                                 controller = player,
                                 onBack = { overlay = Overlay.None },
                                 onOpenLyrics = { overlay = Overlay.Lyrics },
+                                onOpenArtist = openArtistFromOverlay,
                             )
                         } else if (overlay == Overlay.Lyrics) {
-                            LyricsScreen(controller = player, onBack = { overlay = Overlay.NowPlaying })
+                            LyricsScreen(
+                                controller = player,
+                                onBack = { overlay = Overlay.NowPlaying },
+                                onOpenArtist = openArtistFromOverlay,
+                            )
                         }
                     }
                 }
@@ -613,10 +626,12 @@ fun AppShell(player: PlayerController) {
                         controller = player,
                         onBack = { overlay = Overlay.None },
                         onOpenLyrics = { overlay = Overlay.Lyrics },
+                        onOpenArtist = openArtistFromOverlay,
                     )
                     Overlay.Lyrics -> LyricsScreen(
                         controller = player,
                         onBack = { overlay = Overlay.NowPlaying },
+                        onOpenArtist = openArtistFromOverlay,
                     )
                     Overlay.Settings -> SettingsScreen(
                         controller = player,
