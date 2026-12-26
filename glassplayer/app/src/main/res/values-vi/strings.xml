@@ -19,7 +19,6 @@
     <string name="card_mini_player">Trình phát nhỏ</string>
     <string name="card_gestures">Cử chỉ</string>
     <string name="card_layout">Bố cục</string>
-    <string name="card_app_icon">Biểu tượng ứng dụng</string>
     <string name="card_app_shell">Khung ứng dụng</string>
     <string name="card_home">Trang chủ</string>
     <string name="card_your_mix">Mix của bạn</string>
@@ -87,6 +86,7 @@
     <string name="licences_mit">Giấy phép MIT</string>
     <string name="licences_apache">Giấy phép Apache 2.0</string>
     <string name="licences_isc">ISC License</string>
+    <string name="licences_ofl">SIL Open Font License 1.1</string>
     <string name="licences_full_note">Toàn văn giấy phép nằm trong tệp LICENSE và NOTICE của dự án.</string>
     <string name="capabilities_intro">Điện thoại này hỗ trợ gì cho phát cục bộ. Đọc từ điện thoại, không cần mạng.</string>
     <string name="cap_device">Thiết bị</string>

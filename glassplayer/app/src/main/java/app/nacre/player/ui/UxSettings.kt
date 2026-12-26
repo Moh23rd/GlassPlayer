@@ -2,7 +2,7 @@
 
 package app.nacre.player.ui
 
-import app.nacre.player.ui.icons.Lucide as Icons
+import app.nacre.player.ui.icons.GenIcons as Icons
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -309,7 +309,7 @@ fun LayoutSection() {
         )
         UxToggle(
             title = "System font",
-            body = "Use the phone's system font. Turn off for the app's tighter type style.",
+            body = "Use the phone's system font. Turn off for Allo, the app's own typeface.",
             checked = settings.systemFont,
             onChange = { on -> update { it.copy(systemFont = on) } },
         )

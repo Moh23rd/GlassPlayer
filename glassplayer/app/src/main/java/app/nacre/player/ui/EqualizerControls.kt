@@ -1,6 +1,6 @@
 package app.nacre.player.ui
 
-import app.nacre.player.ui.icons.Lucide as Icons
+import app.nacre.player.ui.icons.GenIcons as Icons
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -197,7 +197,7 @@ fun EqualizerSheet(controller: PlayerController, onDismiss: () -> Unit) {
                     imageVector = Icons.Rounded.Equalizer,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(28.dp),
+                    modifier = Modifier.size(NacreIconSize.large),
                 )
                 Text(
                     text = "Equaliser",

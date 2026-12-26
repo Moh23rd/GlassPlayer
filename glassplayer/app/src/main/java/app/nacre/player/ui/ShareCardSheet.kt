@@ -1,6 +1,6 @@
 package app.nacre.player.ui
 
-import app.nacre.player.ui.icons.Lucide as Icons
+import app.nacre.player.ui.icons.GenIcons as Icons
 
 import android.content.Intent
 import androidx.compose.foundation.background
@@ -310,7 +310,7 @@ private fun ShareCardPreview(content: ShareCardContent, track: Track?) {
         modifier = Modifier
             .fillMaxWidth(0.62f)
             .aspectRatio(content.size.width.toFloat() / content.size.height.toFloat())
-            .clip(RoundedCornerShape(18.dp))
+            .clip(RoundedCornerShape(16.dp))
             .background(Brush.linearGradient(listOf(Color(style.topColor), Color(style.bottomColor))))
             .padding(14.dp),
     ) {

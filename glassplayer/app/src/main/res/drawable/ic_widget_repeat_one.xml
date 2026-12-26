@@ -1,38 +1,30 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Lucide icon (lucide-static v1.96.0, ISC): one 24dp grid, 2px stroke. -->
+<!-- Generative icon (generativeicons.com, MIT): 32 px grid, rest pose. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
-    android:viewportWidth="24"
-    android:viewportHeight="24">
+    android:viewportWidth="32"
+    android:viewportHeight="32">
     <path
-        android:pathData="m17 2 4 4-4 4"
+        android:pathData="M24 15 L24 19.5 C24 22 22 24 19.5 24 L9.8 24"
         android:strokeColor="#FFFFFFFF"
-        android:strokeWidth="2"
+        android:strokeWidth="2.6"
         android:strokeLineCap="round"
-        android:strokeLineJoin="round" />
+        android:strokeLineJoin="round"
+        />
     <path
-        android:pathData="M3 11v-1a4 4 0 0 1 4-4h14"
+        android:pathData="M8 17 L8 12.5 C8 10 10 8 12.5 8 L22.2 8"
         android:strokeColor="#FFFFFFFF"
-        android:strokeWidth="2"
+        android:strokeWidth="2.6"
         android:strokeLineCap="round"
-        android:strokeLineJoin="round" />
+        android:strokeLineJoin="round"
+        />
     <path
-        android:pathData="m7 22-4-4 4-4"
-        android:strokeColor="#FFFFFFFF"
-        android:strokeWidth="2"
-        android:strokeLineCap="round"
-        android:strokeLineJoin="round" />
+        android:pathData="M11.4 26.6 C11.4 27.13 11.19 27.24 10.77 26.9 L7.73 24.5 C7.31 24.17 7.31 23.84 7.73 23.5 L10.77 21.1 C11.19 20.77 11.4 20.87 11.4 21.4 L11.4 26.6 Z"
+        android:fillColor="#FFFFFFFF"
+        />
     <path
-        android:pathData="M21 13v1a4 4 0 0 1-4 4H3"
-        android:strokeColor="#FFFFFFFF"
-        android:strokeWidth="2"
-        android:strokeLineCap="round"
-        android:strokeLineJoin="round" />
-    <path
-        android:pathData="M11 10h1v4"
-        android:strokeColor="#FFFFFFFF"
-        android:strokeWidth="2"
-        android:strokeLineCap="round"
-        android:strokeLineJoin="round" />
+        android:pathData="M20.6 5.4 C20.6 4.87 20.81 4.77 21.23 5.1 L24.27 7.5 C24.69 7.84 24.69 8.16 24.27 8.5 L21.23 10.9 C20.81 11.23 20.6 11.13 20.6 10.6 L20.6 5.4 Z"
+        android:fillColor="#FFFFFFFF"
+        />
 </vector>

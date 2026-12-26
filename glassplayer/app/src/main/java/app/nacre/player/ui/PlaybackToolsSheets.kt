@@ -1,6 +1,6 @@
 package app.nacre.player.ui
 
-import app.nacre.player.ui.icons.Lucide as Icons
+import app.nacre.player.ui.icons.GenIcons as Icons
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -94,7 +94,7 @@ fun SpeedSheet(controller: PlayerController, onDismiss: () -> Unit) {
                     imageVector = Icons.Rounded.Speed,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(28.dp),
+                    modifier = Modifier.size(NacreIconSize.large),
                 )
                 Text(
                     text = "Playback speed",
@@ -297,7 +297,7 @@ fun ABRepeatSheet(controller: PlayerController, onDismiss: () -> Unit) {
                     imageVector = Icons.Rounded.Loop,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(28.dp),
+                    modifier = Modifier.size(NacreIconSize.large),
                 )
                 Text(
                     text = "A-B repeat",

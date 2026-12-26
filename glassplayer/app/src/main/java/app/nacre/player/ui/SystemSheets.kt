@@ -1,6 +1,6 @@
 package app.nacre.player.ui
 
-import app.nacre.player.ui.icons.Lucide as Icons
+import app.nacre.player.ui.icons.GenIcons as Icons
 
 import android.content.Context
 import android.content.Intent
@@ -67,7 +67,7 @@ fun OutputSheet(controller: PlayerController, onDismiss: () -> Unit) {
                     imageVector = Icons.Rounded.Speaker,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(28.dp),
+                    modifier = Modifier.size(NacreIconSize.large),
                 )
                 Text(
                     text = "Play on",

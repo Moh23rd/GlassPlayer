@@ -101,7 +101,7 @@ class UxSegment15Test {
         assertEquals(InterfaceScale.Default, s.interfaceScale)
         assertTrue(s.smoothCorners)
         assertFalse(s.showScrollbar)
-        assertTrue(s.systemFont)
+        assertFalse(s.systemFont)
     }
 
     @Test

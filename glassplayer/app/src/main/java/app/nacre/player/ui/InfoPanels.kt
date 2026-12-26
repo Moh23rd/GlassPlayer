@@ -182,6 +182,7 @@ private fun LicencesContent() {
                             LicenceKind.Mit -> R.string.licences_mit
                             LicenceKind.Apache -> R.string.licences_apache
                             LicenceKind.Isc -> R.string.licences_isc
+                            LicenceKind.Ofl -> R.string.licences_ofl
                         },
                     ),
                     style = MaterialTheme.typography.bodyMedium,

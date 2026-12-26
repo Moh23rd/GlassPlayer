@@ -95,7 +95,7 @@ data class UxSettings(
     val interfaceScale: InterfaceScale = InterfaceScale.Default,
     val smoothCorners: Boolean = true,
     val showScrollbar: Boolean = false,
-    val systemFont: Boolean = true,
+    val systemFont: Boolean = false,
 )
 
 /**

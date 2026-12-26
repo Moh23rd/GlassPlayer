@@ -1,6 +1,6 @@
 package app.nacre.player.ui
 
-import app.nacre.player.ui.icons.Lucide as Icons
+import app.nacre.player.ui.icons.GenIcons as Icons
 
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -336,10 +336,6 @@ private fun settingsCategories(
             "language system default english locale app language",
         ) { LanguageSection() },
         resCard(
-            "app_icon", R.string.card_app_icon, "App icon",
-            "app icon launcher logo export png home screen icon",
-        ) { AppIconSection() },
-        resCard(
             "app_shell", R.string.card_app_shell, "App shell",
             "app shell bottom tabs bar default tab navigation",
         ) { AppShellSection() },
@@ -646,7 +642,7 @@ private fun GlassScope.GlassBackPill(label: String, onClick: () -> Unit) {
             imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
             contentDescription = null,
             tint = colours.accent,
-            modifier = Modifier.size(18.dp),
+            modifier = Modifier.size(NacreIconSize.medium),
         )
         Text(
             text = label,
@@ -835,7 +831,7 @@ private fun SettingsCategoryRow(
                 imageVector = category.icon,
                 contentDescription = null,
                 tint = Color.White,
-                modifier = Modifier.size(22.dp),
+                modifier = Modifier.size(NacreIconSize.large),
             )
         }
         Spacer(Modifier.width(14.dp))
@@ -938,7 +934,7 @@ private fun SearchResults(
                                 Box(
                                     modifier = Modifier
                                         .size(36.dp)
-                                        .clip(RoundedCornerShape(10.dp))
+                                        .clip(RoundedCornerShape(12.dp))
                                         .background(category.tile),
                                     contentAlignment = Alignment.Center,
                                 ) {

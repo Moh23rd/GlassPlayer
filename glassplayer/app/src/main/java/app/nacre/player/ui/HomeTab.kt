@@ -52,7 +52,7 @@ import app.nacre.player.stats.periodStats
 import app.nacre.player.stats.playsLabel
 import app.nacre.player.stats.recentlyPlayed
 import app.nacre.player.stats.smartMix
-import app.nacre.player.ui.icons.Lucide as Icons
+import app.nacre.player.ui.icons.GenIcons as Icons
 import dev.supergooey.materialglass.glass.GlassScope
 import java.time.LocalDate
 import java.time.YearMonth
@@ -473,7 +473,7 @@ private fun TrackTile(
     Column(
         modifier = modifier
             .width(size)
-            .clip(RoundedCornerShape(18.dp))
+            .clip(RoundedCornerShape(16.dp))
             .clickable(onClick = onClick)
             .padding(bottom = 4.dp),
     ) {

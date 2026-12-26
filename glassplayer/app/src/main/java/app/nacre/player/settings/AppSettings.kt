@@ -8,7 +8,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import com.materialkolor.PaletteStyle
-import app.nacre.player.artwork.AppIcon
 import app.nacre.player.artwork.ArtPaletteEntry
 import app.nacre.player.artwork.ArtworkSettings
 import app.nacre.player.artwork.NowPlayingSettings
@@ -176,7 +175,6 @@ object AppSettings {
     private const val KEY_ARTWORK_SETTINGS = "artwork_settings"
     private const val KEY_ARTWORK_FOLDER_URI = "artwork_folder_uri"
     private const val KEY_ART_PALETTE_CACHE = "art_palette_cache"
-    private const val KEY_APP_ICON = "app_icon"
 
     /** In-process copy of the Keep screen awake switch, so the player screen reacts at once. */
     var keepScreenAwakeState by mutableStateOf(false)
@@ -278,10 +276,6 @@ object AppSettings {
     var artPaletteEntriesState by mutableStateOf<List<ArtPaletteEntry>>(emptyList())
         private set
 
-    /** The chosen launcher icon. */
-    var appIconState by mutableStateOf(AppIcon.Default)
-        private set
-
     /** The palette styles offered in Settings, with plain names. */
     val styles: List<Pair<PaletteStyle, String>> = listOf(
         PaletteStyle.TonalSpot to "Calm",
@@ -317,9 +311,6 @@ object AppSettings {
         artworkSettingsState = decodeArtworkSettings(prefs.getString(KEY_ARTWORK_SETTINGS, null))
             .copy(artworkFolderUri = artworkFolder)
         artPaletteEntriesState = decodeArtPaletteCache(prefs.getString(KEY_ART_PALETTE_CACHE, null))
-        appIconState = AppIcon.entries.firstOrNull {
-            it.name == prefs.getString(KEY_APP_ICON, null)
-        } ?: AppIcon.Default
         val styleName = prefs.getString(KEY_STYLE, null)
         PaletteStyle.entries.firstOrNull { it.name == styleName }?.let { ThemeSettings.style = it }
         keepScreenAwakeState = prefs.getBoolean(KEY_KEEP_SCREEN_AWAKE, false)
@@ -472,13 +463,6 @@ object AppSettings {
             if (entries.isEmpty()) remove(KEY_ART_PALETTE_CACHE)
             else putString(KEY_ART_PALETTE_CACHE, encodeArtPaletteCache(entries))
         }.apply()
-    }
-
-    /** Saves the chosen launcher icon. */
-    fun setAppIcon(context: Context, icon: AppIcon) {
-        if (icon == appIconState) return
-        appIconState = icon
-        prefs(context).edit().putString(KEY_APP_ICON, icon.name).apply()
     }
 
     /** Whether a countdown sleep timer fades the volume out before pausing. */

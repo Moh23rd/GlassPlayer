@@ -1,6 +1,5 @@
 package app.nacre.player
 
-import app.nacre.player.artwork.AppIcon
 import app.nacre.player.artwork.ArtPalette
 import app.nacre.player.artwork.ArtPaletteEntry
 import app.nacre.player.artwork.ArtworkFolderIndex
@@ -13,7 +12,6 @@ import app.nacre.player.artwork.NowPlayingSettings
 import app.nacre.player.artwork.PaletteAccuracy
 import app.nacre.player.artwork.THEME_PRESETS
 import app.nacre.player.artwork.albumFolderKey
-import app.nacre.player.artwork.appIconAlias
 import app.nacre.player.artwork.artGradient
 import app.nacre.player.artwork.artistFileKey
 import app.nacre.player.artwork.artistImageKeysFor
@@ -283,17 +281,10 @@ class ArtworkSegment14Test {
     }
 
     @Test
-    fun presetsAndIconsAreDistinct() {
+    fun presetsAreDistinct() {
         assertEquals(6, THEME_PRESETS.size)
         assertEquals(6, THEME_PRESETS.map { it.id }.distinct().size)
         assertEquals(0xFF2F6B58, THEME_PRESETS.first().seedArgb)
-        assertEquals(6, AppIcon.entries.size)
-        assertEquals(5, AppIcon.entries.count { it != AppIcon.Default })
-        assertEquals(6, AppIcon.entries.map { it.aliasSuffix }.distinct().size)
-        val aliases = AppIcon.entries.map { appIconAlias(it) }
-        assertEquals(6, aliases.distinct().size)
-        assertTrue(aliases.all { it.startsWith("app.nacre.player.") })
-        assertNotNull(AppIcon.entries.firstOrNull { appIconAlias(it) == "app.nacre.player.IconMoon" })
     }
 
     // --- Cache trimming -----------------------------------------------------------------

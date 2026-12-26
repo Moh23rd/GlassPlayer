@@ -31,7 +31,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.nacre.player.shell.AppTab
-import app.nacre.player.ui.icons.Lucide as Icons
+import app.nacre.player.ui.icons.GenIcons as Icons
 
 /**
  * The persistent navigation rail for medium-wide screens and tablets. It is
@@ -102,7 +102,7 @@ private fun RailItem(icon: ImageVector, label: String, selected: Boolean, onClic
     Column(
         modifier = Modifier
             .width(68.dp)
-            .clip(RoundedCornerShape(14.dp))
+            .clip(RoundedCornerShape(16.dp))
             .clickable(role = Role.Tab, onClick = onClick)
             .padding(vertical = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally,

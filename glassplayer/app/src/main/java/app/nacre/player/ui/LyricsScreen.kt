@@ -1,13 +1,12 @@
 package app.nacre.player.ui
 
-import app.nacre.player.ui.icons.Lucide as Icons
+import app.nacre.player.ui.icons.GenIcons as Icons
 
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
@@ -203,8 +202,8 @@ fun LyricsScreen(controller: PlayerController, onBack: () -> Unit) {
         if (!overlays.anyOpen) controlsVisible = true
     }
     val chromeVisible = !settings.immersiveMode || controlsVisible
-    val chromeEnter = if (reduced) fadeIn(tween(0)) else fadeIn()
-    val chromeExit = if (reduced) fadeOut(tween(0)) else fadeOut()
+    val chromeEnter = fadeIn(NacreTween.enter(reduced))
+    val chromeExit = fadeOut(NacreTween.exit(reduced))
 
     val searchFolder: () -> Unit = {
         if (folderUri.isNotBlank() && !scanningFolder) {
@@ -554,7 +553,7 @@ private fun LyricsLineRow(
     val reduced = rememberReducedMotion()
     val blurRadius by animateDpAsState(
         targetValue = blurTarget.dp,
-        animationSpec = tween(durationMillis = if (reduced) 0 else 220),
+        animationSpec = NacreTween.blend(reduced),
         label = "lyricsBlur",
     )
 

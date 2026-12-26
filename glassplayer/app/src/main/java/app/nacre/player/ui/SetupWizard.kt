@@ -58,7 +58,7 @@ import app.nacre.player.onboarding.SetupStep
 import app.nacre.player.onboarding.sanitizeSetupStep
 import app.nacre.player.onboarding.stepAfter
 import app.nacre.player.settings.AppSettings
-import app.nacre.player.ui.icons.Lucide as Icons
+import app.nacre.player.ui.icons.GenIcons as Icons
 import dev.supergooey.materialglass.ui.theme.ThemeMode
 import dev.supergooey.materialglass.ui.theme.ThemeSettings
 
@@ -306,7 +306,7 @@ private fun SetupHeader(mark: Boolean, title: String, body: String) {
             Box(
                 modifier = Modifier
                     .size(84.dp)
-                    .clip(RoundedCornerShape(22.dp))
+                    .clip(RoundedCornerShape(20.dp))
                     .background(Color(0xFF0C1F19)),
                 contentAlignment = Alignment.Center,
             ) {
@@ -335,7 +335,7 @@ private fun SetupHeader(mark: Boolean, title: String, body: String) {
 
 @Composable
 private fun PermissionButton(granted: Boolean, label: String, onClick: () -> Unit) {
-    val shape = RoundedCornerShape(14.dp)
+    val shape = RoundedCornerShape(16.dp)
     FilledTonalButton(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth(),

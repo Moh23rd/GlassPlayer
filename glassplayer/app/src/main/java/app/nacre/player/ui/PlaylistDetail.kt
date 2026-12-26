@@ -1,6 +1,6 @@
 package app.nacre.player.ui
 
-import app.nacre.player.ui.icons.Lucide as Icons
+import app.nacre.player.ui.icons.GenIcons as Icons
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -541,7 +541,7 @@ private fun PlaylistSongRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(22.dp))
+            .clip(RoundedCornerShape(20.dp))
             .clickable(onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -576,7 +576,7 @@ private fun PlaylistSongRow(
                 tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier
                     .padding(end = 6.dp)
-                    .size(18.dp),
+                    .size(NacreIconSize.medium),
             )
         }
         Text(
@@ -813,7 +813,7 @@ private fun AddSongsDialog(
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .clip(RoundedCornerShape(14.dp))
+                                    .clip(RoundedCornerShape(16.dp))
                                     .clickable { toggle() }
                                     .padding(vertical = 4.dp),
                                 verticalAlignment = Alignment.CenterVertically,

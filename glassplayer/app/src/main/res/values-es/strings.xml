@@ -19,7 +19,6 @@
     <string name="card_mini_player">Mini-reproductor</string>
     <string name="card_gestures">Gestos</string>
     <string name="card_layout">Diseño</string>
-    <string name="card_app_icon">Icono de la app</string>
     <string name="card_app_shell">Estructura de la app</string>
     <string name="card_home">Inicio</string>
     <string name="card_your_mix">Tu mezcla</string>
@@ -87,6 +86,7 @@
     <string name="licences_mit">Licencia MIT</string>
     <string name="licences_apache">Licencia Apache 2.0</string>
     <string name="licences_isc">ISC License</string>
+    <string name="licences_ofl">SIL Open Font License 1.1</string>
     <string name="licences_full_note">Los textos completos de las licencias están en los archivos LICENSE y NOTICE del proyecto.</string>
     <string name="capabilities_intro">Lo que admite este teléfono para la reproducción local. Leído del teléfono, sin red.</string>
     <string name="cap_device">Dispositivo</string>

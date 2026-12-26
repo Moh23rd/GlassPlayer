@@ -9,11 +9,8 @@ import android.os.Looper
 import android.provider.Settings
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -79,7 +76,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
 import androidx.core.view.WindowCompat
-import app.nacre.player.ui.icons.Lucide as Icons
+import app.nacre.player.ui.icons.GenIcons as Icons
 import dev.supergooey.materialglass.components.GlassButtonSize
 import dev.supergooey.materialglass.components.GlassIconButton
 import dev.supergooey.materialglass.glass.GlassScope
@@ -117,7 +114,7 @@ object NacreRadius {
     val pill: Dp = 50.dp
 }
 
-/** Lucide icons use the 24 dp grid. UI icons are placed on these four steps only. */
+/** Generative icons use the 32 px grid. UI icons are placed on these four steps only. */
 object NacreIconSize {
     val small: Dp = 16.dp
     val medium: Dp = 20.dp
@@ -513,7 +510,7 @@ fun NacreLoading(message: String, modifier: Modifier = Modifier, tint: Color = M
     val phase by transition.animateFloat(
         initialValue = 0f,
         targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(1100), RepeatMode.Restart),
+        animationSpec = infiniteRepeatable(NacreTween.ambient(NacreTime.Ambient), RepeatMode.Restart),
         label = "nacreLoadingPhase",
     )
     Column(
@@ -585,7 +582,7 @@ fun NowPlayingBars(modifier: Modifier = Modifier, tint: Color = MaterialTheme.co
     val phase by transition.animateFloat(
         initialValue = 0f,
         targetValue = 2f * kotlin.math.PI.toFloat(),
-        animationSpec = infiniteRepeatable(tween(1300), RepeatMode.Restart),
+        animationSpec = infiniteRepeatable(NacreTween.ambient(1300), RepeatMode.Restart),
         label = "nacreBarsPhase",
     )
     val levels = floatArrayOf(0.48f, 0.88f, 0.64f, 1.0f)

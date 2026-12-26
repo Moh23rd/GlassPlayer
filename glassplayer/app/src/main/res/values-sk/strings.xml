@@ -19,7 +19,6 @@
     <string name="card_mini_player">Miniprehrávač</string>
     <string name="card_gestures">Gesty</string>
     <string name="card_layout">Rozloženie</string>
-    <string name="card_app_icon">Ikona aplikácie</string>
     <string name="card_app_shell">Rozhranie aplikácie</string>
     <string name="card_home">Domov</string>
     <string name="card_your_mix">Váš mix</string>
@@ -87,6 +86,7 @@
     <string name="licences_mit">Licencia MIT</string>
     <string name="licences_apache">Licencia Apache 2.0</string>
     <string name="licences_isc">ISC License</string>
+    <string name="licences_ofl">SIL Open Font License 1.1</string>
     <string name="licences_full_note">Úplné texty licencií sú v súboroch LICENSE a NOTICE projektu.</string>
     <string name="capabilities_intro">Čo tento telefón podporuje pri miestnom prehrávaní. Načítané z telefónu bez siete.</string>
     <string name="cap_device">Zariadenie</string>

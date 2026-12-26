@@ -1,6 +1,6 @@
 package app.nacre.player.ui
 
-import app.nacre.player.ui.icons.Lucide as Icons
+import app.nacre.player.ui.icons.GenIcons as Icons
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -83,7 +83,7 @@ fun BookmarkSheet(controller: PlayerController, onDismiss: () -> Unit) {
                 modifier = Modifier.fillMaxWidth(),
                 placeholder = { Text("Name (optional)") },
                 singleLine = true,
-                shape = RoundedCornerShape(18.dp),
+                shape = RoundedCornerShape(16.dp),
             )
             Button(
                 onClick = {

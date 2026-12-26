@@ -68,19 +68,3 @@ val THEME_PRESETS: List<ThemePreset> = listOf(
     ThemePreset("mono", "Mono", 0xFF4A4A55, PaletteStyle.Monochrome),
 )
 
-/**
- * The launcher icons the listener can pick: the Pearl mark and five
- * alternates drawn in the same one-ink geometric language. [aliasSuffix]
- * names the enabled launcher alias in the manifest.
- */
-enum class AppIcon(val label: String, val aliasSuffix: String) {
-    Default("Pearl", "IconDefault"),
-    Wave("Waveform", "IconWave"),
-    Disc("Disc", "IconDisc"),
-    Glass("Dew", "IconGlass"),
-    Spark("Spark", "IconSpark"),
-    Moon("Moon", "IconMoon"),
-}
-
-/** The full class name of the manifest alias for [icon]. */
-fun appIconAlias(icon: AppIcon): String = "app.nacre.player.${icon.aliasSuffix}"
