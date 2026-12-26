@@ -50,53 +50,8 @@ import app.nacre.player.settings.LikedStore
 import app.nacre.player.stats.playsLabel
 import app.nacre.player.stats.recentlyPlayed
 import app.nacre.player.stats.topSongs
-import app.nacre.player.ui.glass.GlassButton
-import app.nacre.player.ui.glass.GlassButtonSize
-import app.nacre.player.ui.glass.GlassIconButton
-import app.nacre.player.ui.glass.GlassIconPosition
-import app.nacre.player.ui.glass.GlassMaterial
-import app.nacre.player.ui.glass.GlassShadow
-import app.nacre.player.ui.glass.glassShadow
 import app.nacre.player.ui.theme.CodaTheme
 import app.nacre.player.ui.theme.CodaType
-
-/**
- * Primary action of a detail page: the kit's tinted glass in the app accent —
- * it takes the colour and adds light and shadow. The one primary action per row.
- */
-@Composable
-private fun DetailPlayButton(onClick: () -> Unit) {
-    GlassButton(
-        text = "Play",
-        onClick = onClick,
-        icon = CodaFilledIcons.Play,
-        iconPosition = GlassIconPosition.Start,
-        size = GlassButtonSize.Lg,
-        material = GlassMaterial.Tinted,
-        tint = CodaTheme.colors.accent,
-        modifier = Modifier.glassShadow(RoundedCornerShape(50), GlassShadow.Control),
-    )
-}
-
-/** Secondary action of a detail page: a clear glass icon button, 48 dp, 8 dp from its neighbours. */
-@Composable
-private fun DetailGlassIcon(
-    icon: ImageVector,
-    contentDescription: String,
-    onClick: () -> Unit,
-    active: Boolean = false,
-) {
-    GlassIconButton(
-        icon = icon,
-        contentDescription = contentDescription,
-        onClick = onClick,
-        size = 48.dp,
-        iconSize = 21.dp,
-        material = if (active) GlassMaterial.Tinted else GlassMaterial.Clear,
-        tint = CodaTheme.colors.accent,
-        modifier = Modifier.glassShadow(RoundedCornerShape(50), GlassShadow.Control),
-    )
-}
 
 /** Top row of a detail page: back button and, optionally, an in-page search field. */
 @Composable
@@ -216,19 +171,29 @@ fun AlbumScreen(controller: CodaController, key: String) {
                 horizontalArrangement = Arrangement.Center,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                DetailGlassIcon(
+                CircleButton(
                     icon = if (allLiked) CodaFilledIcons.Star else CodaIcons.Star,
-                    contentDescription = if (allLiked) "Remove album from Liked Songs" else "Add album to Liked Songs",
                     onClick = { album.tracks.forEach { LikedStore.setLiked(context, it.id, !allLiked) } },
-                    active = allLiked,
+                    background = colors.background.copy(alpha = 0.72f),
+                    tint = if (allLiked) colors.accent else colors.text,
+                    size = 46.dp,
+                    iconSize = 21.dp,
                 )
-                Spacer(Modifier.width(8.dp))
-                DetailPlayButton(onClick = { controller.playAll(album.tracks) })
-                Spacer(Modifier.width(8.dp))
-                DetailGlassIcon(
+                Spacer(Modifier.width(12.dp))
+                PlayPill(
+                    text = "Play",
+                    onClick = { controller.playAll(album.tracks) },
+                    icon = CodaFilledIcons.Play,
+                    background = colors.text,
+                    foreground = colors.background,
+                )
+                Spacer(Modifier.width(12.dp))
+                CircleButton(
                     icon = CodaIcons.More,
-                    contentDescription = "Album options",
                     onClick = { controller.sheet = CodaSheetState.AlbumMenu(album.key) },
+                    background = colors.background.copy(alpha = 0.72f),
+                    size = 46.dp,
+                    iconSize = 21.dp,
                 )
             }
             Spacer(Modifier.height(18.dp))
@@ -308,9 +273,21 @@ fun ArtistScreen(controller: CodaController, name: String) {
                 horizontalArrangement = Arrangement.Center,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                DetailGlassIcon(icon = CodaIcons.Shuffle, contentDescription = "Shuffle", onClick = { controller.shuffle(artist.tracks) })
-                Spacer(Modifier.width(8.dp))
-                DetailPlayButton(onClick = { controller.playAll(artist.tracks) })
+                CircleButton(
+                    icon = CodaIcons.Shuffle,
+                    onClick = { controller.shuffle(artist.tracks) },
+                    background = colors.background.copy(alpha = 0.72f),
+                    size = 46.dp,
+                    iconSize = 20.dp,
+                )
+                Spacer(Modifier.width(12.dp))
+                PlayPill(
+                    text = "Play",
+                    onClick = { controller.playAll(artist.tracks) },
+                    icon = CodaFilledIcons.Play,
+                    background = colors.text,
+                    foreground = colors.background,
+                )
             }
             SectionHeader(title = "Top Songs")
             ranked.forEach { track ->
@@ -380,19 +357,29 @@ fun PlaylistScreen(controller: CodaController, id: String) {
                 horizontalArrangement = Arrangement.Center,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                DetailGlassIcon(
+                CircleButton(
                     icon = if (allLiked) CodaFilledIcons.Heart else CodaIcons.Heart,
-                    contentDescription = if (allLiked) "Remove playlist from Liked Songs" else "Add playlist to Liked Songs",
                     onClick = { tracks.forEach { LikedStore.setLiked(context, it.id, !allLiked) } },
-                    active = allLiked,
+                    background = colors.background.copy(alpha = 0.72f),
+                    tint = if (allLiked) colors.accent else colors.text,
+                    size = 46.dp,
+                    iconSize = 20.dp,
                 )
-                Spacer(Modifier.width(8.dp))
-                DetailPlayButton(onClick = { controller.playAll(tracks) })
-                Spacer(Modifier.width(8.dp))
-                DetailGlassIcon(
+                Spacer(Modifier.width(12.dp))
+                PlayPill(
+                    text = "Play",
+                    onClick = { controller.playAll(tracks) },
+                    icon = CodaFilledIcons.Play,
+                    background = colors.text,
+                    foreground = colors.background,
+                )
+                Spacer(Modifier.width(12.dp))
+                CircleButton(
                     icon = CodaIcons.More,
-                    contentDescription = "Playlist options",
                     onClick = { controller.sheet = CodaSheetState.PlaylistMenu(playlist) },
+                    background = colors.background.copy(alpha = 0.72f),
+                    size = 46.dp,
+                    iconSize = 21.dp,
                 )
             }
             Spacer(Modifier.height(16.dp))
@@ -454,9 +441,9 @@ fun SmartPlaylistScreen(controller: CodaController, id: String) {
             CodaText(songsLabel(tracks.size), style = CodaType.Secondary, color = colors.textSecondary, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
             Spacer(Modifier.height(14.dp))
             Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-                DetailGlassIcon(icon = CodaIcons.Shuffle, contentDescription = "Shuffle", onClick = { controller.shuffle(tracks) })
-                Spacer(Modifier.width(8.dp))
-                DetailPlayButton(onClick = { controller.playAll(tracks) })
+                CircleButton(CodaIcons.Shuffle, onClick = { controller.shuffle(tracks) }, background = colors.surface, size = 46.dp, iconSize = 20.dp)
+                Spacer(Modifier.width(12.dp))
+                PlayPill("Play", onClick = { controller.playAll(tracks) }, icon = CodaFilledIcons.Play, background = colors.text, foreground = colors.background)
             }
             Spacer(Modifier.height(16.dp))
             if (tracks.isEmpty()) EmptyState(CodaIcons.Shuffle, "No songs match the rules", "Edit the smart playlist to widen its rules.")
@@ -495,9 +482,9 @@ fun GenreScreen(controller: CodaController, name: String) {
             CodaText(songsLabel(tracks.size), style = CodaType.Secondary, color = colors.textSecondary, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
             Spacer(Modifier.height(14.dp))
             Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-                DetailGlassIcon(icon = CodaIcons.Shuffle, contentDescription = "Shuffle", onClick = { controller.shuffle(tracks) })
-                Spacer(Modifier.width(8.dp))
-                DetailPlayButton(onClick = { controller.playAll(tracks) })
+                CircleButton(CodaIcons.Shuffle, onClick = { controller.shuffle(tracks) }, background = colors.background.copy(alpha = 0.72f), size = 46.dp, iconSize = 20.dp)
+                Spacer(Modifier.width(12.dp))
+                PlayPill("Play", onClick = { controller.playAll(tracks) }, icon = CodaFilledIcons.Play, background = colors.text, foreground = colors.background)
             }
             Spacer(Modifier.height(16.dp))
             tracks.forEach { track ->
@@ -542,9 +529,9 @@ fun MixScreen(controller: CodaController, kind: MixKind) {
             CodaText(songsLabel(tracks.size), style = CodaType.Secondary, color = colors.textSecondary, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
             Spacer(Modifier.height(14.dp))
             Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-                DetailGlassIcon(icon = CodaIcons.Shuffle, contentDescription = "Shuffle", onClick = { controller.shuffle(tracks) })
-                Spacer(Modifier.width(8.dp))
-                DetailPlayButton(onClick = { controller.playAll(tracks) })
+                CircleButton(CodaIcons.Shuffle, onClick = { controller.shuffle(tracks) }, background = colors.background.copy(alpha = 0.72f), size = 46.dp, iconSize = 20.dp)
+                Spacer(Modifier.width(12.dp))
+                PlayPill("Play", onClick = { controller.playAll(tracks) }, icon = CodaFilledIcons.Play, background = colors.text, foreground = colors.background)
             }
             Spacer(Modifier.height(16.dp))
             if (tracks.isEmpty()) EmptyState(CodaIcons.Waveform, "Nothing in this mix yet", "Like songs or play some music and the mix fills up.")
@@ -713,9 +700,9 @@ fun CollectionScreen(controller: CodaController, kind: CollectionKind) {
             CodaText(subtitle, style = CodaType.Secondary, color = colors.textSecondary, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp))
             Spacer(Modifier.height(14.dp))
             Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-                DetailGlassIcon(icon = CodaIcons.Shuffle, contentDescription = "Shuffle", onClick = { controller.shuffle(list) })
-                Spacer(Modifier.width(8.dp))
-                DetailPlayButton(onClick = { controller.playAll(list) })
+                CircleButton(CodaIcons.Shuffle, onClick = { controller.shuffle(list) }, background = colors.background.copy(alpha = 0.72f), size = 46.dp, iconSize = 20.dp)
+                Spacer(Modifier.width(12.dp))
+                PlayPill("Play", onClick = { controller.playAll(list) }, icon = CodaFilledIcons.Play, background = colors.text, foreground = colors.background)
             }
             Spacer(Modifier.height(16.dp))
             if (list.isEmpty()) {

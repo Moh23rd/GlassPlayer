@@ -71,7 +71,7 @@ val DarkCodaColors = CodaColors(
 
 val LocalCodaColors = staticCompositionLocalOf { LightCodaColors }
 
-/** Theme entry point: provides the light or dark [CodaColors] and the matching glass palette. */
+/** Theme entry point: provides the light or dark [CodaColors]. */
 @Composable
 fun CodaTheme(dark: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
     CompositionLocalProvider(

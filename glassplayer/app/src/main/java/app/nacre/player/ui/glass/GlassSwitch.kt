@@ -38,6 +38,9 @@ import app.nacre.player.ui.theme.CodaTheme
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 
+/** Kit PRESS: {omega 16, zeta 0.6}, the swell of the knob while held. */
+private val GlassPress = spring<Float>(dampingRatio = 0.6f, stiffness = 16f * 16f)
+
 /**
  * The kit's Switch: an on/off toggle whose knob swells into a wider lens while
  * it crosses the track, then settles. Tap to flip, or hold the knob and drag

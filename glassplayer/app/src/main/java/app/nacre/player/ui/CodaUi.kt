@@ -59,9 +59,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.Canvas
-import app.nacre.player.ui.glass.GlassSwitch
 import app.nacre.player.ui.theme.CodaTheme
 import app.nacre.player.ui.theme.CodaType
+import app.nacre.player.ui.glass.GlassSwitch
 
 /** Text with a Coda text style and colour. */
 @Composable
@@ -269,7 +269,7 @@ fun SearchField(
     Row(
         modifier = modifier
             .height(height)
-            .clip(RoundedCornerShape(50))
+            .clip(RoundedCornerShape(11.dp))
             .background(background)
             .then(if (onTap != null) Modifier.tap(onTap) else Modifier)
             .padding(horizontal = 10.dp),
@@ -363,7 +363,7 @@ fun SheetAction(
     }
 }
 
-/** On/off switch, drawn by the glass kit's Switch: the knob swells while it crosses the track. */
+/** On/off switch: the glass kit's GlassSwitch, so it matches the tab bar. */
 @Composable
 fun CodaSwitch(checked: Boolean, onCheckedChange: (Boolean) -> Unit, modifier: Modifier = Modifier) {
     GlassSwitch(checked = checked, onCheckedChange = onCheckedChange, modifier = modifier)
@@ -379,7 +379,7 @@ fun CodaInput(
 ) {
     val colors = CodaTheme.colors
     Box(
-        modifier = modifier.height(48.dp).clip(RoundedCornerShape(50)).background(colors.surface).padding(horizontal = 16.dp),
+        modifier = modifier.height(46.dp).clip(RoundedCornerShape(12.dp)).background(colors.surface).padding(horizontal = 14.dp),
         contentAlignment = Alignment.CenterStart,
     ) {
         if (value.isEmpty()) CodaText(placeholder, style = CodaType.Body, color = colors.textTertiary, maxLines = 1)

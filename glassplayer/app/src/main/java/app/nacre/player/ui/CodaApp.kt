@@ -66,10 +66,6 @@ import app.nacre.player.settings.AppSettings
 import app.nacre.player.settings.LikedStore
 import app.nacre.player.stats.ListeningStats
 import app.nacre.player.stats.StatsStore
-import app.nacre.player.ui.glass.GlassButton
-import app.nacre.player.ui.glass.GlassButtonSize
-import app.nacre.player.ui.glass.GlassIconPosition
-import app.nacre.player.ui.glass.GlassMaterial
 import app.nacre.player.ui.glass.LocalGlassBackdrop
 import app.nacre.player.ui.glass.glassSource
 import app.nacre.player.ui.glass.rememberGlassBackdropState
@@ -329,46 +325,45 @@ fun CodaApp(player: PlayerController) {
     BackHandler(enabled = controller.canGoBack()) { controller.back() }
 
     // --- Layers: pages, bottom chrome, overlays, sheets --------------------------
-    // The pages are recorded into one backdrop layer; the floating glass (mini player and
-    // tab bar) is drawn after them and bends that layer. Pages and overlays get no backdrop:
-    // nothing there may read a layer it is itself drawn into.
+    // The pages are recorded into one backdrop layer; the tab bar is drawn after them
+    // and bends that layer. Pages and overlays get no backdrop.
     val backdrop = rememberGlassBackdropState()
     Box(Modifier.fillMaxSize().background(colors.background)) {
         // Pages: tabs cross-fade calmly; pushed pages drift in from the side.
         CompositionLocalProvider(LocalGlassBackdrop provides null) {
-            Box(Modifier.fillMaxSize().glassSource(backdrop)) {
+        Box(Modifier.fillMaxSize().glassSource(backdrop)) {
+        AnimatedContent(
+            targetState = controller.detail,
+            modifier = Modifier.fillMaxSize(),
+            transitionSpec = { CodaMotion.pageTransform(forward = targetState != null) },
+            label = "page",
+        ) { detail ->
+            if (detail == null) {
                 AnimatedContent(
-                    targetState = controller.detail,
+                    targetState = controller.tab,
                     modifier = Modifier.fillMaxSize(),
-                    transitionSpec = { CodaMotion.pageTransform(forward = targetState != null) },
-                    label = "page",
-                ) { detail ->
-                    if (detail == null) {
-                        AnimatedContent(
-                            targetState = controller.tab,
-                            modifier = Modifier.fillMaxSize(),
-                            transitionSpec = { CodaMotion.tabTransform() },
-                            label = "tab",
-                        ) { tab ->
-                            when (tab) {
-                                CodaTab.Home -> HomeScreen(controller)
-                                CodaTab.Explore -> ExploreScreen(controller)
-                                CodaTab.Library -> LibraryScreen(controller)
-                            }
-                        }
-                    } else {
-                        when (detail) {
-                            is CodaDetail.Album -> AlbumScreen(controller, detail.key)
-                            is CodaDetail.Artist -> ArtistScreen(controller, detail.name)
-                            is CodaDetail.Playlist -> PlaylistScreen(controller, detail.id)
-                            is CodaDetail.Smart -> SmartPlaylistScreen(controller, detail.id)
-                            is CodaDetail.Genre -> GenreScreen(controller, detail.name)
-                            is CodaDetail.Mix -> MixScreen(controller, detail.kind)
-                            is CodaDetail.Collection -> CollectionScreen(controller, detail.kind)
-                        }
+                    transitionSpec = { CodaMotion.tabTransform() },
+                    label = "tab",
+                ) { tab ->
+                    when (tab) {
+                        CodaTab.Home -> HomeScreen(controller)
+                        CodaTab.Explore -> ExploreScreen(controller)
+                        CodaTab.Library -> LibraryScreen(controller)
                     }
                 }
+            } else {
+                when (detail) {
+                    is CodaDetail.Album -> AlbumScreen(controller, detail.key)
+                    is CodaDetail.Artist -> ArtistScreen(controller, detail.name)
+                    is CodaDetail.Playlist -> PlaylistScreen(controller, detail.id)
+                    is CodaDetail.Smart -> SmartPlaylistScreen(controller, detail.id)
+                    is CodaDetail.Genre -> GenreScreen(controller, detail.name)
+                    is CodaDetail.Mix -> MixScreen(controller, detail.kind)
+                    is CodaDetail.Collection -> CollectionScreen(controller, detail.kind)
+                }
             }
+        }
+        }
         }
 
         val showChrome = !controller.showSearch && !controller.showSettings && !controller.showNowPlaying
@@ -391,30 +386,28 @@ fun CodaApp(player: PlayerController) {
             }
         }
 
-        CompositionLocalProvider(LocalGlassBackdrop provides null) {
-            AnimatedVisibility(
-                visible = controller.showSearch,
-                enter = CodaMotion.riseEnter(fraction = 20f),
-                exit = CodaMotion.sinkExit(fraction = 28f, duration = 240),
-            ) { SearchScreen(controller) }
-            AnimatedVisibility(
-                visible = controller.showSettings,
-                enter = CodaMotion.slideInFrom(fraction = 10f),
-                exit = CodaMotion.slideOutTo(fraction = 12f),
-            ) { SettingsScreen(controller) }
+        AnimatedVisibility(
+            visible = controller.showSearch,
+            enter = CodaMotion.riseEnter(fraction = 20f),
+            exit = CodaMotion.sinkExit(fraction = 28f, duration = 240),
+        ) { SearchScreen(controller) }
+        AnimatedVisibility(
+            visible = controller.showSettings,
+            enter = CodaMotion.slideInFrom(fraction = 10f),
+            exit = CodaMotion.slideOutTo(fraction = 12f),
+        ) { SettingsScreen(controller) }
 
-            AnimatedVisibility(
-                visible = controller.showNowPlaying,
-                enter = fadeIn(tween(CodaMotion.NORMAL, easing = CodaMotion.Ease)) +
-                    slideInVertically(tween(420, easing = CodaMotion.Ease)) { it },
-                exit = fadeOut(tween(CodaMotion.NORMAL, delayMillis = 40, easing = CodaMotion.Leave)) +
-                    slideOutVertically(tween(CodaMotion.SLOW, easing = CodaMotion.Leave)) { it },
-            ) {
-                NowPlayingOverlay(controller)
-            }
-
-            SheetLayer(controller, Modifier.align(Alignment.BottomCenter))
+        AnimatedVisibility(
+            visible = controller.showNowPlaying,
+            enter = fadeIn(tween(CodaMotion.NORMAL, easing = CodaMotion.Ease)) +
+                slideInVertically(tween(420, easing = CodaMotion.Ease)) { it },
+            exit = fadeOut(tween(CodaMotion.NORMAL, delayMillis = 40, easing = CodaMotion.Leave)) +
+                slideOutVertically(tween(CodaMotion.SLOW, easing = CodaMotion.Leave)) { it },
+        ) {
+            NowPlayingOverlay(controller)
         }
+
+        SheetLayer(controller, Modifier.align(Alignment.BottomCenter))
     }
 }
 
@@ -626,20 +619,14 @@ private fun NewPlaylistSheet(controller: CodaController, firstTrackId: Long?) {
         modifier = Modifier.fillMaxWidth().padding(horizontal = 22.dp),
     )
     Box(Modifier.height(12.dp))
-    // Tinted glass: the sheet's one primary action takes the accent and adds light and shadow.
-    GlassButton(
+    PlayPill(
         text = "Create",
         onClick = {
             val clean = name.trim().ifEmpty { "New playlist" }
             val created = controller.createPlaylist(clean, firstTrackId)
             if (firstTrackId == null) controller.open(CodaDetail.Playlist(created.id))
         },
-        icon = CodaFilledIcons.Play,
-        iconPosition = GlassIconPosition.Start,
-        size = GlassButtonSize.Lg,
-        material = GlassMaterial.Tinted,
-        tint = CodaTheme.colors.accent,
-        fillWidth = true,
-        modifier = Modifier.padding(horizontal = 22.dp),
+        icon = null,
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 22.dp),
     )
 }

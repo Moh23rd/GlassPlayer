@@ -43,14 +43,8 @@ import androidx.compose.ui.unit.sp
 import app.nacre.player.data.Track
 import app.nacre.player.library.formatTime
 import app.nacre.player.player.PlayerController
-import app.nacre.player.ui.glass.Glass
-import app.nacre.player.ui.glass.GlassCorner
-import app.nacre.player.ui.glass.GlassShadow
-import app.nacre.player.ui.glass.GlassSurface
 import app.nacre.player.ui.glass.GlassTabBar
 import app.nacre.player.ui.glass.GlassTabItem
-import app.nacre.player.ui.glass.LocalGlassPalette
-import app.nacre.player.ui.glass.glassShadow
 import app.nacre.player.ui.theme.CodaTheme
 import app.nacre.player.ui.theme.CodaType
 
@@ -137,50 +131,43 @@ fun TrackRow(
     }
 }
 
-/**
- * Floating mini player: a card of clear glass that bends the list behind it,
- * with the cover, title and the three main controls. Tap to open Now Playing.
- */
+/** Floating mini player: cover, title and the three main controls. Tap to open Now Playing. */
 @Composable
 fun MiniPlayer(player: PlayerController, track: Track, onOpen: () -> Unit, modifier: Modifier = Modifier) {
-    val palette = LocalGlassPalette.current
+    val colors = CodaTheme.colors
     val art = rememberTrackArt(track, 128)
     val shape = RoundedCornerShape(50)
-    Glass(
+    Row(
         modifier = modifier
             .fillMaxWidth()
             .height(56.dp)
-            .glassShadow(shape, GlassShadow.Floating)
-            .tap(onOpen),
-        corner = GlassCorner.Pill,
-        surface = GlassSurface.Hybrid,
-        tint = 0.62f,
+            .shadow(14.dp, shape, clip = false, ambientColor = Color.Black.copy(alpha = 0.25f), spotColor = Color.Black.copy(alpha = 0.25f))
+            .clip(shape)
+            .background(colors.floatingBar)
+            .tap(onOpen)
+            .padding(start = 6.dp, end = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Row(
-            modifier = Modifier.fillMaxSize().padding(start = 6.dp, end = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            ArtworkImage(art, Modifier.size(44.dp), corner = 10.dp, seed = track.album.ifBlank { track.title }, glyph = CodaIcons.MusicNote, glyphSize = 18.dp)
-            Column(Modifier.weight(1f)) {
-                CodaText(track.title, style = CodaType.CardTitle.copy(fontSize = 15.sp), color = palette.text, maxLines = 1)
-                CodaText(track.artist.ifBlank { "Nacre" }, style = CodaType.Secondary, color = palette.muted, maxLines = 1)
-            }
-            MiniPlayerButton(CodaIcons.Previous, onClick = { player.previous() })
-            Box(Modifier.size(34.dp).clip(CircleShape).tap { player.togglePlayPause() }, contentAlignment = Alignment.Center) {
-                Crossfade(targetState = player.isPlaying, animationSpec = tween(160, easing = CodaMotion.Ease), label = "miniPlay") { playing ->
-                    CodaIcon(if (playing) CodaIcons.Pause else CodaIcons.Play, palette.text, size = 24.dp)
-                }
-            }
-            MiniPlayerButton(CodaIcons.Next, onClick = { player.next() })
+        ArtworkImage(art, Modifier.size(44.dp), corner = 10.dp, seed = track.album.ifBlank { track.title }, glyph = CodaIcons.MusicNote, glyphSize = 18.dp)
+        Column(Modifier.weight(1f)) {
+            CodaText(track.title, style = CodaType.CardTitle.copy(fontSize = 15.sp), maxLines = 1)
+            CodaText(track.artist.ifBlank { "Nacre" }, style = CodaType.Secondary, color = colors.textSecondary, maxLines = 1)
         }
+        MiniPlayerButton(CodaIcons.Previous, onClick = { player.previous() })
+        Box(Modifier.size(34.dp).clip(CircleShape).tap { player.togglePlayPause() }, contentAlignment = Alignment.Center) {
+            Crossfade(targetState = player.isPlaying, animationSpec = tween(160, easing = CodaMotion.Ease), label = "miniPlay") { playing ->
+                CodaIcon(if (playing) CodaIcons.Pause else CodaIcons.Play, colors.text, size = 24.dp)
+            }
+        }
+        MiniPlayerButton(CodaIcons.Next, onClick = { player.next() })
     }
 }
 
 @Composable
 private fun MiniPlayerButton(icon: ImageVector, onClick: () -> Unit) {
     Box(Modifier.size(34.dp).clip(CircleShape).tap(onClick), contentAlignment = Alignment.Center) {
-        CodaIcon(icon, LocalGlassPalette.current.text, size = 19.dp)
+        CodaIcon(icon, CodaTheme.colors.text, size = 19.dp)
     }
 }
 
@@ -194,9 +181,9 @@ fun CodaTabBar(current: CodaTab, onSelect: (CodaTab) -> Unit, modifier: Modifier
     val tabs = CodaTab.entries
     GlassTabBar(
         items = tabs.map { GlassTabItem(it.label, it.icon) },
-        selectedIndex = tabs.indexOf(current),
-        onSelect = { onSelect(tabs[it]) },
-        modifier = modifier.glassShadow(RoundedCornerShape(50), GlassShadow.Floating),
+        selectedIndex = tabs.indexOf(current).coerceAtLeast(0),
+        onSelect = { index -> tabs.getOrNull(index)?.let(onSelect) },
+        modifier = modifier,
     )
 }
 
