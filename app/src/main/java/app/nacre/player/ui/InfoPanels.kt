@@ -28,8 +28,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -184,6 +182,7 @@ private fun LicencesContent() {
                             LicenceKind.Mit -> R.string.licences_mit
                             LicenceKind.Apache -> R.string.licences_apache
                             LicenceKind.Isc -> R.string.licences_isc
+                            LicenceKind.Ofl -> R.string.licences_ofl
                         },
                     ),
                     style = MaterialTheme.typography.bodyMedium,

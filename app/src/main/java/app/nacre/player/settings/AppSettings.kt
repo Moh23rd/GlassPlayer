@@ -8,7 +8,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import com.materialkolor.PaletteStyle
-import app.nacre.player.artwork.AppIcon
 import app.nacre.player.artwork.ArtPaletteEntry
 import app.nacre.player.artwork.ArtworkSettings
 import app.nacre.player.artwork.NowPlayingSettings
@@ -139,7 +138,6 @@ object AppSettings {
     private const val KEY_LAST_QUEUE = "last_queue"
     private const val KEY_TABS = "shell_tabs"
     private const val KEY_DEFAULT_TAB = "shell_default_tab"
-    private const val KEY_SIDEBAR_SHORTCUTS = "shell_sidebar_shortcuts"
     private const val KEY_EXCLUDED_FOLDERS = "excluded_folders"
     private const val KEY_SEARCH_HISTORY = "search_history"
     private const val KEY_PLAYLISTS = "playlists"
@@ -177,7 +175,6 @@ object AppSettings {
     private const val KEY_ARTWORK_SETTINGS = "artwork_settings"
     private const val KEY_ARTWORK_FOLDER_URI = "artwork_folder_uri"
     private const val KEY_ART_PALETTE_CACHE = "art_palette_cache"
-    private const val KEY_APP_ICON = "app_icon"
 
     /** In-process copy of the Keep screen awake switch, so the player screen reacts at once. */
     var keepScreenAwakeState by mutableStateOf(false)
@@ -189,10 +186,6 @@ object AppSettings {
 
     /** The tab that opens when the app starts. Always one of [visibleTabsState]. */
     var defaultTabState by mutableStateOf(AppTab.Home)
-        private set
-
-    /** Whether the top corner of each tab shows the sidebar shortcuts button. */
-    var sidebarShortcutsState by mutableStateOf(true)
         private set
 
     /** Folders the listener hid from folder browsing (the folder and its subfolders). */
@@ -283,10 +276,6 @@ object AppSettings {
     var artPaletteEntriesState by mutableStateOf<List<ArtPaletteEntry>>(emptyList())
         private set
 
-    /** The chosen launcher icon. */
-    var appIconState by mutableStateOf(AppIcon.Default)
-        private set
-
     /** The palette styles offered in Settings, with plain names. */
     val styles: List<Pair<PaletteStyle, String>> = listOf(
         PaletteStyle.TonalSpot to "Calm",
@@ -322,15 +311,11 @@ object AppSettings {
         artworkSettingsState = decodeArtworkSettings(prefs.getString(KEY_ARTWORK_SETTINGS, null))
             .copy(artworkFolderUri = artworkFolder)
         artPaletteEntriesState = decodeArtPaletteCache(prefs.getString(KEY_ART_PALETTE_CACHE, null))
-        appIconState = AppIcon.entries.firstOrNull {
-            it.name == prefs.getString(KEY_APP_ICON, null)
-        } ?: AppIcon.Default
         val styleName = prefs.getString(KEY_STYLE, null)
         PaletteStyle.entries.firstOrNull { it.name == styleName }?.let { ThemeSettings.style = it }
         keepScreenAwakeState = prefs.getBoolean(KEY_KEEP_SCREEN_AWAKE, false)
         visibleTabsState = decodeTabs(prefs.getString(KEY_TABS, null))
         defaultTabState = resolveDefaultTab(decodeDefaultTab(prefs.getString(KEY_DEFAULT_TAB, null)), visibleTabsState)
-        sidebarShortcutsState = prefs.getBoolean(KEY_SIDEBAR_SHORTCUTS, true)
         excludedFoldersState = decodeFolderList(prefs.getString(KEY_EXCLUDED_FOLDERS, null))
         searchHistoryState = decodeSearchHistory(prefs.getString(KEY_SEARCH_HISTORY, null))
         playlistsGridViewState = prefs.getBoolean(KEY_PLAYLISTS_GRID, false)
@@ -478,13 +463,6 @@ object AppSettings {
             if (entries.isEmpty()) remove(KEY_ART_PALETTE_CACHE)
             else putString(KEY_ART_PALETTE_CACHE, encodeArtPaletteCache(entries))
         }.apply()
-    }
-
-    /** Saves the chosen launcher icon. */
-    fun setAppIcon(context: Context, icon: AppIcon) {
-        if (icon == appIconState) return
-        appIconState = icon
-        prefs(context).edit().putString(KEY_APP_ICON, icon.name).apply()
     }
 
     /** Whether a countdown sleep timer fades the volume out before pausing. */
@@ -857,11 +835,6 @@ object AppSettings {
         prefs(context).edit().putString(KEY_DEFAULT_TAB, resolved.name).apply()
     }
 
-    /** Turns the sidebar shortcuts button in the tab headers on or off and saves the choice. */
-    fun setSidebarShortcuts(context: Context, enabled: Boolean) {
-        sidebarShortcutsState = enabled
-        prefs(context).edit().putBoolean(KEY_SIDEBAR_SHORTCUTS, enabled).apply()
-    }
 
     /** Hides a folder (and its subfolders) from folder browsing and saves the choice. */
     fun excludeFolder(context: Context, path: String) {

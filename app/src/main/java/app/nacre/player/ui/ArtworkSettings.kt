@@ -11,10 +11,7 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.Button
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -27,8 +24,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import app.nacre.player.artwork.AppIcon
-import app.nacre.player.artwork.AppIcons
 import app.nacre.player.artwork.ArtworkFolderScanner
 import app.nacre.player.artwork.NowPlayingBackground
 import app.nacre.player.artwork.PaletteAccuracy
@@ -49,7 +44,6 @@ import kotlinx.coroutines.withContext
  * (theme mode, dynamic colour, AMOLED true black, theme presets, seed, palette
  * style, cover-art colours and palette accuracy), [NowPlayingStyleSection]
  * (background, the global Now Playing theme and the blur switches) and
- * [AppIconSection] (the default icon plus five alternates, and PNG export).
  * [ArtworkSection] is the Artwork card in Settings → Library.
  */
 
@@ -257,65 +251,6 @@ fun NowPlayingStyleSection() {
             checked = settings.blurBehindNavigation,
             enabled = settings.blurEnabled,
             onChange = { AppSettings.setNowPlayingSettings(context, settings.copy(blurBehindNavigation = it)) },
-        )
-    }
-}
-
-// --- Appearance → App icon --------------------------------------------------------
-
-@Composable
-fun AppIconSection() {
-    val context = LocalContext.current
-    val notify = rememberNotifier()
-    val scope = rememberCoroutineScope()
-    val selected = AppSettings.appIconState
-    var exporting by remember { mutableStateOf(false) }
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text(
-            text = "Launcher icon",
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            AppIcon.entries.forEach { icon ->
-                FilterChip(
-                    selected = selected == icon,
-                    onClick = {
-                        AppIcons.apply(context, icon)
-                        notify("Launcher icon: ${if (icon == AppIcon.Default) "Music note" else icon.label}")
-                    },
-                    label = { Text(if (icon == AppIcon.Default) "Default" else icon.label) },
-                )
-            }
-        }
-        Text(
-            text = "The default music note and five alternates: waveform, vinyl, glass, spark and moon. " +
-                "The launcher may take a moment to show the new icon. Every icon supports themed icons.",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Button(
-            enabled = !exporting,
-            onClick = {
-                exporting = true
-                scope.launch {
-                    val uri = withContext(Dispatchers.IO) { AppIcons.exportPng(context, AppSettings.appIconState) }
-                    exporting = false
-                    notify(
-                        if (uri != null) "Saved the icon PNG to Pictures/Nacre" else "Could not save the icon image",
-                    )
-                }
-            },
-        ) {
-            Text(if (exporting) "Exporting…" else "Export icon as PNG")
-        }
-        Text(
-            text = "The PNG export saves the chosen icon at 512 × 512 pixels in Pictures/Nacre.",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
 }

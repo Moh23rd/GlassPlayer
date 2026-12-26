@@ -1,6 +1,6 @@
 package app.nacre.player.ui
 
-import app.nacre.player.ui.icons.Lucide as Icons
+import app.nacre.player.ui.icons.GenIcons as Icons
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -62,8 +62,8 @@ import dev.supergooey.materialglass.glass.GlassScope
 /**
  * The screens that open from a Library section: an album, an artist, a genre,
  * a folder, Liked songs and Playlists. Each has its own top bar with a glass
- * back button, the sidebar shortcuts and settings buttons, and any list sits
- * on the calm backdrop with the persistent mini-player below.
+ * back button, the settings button, and any list sits on the calm backdrop
+ * with the persistent mini-player below.
  *
  * Album, artist, genre and folder details use the songs that pass the Library
  * filters (Settings → Library → Library filters) and group albums and artists
@@ -104,7 +104,6 @@ fun GlassScope.LibraryDetailScreen(
     onOpenDetail: (LibraryDetail) -> Unit,
     onOpenNowPlaying: () -> Unit,
     onOpenSettings: () -> Unit,
-    onOpenSidebar: (() -> Unit)?,
     onOpenPlaylistEq: (String) -> Unit,
 ) {
     val filter = AppSettings.libraryFilterState
@@ -113,14 +112,14 @@ fun GlassScope.LibraryDetailScreen(
         if (applyFilters) applyLibraryFilters(tracks, filter, parsing) else tracks
     }
     when (detail) {
-        is LibraryDetail.Album -> AlbumDetail(controller, visibleTracks, detail.key, onBack, onOpenNowPlaying, onOpenSettings, onOpenSidebar)
-        is LibraryDetail.Artist -> ArtistDetail(controller, visibleTracks, detail.name, onBack, onOpenNowPlaying, onOpenSettings, onOpenSidebar)
-        is LibraryDetail.Genre -> GenreDetail(controller, visibleTracks, detail.name, onBack, onOpenNowPlaying, onOpenSettings, onOpenSidebar)
-        is LibraryDetail.Folder -> FolderDetail(controller, visibleTracks, detail.path, onBack, onOpenDetail, onOpenNowPlaying, onOpenSettings, onOpenSidebar)
-        LibraryDetail.Liked -> LikedDetail(controller, tracks, onBack, onOpenNowPlaying, onOpenSettings, onOpenSidebar)
-        LibraryDetail.Playlists -> PlaylistsDetailScreen(controller, tracks, onBack, onOpenDetail, onOpenNowPlaying, onOpenSettings, onOpenSidebar)
-        is LibraryDetail.Playlist -> PlaylistDetailScreen(controller, tracks, detail.id, onBack, onOpenNowPlaying, onOpenSettings, onOpenSidebar, onOpenPlaylistEq)
-        is LibraryDetail.SmartPlaylist -> SmartPlaylistDetailScreen(controller, tracks, detail.id, onBack, onOpenNowPlaying, onOpenSettings, onOpenSidebar)
+        is LibraryDetail.Album -> AlbumDetail(controller, visibleTracks, detail.key, onBack, onOpenNowPlaying, onOpenSettings)
+        is LibraryDetail.Artist -> ArtistDetail(controller, visibleTracks, detail.name, onBack, onOpenNowPlaying, onOpenSettings)
+        is LibraryDetail.Genre -> GenreDetail(controller, visibleTracks, detail.name, onBack, onOpenNowPlaying, onOpenSettings)
+        is LibraryDetail.Folder -> FolderDetail(controller, visibleTracks, detail.path, onBack, onOpenDetail, onOpenNowPlaying, onOpenSettings)
+        LibraryDetail.Liked -> LikedDetail(controller, tracks, onBack, onOpenNowPlaying, onOpenSettings)
+        LibraryDetail.Playlists -> PlaylistsDetailScreen(controller, tracks, onBack, onOpenDetail, onOpenNowPlaying, onOpenSettings)
+        is LibraryDetail.Playlist -> PlaylistDetailScreen(controller, tracks, detail.id, onBack, onOpenNowPlaying, onOpenSettings, onOpenPlaylistEq)
+        is LibraryDetail.SmartPlaylist -> SmartPlaylistDetailScreen(controller, tracks, detail.id, onBack, onOpenNowPlaying, onOpenSettings)
     }
 }
 
@@ -130,7 +129,6 @@ fun GlassScope.DetailHeader(
     subtitle: String,
     onBack: () -> Unit,
     onOpenSettings: () -> Unit,
-    onOpenSidebar: (() -> Unit)?,
     trailing: (@Composable () -> Unit)? = null,
 ) {
     // Glass action row on top, then the editorial title block at full width so
@@ -159,20 +157,6 @@ fun GlassScope.DetailHeader(
             Spacer(Modifier.weight(1f))
             if (trailing != null) {
                 trailing()
-                Spacer(Modifier.width(8.dp))
-            }
-            if (onOpenSidebar != null) {
-                GlassIconButton(
-                    onClick = onOpenSidebar,
-                    size = GlassButtonSize.Medium,
-                    width = GlassIconButtonWidth.Default,
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.ViewSidebar,
-                        contentDescription = "Shortcuts",
-                        modifier = Modifier.size(NacreIconSize.large),
-                    )
-                }
                 Spacer(Modifier.width(8.dp))
             }
             ProfileAvatarButton(onClick = onOpenSettings)
@@ -206,7 +190,6 @@ private fun GlassScope.AlbumDetail(
     onBack: () -> Unit,
     onOpenNowPlaying: () -> Unit,
     onOpenSettings: () -> Unit,
-    onOpenSidebar: (() -> Unit)?,
 ) {
     val parsing = AppSettings.artistParsingState
     val album = remember(tracks, key, parsing) { groupAlbums(tracks, parsing).firstOrNull { it.key == key } }
@@ -216,7 +199,6 @@ private fun GlassScope.AlbumDetail(
             subtitle = album?.let { "${it.artist} · ${songCountLabel(it.tracks.size)}" } ?: "Not in the library",
             onBack = onBack,
             onOpenSettings = onOpenSettings,
-            onOpenSidebar = onOpenSidebar,
         )
         if (album == null) {
             EmptyState(
@@ -313,7 +295,6 @@ private fun GlassScope.ArtistDetail(
     onBack: () -> Unit,
     onOpenNowPlaying: () -> Unit,
     onOpenSettings: () -> Unit,
-    onOpenSidebar: (() -> Unit)?,
 ) {
     val parsing = AppSettings.artistParsingState
     val artist = remember(tracks, name, parsing) {
@@ -326,7 +307,6 @@ private fun GlassScope.ArtistDetail(
                 ?: "Not in the library",
             onBack = onBack,
             onOpenSettings = onOpenSettings,
-            onOpenSidebar = onOpenSidebar,
         )
         if (artist == null) {
             EmptyState(
@@ -359,7 +339,6 @@ private fun GlassScope.GenreDetail(
     onBack: () -> Unit,
     onOpenNowPlaying: () -> Unit,
     onOpenSettings: () -> Unit,
-    onOpenSidebar: (() -> Unit)?,
 ) {
     val genre = remember(tracks, name) {
         groupGenres(tracks).firstOrNull { it.name.equals(name, ignoreCase = true) }
@@ -370,7 +349,6 @@ private fun GlassScope.GenreDetail(
             subtitle = genre?.let { songCountLabel(it.tracks.size) } ?: "Not in the library",
             onBack = onBack,
             onOpenSettings = onOpenSettings,
-            onOpenSidebar = onOpenSidebar,
         )
         if (genre == null) {
             EmptyState(
@@ -466,7 +444,6 @@ private fun GlassScope.FolderDetail(
     onOpenDetail: (LibraryDetail) -> Unit,
     onOpenNowPlaying: () -> Unit,
     onOpenSettings: () -> Unit,
-    onOpenSidebar: (() -> Unit)?,
 ) {
     val context = LocalContext.current
     val notify = rememberNotifier()
@@ -481,7 +458,6 @@ private fun GlassScope.FolderDetail(
             subtitle = node?.let { folderSubtitle(it, withCounts = true) } ?: "Hidden or missing",
             onBack = onBack,
             onOpenSettings = onOpenSettings,
-            onOpenSidebar = onOpenSidebar,
             trailing = if (folderPath != null && folderPath.isNotEmpty()) {
                 {
                     GlassIconButton(
@@ -645,7 +621,6 @@ fun GlassScope.LikedDetail(
     onBack: () -> Unit,
     onOpenNowPlaying: () -> Unit,
     onOpenSettings: () -> Unit,
-    onOpenSidebar: (() -> Unit)?,
 ) {
     val likedIds = LikedStore.ids
     val count = remember(tracks, likedIds) { tracks.count { it.id in likedIds } }
@@ -655,7 +630,6 @@ fun GlassScope.LikedDetail(
             subtitle = songCountLabel(count),
             onBack = onBack,
             onOpenSettings = onOpenSettings,
-            onOpenSidebar = onOpenSidebar,
         )
         Box(modifier = Modifier.fillMaxWidth().weight(1f)) {
             LikedContent(controller = controller, tracks = tracks, onOpenNowPlaying = onOpenNowPlaying)

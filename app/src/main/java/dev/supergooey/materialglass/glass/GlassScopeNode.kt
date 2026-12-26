@@ -68,6 +68,7 @@ internal class GlassScopeNode(
     private var coordinates: LayoutCoordinates? = null
     private var backdrop: GlassBackdrop? = null
     private val renderers = mutableMapOf<Any, GlassBatchRenderer>()
+    private val fadeRenderers = mutableMapOf<GlassFadeNode, GlassFadeRenderer>()
 
     override fun onAttach() {
         scope.root = this
@@ -78,6 +79,8 @@ internal class GlassScopeNode(
         coordinates = null
         renderers.values.forEach { it.release() }
         renderers.clear()
+        fadeRenderers.values.forEach { it.release() }
+        fadeRenderers.clear()
         backdrop?.release()
         backdrop = null
     }
@@ -102,8 +105,25 @@ internal class GlassScopeNode(
         with(backdrop) { drawScopeContent() }
 
         val root = coordinates?.takeIf { it.isAttached } ?: return
-        val batches = batchElements(root)
         val scopeBounds = IntRect(0, 0, ceil(size.width).toInt(), ceil(size.height).toInt())
+
+        // Backdrop fades (blurred, tinted bands) sit above the content and
+        // under the glass, so glass controls keep drawing over them. Each
+        // fade's own content (a page title, for example) draws crisp on top
+        // of its band.
+        val fades = scope.fades.mapNotNull { node -> node.memberIn(root, scopeBounds) }
+        for (member in fades) {
+            val renderer = fadeRenderers.getOrPut(member.node) { GlassFadeRenderer(backdrop.createSurface()) }
+            with(renderer) { draw(member) }
+            val content = member.node.contentLayer ?: continue
+            translate(member.topLeft.x, member.topLeft.y) { drawLayer(content) }
+        }
+        val liveFades = fades.mapTo(HashSet()) { it.node }
+        fadeRenderers.entries.removeAll { (node, renderer) ->
+            (node !in liveFades).also { stale -> if (stale) renderer.release() }
+        }
+
+        val batches = batchElements(root)
 
         for (batch in batches) {
             val renderer = renderers.getOrPut(batch.key) { GlassBatchRenderer(backdrop.createSurface()) }

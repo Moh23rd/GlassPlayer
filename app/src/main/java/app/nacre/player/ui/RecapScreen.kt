@@ -1,6 +1,6 @@
 package app.nacre.player.ui
 
-import app.nacre.player.ui.icons.Lucide as Icons
+import app.nacre.player.ui.icons.GenIcons as Icons
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement

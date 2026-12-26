@@ -38,7 +38,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -52,7 +51,7 @@ import app.nacre.player.ux.HapticKind
 import app.nacre.player.ux.SongTapAction
 import app.nacre.player.ux.UxHost
 import app.nacre.player.ux.UxSettingsStore
-import app.nacre.player.ui.icons.Lucide as Icons
+import app.nacre.player.ui.icons.GenIcons as Icons
 import dev.supergooey.materialglass.components.GlassButtonSize
 import dev.supergooey.materialglass.components.GlassIconButton
 import dev.supergooey.materialglass.components.GlassIconButtonWidth
@@ -62,7 +61,7 @@ import dev.supergooey.materialglass.glass.GlassScope
 /**
  * The shared pieces of the main tabs and detail screens: the editorial
  * header, song and group rows, section labels, empty states, the glass
- * "Play all / Shuffle all" split button, and the Lucide-icon dialogs.
+ * "Play all / Shuffle all" split button, and the generative-icon dialogs.
  */
 
 /** Shows a short message at the bottom of the screen. */
@@ -75,62 +74,36 @@ fun rememberNotifier(): (String) -> Unit {
 }
 
 /**
- * The top of Home, Search and Library: the Nacre wordmark, the shortcuts
- * glass button (when on) and the glass profile avatar on the first line, then
- * the large page title and one-line status below. The avatar opens Settings,
- * where the listener sets their name and photo. The background stays
- * full-bleed behind the status bar; only this content is inset.
+ * The top of Search (Home and Library use the overlay [PageTopBar]): the
+ * large page title on one row with the shortcuts glass button (when on) and
+ * the glass profile avatar. The avatar opens Settings, where the listener sets
+ * their name and photo. The background stays full-bleed behind the status bar;
+ * only this content is inset.
  */
 @Composable
 fun GlassScope.TabHeader(
     title: String,
-    subtitle: String,
-    onOpenSidebar: (() -> Unit)?,
     onOpenSettings: () -> Unit,
 ) {
-    Column(
+    Row(
         modifier = Modifier
             .fillMaxWidth()
             .windowInsetsPadding(WindowInsets.statusBars)
-            .padding(start = NacreSpace.gutter, end = NacreSpace.sm, top = 6.dp, bottom = 4.dp),
+            .height(ShellTopDefaults.ContentHeight)
+            .padding(start = NacreSpace.gutter, end = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            NacreWordmark(modifier = Modifier.weight(1f))
-            if (onOpenSidebar != null) {
-                GlassIconButton(
-                    onClick = onOpenSidebar,
-                    size = GlassButtonSize.Medium,
-                    width = GlassIconButtonWidth.Default,
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.ViewSidebar,
-                        contentDescription = "Shortcuts",
-                        modifier = Modifier.size(NacreIconSize.large),
-                    )
-                }
-                Spacer(Modifier.width(8.dp))
-            }
-            ProfileAvatarButton(onClick = onOpenSettings)
-        }
         Text(
             text = title,
             style = MaterialTheme.typography.displaySmall,
             color = MaterialTheme.colorScheme.onSurface,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(end = 8.dp),
+            modifier = Modifier
+                .weight(1f)
+                .padding(end = 8.dp),
         )
-        Text(
-            text = subtitle,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(top = 2.dp, end = 8.dp),
-        )
+        ProfileAvatarButton(onClick = onOpenSettings)
     }
 }
 
@@ -184,7 +157,7 @@ fun SongRow(
     } else {
         null
     }
-    val corner = RoundedCornerShape(14.dp)
+    val corner = RoundedCornerShape(16.dp)
     SwipeActionRow(
         onPlayNext = playNext,
         onAddToQueue = addToQueue,
@@ -213,7 +186,7 @@ fun SongRow(
                 Box(modifier = Modifier.size(52.dp), contentAlignment = Alignment.Center) {
                     Text(
                         text = trackNumber.toString().padStart(2, '0'),
-                        style = MaterialTheme.typography.titleMedium.copy(fontFamily = FontFamily.Monospace),
+                        style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
                         color = if (playing) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
@@ -247,7 +220,7 @@ fun SongRow(
             }
             Text(
                 text = formatTime(track.durationMs),
-                style = MaterialTheme.typography.labelMedium.copy(fontFamily = FontFamily.Monospace),
+                style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
             )
@@ -327,7 +300,7 @@ fun LibraryGroupRow(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
+            .clip(RoundedCornerShape(16.dp))
             .clickable(onClick = onClick)
             .padding(horizontal = 8.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -360,7 +333,7 @@ fun LibraryGroupRow(
     }
 }
 
-/** A tonal rounded square with a centred Lucide icon, used for genre and playlist rows. */
+/** A tonal rounded square with a centred generative icon, used for genre and playlist rows. */
 @Composable
 fun LeadingIcon(icon: ImageVector, modifier: Modifier = Modifier, size: Dp = 56.dp) {
     Box(

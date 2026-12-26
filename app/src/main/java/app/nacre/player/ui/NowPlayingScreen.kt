@@ -5,8 +5,6 @@ import app.nacre.player.ui.icons.Lucide as Icons
 import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -163,7 +161,7 @@ fun NowPlayingScreen(
                             } else {
                                 dragScope.launch {
                                     settle.snapTo(from)
-                                    settle.animateTo(size.height.toFloat(), tween(durationMillis = 170)) {
+                                    settle.animateTo(size.height.toFloat(), NacreTween.exit(reduced)) {
                                         dragOffset = value
                                     }
                                     onBack()
@@ -174,10 +172,7 @@ fun NowPlayingScreen(
                                 settle.snapTo(from)
                                 settle.animateTo(
                                     targetValue = 0f,
-                                    animationSpec = spring(
-                                        dampingRatio = Spring.DampingRatioNoBouncy,
-                                        stiffness = Spring.StiffnessMediumLow,
-                                    ),
+                                    animationSpec = NacreSpring.settle(reduced),
                                 ) {
                                     dragOffset = value
                                 }
@@ -189,7 +184,7 @@ fun NowPlayingScreen(
                         val from = dragOffset
                         dragScope.launch {
                             settle.snapTo(from)
-                            settle.animateTo(0f) { dragOffset = value }
+                            settle.animateTo(0f, NacreSpring.settle(reduced)) { dragOffset = value }
                         }
                     },
                 )
@@ -367,7 +362,7 @@ private fun NowTitleRow(
                     imageVector = Icons.Rounded.MoreHorizontal,
                     contentDescription = "More actions",
                     tint = Color.White.copy(alpha = 0.92f),
-                    modifier = Modifier.size(26.dp),
+                    modifier = Modifier.size(NacreIconSize.large),
                 )
             }
         }

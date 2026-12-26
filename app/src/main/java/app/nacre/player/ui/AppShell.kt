@@ -1,14 +1,21 @@
 package app.nacre.player.ui
 
-import app.nacre.player.ui.icons.Lucide as Icons
+import app.nacre.player.ui.icons.GenIcons as Icons
 
 import android.Manifest
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.Crossfade
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -68,7 +75,6 @@ import app.nacre.player.ux.NavLayout
 import app.nacre.player.ux.UxSettingsStore
 import app.nacre.player.ux.isSplitLayout
 import app.nacre.player.ux.resolveNavLayout
-import app.nacre.player.ux.sidebarWidthDp
 import dev.supergooey.materialglass.glass.GlassScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -78,47 +84,53 @@ import kotlinx.coroutines.withContext
 /** Which full-screen overlay sits above the tabs, if any. */
 private enum class Overlay { None, NowPlaying, Lyrics, Settings, Stats, Recap, DailyMix, YourMix }
 
+/** One page of the shell's content area: a tab, or a detail opened from it. */
+private data class ShellPage(val tab: AppTab, val detail: LibraryDetail?)
+
 /**
  * The app shell: Home, Search and Library tabs under a floating glass
  * navigation bar ([ShellBottomBar]: the glass mini-player pill above the
- * glass tab pill and round Search button), the Now Playing, Lyrics, Settings,
- * Listening stats, Recap, Daily Mix and Your Mix overlays, and a right-hand
- * shortcuts sidebar.
+ * glass tab pill and round Search button), the wide-screen navigation rail,
+ * and the Now Playing, Lyrics, Settings, Listening stats, Recap, Daily Mix
+ * and Your Mix overlays.
  *
  * The shell owns the library load (one MediaStore read, kept in
- * [LibraryCache]) and the overlay/tab state. Glass lives on the fixed
- * floating controls only: the navigation bar, the sidebar/settings buttons in
- * each tab header, the shortcuts button, the "Play all / Shuffle all" split
- * buttons, the sort menu, the overlay top bars and the Now Playing media
- * controls. The sidebar and the scrolling lists are plain Material on the
- * calm backdrop.
+ * [LibraryCache]) and the overlay/tab state. Home and Library pages scroll
+ * edge to edge behind their floating top bar ([PageTopBar]), whose progressive
+ * blur keeps the status bar readable as content passes under it, on the plain
+ * page surface like Settings (Search keeps the dotted Nacre backdrop). Glass
+ * lives on the fixed floating controls only: the navigation bar, the top-bar
+ * buttons, the "Play all / Shuffle all" split button, the sort menu and the
+ * Now Playing media controls. The scrolling lists are plain Material.
  *
  * The navigation bar floats over the content. It is expanded at the top of a
  * page and shrinks to one row while the content scrolls down; scrolling back
- * up expands it again ([navScrollConnection]). Tab visibility and order come
- * from Settings → Appearance → App shell, and the shortcuts sidebar mirrors
- * the visible tabs plus every Library section. The shell loads the library
- * again when [LibraryEvents] asks for it (after the metadata editor saved
- * tags or the duplicate finder removed files) and scans the chosen `.lrc`
- * folder when the library loads and Lyric files auto-scan is on.
+ * up expands it again ([navScrollConnection]). Tapping the mini-player opens
+ * Now Playing. Tab visibility and order come from Settings → Appearance → App
+ * shell. Library opens on its home page (category list and recently added
+ * grid); a section ([librarySection]) opens its own page with a back button.
+ * The shell loads the library again when [LibraryEvents] asks for it (after
+ * the metadata editor saved tags or the duplicate finder removed files) and
+ * scans the chosen `.lrc` folder when the library loads and Lyric files
+ * auto-scan is on.
  */
 @Composable
 fun AppShell(player: PlayerController) {
     val context = LocalContext.current
     val notify = rememberNotifier()
     val scope = rememberCoroutineScope()
+    val reduced = rememberReducedMotion()
     val tabStateHolder = rememberSaveableStateHolder()
 
     // Read the live settings state, so changes in Settings apply at once.
     val visibleTabs = sanitizeTabs(AppSettings.visibleTabsState).ifEmpty { DEFAULT_TABS }
     val defaultTab = resolveDefaultTab(AppSettings.defaultTabState, visibleTabs)
     var currentTab by rememberSaveable { mutableStateOf(defaultTab) }
-    var librarySection by remember { mutableStateOf(LibrarySection.Songs) }
+    var librarySection by remember { mutableStateOf<LibrarySection?>(null) }
     var detail by remember { mutableStateOf<LibraryDetail?>(null) }
     var detailFromTab by remember { mutableStateOf(AppTab.Library) }
     var overlay by rememberSaveable { mutableStateOf(Overlay.None) }
     var recapPeriod by remember { mutableStateOf<RecapPeriod?>(null) }
-    var sidebarOpen by remember { mutableStateOf(false) }
     var eqPlaylistId by remember { mutableStateOf<String?>(null) }
     // The floating bottom navigation bar is expanded at rest and shrinks to
     // one row while the content scrolls down; scrolling back up expands it.
@@ -315,29 +327,38 @@ fun AppShell(player: PlayerController) {
             else -> Overlay.None
         }
     }
-    BackHandler(enabled = overlay == Overlay.None && sidebarOpen) { sidebarOpen = false }
-    BackHandler(enabled = overlay == Overlay.None && !sidebarOpen && detail != null) { closeDetail() }
-    BackHandler(enabled = overlay == Overlay.None && !sidebarOpen && detail == null && currentTab != defaultTab) {
+    BackHandler(enabled = overlay == Overlay.None && detail != null) { closeDetail() }
+    BackHandler(enabled = overlay == Overlay.None && detail == null && currentTab != defaultTab) {
         currentTab = defaultTab
     }
-    BackHandler(enabled = overlay == Overlay.None && eqPlaylistId != null) { eqPlaylistId = null }
-
-    val onOpenSidebar: (() -> Unit)? = if (AppSettings.sidebarShortcutsState) {
-        { sidebarOpen = true }
-    } else {
-        null
+    BackHandler(
+        enabled = overlay == Overlay.None && detail == null &&
+            currentTab == AppTab.Library && librarySection != null,
+    ) {
+        librarySection = null
     }
+    BackHandler(enabled = overlay == Overlay.None && eqPlaylistId != null) { eqPlaylistId = null }
 
     val ui = UxSettingsStore.settings
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val widthDp = maxWidth.value
         val navLayout = resolveNavLayout(ui.navLayout, widthDp)
         val splitNow = isSplitLayout(widthDp) && (overlay == Overlay.NowPlaying || overlay == Overlay.Lyrics)
-        val navCorner = ui.navBarCorner.radiusDp
         // Space the scrolling content keeps free below its last row for the floating bar.
         val density = LocalDensity.current
         val navInsetDp = with(density) { WindowInsets.navigationBars.getBottom(this).toDp() }
-        val shellBottomInset = navInsetDp + ShellNavDefaults.ExpandedHeight + ShellNavDefaults.BottomMargin + 8.dp
+        // The bar is two rows only while a song is loaded (the mini-player row
+        // joins it). With no song it stays one row, so the lists' floating
+        // buttons sit right above it instead of over an empty row. The inset
+        // glides between the two heights with the bar.
+        val barHeight = if (player.currentTrack != null) ShellNavDefaults.ExpandedHeight else ShellNavDefaults.Height
+        val shellBottomInset by animateDpAsState(
+            targetValue = navInsetDp + barHeight + ShellNavDefaults.BottomMargin + 8.dp,
+            animationSpec = NacreSpring.gentle(reduced),
+            label = "shellBottomInset",
+        )
+        val statusTopDp = with(density) { WindowInsets.statusBars.getTop(this).toDp() }
+        val shellTopInset = statusTopDp + ShellTopDefaults.ContentHeight
 
         // Tell the window's single bar-colour owner when a single-pane dark
         // stage covers the shell. In the split-pane layout the light shell
@@ -353,28 +374,13 @@ fun AppShell(player: PlayerController) {
         Row(modifier = Modifier.fillMaxSize()) {
             if (navLayout == NavLayout.NavigationRail) {
                 NavigationRailPane(
-                    cornerDp = navCorner,
                     visibleTabs = visibleTabs,
                     currentTab = currentTab,
                     onOpenTab = { tab ->
                         currentTab = tab
                         detail = null
+                        if (tab == AppTab.Library) librarySection = null
                     },
-                    onOpenSettings = { overlay = Overlay.Settings },
-                )
-            }
-            if (navLayout == NavLayout.Sidebar) {
-                SidebarPane(
-                    widthDp = sidebarWidthDp(widthDp),
-                    cornerDp = navCorner,
-                    visibleTabs = visibleTabs,
-                    currentTab = currentTab,
-                    hasTrack = player.currentTrack != null,
-                    onOpenTab = { tab ->
-                        currentTab = tab
-                        detail = null
-                    },
-                    onOpenNowPlaying = { overlay = Overlay.NowPlaying },
                     onOpenSettings = { overlay = Overlay.Settings },
                 )
             }
@@ -382,9 +388,18 @@ fun AppShell(player: PlayerController) {
             Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
         GlassScope(modifier = Modifier.fillMaxSize()) {
             Box(modifier = Modifier.fillMaxSize()) {
-                CalmBackdrop(Modifier.matchParentSize())
+                // Home and Library sit on the plain page surface, like Settings;
+                // the Search tab keeps the dotted Nacre backdrop.
+                if (detail == null && currentTab == AppTab.Search) {
+                    CalmBackdrop(Modifier.matchParentSize())
+                } else {
+                    PlainPageBackdrop(Modifier.matchParentSize())
+                }
 
-                CompositionLocalProvider(LocalShellBottomInset provides shellBottomInset) {
+                CompositionLocalProvider(
+                    LocalShellBottomInset provides shellBottomInset,
+                    LocalShellTopInset provides shellTopInset,
+                ) {
                 Column(modifier = Modifier.fillMaxSize()) {
                     Box(
                         modifier = Modifier
@@ -392,87 +407,108 @@ fun AppShell(player: PlayerController) {
                             .weight(1f)
                             .nestedScroll(navScrollConnection),
                     ) {
-                        val activeDetail = detail
-                        when {
-                            activeDetail != null -> LibraryDetailScreen(
-                                controller = player,
-                                tracks = tracks,
-                                detail = activeDetail,
-                                applyFilters = detailFromTab == AppTab.Library,
-                                onBack = closeDetail,
-                                onOpenDetail = { next -> detail = next },
-                                onOpenNowPlaying = { overlay = Overlay.NowPlaying },
-                                onOpenSettings = { overlay = Overlay.Settings },
-                                onOpenSidebar = onOpenSidebar,
-                                onOpenPlaylistEq = { id -> eqPlaylistId = id },
-                            )
-
-                            currentTab == AppTab.Home -> HomeTab(
-                                controller = player,
-                                tracks = tracks,
-                                loading = loading,
-                                hasPermission = hasPermission,
-                                denied = denied,
-                                onOpenNowPlaying = { overlay = Overlay.NowPlaying },
-                                onOpenSettings = { overlay = Overlay.Settings },
-                                onOpenSidebar = onOpenSidebar,
-                                onOpenSearch = { currentTab = AppTab.Search },
-                                onOpenSection = { section ->
-                                    librarySection = section
-                                    currentTab = AppTab.Library
-                                },
-                                onOpenLiked = { openDetail(LibraryDetail.Liked, AppTab.Home) },
-                                onOpenAlbum = { key -> openDetail(LibraryDetail.Album(key), AppTab.Home) },
-                                onOpenStats = { overlay = Overlay.Stats },
-                                onOpenDailyMix = { overlay = Overlay.DailyMix },
-                                onOpenYourMix = { overlay = Overlay.YourMix },
-                                onRequestPermission = requestPermission,
-                                onOpenAppSettings = { openAppSettings(context) },
-                            )
-
-                            currentTab == AppTab.Search -> tabStateHolder.SaveableStateProvider("tab-search") {
-                                SearchTab(
+                        AnimatedContent(
+                            targetState = ShellPage(currentTab, detail),
+                            contentKey = { page -> page.detail?.let { "detail:$it" } ?: "tab:${page.tab.name}" },
+                            transitionSpec = {
+                                if (reduced) {
+                                    fadeIn(tween(0)) togetherWith fadeOut(tween(0))
+                                } else {
+                                    val opening = initialState.detail == null && targetState.detail != null
+                                    val closing = initialState.detail != null && targetState.detail == null
+                                    val nested = initialState.detail != null && targetState.detail != null
+                                    val forward = targetState.tab.ordinal >= initialState.tab.ordinal
+                                    // A detail slides in from the trailing edge and leaves the same way;
+                                    // tabs cross-slide a short step in the direction of travel.
+                                    val enter = when {
+                                        opening -> fadeIn(NacreTween.page()) + slideInHorizontally(NacreTween.page()) { it / 12 }
+                                        closing -> fadeIn(NacreTween.page()) + slideInHorizontally(NacreTween.page()) { -it / 16 }
+                                        nested -> fadeIn(NacreTween.page())
+                                        forward -> fadeIn(NacreTween.page()) + slideInHorizontally(NacreTween.page()) { it / 18 }
+                                        else -> fadeIn(NacreTween.page()) + slideInHorizontally(NacreTween.page()) { -it / 18 }
+                                    }
+                                    enter togetherWith fadeOut(NacreTween.exit())
+                                }
+                            },
+                            label = "shellPage",
+                            modifier = Modifier.fillMaxSize(),
+                        ) { page ->
+                            val activeDetail = page.detail
+                            when {
+                                activeDetail != null -> LibraryDetailScreen(
                                     controller = player,
                                     tracks = tracks,
-                                    playlists = PlaylistStore.playlists,
-                                    smartPlaylists = PlaylistStore.smartPlaylists,
+                                    detail = activeDetail,
+                                    applyFilters = detailFromTab == AppTab.Library,
+                                    onBack = closeDetail,
+                                    onOpenDetail = { next -> detail = next },
+                                    onOpenNowPlaying = { overlay = Overlay.NowPlaying },
+                                    onOpenSettings = { overlay = Overlay.Settings },
+                                    onOpenPlaylistEq = { id -> eqPlaylistId = id },
+                                )
+
+                                page.tab == AppTab.Home -> HomeTab(
+                                    controller = player,
+                                    tracks = tracks,
                                     loading = loading,
                                     hasPermission = hasPermission,
                                     denied = denied,
                                     onOpenNowPlaying = { overlay = Overlay.NowPlaying },
                                     onOpenSettings = { overlay = Overlay.Settings },
-                                    onOpenSidebar = onOpenSidebar,
-                                    onOpenAlbum = { key -> openDetail(LibraryDetail.Album(key), AppTab.Search) },
-                                    onOpenArtist = { name -> openDetail(LibraryDetail.Artist(name), AppTab.Search) },
-                                    onOpenGenre = { name -> openDetail(LibraryDetail.Genre(name), AppTab.Search) },
-                                    onOpenPlaylist = { id -> openDetail(LibraryDetail.Playlist(id), AppTab.Search) },
-                                    onOpenSmartPlaylist = { id -> openDetail(LibraryDetail.SmartPlaylist(id), AppTab.Search) },
+                                    onOpenSection = { section ->
+                                        librarySection = section
+                                        currentTab = AppTab.Library
+                                    },
+                                    onOpenAlbum = { key -> openDetail(LibraryDetail.Album(key), AppTab.Home) },
+                                    onOpenStats = { overlay = Overlay.Stats },
+                                    onOpenDailyMix = { overlay = Overlay.DailyMix },
+                                    onOpenYourMix = { overlay = Overlay.YourMix },
+                                    onRequestPermission = requestPermission,
+                                    onOpenAppSettings = { openAppSettings(context) },
+                                )
+
+                                page.tab == AppTab.Search -> tabStateHolder.SaveableStateProvider("tab-search") {
+                                    SearchTab(
+                                        controller = player,
+                                        tracks = tracks,
+                                        playlists = PlaylistStore.playlists,
+                                        smartPlaylists = PlaylistStore.smartPlaylists,
+                                        loading = loading,
+                                        hasPermission = hasPermission,
+                                        denied = denied,
+                                        onOpenNowPlaying = { overlay = Overlay.NowPlaying },
+                                        onOpenSettings = { overlay = Overlay.Settings },
+                                            onOpenAlbum = { key -> openDetail(LibraryDetail.Album(key), AppTab.Search) },
+                                        onOpenArtist = { name -> openDetail(LibraryDetail.Artist(name), AppTab.Search) },
+                                        onOpenGenre = { name -> openDetail(LibraryDetail.Genre(name), AppTab.Search) },
+                                        onOpenPlaylist = { id -> openDetail(LibraryDetail.Playlist(id), AppTab.Search) },
+                                        onOpenSmartPlaylist = { id -> openDetail(LibraryDetail.SmartPlaylist(id), AppTab.Search) },
+                                        onRequestPermission = requestPermission,
+                                        onOpenAppSettings = { openAppSettings(context) },
+                                    )
+                                }
+
+                                else -> LibraryTab(
+                                    controller = player,
+                                    tracks = tracks,
+                                    loading = loading,
+                                    hasPermission = hasPermission,
+                                    denied = denied,
+                                    section = librarySection,
+                                    onSectionChange = { librarySection = it },
+                                    onOpenDetail = { target -> openDetail(target, AppTab.Library) },
+                                    onOpenNowPlaying = { overlay = Overlay.NowPlaying },
+                                    onOpenSettings = { overlay = Overlay.Settings },
                                     onRequestPermission = requestPermission,
                                     onOpenAppSettings = { openAppSettings(context) },
                                 )
                             }
-
-                            else -> LibraryTab(
-                                controller = player,
-                                tracks = tracks,
-                                loading = loading,
-                                hasPermission = hasPermission,
-                                denied = denied,
-                                section = librarySection,
-                                onSectionChange = { librarySection = it },
-                                onOpenDetail = { target -> openDetail(target, AppTab.Library) },
-                                onOpenNowPlaying = { overlay = Overlay.NowPlaying },
-                                onOpenSettings = { overlay = Overlay.Settings },
-                                onOpenSidebar = onOpenSidebar,
-                                onRequestPermission = requestPermission,
-                                onOpenAppSettings = { openAppSettings(context) },
-                            )
                         }
                     }
 
                     if (navLayout != NavLayout.BottomBar) {
-                        // Wide layouts (navigation rail, sidebar) keep their own
-                        // navigation and show the glass mini-player at the bottom.
+                        // The navigation rail layout keeps its own navigation
+                        // and shows the glass mini-player at the bottom.
                         ShellMiniPlayer(
                             controller = player,
                             onOpenNowPlaying = { overlay = Overlay.NowPlaying },
@@ -495,6 +531,7 @@ fun AppShell(player: PlayerController) {
                         onSelectTab = { tab ->
                             currentTab = tab
                             detail = null
+                            if (tab == AppTab.Library) librarySection = null
                         },
                         onOpenNowPlaying = { overlay = Overlay.NowPlaying },
                         onPlayFromIdle = if (tracks.isNotEmpty()) {
@@ -522,46 +559,7 @@ fun AppShell(player: PlayerController) {
                     )
                 }
             }
-        }
 
-        // Sidebar: plain Material, above the shell and below the overlays.
-        if (sidebarOpen) {
-            Box(
-                modifier = Modifier
-                    .matchParentSize()
-                    .clickable(onClick = { sidebarOpen = false }),
-            )
-        }
-        SidebarVisibility(
-            visible = sidebarOpen,
-            modifier = Modifier.align(Alignment.CenterEnd),
-        ) {
-            SidebarPanel(
-                visibleTabs = visibleTabs,
-                currentTab = currentTab,
-                currentSection = librarySection,
-                hasTrack = player.currentTrack != null,
-                onOpenTab = { tab ->
-                    currentTab = tab
-                    detail = null
-                    sidebarOpen = false
-                },
-                onOpenSection = { section ->
-                    librarySection = section
-                    currentTab = AppTab.Library
-                    detail = null
-                    sidebarOpen = false
-                },
-                onOpenNowPlaying = {
-                    sidebarOpen = false
-                    overlay = Overlay.NowPlaying
-                },
-                onOpenSettings = {
-                    sidebarOpen = false
-                    overlay = Overlay.Settings
-                },
-                onDismiss = { sidebarOpen = false },
-            )
         }
             }
 
@@ -591,14 +589,23 @@ fun AppShell(player: PlayerController) {
             }
         }
 
-        // On narrow screens every overlay fades in above the shell with its own
-        // glass scope. Reduced motion removes the fade entirely.
+        // On narrow screens every overlay eases in above the shell with its own
+        // glass scope: a soft fade with a slight rise and zoom, so the stage
+        // settles into place instead of popping. Reduced motion swaps at once.
         if (!splitNow) {
-            val reduced = rememberReducedMotion()
-            Crossfade(
+            AnimatedContent(
                 targetState = overlay,
-                animationSpec = tween(durationMillis = if (reduced) 0 else 220),
+                transitionSpec = {
+                    if (reduced) {
+                        fadeIn(tween(0)) togetherWith fadeOut(tween(0))
+                    } else {
+                        (fadeIn(NacreTween.page()) + slideInVertically(NacreTween.page()) { it / 22 } +
+                            scaleIn(NacreTween.page(), initialScale = 0.985f)) togetherWith
+                            (fadeOut(NacreTween.exit()) + scaleOut(NacreTween.exit(), targetScale = 0.992f))
+                    }
+                },
                 label = "overlay",
+                modifier = Modifier.fillMaxSize(),
             ) { target ->
                 when (target) {
                     Overlay.None -> Unit
@@ -657,14 +664,14 @@ fun AppShell(player: PlayerController) {
     }
 }
 
-/** The icon of a tab in the bottom bar and the shortcuts sidebar. */
+/** The icon of a tab in the bottom bar and the navigation rail. */
 fun AppTab.icon(): ImageVector = when (this) {
     AppTab.Home -> Icons.Rounded.Home
     AppTab.Search -> Icons.Rounded.Search
     AppTab.Library -> Icons.Rounded.LibraryMusic
 }
 
-/** The icon of a Library section in the shortcuts sidebar. */
+/** The icon of a Library section. */
 fun LibrarySection.icon(): ImageVector = when (this) {
     LibrarySection.Songs -> Icons.Rounded.LibraryMusic
     LibrarySection.Albums -> Icons.Rounded.Album

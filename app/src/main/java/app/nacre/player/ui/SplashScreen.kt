@@ -2,7 +2,6 @@ package app.nacre.player.ui
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -53,8 +52,7 @@ fun SplashScreen() {
                 modifier = Modifier
                     .size(104.dp)
                     .clip(RoundedCornerShape(28.dp))
-                    .background(Color(0xFF0C1F19))
-                    .border(1.dp, Color.White.copy(alpha = 0.10f), RoundedCornerShape(28.dp)),
+                    .background(Color(0xFF0C1F19)),
                 contentAlignment = Alignment.Center,
             ) {
                 Image(

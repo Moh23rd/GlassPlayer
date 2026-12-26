@@ -6,13 +6,10 @@ import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationSpec
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -174,7 +171,7 @@ internal fun rememberNowPlayingColours(track: Track): NowPlayingColours {
     if (resolved != null) held.colours = resolved
     val target = resolved ?: held.colours ?: coloursFor(null, scheme)
 
-    val blend = tween<Color>(durationMillis = NowColourBlendMs, easing = FastOutSlowInEasing)
+    val blend = NacreTween.colour<Color>()
     val base by animateColorAsState(target.base, blend, label = "nowBase")
     val glow by animateColorAsState(target.glow, blend, label = "nowGlow")
     val halo by animateColorAsState(target.halo, blend, label = "nowHalo")
@@ -254,7 +251,6 @@ private class NowColoursHolder {
 }
 
 /** How long the colours take to blend when the song changes. */
-private const val NowColourBlendMs = 600
 
 /** How much of the pale artwork colour the popup glass carries over the blurred screen. */
 private const val NowPanelTintAlpha = 0.80f
@@ -865,13 +861,10 @@ private fun DockButton(
 ) {
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
+    val reduced = rememberReducedMotion()
     val scale by animateFloatAsState(
-        targetValue = if (pressed) 0.84f else 1f,
-        animationSpec = if (pressed) {
-            tween(durationMillis = 90)
-        } else {
-            spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium)
-        },
+        targetValue = if (pressed) 0.86f else 1f,
+        animationSpec = if (pressed) NacreTween.press(reduced) else NacreSpring.snappy(reduced),
         label = "dockPress",
     )
     Box(
@@ -977,7 +970,7 @@ internal fun MarqueeText(
         val cycleMs = ((cycle / speedPxPerSecond) * 1000f).toInt().coerceAtLeast(800)
         while (true) {
             delay(initialPauseMs.toLong())
-            scroll.animateTo(cycle, tween(durationMillis = cycleMs, easing = LinearEasing))
+            scroll.animateTo(cycle, NacreTween.ambient(cycleMs))
             scroll.snapTo(0f)
         }
     }
@@ -1364,14 +1357,14 @@ private fun NowMenuItem(
     val pressed by interaction.collectIsPressedAsState()
     val highlight by animateColorAsState(
         targetValue = if (pressed) colours.onPanel.copy(alpha = 0.09f) else Color.Transparent,
-        animationSpec = tween(durationMillis = 90),
+        animationSpec = NacreTween.quick(),
         label = "menuItemPress",
     )
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 6.dp)
-            .height(46.dp)
+            .height(48.dp)
             .clip(RoundedCornerShape(12.dp))
             .background(highlight)
             .clickable(
@@ -1387,7 +1380,7 @@ private fun NowMenuItem(
             imageVector = icon,
             contentDescription = null,
             tint = if (active) colours.panelAccent else colours.onPanel.copy(alpha = 0.72f),
-            modifier = Modifier.size(22.dp),
+            modifier = Modifier.size(NacreIconSize.large),
         )
         Spacer(Modifier.width(14.dp))
         Text(

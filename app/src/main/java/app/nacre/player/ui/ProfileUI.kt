@@ -3,7 +3,6 @@ package app.nacre.player.ui
 import android.graphics.BitmapFactory
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -54,20 +53,14 @@ private fun rememberProfilePhoto(): ImageBitmap? {
 
 /** The listener's circle avatar: the chosen photo, or the first letter of the name on a tonal disc. */
 @Composable
-fun ProfileAvatar(
-    size: Dp,
-    ring: Boolean = false,
-) {
+fun ProfileAvatar(size: Dp) {
     val bitmap = rememberProfilePhoto()
     val scheme = MaterialTheme.colorScheme
     Box(
         modifier = Modifier
             .size(size)
             .clip(CircleShape)
-            .background(scheme.primaryContainer)
-            .then(
-                if (ring) Modifier.border(2.dp, scheme.outlineVariant.copy(alpha = 0.45f), CircleShape) else Modifier,
-            ),
+            .background(scheme.primaryContainer),
         contentAlignment = Alignment.Center,
     ) {
         if (bitmap != null) {

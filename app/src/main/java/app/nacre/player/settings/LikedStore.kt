@@ -8,8 +8,7 @@ import androidx.compose.runtime.setValue
 /**
  * The songs the listener liked (hearted). They are saved in the app settings,
  * so the hearts come back after a restart, and the Favor liked songs shuffle
- * rule uses [ids]. The Library tab's Liked section lists them, and Liked also
- * opens from Home and the sidebar shortcuts.
+ * rule uses [ids]. The Library tab's Liked section lists them.
  *
  * [ids] is Compose state, so every heart on screen updates as soon as one is
  * tapped.

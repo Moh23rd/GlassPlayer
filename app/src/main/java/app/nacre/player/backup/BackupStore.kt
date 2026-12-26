@@ -3,7 +3,6 @@ package app.nacre.player.backup
 import android.content.Context
 import android.net.Uri
 import android.provider.OpenableColumns
-import app.nacre.player.artwork.AppIcons
 import app.nacre.player.bookmarks.BookmarkStore
 import app.nacre.player.data.Track
 import app.nacre.player.i18n.AppLanguage
@@ -114,10 +113,9 @@ object BackupStore {
         AppSettings.setCrossfadeRules(app, document.transitions)
 
         // Apply the restored settings to the parts of the app that keep their
-        // own runtime copies: launcher icon, album-art cache, charging analysis
+        // own runtime copies: album-art cache, charging analysis
         // watch and home-screen widgets. The playback service reloads its
         // controllers through the app's PlayerController.
-        AppIcons.syncIfNeeded(app)
         ArtCache.configure(app)
         LoudnessAnalysis.setChargingWatch(app, AppSettings.analyzeWhileCharging(app))
         WidgetRefresh.request(app)

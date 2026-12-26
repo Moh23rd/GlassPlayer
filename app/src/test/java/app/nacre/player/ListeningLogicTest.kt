@@ -8,7 +8,6 @@ import app.nacre.player.stats.RecapKind
 import app.nacre.player.stats.RecapPeriod
 import app.nacre.player.stats.TrackStat
 import app.nacre.player.stats.classifyDeparture
-import app.nacre.player.stats.continueListening
 import app.nacre.player.stats.decodeListeningStats
 import app.nacre.player.stats.encodeListeningStats
 import app.nacre.player.stats.formatListeningMinutes
@@ -34,7 +33,6 @@ import app.nacre.player.stats.topGenres
 import app.nacre.player.stats.topSongs
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.LocalDate
@@ -217,41 +215,7 @@ class ListeningLogicTest {
         assertEquals(MAX_LISTEN_EVENTS + 10, stats.tracks.getValue(1).skips)
     }
 
-    // --- Continue listening and recently played ----------------------------------
-
-    @Test
-    fun continueListening_picksTheLatestLeftPartWay() {
-        val tracks = listOf(track(1, durationMs = 180_000), track(2, durationMs = 200_000))
-        var stats = ListeningStats()
-        stats = stats.partial(1, 1_000, 60_000, 180_000)
-        stats = stats.partial(2, 2_000, 90_000, 200_000)
-        val resume = continueListening(stats, tracks)!!
-        assertEquals(2L, resume.track.id)
-        assertEquals(90_000L, resume.positionMs)
-    }
-
-    @Test
-    fun continueListening_skipsSongsLeftTooNearTheEnd() {
-        val tracks = listOf(track(1, durationMs = 180_000), track(2, durationMs = 600_000))
-        var stats = ListeningStats()
-        stats = stats.partial(1, 1_000, 60_000, 180_000)
-        // 592 s of 600 s is a partial play (before 595 s) but within 10 s of the end.
-        stats = stats.partial(2, 2_000, 592_000, 600_000)
-        val resume = continueListening(stats, tracks)!!
-        assertEquals(1L, resume.track.id)
-        assertEquals(60_000L, resume.positionMs)
-    }
-
-    @Test
-    fun continueListening_ignoresShortListensAndMissingSongs() {
-        var stats = ListeningStats()
-        stats = stats.partial(1, 1_000, 5_000, 180_000)
-        assertNull(continueListening(stats, listOf(track(1))))
-        var other = ListeningStats()
-        other = other.partial(99, 1_000, 60_000, 180_000)
-        assertNull(continueListening(other, listOf(track(1))))
-        assertNull(continueListening(ListeningStats(), listOf(track(1))))
-    }
+    // --- Recently played --------------------------------------------------------
 
     @Test
     fun recentlyPlayed_newestPlayedFirstAndSkipsLeftOut() {

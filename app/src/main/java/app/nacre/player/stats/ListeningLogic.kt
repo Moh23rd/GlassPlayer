@@ -26,7 +26,7 @@ import java.util.Locale
  * Each listen becomes one [ListenEvent] with its outcome, its time and the
  * milliseconds heard. The events feed the monthly and yearly recaps and the
  * top lists; the per-song [TrackStat] keeps the all-time totals and the last
- * position, so a song left part way can offer "Continue listening".
+ * playback position.
  */
 
 /** How a listen ended. [code] is the single-letter form used in the saved text. */
@@ -80,12 +80,6 @@ const val SKIP_LINE_MAX_MS = 30_000L
 /** Hearing the last 5 seconds, or the last 10 %, counts as a completion. */
 const val NEAR_END_GAP_MS = 5_000L
 const val NEAR_END_FRACTION = 0.9
-
-/** A song left longer than this after its start offers Continue listening. */
-const val RESUME_MIN_MS = 10_000L
-
-/** A song left closer than this to its end does not offer Continue listening. */
-const val RESUME_END_GAP_MS = 10_000L
 
 /** The default number of songs in a Smart Mix. */
 const val SMART_MIX_SIZE = 30
@@ -161,27 +155,6 @@ fun recordListen(
         tracks = stats.tracks + (trackId to updated),
         events = (stats.events + event).takeLast(MAX_LISTEN_EVENTS),
     )
-}
-
-/** A song left part way, with where it stopped. */
-data class ResumePoint(val track: Track, val positionMs: Long)
-
-/**
- * The song to offer for Continue listening: the song played most recently
- * that was left at least [RESUME_MIN_MS] in and at least [RESUME_END_GAP_MS]
- * before its end. Null when no song qualifies.
- */
-fun continueListening(stats: ListeningStats, tracks: List<Track>): ResumePoint? {
-    val byId = tracks.associateBy { it.id }
-    val latest = stats.tracks.values
-        .filter { it.lastPlayedAtSec > 0L && it.lastPositionMs >= RESUME_MIN_MS && it.trackId in byId }
-        .sortedWith(compareByDescending<TrackStat> { it.lastPlayedAtSec }.thenByDescending { it.lastPositionMs })
-    for (stat in latest) {
-        val track = byId[stat.trackId] ?: continue
-        val tooNearEnd = track.durationMs > 0L && stat.lastPositionMs >= track.durationMs - RESUME_END_GAP_MS
-        if (!tooNearEnd) return ResumePoint(track = track, positionMs = stat.lastPositionMs)
-    }
-    return null
 }
 
 /** The songs played most recently (songs with at least one play), newest first. */

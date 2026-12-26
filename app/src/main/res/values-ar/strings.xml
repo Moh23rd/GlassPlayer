@@ -19,7 +19,6 @@
     <string name="card_mini_player">المشغل المصغر</string>
     <string name="card_gestures">الإيماءات</string>
     <string name="card_layout">التخطيط</string>
-    <string name="card_app_icon">أيقونة التطبيق</string>
     <string name="card_app_shell">هيكل التطبيق</string>
     <string name="card_home">الرئيسية</string>
     <string name="card_your_mix">مزجك</string>
@@ -87,6 +86,7 @@
     <string name="licences_mit">ترخيص MIT</string>
     <string name="licences_apache">ترخيص Apache 2.0</string>
     <string name="licences_isc">ISC License</string>
+    <string name="licences_ofl">SIL Open Font License 1.1</string>
     <string name="licences_full_note">نصوص التراخيص الكاملة في ملفي LICENSE وNOTICE في المشروع.</string>
     <string name="capabilities_intro">ما يدعمه هذا الهاتف للتشغيل المحلي. يُقرأ من الهاتف دون شبكة.</string>
     <string name="cap_device">الجهاز</string>

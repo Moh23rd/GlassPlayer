@@ -1,32 +1,36 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Lucide icon (lucide-static v1.96.0, ISC): one 24dp grid, 2px stroke. -->
+<!-- Generative icon (generativeicons.com, MIT): 32 px grid, rest pose. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
-    android:viewportWidth="24"
-    android:viewportHeight="24">
+    android:viewportWidth="32"
+    android:viewportHeight="32">
     <path
-        android:pathData="m17 2 4 4-4 4"
+        android:pathData="M24 15 L24 19.5 C24 22 22 24 19.5 24 L8 24"
         android:strokeColor="#FFFFFFFF"
-        android:strokeWidth="2"
+        android:strokeWidth="2.5"
         android:strokeLineCap="round"
-        android:strokeLineJoin="round" />
+        android:strokeLineJoin="round"
+        />
     <path
-        android:pathData="M3 11v-1a4 4 0 0 1 4-4h14"
+        android:pathData="M10.8 26.8 L8 24 L10.8 21.2"
         android:strokeColor="#FFFFFFFF"
-        android:strokeWidth="2"
+        android:strokeWidth="2.5"
         android:strokeLineCap="round"
-        android:strokeLineJoin="round" />
+        android:strokeLineJoin="round"
+        />
     <path
-        android:pathData="m7 22-4-4 4-4"
+        android:pathData="M8 17 L8 12.5 C8 10 10 8 12.5 8 L24 8"
         android:strokeColor="#FFFFFFFF"
-        android:strokeWidth="2"
+        android:strokeWidth="2.5"
         android:strokeLineCap="round"
-        android:strokeLineJoin="round" />
+        android:strokeLineJoin="round"
+        />
     <path
-        android:pathData="M21 13v1a4 4 0 0 1-4 4H3"
+        android:pathData="M21.2 10.8 L24 8 L21.2 5.2"
         android:strokeColor="#FFFFFFFF"
-        android:strokeWidth="2"
+        android:strokeWidth="2.5"
         android:strokeLineCap="round"
-        android:strokeLineJoin="round" />
+        android:strokeLineJoin="round"
+        />
 </vector>

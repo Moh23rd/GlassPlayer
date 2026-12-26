@@ -15,7 +15,7 @@ class HomeCardsTest {
         val cards = HomeCards()
         HomeCard.entries.forEach { assertTrue(cards.shows(it)) }
         assertTrue(cards.hiddenCards.isEmpty())
-        assertEquals(8, HomeCard.entries.size)
+        assertEquals(6, HomeCard.entries.size)
         assertTrue(cards.shows(HomeCard.DailyMix))
         assertTrue(cards.shows(HomeCard.YourMix))
     }

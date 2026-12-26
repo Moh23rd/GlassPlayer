@@ -7,7 +7,6 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -33,7 +32,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -60,7 +58,7 @@ import app.nacre.player.onboarding.SetupStep
 import app.nacre.player.onboarding.sanitizeSetupStep
 import app.nacre.player.onboarding.stepAfter
 import app.nacre.player.settings.AppSettings
-import app.nacre.player.ui.icons.Lucide as Icons
+import app.nacre.player.ui.icons.GenIcons as Icons
 import dev.supergooey.materialglass.ui.theme.ThemeMode
 import dev.supergooey.materialglass.ui.theme.ThemeSettings
 
@@ -251,6 +249,9 @@ fun SetupWizard(onDone: () -> Unit) {
                 }
             }
 
+            // Keeps the scrolling text clear of the action buttons, so a half
+            // visible row cuts at a scroll edge and not against a button.
+            Spacer(Modifier.height(10.dp))
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -308,9 +309,8 @@ private fun SetupHeader(mark: Boolean, title: String, body: String) {
             Box(
                 modifier = Modifier
                     .size(84.dp)
-                    .clip(RoundedCornerShape(22.dp))
-                    .background(Color(0xFF0C1F19))
-                    .border(1.dp, Color.White.copy(alpha = 0.10f), RoundedCornerShape(22.dp)),
+                    .clip(RoundedCornerShape(20.dp))
+                    .background(Color(0xFF0C1F19)),
                 contentAlignment = Alignment.Center,
             ) {
                 Image(
@@ -338,7 +338,7 @@ private fun SetupHeader(mark: Boolean, title: String, body: String) {
 
 @Composable
 private fun PermissionButton(granted: Boolean, label: String, onClick: () -> Unit) {
-    val shape = RoundedCornerShape(14.dp)
+    val shape = RoundedCornerShape(16.dp)
     FilledTonalButton(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth(),

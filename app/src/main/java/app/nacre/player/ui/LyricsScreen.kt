@@ -1,6 +1,6 @@
 package app.nacre.player.ui
 
-import app.nacre.player.ui.icons.Lucide as Icons
+import app.nacre.player.ui.icons.GenIcons as Icons
 
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -11,7 +11,6 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -53,6 +52,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.lerp
@@ -204,8 +204,8 @@ fun LyricsScreen(controller: PlayerController, onBack: () -> Unit) {
         if (!overlays.anyOpen) controlsVisible = true
     }
     val chromeVisible = !settings.immersiveMode || controlsVisible
-    val chromeEnter = if (reduced) fadeIn(tween(0)) else fadeIn()
-    val chromeExit = if (reduced) fadeOut(tween(0)) else fadeOut()
+    val chromeEnter = fadeIn(NacreTween.enter(reduced))
+    val chromeExit = fadeOut(NacreTween.exit(reduced))
 
     val searchFolder: () -> Unit = {
         if (folderUri.isNotBlank() && !scanningFolder) {
@@ -346,39 +346,61 @@ fun LyricsScreen(controller: PlayerController, onBack: () -> Unit) {
                         else -> {
                             val agents = shown.agents
                             val duet = settings.duetLayout && shown.synced && agents.size >= 2
-                            LazyColumn(
-                                state = listState,
-                                modifier = Modifier.fillMaxSize(),
-                                contentPadding = PaddingValues(
-                                    start = 24.dp,
-                                    end = 24.dp,
-                                    top = 12.dp,
-                                    bottom = 16.dp,
-                                ),
-                                verticalArrangement = Arrangement.spacedBy(if (shown.synced) 4.dp else 10.dp),
-                            ) {
-                                itemsIndexed(lineIndexes, key = { _, original -> original }) { _, original ->
-                                    val line = shown.lines[original]
-                                    LyricsLineRow(
-                                        line = line,
-                                        originalIndex = original,
-                                        activeIndex = active,
-                                        synced = shown.synced,
-                                        wordSynced = shown.wordSynced,
-                                        duet = duet,
-                                        agents = agents,
-                                        positionMs = controller.positionMs,
-                                        settings = settings,
-                                        controlsHidden = settings.immersiveMode && !controlsVisible,
-                                        onTap = {
-                                            if (settings.immersiveMode && !controlsVisible) {
-                                                controlsVisible = true
-                                            } else if (line.timeMs != null) {
-                                                controller.seekTo(line.timeMs)
-                                            }
-                                        },
-                                    )
+                            Box(modifier = Modifier.fillMaxSize()) {
+                                LazyColumn(
+                                    state = listState,
+                                    modifier = Modifier.fillMaxSize(),
+                                    contentPadding = PaddingValues(
+                                        start = 24.dp,
+                                        end = 24.dp,
+                                        top = 12.dp,
+                                        bottom = 16.dp,
+                                    ),
+                                    verticalArrangement = Arrangement.spacedBy(if (shown.synced) 4.dp else 10.dp),
+                                ) {
+                                    itemsIndexed(lineIndexes, key = { _, original -> original }) { _, original ->
+                                        val line = shown.lines[original]
+                                        LyricsLineRow(
+                                            line = line,
+                                            originalIndex = original,
+                                            activeIndex = active,
+                                            synced = shown.synced,
+                                            wordSynced = shown.wordSynced,
+                                            duet = duet,
+                                            agents = agents,
+                                            positionMs = controller.positionMs,
+                                            settings = settings,
+                                            controlsHidden = settings.immersiveMode && !controlsVisible,
+                                            onTap = {
+                                                if (settings.immersiveMode && !controlsVisible) {
+                                                    controlsVisible = true
+                                                } else if (line.timeMs != null) {
+                                                    controller.seekTo(line.timeMs)
+                                                }
+                                            },
+                                        )
+                                    }
                                 }
+                            // Softens the lyric line that scrolls past the bottom
+                            // of the list, so it fades out instead of being cut at
+                            // the seek bar. It leaves with the controls.
+                            androidx.compose.animation.AnimatedVisibility(
+                                visible = chromeVisible,
+                                enter = chromeEnter,
+                                exit = chromeExit,
+                                modifier = Modifier.align(Alignment.BottomCenter),
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(44.dp)
+                                        .background(
+                                            Brush.verticalGradient(
+                                                listOf(Color.Transparent, colours.base.copy(alpha = 0.85f)),
+                                            ),
+                                        ),
+                                )
+                            }
                             }
                         }
                     }
@@ -440,13 +462,24 @@ fun LyricsScreen(controller: PlayerController, onBack: () -> Unit) {
                 }
             }
 
-            if (settings.immersiveMode && !controlsVisible) {
+            // The hint fades in only after the controls have gone, so the two
+            // never draw over each other.
+            AnimatedVisibility(
+                visible = settings.immersiveMode && !controlsVisible,
+                enter = fadeIn(
+                    tween(
+                        durationMillis = NacreTime.Short,
+                        delayMillis = if (reduced) 0 else NacreTime.Short,
+                    ),
+                ),
+                exit = fadeOut(NacreTween.exit(reduced)),
+                modifier = Modifier.align(Alignment.BottomCenter),
+            ) {
                 Text(
                     text = "Tap the lyrics to show the controls",
                     style = MaterialTheme.typography.bodySmall,
                     color = Color.White.copy(alpha = 0.55f),
                     modifier = Modifier
-                        .align(Alignment.BottomCenter)
                         .windowInsetsPadding(WindowInsets.navigationBars)
                         .padding(bottom = 20.dp),
                 )
@@ -555,7 +588,7 @@ private fun LyricsLineRow(
     val reduced = rememberReducedMotion()
     val blurRadius by animateDpAsState(
         targetValue = blurTarget.dp,
-        animationSpec = tween(durationMillis = if (reduced) 0 else 220),
+        animationSpec = NacreTween.blend(reduced),
         label = "lyricsBlur",
     )
 
@@ -647,8 +680,7 @@ private fun NoLyrics(
                 modifier = Modifier
                     .size(84.dp)
                     .clip(androidx.compose.foundation.shape.CircleShape)
-                    .background(Color.White.copy(alpha = 0.10f))
-                    .border(1.dp, Color.White.copy(alpha = 0.18f), androidx.compose.foundation.shape.CircleShape),
+                    .background(Color.White.copy(alpha = 0.10f)),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(

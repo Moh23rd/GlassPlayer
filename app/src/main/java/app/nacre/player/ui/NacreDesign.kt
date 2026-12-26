@@ -9,14 +9,10 @@ import android.os.Looper
 import android.provider.Settings
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -80,7 +76,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
 import androidx.core.view.WindowCompat
-import app.nacre.player.ui.icons.Lucide as Icons
+import app.nacre.player.ui.icons.GenIcons as Icons
 import dev.supergooey.materialglass.components.GlassButtonSize
 import dev.supergooey.materialglass.components.GlassIconButton
 import dev.supergooey.materialglass.glass.GlassScope
@@ -118,7 +114,7 @@ object NacreRadius {
     val pill: Dp = 50.dp
 }
 
-/** Lucide icons use the 24 dp grid. UI icons are placed on these four steps only. */
+/** Generative icons use the 32 px grid. UI icons are placed on these four steps only. */
 object NacreIconSize {
     val small: Dp = 16.dp
     val medium: Dp = 20.dp
@@ -427,7 +423,7 @@ fun PlainPageBackdrop(modifier: Modifier = Modifier) {
 
 private fun Color.luminance(): Float = 0.2126f * red + 0.7152f * green + 0.0722f * blue
 
-/** One Nacre choice chip: a soft square with a hairline when unselected. */
+/** One Nacre choice chip: a soft square with a flat tonal fill. */
 @Composable
 fun NacreChip(
     text: String,
@@ -440,12 +436,10 @@ fun NacreChip(
     val shape = RoundedCornerShape(NacreRadius.sm)
     val container = if (selected) scheme.primary else scheme.surfaceContainerLow.copy(alpha = 0.72f)
     val content = if (selected) scheme.onPrimary else scheme.onSurfaceVariant
-    val border = if (selected) Color.Transparent else scheme.outlineVariant.copy(alpha = 0.55f)
     Row(
         modifier = modifier
             .clip(shape)
             .background(container)
-            .border(1.dp, border, shape)
             .clickable(role = Role.Tab, onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -508,56 +502,6 @@ fun NacreSectionHeader(
     }
 }
 
-/**
- * A plain icon action with Nacre's press response (a slight uniform scale on
- * a hardware layer). Used where a full glass button would be too heavy.
- */
-@Composable
-fun NacreIconAction(
-    icon: ImageVector,
-    contentDescription: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    tint: Color = LocalContentColor.current,
-    active: Boolean = false,
-    activeTint: Color = MaterialTheme.colorScheme.primary,
-    size: Dp = 44.dp,
-    iconSize: Dp = NacreIconSize.large,
-) {
-    val reduced = rememberReducedMotion()
-    val interaction = remember { MutableInteractionSource() }
-    val pressed by interaction.collectIsPressedAsState()
-    val scale by animateFloatAsState(
-        targetValue = if (pressed && !reduced) 0.88f else 1f,
-        animationSpec = spring(dampingRatio = 0.55f, stiffness = 520f),
-        label = "nacreIconPress",
-    )
-    Box(
-        modifier = modifier
-            .size(size)
-            .clip(CircleShape)
-            .clickable(
-                interactionSource = interaction,
-                indication = null,
-                role = Role.Button,
-                onClick = onClick,
-            ),
-        contentAlignment = Alignment.Center,
-    ) {
-        androidx.compose.material3.Icon(
-            imageVector = icon,
-            contentDescription = contentDescription,
-            tint = if (active) activeTint else tint,
-            modifier = Modifier
-                .size(iconSize)
-                .graphicsLayer {
-                    scaleX = scale
-                    scaleY = scale
-                },
-        )
-    }
-}
-
 /** A quiet loading state: three breathing dots and a short line of text. */
 @Composable
 fun NacreLoading(message: String, modifier: Modifier = Modifier, tint: Color = MaterialTheme.colorScheme.onSurface) {
@@ -566,7 +510,7 @@ fun NacreLoading(message: String, modifier: Modifier = Modifier, tint: Color = M
     val phase by transition.animateFloat(
         initialValue = 0f,
         targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(1100), RepeatMode.Restart),
+        animationSpec = infiniteRepeatable(NacreTween.ambient(NacreTime.Ambient), RepeatMode.Restart),
         label = "nacreLoadingPhase",
     )
     Column(
@@ -598,17 +542,6 @@ fun NacreLoading(message: String, modifier: Modifier = Modifier, tint: Color = M
     }
 }
 
-/** A hairline that matches Nacre's dividers. */
-@Composable
-fun NacreHairline(modifier: Modifier = Modifier) {
-    Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .height(1.dp)
-            .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
-    )
-}
-
 /** The shared empty-state mark: an icon on a quiet tonal pearl, with one offset dot. */
 @Composable
 fun NacreEmptyMark(icon: ImageVector, modifier: Modifier = Modifier, tint: Color = MaterialTheme.colorScheme.primary) {
@@ -621,8 +554,7 @@ fun NacreEmptyMark(icon: ImageVector, modifier: Modifier = Modifier, tint: Color
         Box(
             modifier = Modifier
                 .size(56.dp)
-                .background(MaterialTheme.colorScheme.surfaceContainerLow, CircleShape)
-                .border(1.dp, tint.copy(alpha = 0.22f), CircleShape),
+                .background(MaterialTheme.colorScheme.surfaceContainerLow, CircleShape),
             contentAlignment = Alignment.Center,
         ) {
             androidx.compose.material3.Icon(
@@ -650,7 +582,7 @@ fun NowPlayingBars(modifier: Modifier = Modifier, tint: Color = MaterialTheme.co
     val phase by transition.animateFloat(
         initialValue = 0f,
         targetValue = 2f * kotlin.math.PI.toFloat(),
-        animationSpec = infiniteRepeatable(tween(1300), RepeatMode.Restart),
+        animationSpec = infiniteRepeatable(NacreTween.ambient(1300), RepeatMode.Restart),
         label = "nacreBarsPhase",
     )
     val levels = floatArrayOf(0.48f, 0.88f, 0.64f, 1.0f)

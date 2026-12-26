@@ -2,7 +2,7 @@
 
 package app.nacre.player.ui
 
-import app.nacre.player.ui.icons.Lucide as Icons
+import app.nacre.player.ui.icons.GenIcons as Icons
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -10,12 +10,9 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -24,7 +21,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import app.nacre.player.ux.DEFAULT_NOW_PLAYING_ACTIONS
 import app.nacre.player.ux.InterfaceScale
-import app.nacre.player.ux.NavBarCorner
 import app.nacre.player.ux.NavLayout
 import app.nacre.player.ux.NowPlayingAction
 import app.nacre.player.ux.PlayPauseShape
@@ -39,8 +35,8 @@ import app.nacre.player.ux.sanitizeActionOrder
  * Cards in Settings → Appearance added in Segment 15: Now Playing look (seek
  * bar, play/pause shape and spin, album carousel), Now Playing buttons
  * (order and visibility), Mini-player progress, Gestures and Layout
- * (navigation layout, navigation-bar corners with live preview, compact mode,
- * interface scale, smooth corners, scrollbar and system font).
+ * (navigation layout, compact mode, interface scale, smooth corners, scrollbar
+ * and system font).
  */
 
 @Composable
@@ -286,15 +282,8 @@ fun LayoutSection() {
             update { it.copy(navLayout = option) }
         }
         UxBody(
-            "Auto uses the bottom bar on phones, the navigation rail from 600 dp wide and the sidebar from " +
-                "840 dp wide. The sidebar falls back to the bottom bar below 600 dp.",
+            "Auto uses the bottom bar on phones and the navigation rail from 600 dp wide.",
         )
-        UxLabel("Navigation bar corners")
-        UxChips(NavBarCorner.entries, settings.navBarCorner, { it.label }) { option ->
-            update { it.copy(navBarCorner = option) }
-        }
-        NavBarCornerPreview(corner = settings.navBarCorner)
-        UxBody("Corner radius of the dock behind the bottom tab bar, the navigation rail and the sidebar.")
         UxToggle(
             title = "Compact mode",
             body = "Tighter spacing on Now Playing and the mini-player.",
@@ -320,7 +309,7 @@ fun LayoutSection() {
         )
         UxToggle(
             title = "System font",
-            body = "Use the phone's system font. Turn off for the app's tighter type style.",
+            body = "Use the phone's system font. Turn off for Allo, the app's own typeface.",
             checked = settings.systemFont,
             onChange = { on -> update { it.copy(systemFont = on) } },
         )

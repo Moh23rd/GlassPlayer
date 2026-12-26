@@ -1,6 +1,6 @@
 package app.nacre.player.ui
 
-import app.nacre.player.ui.icons.Lucide as Icons
+import app.nacre.player.ui.icons.GenIcons as Icons
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -9,11 +9,9 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -27,8 +25,8 @@ import app.nacre.player.shell.sanitizeTabs
 
 /**
  * The App shell card inside Settings → Appearance: hide, reorder and pick the
- * default bottom tab, and turn the shortcuts sidebar on or off. Uses the
- * plain Material switch, chip and icon button rows of the settings screen.
+ * default bottom tab. Uses the plain Material switch, chip and icon button
+ * rows of the settings screen.
  */
 @Composable
 fun AppShellSection() {
@@ -36,7 +34,6 @@ fun AppShellSection() {
     val visibleTabs = sanitizeTabs(AppSettings.visibleTabsState)
     val hiddenTabs = AppTab.entries.filter { it !in visibleTabs }
     val defaultTab = resolveDefaultTab(AppSettings.defaultTabState, visibleTabs)
-    val sidebar = AppSettings.sidebarShortcutsState
 
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(
@@ -118,30 +115,6 @@ fun AppShellSection() {
                     label = { Text(tab.label) },
                 )
             }
-        }
-
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = "Sidebar shortcuts",
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-                Text(
-                    text = "Show the shortcuts button in the tab headers.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            Switch(
-                checked = sidebar,
-                onCheckedChange = { AppSettings.setSidebarShortcuts(context, it) },
-            )
         }
     }
 }

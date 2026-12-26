@@ -1,6 +1,6 @@
 package dev.supergooey.materialglass.components
 
-import app.nacre.player.ui.icons.Lucide as Icons
+import app.nacre.player.ui.icons.GenIcons as Icons
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
@@ -120,7 +120,7 @@ object GlassSplitButtonDefaults {
      * the expressive one the theme uses: same timing, almost no overshoot.
      * It's a settled control that stays split, so it shouldn't wobble.
      */
-    val MotionScheme: androidx.compose.material3.MotionScheme = androidx.compose.material3.MotionScheme.standard()
+    val MotionScheme: androidx.compose.material3.MotionScheme = androidx.compose.material3.MotionScheme.expressive()
 
     /** How the trailing side's corners, tint and icon move into and out of checked. */
     const val CheckedDamping = 0.9f

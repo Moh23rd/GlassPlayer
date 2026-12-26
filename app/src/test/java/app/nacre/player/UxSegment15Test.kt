@@ -7,7 +7,6 @@ import app.nacre.player.ux.DEFAULT_NOW_PLAYING_ACTIONS
 import app.nacre.player.ux.HapticKind
 import app.nacre.player.ux.InterfaceScale
 import app.nacre.player.ux.MiniPlayerProgressStyle
-import app.nacre.player.ux.NavBarCorner
 import app.nacre.player.ux.NavLayout
 import app.nacre.player.ux.NowPlayingAction
 import app.nacre.player.ux.PlayPauseShape
@@ -43,7 +42,6 @@ import app.nacre.player.ux.seekAfterDoubleTap
 import app.nacre.player.ux.seekStepLabel
 import app.nacre.player.ux.segmentedFill
 import app.nacre.player.ux.shownNowPlayingActions
-import app.nacre.player.ux.sidebarWidthDp
 import app.nacre.player.ux.smoothCornerDp
 import app.nacre.player.ux.sourceChipLabel
 import app.nacre.player.ux.swipeSkipDirection
@@ -101,10 +99,9 @@ class UxSegment15Test {
         assertEquals(NavLayout.Auto, s.navLayout)
         assertFalse(s.compactMode)
         assertEquals(InterfaceScale.Default, s.interfaceScale)
-        assertEquals(NavBarCorner.Large, s.navBarCorner)
         assertTrue(s.smoothCorners)
         assertFalse(s.showScrollbar)
-        assertTrue(s.systemFont)
+        assertFalse(s.systemFont)
     }
 
     @Test
@@ -127,7 +124,6 @@ class UxSegment15Test {
             navLayout = NavLayout.NavigationRail,
             compactMode = true,
             interfaceScale = InterfaceScale.Large,
-            navBarCorner = NavBarCorner.Medium,
             smoothCorners = false,
             showScrollbar = true,
             systemFont = false,
@@ -253,8 +249,6 @@ class UxSegment15Test {
         assertEquals(4, InterfaceScale.entries.size)
         assertTrue(InterfaceScale.entries.zipWithNext().all { (a, b) -> a.scale < b.scale })
         assertEquals(1.0f, InterfaceScale.Default.scale)
-        assertTrue(NavBarCorner.entries.zipWithNext().all { (a, b) -> a.radiusDp < b.radiusDp })
-        assertEquals(0f, NavBarCorner.Square.radiusDp)
         assertTrue(SongTapAction.entries.all { it.label.isNotBlank() && it.body.isNotBlank() })
         assertTrue(HapticKind.entries.isNotEmpty())
     }
@@ -396,16 +390,14 @@ class UxSegment15Test {
         assertEquals(NavLayout.BottomBar, resolveNavLayout(NavLayout.Auto, 599f))
         assertEquals(NavLayout.NavigationRail, resolveNavLayout(NavLayout.Auto, 600f))
         assertEquals(NavLayout.NavigationRail, resolveNavLayout(NavLayout.Auto, 839f))
-        assertEquals(NavLayout.Sidebar, resolveNavLayout(NavLayout.Auto, 840f))
-        assertEquals(NavLayout.Sidebar, resolveNavLayout(NavLayout.Auto, 1280f))
+        assertEquals(NavLayout.NavigationRail, resolveNavLayout(NavLayout.Auto, 840f))
+        assertEquals(NavLayout.NavigationRail, resolveNavLayout(NavLayout.Auto, 1280f))
     }
 
     @Test
     fun resolveNavLayoutKeepsExplicitChoicesWhenTheyFit() {
         assertEquals(NavLayout.BottomBar, resolveNavLayout(NavLayout.BottomBar, 1280f))
         assertEquals(NavLayout.NavigationRail, resolveNavLayout(NavLayout.NavigationRail, 1280f))
-        assertEquals(NavLayout.Sidebar, resolveNavLayout(NavLayout.Sidebar, 900f))
-        assertEquals(NavLayout.BottomBar, resolveNavLayout(NavLayout.Sidebar, 411f))
         assertEquals(NavLayout.NavigationRail, resolveNavLayout(NavLayout.NavigationRail, 411f))
     }
 
@@ -415,14 +407,6 @@ class UxSegment15Test {
         assertFalse(isSplitLayout(839f))
         assertTrue(isSplitLayout(840f))
         assertTrue(isSplitLayout(1000f))
-    }
-
-    @Test
-    fun sidebarWidthStaysWithinLimits() {
-        assertTrue(sidebarWidthDp(600f) in 220f..300f)
-        assertEquals(220f, sidebarWidthDp(600f))
-        assertTrue(sidebarWidthDp(840f) in 220f..300f)
-        assertEquals(300f, sidebarWidthDp(1280f))
     }
 
     @Test

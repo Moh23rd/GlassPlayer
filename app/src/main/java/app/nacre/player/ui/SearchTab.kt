@@ -1,6 +1,6 @@
 package app.nacre.player.ui
 
-import app.nacre.player.ui.icons.Lucide as Icons
+import app.nacre.player.ui.icons.GenIcons as Icons
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -181,7 +181,6 @@ fun GlassScope.SearchTab(
     denied: Boolean,
     onOpenNowPlaying: () -> Unit,
     onOpenSettings: () -> Unit,
-    onOpenSidebar: (() -> Unit)?,
     onOpenAlbum: (String) -> Unit,
     onOpenArtist: (String) -> Unit,
     onOpenGenre: (String) -> Unit,
@@ -222,8 +221,6 @@ fun GlassScope.SearchTab(
     Column(modifier = Modifier.fillMaxSize()) {
         TabHeader(
             title = "Search",
-            subtitle = "Find anything in your library",
-            onOpenSidebar = onOpenSidebar,
             onOpenSettings = onOpenSettings,
         )
 
@@ -574,7 +571,7 @@ private fun SelectableSongRow(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
+            .clip(RoundedCornerShape(16.dp))
             .clickable(onClick = onToggle)
             .padding(start = 4.dp, end = 12.dp, top = 6.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically,

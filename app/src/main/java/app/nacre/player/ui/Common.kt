@@ -1,11 +1,10 @@
 package app.nacre.player.ui
 
-import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -44,6 +43,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
@@ -60,7 +60,7 @@ import app.nacre.player.info.PerfCounter
 import app.nacre.player.info.PerfMetric
 import app.nacre.player.info.PerformanceRecorder
 import app.nacre.player.settings.AppSettings
-import app.nacre.player.ui.icons.Lucide as Icons
+import app.nacre.player.ui.icons.GenIcons as Icons
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -90,7 +90,7 @@ fun rememberArtworkBitmap(track: Track, maxSizePx: Int): ImageBitmap? {
 /**
  * Album art for [track], resolved offline from its embedded picture, a folder
  * cover file or a local artist image. While it loads or when there is no
- * cover, a quiet tonal field carries the Lucide music mark.
+ * cover, a quiet tonal field carries the music-note mark.
  */
 @Composable
 fun AlbumArt(
@@ -156,13 +156,17 @@ fun AlbumBackdrop(track: Track, modifier: Modifier = Modifier) {
     val art = if (showArt) rememberArtworkBitmap(track, 512) else null
     val reduced = rememberReducedMotion()
 
+    // The blur is one fixed render effect per layer: animating its radius
+    // would blur the whole cover again every frame. The backdrop instead eases
+    // in with a soft fade and a slow zoom onto the cover, which costs nothing.
     var opened by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { opened = true }
     val blurTarget = if (settings.blurEnabled && showArt) 46.dp else 0.dp
-    val blurRadius by animateDpAsState(
-        targetValue = if (opened || !settings.blurOnOpen || reduced) blurTarget else 0.dp,
-        animationSpec = tween(durationMillis = if (settings.blurOnOpen && !reduced) 420 else 0),
-        label = "backdropBlur",
+    val openMs = if (settings.blurOnOpen && !reduced) NacreTime.Page + 80 else 0
+    val openAlpha by animateFloatAsState(
+        targetValue = if (opened || openMs == 0) 1f else 0f,
+        animationSpec = tween(durationMillis = openMs, easing = NacreCurve.Enter),
+        label = "backdropOpen",
     )
 
     // The base ink is always dark so the white content stays above 4.5:1.
@@ -185,8 +189,13 @@ fun AlbumBackdrop(track: Track, modifier: Modifier = Modifier) {
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
                     .fillMaxSize()
-                    .then(if (blurRadius > 0.dp) Modifier.blur(blurRadius) else Modifier)
-                    .graphicsLayer { alpha = 0.96f },
+                    .then(if (blurTarget > 0.dp) Modifier.blur(blurTarget) else Modifier)
+                    .graphicsLayer {
+                        alpha = 0.96f * openAlpha
+                        val zoom = 1.035f - 0.035f * openAlpha
+                        scaleX = zoom
+                        scaleY = zoom
+                    },
             )
             // One flat cinematic scrim; no gradient.
             Box(
@@ -261,16 +270,11 @@ fun SeedSwatch(seed: Color?, selected: Boolean, onClick: () -> Unit) {
         modifier = Modifier
             .size(44.dp)
             .clip(CircleShape)
-            .then(
-                if (selected) Modifier.border(2.dp, scheme.onSurface, CircleShape) else Modifier,
-            )
-            .padding(4.dp)
-            .clip(CircleShape)
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         if (seed == null) {
-            Canvas(Modifier.fillMaxSize()) {
+            Canvas(Modifier.fillMaxSize().clip(CircleShape)) {
                 val half = size.width / 2f
                 drawRect(colors[0], Offset(0f, 0f), Size(half, half))
                 drawRect(colors[1], Offset(half, 0f), Size(half, half))
@@ -284,10 +288,18 @@ fun SeedSwatch(seed: Color?, selected: Boolean, onClick: () -> Unit) {
                     .background(seed, CircleShape),
             )
         }
+        if (selected) {
+            Icon(
+                imageVector = Icons.Rounded.Check,
+                contentDescription = "Selected",
+                tint = if (seed != null && seed.luminance() > 0.55f) Color.Black else Color.White,
+                modifier = Modifier.size(NacreIconSize.medium),
+            )
+        }
     }
 }
 
-/** Nacre's quiet panel: a flat tonal surface with a hairline, never a floating shadow card. */
+/** Nacre's quiet panel: a flat tonal surface, never a floating shadow card. */
 @Composable
 fun NacrePanel(
     modifier: Modifier = Modifier,
@@ -299,8 +311,7 @@ fun NacrePanel(
         modifier = modifier
             .fillMaxWidth()
             .clip(shape)
-            .background(scheme.surfaceContainerLow.copy(alpha = 0.80f))
-            .border(1.dp, scheme.outlineVariant.copy(alpha = 0.38f), shape),
+            .background(scheme.surfaceContainerLow.copy(alpha = 0.80f)),
         content = content,
     )
 }

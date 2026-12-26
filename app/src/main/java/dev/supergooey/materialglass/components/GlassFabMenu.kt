@@ -1,6 +1,6 @@
 package dev.supergooey.materialglass.components
 
-import app.nacre.player.ui.icons.Lucide as Icons
+import app.nacre.player.ui.icons.GenIcons as Icons
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable

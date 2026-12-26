@@ -17,18 +17,24 @@ in docs/appearance.md and docs/motion.md come from Material Glass by Rikin
 Marfatia, under the MIT License.
 
 Changes made for Nacre:
-- New app identity, package (app.nacre.player), adaptive icon set and UI built
-  around Material Glass components and design tokens.
+- New app identity, package (app.nacre.player), one adaptive glass icon and UI
+  built around Material Glass components and design tokens.
 - The default theme seed is Nacre jade (TonalSpot), and the app follows the
   system light/dark mode by default.
-- All in-app icons come from Lucide (one 24dp grid, 2px stroke, round caps and
-  joins), including the launcher-picker alternates, the radial song menu,
-  quick-settings tiles and home-screen widgets. The Material Icons dependency
-  was removed.
+- Most in-app, radial-menu, quick-settings tile, widget and notification
+  icons come from Generative Icons (https://generativeicons.com, MIT License,
+  Copyright (c) LottieFiles): one rest pose per icon on a 32 px grid at one
+  outline weight, compiled to vectors in ui/icons/GenIcons.kt. The Now
+  Playing screen uses Lucide icons (one 24 px grid, 2 px stroke, round caps
+  and joins) from ui/icons/Lucide.kt. The Material Icons dependency is not
+  used.
 - GlassMediaControls' side buttons show previous / next track.
 - Demo scenes, playground pages, sample media and network code were removed.
-- The bundled Google Sans Flex and IBM Plex Mono fonts were removed to keep the
-  APK small; the app uses the platform's system font instead.
+- The bundled Google Sans Flex and IBM Plex Mono fonts were removed. The app
+  bundles Allo (https://allo.joshpuckett.me, SIL Open Font License 1.1,
+  Copyright 2026 Josh Puckett, based on Inter, Copyright (c) 2016 The Inter
+  Project Authors) as one variable font, res/font/allo_variable.ttf. The
+  System font switch uses the platform font instead.
 - The Gradle wrapper jar was replaced by a small, readable `gradlew` /
   `gradlew.bat` launcher that downloads Gradle 9.5.0.
 
@@ -49,6 +55,18 @@ Third-party work used directly by Nacre:
   software for any purpose with or without fee is hereby granted, provided
   that the above copyright notice and this permission notice appear in all
   copies.
+- Generative Icons (https://generativeicons.com) - MIT License.
+  Copyright (c) LottieFiles. Permission is hereby granted, free of charge, to
+  any person obtaining a copy of this software and associated documentation
+  files (the "Software"), to deal in the Software without restriction,
+  including without limitation the rights to use, copy, modify, merge,
+  publish, distribute, sublicense, and/or sell copies of the Software, and to
+  permit persons to whom the Software is furnished to do so, subject to the
+  following conditions: The above copyright notice and this permission notice
+  shall be included in all copies or substantial portions of the Software.
+- Allo (https://allo.joshpuckett.me) - SIL Open Font License, Version 1.1.
+  Copyright 2026 Josh Puckett. Copyright (c) 2016 The Inter Project Authors.
+  The full licence text ships with the font download (OFL.txt).
 
 Jetpack Compose, Media3 ExoPlayer and AndroidX are licensed under the Apache
 License 2.0.

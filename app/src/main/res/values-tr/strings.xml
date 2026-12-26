@@ -19,7 +19,6 @@
     <string name="card_mini_player">Mini oynatıcı</string>
     <string name="card_gestures">Hareketler</string>
     <string name="card_layout">Düzen</string>
-    <string name="card_app_icon">Uygulama simgesi</string>
     <string name="card_app_shell">Uygulama kabuğu</string>
     <string name="card_home">Ana sayfa</string>
     <string name="card_your_mix">Mix\'iniz</string>
@@ -87,6 +86,7 @@
     <string name="licences_mit">MIT Lisansı</string>
     <string name="licences_apache">Apache Lisansı 2.0</string>
     <string name="licences_isc">ISC License</string>
+    <string name="licences_ofl">SIL Open Font License 1.1</string>
     <string name="licences_full_note">Tam lisans metinleri projedeki LICENSE ve NOTICE dosyalarındadır.</string>
     <string name="capabilities_intro">Bu telefonun yerel oynatma için destekledikleri. Ağ olmadan telefondan okunur.</string>
     <string name="cap_device">Cihaz</string>

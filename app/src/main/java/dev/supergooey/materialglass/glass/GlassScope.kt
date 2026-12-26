@@ -107,6 +107,7 @@ fun GlassScope(
  */
 internal class GlassScopeImpl : GlassScope {
     internal val elements = mutableListOf<GlassElementNode>()
+    internal val fades = mutableListOf<GlassFadeNode>()
     internal var root: GlassScopeNode? = null
 
     internal fun register(element: GlassElementNode) {
@@ -116,6 +117,15 @@ internal class GlassScopeImpl : GlassScope {
 
     internal fun unregister(element: GlassElementNode) {
         if (elements.remove(element)) invalidate()
+    }
+
+    internal fun registerFade(fade: GlassFadeNode) {
+        if (fade !in fades) fades += fade
+        invalidate()
+    }
+
+    internal fun unregisterFade(fade: GlassFadeNode) {
+        if (fades.remove(fade)) invalidate()
     }
 
     /** Redraws the overlay, e.g. after an element moved or changed. */

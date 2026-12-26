@@ -5,17 +5,9 @@ package app.nacre.player.stats
  * turned off in Settings → Appearance → Home.
  */
 enum class HomeCard(val label: String, val description: String) {
-    JumpBack(
-        label = "Jump back in",
-        description = "The song in the player, with play and next controls.",
-    ),
-    ContinueListening(
-        label = "Continue listening",
-        description = "A song you stopped part way, with a Resume button.",
-    ),
     SmartMix(
         label = "Smart Mix",
-        description = "A mix of your top plays, likes and new songs, with a play button over Home.",
+        description = "A mix of your top plays, likes and new songs. Tap it to play.",
     ),
     DailyMix(
         label = "Daily Mix",
@@ -27,15 +19,15 @@ enum class HomeCard(val label: String, val description: String) {
     ),
     ListeningStats(
         label = "Listening stats",
-        description = "This month's minutes, plays and top artist, with a link to the full stats.",
+        description = "This month's minutes and plays, with a link to the full stats.",
     ),
     RecentlyPlayed(
         label = "Recently played",
-        description = "A strip of the songs you played last.",
+        description = "A row of the songs you played last.",
     ),
     RecentlyAdded(
         label = "Recently added",
-        description = "The newest songs in your library.",
+        description = "A row of the newest songs in your library.",
     ),
 }
 

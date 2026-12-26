@@ -56,7 +56,7 @@ fun releaseFor(versionName: String, entries: List<ChangelogVersion> = APP_CHANGE
 }
 
 /** The licence families used by Nacre. */
-enum class LicenceKind { Mit, Apache, Isc }
+enum class LicenceKind { Mit, Apache, Isc, Ofl }
 
 /** One open-source project listed in the licences panel. */
 data class LicenceEntry(
@@ -73,6 +73,8 @@ val APP_LICENCES: List<LicenceEntry> = listOf(
     LicenceEntry("Jetpack Compose", LicenceKind.Apache, "Android Open Source Project"),
     LicenceEntry("AndroidX Media3 and Glance", LicenceKind.Apache, "Android Open Source Project"),
     LicenceEntry("Lucide Icons", LicenceKind.Isc, "Copyright (c) for portions of Lucide are held by Cole Bemis 2013-2022 as part of Feather (MIT). All other copyright (c) for Lucide are held by Lucide Contributors 2022."),
+    LicenceEntry("Generative Icons", LicenceKind.Mit, "Copyright (c) LottieFiles. Icons from generativeicons.com, MIT licence."),
+    LicenceEntry("Allo", LicenceKind.Ofl, "Copyright 2026 Josh Puckett. Based on Inter, Copyright (c) 2016 The Inter Project Authors. SIL Open Font License 1.1."),
     LicenceEntry("Kotlin", LicenceKind.Apache, "JetBrains"),
 )
 

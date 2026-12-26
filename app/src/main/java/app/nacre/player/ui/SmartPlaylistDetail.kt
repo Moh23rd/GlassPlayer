@@ -1,6 +1,6 @@
 package app.nacre.player.ui
 
-import app.nacre.player.ui.icons.Lucide as Icons
+import app.nacre.player.ui.icons.GenIcons as Icons
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -18,7 +18,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -51,7 +50,6 @@ fun GlassScope.SmartPlaylistDetailScreen(
     onBack: () -> Unit,
     onOpenNowPlaying: () -> Unit,
     onOpenSettings: () -> Unit,
-    onOpenSidebar: (() -> Unit)?,
 ) {
     val context = LocalContext.current
     val notify = rememberNotifier()
@@ -63,7 +61,6 @@ fun GlassScope.SmartPlaylistDetailScreen(
                 subtitle = "Not found",
                 onBack = onBack,
                 onOpenSettings = onOpenSettings,
-                onOpenSidebar = onOpenSidebar,
             )
             EmptyState(
                 icon = Icons.Rounded.AutoAwesome,
@@ -91,7 +88,6 @@ fun GlassScope.SmartPlaylistDetailScreen(
             subtitle = "Smart · ${smartRuleSummary(smart.rules)}",
             onBack = onBack,
             onOpenSettings = onOpenSettings,
-            onOpenSidebar = onOpenSidebar,
         )
         Box(
             modifier = Modifier

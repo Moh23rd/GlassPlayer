@@ -19,7 +19,6 @@
     <string name="card_mini_player">Miniavspiller</string>
     <string name="card_gestures">Bevegelser</string>
     <string name="card_layout">Oppsett</string>
-    <string name="card_app_icon">App-ikon</string>
     <string name="card_app_shell">App-skall</string>
     <string name="card_home">Hjem</string>
     <string name="card_your_mix">Din mix</string>
@@ -87,6 +86,7 @@
     <string name="licences_mit">MIT-lisens</string>
     <string name="licences_apache">Apache-lisens 2.0</string>
     <string name="licences_isc">ISC License</string>
+    <string name="licences_ofl">SIL Open Font License 1.1</string>
     <string name="licences_full_note">De fulle lisensene ligger i filene LICENSE og NOTICE i prosjektet.</string>
     <string name="capabilities_intro">Hva denne telefonen støtter for lokal avspilling. Lest fra telefonen, uten nettverk.</string>
     <string name="cap_device">Enhet</string>

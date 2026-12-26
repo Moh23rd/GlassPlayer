@@ -2,8 +2,6 @@ package app.nacre.player.ui
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
@@ -130,7 +128,7 @@ private fun GlassScopeSheet(
         if (!closing) {
             closing = true
             coroutine.launch {
-                if (reduced) hidden.snapTo(1f) else hidden.animateTo(1f, tween(durationMillis = 200))
+                if (reduced) hidden.snapTo(1f) else hidden.animateTo(1f, NacreTween.exit(reduced))
                 onDismissRequest()
             }
         }
@@ -143,7 +141,7 @@ private fun GlassScopeSheet(
             hidden.snapTo(1f)
             hidden.animateTo(
                 targetValue = 0f,
-                animationSpec = spring(dampingRatio = 0.88f, stiffness = Spring.StiffnessMediumLow),
+                animationSpec = NacreSpring.sheet(reduced),
             )
         }
     }
@@ -195,7 +193,7 @@ private fun GlassScopeSheet(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(30.dp)
+                        .height(36.dp)
                         .pointerInput(reduced) {
                             val closeAt = 28.dp.toPx()
                             detectVerticalDragGestures(
@@ -210,17 +208,14 @@ private fun GlassScopeSheet(
                                         // Let the slide-out start from where the finger left it.
                                         coroutine.launch {
                                             dragSettle.snapTo(dragY)
-                                            dragSettle.animateTo(0f, tween(durationMillis = 200)) { dragY = value }
+                                            dragSettle.animateTo(0f, NacreTween.exit(reduced)) { dragY = value }
                                         }
                                     } else {
                                         coroutine.launch {
                                             dragSettle.snapTo(dragY)
                                             dragSettle.animateTo(
                                                 targetValue = 0f,
-                                                animationSpec = spring(
-                                                    dampingRatio = Spring.DampingRatioNoBouncy,
-                                                    stiffness = Spring.StiffnessMediumLow,
-                                                ),
+                                                animationSpec = NacreSpring.settle(reduced),
                                             ) { dragY = value }
                                         }
                                     }
@@ -228,7 +223,7 @@ private fun GlassScopeSheet(
                                 onDragCancel = {
                                     coroutine.launch {
                                         dragSettle.snapTo(dragY)
-                                        dragSettle.animateTo(0f) { dragY = value }
+                                        dragSettle.animateTo(0f, NacreSpring.settle(reduced)) { dragY = value }
                                     }
                                 },
                             )

@@ -1,6 +1,6 @@
 package app.nacre.player.ui
 
-import app.nacre.player.ui.icons.Lucide as Icons
+import app.nacre.player.ui.icons.GenIcons as Icons
 
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -41,11 +41,8 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -75,18 +72,15 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.nacre.player.R
-import app.nacre.player.library.songCountLabel
 import app.nacre.player.onboarding.OnboardingStore
 import app.nacre.player.playback.PLAY_PAUSE_FADE_OPTIONS_MS
 import app.nacre.player.playback.crossfadeDurationLabel
 import app.nacre.player.playback.playPauseFadeLabel
-import app.nacre.player.playback.playbackSpeedLabel
 import app.nacre.player.player.PlayerController
 import app.nacre.player.playlist.PlaylistStore
 import app.nacre.player.settings.AppSettings
 import app.nacre.player.settings.ProfileStore
 import app.nacre.player.stats.HomeCard
-import app.nacre.player.ux.UxSettingsStore
 import dev.supergooey.materialglass.components.GlassButtonSize
 import dev.supergooey.materialglass.components.GlassIconButton
 import dev.supergooey.materialglass.glass.GlassScope
@@ -101,8 +95,11 @@ import kotlinx.coroutines.launch
  * title, a glass search field, the profile card (avatar, name and photo) and
  * one tonal panel with the six category rows. Each row shows an icon tile, the
  * category name, a one-line summary of the current choice (for example
- * "Light", "Compact", "1x, 3 s crossfade", "8 sections", "2 songs" or the app
- * version) and a chevron.
+ * "Light", "Blurred cover", "Crossfade: 3 s", "All on", "On: 7 of 8",
+ * "Songs: 2" or the app version) and a chevron. Each summary names a choice
+ * that lives in that category, so the row never promises a setting the page
+ * does not have. A summary with a number starts with a word, so the number
+ * keeps its order in an RTL row.
  *
  * Typing in the search field searches every setting card in every category
  * (its title, its category and a list of setting names). A result opens its
@@ -339,16 +336,12 @@ private fun settingsCategories(
             "language system default english locale app language",
         ) { LanguageSection() },
         resCard(
-            "app_icon", R.string.card_app_icon, "App icon",
-            "app icon launcher logo export png home screen icon",
-        ) { AppIconSection() },
-        resCard(
             "app_shell", R.string.card_app_shell, "App shell",
-            "app shell bottom tabs bar sidebar shortcuts default tab navigation",
+            "app shell bottom tabs bar default tab navigation",
         ) { AppShellSection() },
         resCard(
             "layout", R.string.card_layout, "Layout",
-            "layout navigation bar rail sidebar corners compact mode interface scale smooth corners " +
+            "layout navigation bar rail corners compact mode interface scale smooth corners " +
                 "scrollbar system font",
         ) { LayoutSection() },
         resCard(
@@ -525,21 +518,17 @@ private fun categorySummary(group: SettingsCategory, trackCount: Int, versionNam
     val context = LocalContext.current
     return when (group) {
         SettingsCategory.Appearance -> ThemeSettings.mode.label
-        SettingsCategory.Player -> if (UxSettingsStore.settings.compactMode) "Compact" else "Comfortable"
-        SettingsCategory.Playback -> {
-            val speed = playbackSpeedLabel(AppSettings.playbackSpeed(context))
-            val crossfade = if (AppSettings.crossfadeEnabled(context)) {
-                "${crossfadeDurationLabel(AppSettings.crossfadeMs(context))} crossfade"
-            } else {
-                "Crossfade off"
-            }
-            "$speed, $crossfade"
+        SettingsCategory.Player -> AppSettings.nowPlayingSettingsState.background.label
+        SettingsCategory.Playback -> if (AppSettings.crossfadeEnabled(context)) {
+            "Crossfade: ${crossfadeDurationLabel(AppSettings.crossfadeMs(context))}"
+        } else {
+            "Crossfade off"
         }
         SettingsCategory.Home -> {
-            val count = HomeCard.entries.count { AppSettings.homeCardsState.shows(it) }
-            if (count == 1) "1 section" else "$count sections"
+            val on = HomeCard.entries.count { AppSettings.homeCardsState.shows(it) }
+            if (on == HomeCard.entries.size) "All on" else "On: $on of ${HomeCard.entries.size}"
         }
-        SettingsCategory.Library -> songCountLabel(trackCount)
+        SettingsCategory.Library -> "Songs: $trackCount"
         SettingsCategory.App -> versionName
     }
 }
@@ -653,7 +642,7 @@ private fun GlassScope.GlassBackPill(label: String, onClick: () -> Unit) {
             imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
             contentDescription = null,
             tint = colours.accent,
-            modifier = Modifier.size(18.dp),
+            modifier = Modifier.size(NacreIconSize.medium),
         )
         Text(
             text = label,
@@ -803,8 +792,7 @@ private fun HubList(
         item(key = "categories") {
             NacrePanel {
                 Column {
-                    SettingsCategory.entries.forEachIndexed { index, category ->
-                        if (index > 0) NacreHairline()
+                    SettingsCategory.entries.forEach { category ->
                         SettingsCategoryRow(
                             category = category,
                             summary = summaries[category].orEmpty(),
@@ -843,7 +831,7 @@ private fun SettingsCategoryRow(
                 imageVector = category.icon,
                 contentDescription = null,
                 tint = Color.White,
-                modifier = Modifier.size(22.dp),
+                modifier = Modifier.size(NacreIconSize.large),
             )
         }
         Spacer(Modifier.width(14.dp))
@@ -934,8 +922,7 @@ private fun SearchResults(
             item(key = "results") {
                 NacrePanel {
                     Column {
-                        results.forEachIndexed { index, (category, card) ->
-                            if (index > 0) NacreHairline()
+                        results.forEach { (category, card) ->
                             val title = if (card.titleRes != null) context.getString(card.titleRes) else card.title
                             Row(
                                 modifier = Modifier
@@ -947,7 +934,7 @@ private fun SearchResults(
                                 Box(
                                     modifier = Modifier
                                         .size(36.dp)
-                                        .clip(RoundedCornerShape(10.dp))
+                                        .clip(RoundedCornerShape(12.dp))
                                         .background(category.tile),
                                     contentAlignment = Alignment.Center,
                                 ) {
@@ -1144,7 +1131,7 @@ private fun ProfileScreen(onBack: () -> Unit) {
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Spacer(Modifier.height(8.dp))
-                    ProfileAvatar(size = 156.dp, ring = true)
+                    ProfileAvatar(size = 156.dp)
                     Spacer(Modifier.height(22.dp))
                     Row(
                         modifier = Modifier

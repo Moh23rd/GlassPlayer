@@ -19,7 +19,6 @@
     <string name="card_mini_player">Pemutar mini</string>
     <string name="card_gestures">Gerakan</string>
     <string name="card_layout">Tata letak</string>
-    <string name="card_app_icon">Ikon aplikasi</string>
     <string name="card_app_shell">Kerangka aplikasi</string>
     <string name="card_home">Beranda</string>
     <string name="card_your_mix">Mix Anda</string>
@@ -87,6 +86,7 @@
     <string name="licences_mit">Lisensi MIT</string>
     <string name="licences_apache">Lisensi Apache 2.0</string>
     <string name="licences_isc">ISC License</string>
+    <string name="licences_ofl">SIL Open Font License 1.1</string>
     <string name="licences_full_note">Teks lisensi lengkap ada di berkas LICENSE dan NOTICE dalam proyek.</string>
     <string name="capabilities_intro">Apa yang didukung ponsel ini untuk pemutaran lokal. Dibaca dari ponsel, tanpa jaringan.</string>
     <string name="cap_device">Perangkat</string>

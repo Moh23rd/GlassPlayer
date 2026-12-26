@@ -32,7 +32,6 @@ import androidx.core.content.ContextCompat
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import com.google.common.util.concurrent.ListenableFuture
-import app.nacre.player.artwork.AppIcons
 import app.nacre.player.bookmarks.BookmarkStore
 import app.nacre.player.info.ExperimentalStore
 import app.nacre.player.info.PerfMetric
@@ -88,7 +87,6 @@ class MainActivity : ComponentActivity() {
         UxSettingsStore.load(applicationContext)
         WidgetSettingsStore.load(applicationContext)
         WidgetStore.ensureLoaded(applicationContext)
-        AppIcons.syncIfNeeded(applicationContext)
         ArtCache.configure(applicationContext)
         LikedStore.load(applicationContext)
         PlaylistStore.load(applicationContext)

@@ -2,9 +2,7 @@ package app.nacre.player.ui
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -75,7 +73,7 @@ import app.nacre.player.ux.SkipDirection
 import app.nacre.player.ux.UxSettingsStore
 import app.nacre.player.ux.smoothCornerDp
 import app.nacre.player.ux.swipeSkipDirection
-import app.nacre.player.ui.icons.Lucide as Icons
+import app.nacre.player.ui.icons.GenIcons as Icons
 import dev.supergooey.materialglass.components.GlassButtonSize
 import dev.supergooey.materialglass.components.GlassIconButton
 import dev.supergooey.materialglass.glass.GlassAppearance
@@ -181,7 +179,9 @@ private fun collapsedAlpha(t: Float): Float = (1f - t / 0.5f).coerceIn(0f, 1f)
  *
  * Every piece is real glass in the shell's [GlassScope]: the screen behind
  * the bar is blurred and tinted. The bar floats over the content, so the
- * lists keep [LocalShellBottomInset] free at their end.
+ * lists keep [LocalShellBottomInset] free at their end. Tapping the
+ * mini-player opens Now Playing; when no song is loaded, a tap starts the
+ * library and opens Now Playing.
  */
 @Composable
 internal fun GlassScope.ShellBottomBar(
@@ -218,24 +218,24 @@ internal fun GlassScope.ShellBottomBar(
     // 1 = expanded (two rows), 0 = collapsed (one row).
     val progress = animateFloatAsState(
         targetValue = if (expanded) 1f else 0f,
-        animationSpec = if (reduced) tween(0) else spring(dampingRatio = 0.9f, stiffness = 420f),
+        animationSpec = NacreSpring.gentle(reduced),
         label = "shellNavExpand",
     )
     // 1 while a song is loaded (the mini-player row takes its place), else 0.
     val trackFactor = animateFloatAsState(
         targetValue = if (track != null) 1f else 0f,
-        animationSpec = if (reduced) tween(0) else tween(260),
+        animationSpec = NacreTween.enter(reduced),
         label = "shellNavTrack",
     )
     // Slides the selected-tab highlight under the tabs.
     val highlightIndex = animateFloatAsState(
         targetValue = selectedIndex.coerceAtLeast(0).toFloat(),
-        animationSpec = if (reduced) tween(0) else spring(dampingRatio = 0.85f, stiffness = 420f),
+        animationSpec = NacreSpring.snappy(reduced),
         label = "shellNavHighlight",
     )
     val highlightPresence = animateFloatAsState(
         targetValue = if (selectedIndex >= 0) 1f else 0f,
-        animationSpec = tween(if (reduced) 0 else 160),
+        animationSpec = NacreTween.quick(reduced),
         label = "shellNavHighlightAlpha",
     )
 
@@ -271,7 +271,6 @@ internal fun GlassScope.ShellBottomBar(
                         progress = progress,
                         trackFactor = trackFactor,
                         colours = colours,
-                        expanded = expanded,
                         onOpenNowPlaying = onOpenNowPlaying,
                         onPlayFromIdle = onPlayFromIdle,
                     )
@@ -470,9 +469,10 @@ private fun ShellTabItem(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val reduced = rememberReducedMotion()
     val tint by animateColorAsState(
         targetValue = if (selected) colours.accent else colours.muted,
-        animationSpec = tween(180),
+        animationSpec = NacreTween.blend(reduced),
         label = "shellTabTint",
     )
     val haptics = rememberAppHaptics()
@@ -524,7 +524,6 @@ private fun GlassScope.ShellMiniPillFrame(
     progress: State<Float>,
     trackFactor: State<Float>,
     colours: ShellNavColours,
-    expanded: Boolean,
     onOpenNowPlaying: () -> Unit,
     onPlayFromIdle: (() -> Unit)?,
 ) {
@@ -553,7 +552,7 @@ private fun GlassScope.ShellMiniPillFrame(
                 track = track,
                 width = expandedWidth,
                 colours = colours,
-                enabled = expanded,
+                enabled = true,
                 fade = { expandedAlpha(progress.value) * trackFactor.value },
                 onOpenNowPlaying = onOpenNowPlaying,
             )
@@ -563,7 +562,7 @@ private fun GlassScope.ShellMiniPillFrame(
             track = track,
             width = compactWidth,
             colours = colours,
-            enabled = !expanded,
+            enabled = true,
             fade = { collapsedAlpha(progress.value) },
             onOpenNowPlaying = onOpenNowPlaying,
             onPlayFromIdle = onPlayFromIdle,
@@ -689,7 +688,7 @@ private fun ShellMiniExpandedRow(
             description = if (controller.isPlaying) "Pause" else "Play",
             colour = colours.content,
             enabled = enabled,
-            iconSize = 26.dp,
+            iconSize = NacreIconSize.large,
             onClick = {
                 haptics(HapticKind.Tick)
                 controller.togglePlayPause()
@@ -736,8 +735,12 @@ private fun ShellMiniCompactRow(
             }
             .miniPlayerSwipe(controller, enabled && track != null, { drag }, { drag = it })
             .clickable(
-                enabled = enabled && track != null,
-                onClick = onOpenNowPlaying,
+                enabled = enabled && (track != null || onPlayFromIdle != null),
+                onClick = {
+                    // With no song loaded, the tap starts the library first.
+                    if (track == null) onPlayFromIdle?.invoke()
+                    onOpenNowPlaying()
+                },
             )
             .padding(start = 8.dp, end = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -763,7 +766,7 @@ private fun ShellMiniCompactRow(
                 description = if (controller.isPlaying) "Pause" else "Play",
                 colour = colours.content,
                 enabled = enabled,
-                iconSize = 26.dp,
+                iconSize = NacreIconSize.large,
                 onClick = {
                     haptics(HapticKind.Tick)
                     controller.togglePlayPause()
@@ -798,7 +801,7 @@ private fun ShellMiniCompactRow(
                 description = "Play",
                 colour = colours.content,
                 enabled = enabled && onPlayFromIdle != null,
-                iconSize = 26.dp,
+                iconSize = NacreIconSize.large,
                 onClick = {
                     haptics(HapticKind.Tick)
                     onPlayFromIdle?.invoke()
@@ -837,11 +840,11 @@ private fun ShellPillButton(
 }
 
 // ---------------------------------------------------------------------------
-// Mini-player pill for the navigation rail and sidebar layouts
+// Mini-player pill for the navigation rail layout
 
 /**
- * The mini-player for the wide layouts (navigation rail and sidebar), which
- * keep their own navigation. It sits above the system navigation bar and
+ * The mini-player for the wide layout (the navigation rail), which keeps its
+ * own navigation. It sits above the system navigation bar and
  * slides in when a song starts and out when the queue is cleared.
  */
 @Composable
@@ -856,17 +859,8 @@ internal fun GlassScope.ShellMiniPlayer(
     AnimatedVisibility(
         visible = track != null,
         modifier = modifier,
-        enter = if (reduced) {
-            fadeIn(tween(0))
-        } else {
-            fadeIn(tween(220, easing = FastOutSlowInEasing)) +
-                slideInVertically(tween(240, easing = FastOutSlowInEasing)) { it / 2 }
-        },
-        exit = if (reduced) {
-            fadeOut(tween(0))
-        } else {
-            fadeOut(tween(150)) + slideOutVertically(tween(160)) { it / 2 }
-        },
+        enter = fadeIn(NacreTween.enter(reduced)) + slideInVertically(NacreTween.enter(reduced)) { it / 3 },
+        exit = fadeOut(NacreTween.exit(reduced)) + slideOutVertically(NacreTween.exit(reduced)) { it / 3 },
     ) {
         val shown = controller.currentTrack ?: return@AnimatedVisibility
         val colours = rememberShellNavColours()

@@ -1,9 +1,8 @@
 package app.nacre.player.ui
 
-import app.nacre.player.ui.icons.Lucide as Icons
+import app.nacre.player.ui.icons.GenIcons as Icons
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -30,16 +29,12 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -54,6 +49,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -112,7 +108,6 @@ fun GlassScope.PlaylistsDetailScreen(
     onOpenDetail: (LibraryDetail) -> Unit,
     onOpenNowPlaying: () -> Unit,
     onOpenSettings: () -> Unit,
-    onOpenSidebar: (() -> Unit)?,
 ) {
     Column(modifier = Modifier.fillMaxSize()) {
         DetailHeader(
@@ -120,7 +115,6 @@ fun GlassScope.PlaylistsDetailScreen(
             subtitle = "Playlists, smart playlists and imports",
             onBack = onBack,
             onOpenSettings = onOpenSettings,
-            onOpenSidebar = onOpenSidebar,
         )
         Box(
             modifier = Modifier
@@ -149,7 +143,6 @@ fun GlassScope.PlaylistDetailScreen(
     onBack: () -> Unit,
     onOpenNowPlaying: () -> Unit,
     onOpenSettings: () -> Unit,
-    onOpenSidebar: (() -> Unit)?,
     onOpenPlaylistEq: (String) -> Unit,
 ) {
     val context = LocalContext.current
@@ -163,7 +156,6 @@ fun GlassScope.PlaylistDetailScreen(
                 subtitle = "Not found",
                 onBack = onBack,
                 onOpenSettings = onOpenSettings,
-                onOpenSidebar = onOpenSidebar,
             )
             EmptyState(
                 icon = Icons.Rounded.PlaylistPlay,
@@ -207,7 +199,6 @@ fun GlassScope.PlaylistDetailScreen(
             subtitle = playlistSubtitle(resolved),
             onBack = onBack,
             onOpenSettings = onOpenSettings,
-            onOpenSidebar = onOpenSidebar,
             trailing = {
                 val ownEq = playlist.eq
                 GlassIconButton(
@@ -550,7 +541,7 @@ private fun PlaylistSongRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(22.dp))
+            .clip(RoundedCornerShape(20.dp))
             .clickable(onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -585,7 +576,7 @@ private fun PlaylistSongRow(
                 tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier
                     .padding(end = 6.dp)
-                    .size(18.dp),
+                    .size(NacreIconSize.medium),
             )
         }
         Text(
@@ -726,22 +717,24 @@ private fun CoverColorDialog(current: Int?, onPick: (Int?) -> Unit, onDismiss: (
                 ) {
                     PLAYLIST_COLORS.forEach { color ->
                         val isSelected = current == color
+                        val swatch = Color(color)
                         Box(
                             modifier = Modifier
                                 .size(44.dp)
                                 .clip(CircleShape)
-                                .background(Color(color))
-                                .border(
-                                    width = if (isSelected) 3.dp else 1.dp,
-                                    color = if (isSelected) {
-                                        MaterialTheme.colorScheme.onSurface
-                                    } else {
-                                        Color.Black.copy(alpha = 0.15f)
-                                    },
-                                    shape = CircleShape,
-                                )
+                                .background(swatch)
                                 .clickable { onPick(color) },
-                        )
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            if (isSelected) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Check,
+                                    contentDescription = "Selected",
+                                    tint = if (swatch.luminance() > 0.55f) Color.Black else Color.White,
+                                    modifier = Modifier.size(NacreIconSize.medium),
+                                )
+                            }
+                        }
                     }
                 }
                 OutlinedButton(
@@ -820,7 +813,7 @@ private fun AddSongsDialog(
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .clip(RoundedCornerShape(14.dp))
+                                    .clip(RoundedCornerShape(16.dp))
                                     .clickable { toggle() }
                                     .padding(vertical = 4.dp),
                                 verticalAlignment = Alignment.CenterVertically,

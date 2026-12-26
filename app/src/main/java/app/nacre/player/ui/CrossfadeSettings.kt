@@ -1,6 +1,6 @@
 package app.nacre.player.ui
 
-import app.nacre.player.ui.icons.Lucide as Icons
+import app.nacre.player.ui.icons.GenIcons as Icons
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -18,13 +18,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -205,13 +201,13 @@ fun CrossfadeSection() {
                     Icon(
                         imageVector = Icons.Rounded.Close,
                         contentDescription = "Delete transition from ${rule.fromTitle} to ${rule.toTitle}",
-                        modifier = Modifier.size(18.dp),
+                        modifier = Modifier.size(NacreIconSize.medium),
                     )
                 }
             }
         }
         OutlinedButton(onClick = { adding = true }) {
-            Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+            Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(NacreIconSize.medium))
             Spacer(Modifier.width(8.dp))
             Text("Add transition")
         }

@@ -1,6 +1,6 @@
 package app.nacre.player.ui
 
-import app.nacre.player.ui.icons.Lucide as Icons
+import app.nacre.player.ui.icons.GenIcons as Icons
 
 import android.view.HapticFeedbackConstants
 import androidx.compose.foundation.Canvas
@@ -45,7 +45,6 @@ import androidx.compose.ui.unit.dp
 import app.nacre.player.data.Track
 import app.nacre.player.ux.AudioFileInfo
 import app.nacre.player.ux.HapticKind
-import app.nacre.player.ux.NavBarCorner
 import app.nacre.player.ux.RowSwipeAction
 import app.nacre.player.ux.UxSettingsStore
 import app.nacre.player.ux.fileInfoRows
@@ -275,41 +274,3 @@ fun FileInfoSheet(
     }
 }
 
-/** Live preview of the chosen navigation-bar corner radius. */
-@Composable
-fun NavBarCornerPreview(corner: NavBarCorner, modifier: Modifier = Modifier) {
-    Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .height(64.dp)
-            .clip(RoundedCornerShape(18.dp))
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.55f)),
-        contentAlignment = Alignment.Center,
-    ) {
-        Box(
-            modifier = Modifier
-                .width(200.dp)
-                .height(38.dp)
-                .clip(RoundedCornerShape(corner.radiusDp.dp))
-                .background(MaterialTheme.colorScheme.primaryContainer),
-            contentAlignment = Alignment.Center,
-        ) {
-            Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
-                repeat(3) { index ->
-                    Box(
-                        modifier = Modifier
-                            .size(if (index == 0) 10.dp else 7.dp)
-                            .clip(CircleShape)
-                            .background(
-                                if (index == 0) {
-                                    MaterialTheme.colorScheme.onPrimaryContainer
-                                } else {
-                                    MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.45f)
-                                },
-                            ),
-                    )
-                }
-            }
-        }
-    }
-}

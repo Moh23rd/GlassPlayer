@@ -1,26 +1,27 @@
 package app.nacre.player.ui
 
-import app.nacre.player.ui.icons.Lucide as Icons
+import app.nacre.player.ui.icons.GenIcons as Icons
 
-import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -29,17 +30,21 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.nacre.player.data.Track
+import app.nacre.player.library.AlbumGroup
 import app.nacre.player.library.ArtistParsing
 import app.nacre.player.library.FolderNode
 import app.nacre.player.library.LibrarySection
@@ -57,6 +62,7 @@ import app.nacre.player.library.sortTracks
 import app.nacre.player.library.subtreeTracks
 import app.nacre.player.player.PlayerController
 import app.nacre.player.settings.AppSettings
+import app.nacre.player.settings.LikedStore
 import dev.supergooey.materialglass.components.GlassFabMenu
 import dev.supergooey.materialglass.components.GlassFabMenuItem
 import dev.supergooey.materialglass.components.GlassFabSize
@@ -65,24 +71,25 @@ import dev.supergooey.materialglass.components.GlassRadialMenuItem
 import dev.supergooey.materialglass.components.GlassRadialMenuState
 import dev.supergooey.materialglass.components.glassRadialMenuSource
 import dev.supergooey.materialglass.glass.GlassScope
-import kotlinx.coroutines.launch
 
 /**
- * The Library tab: the songs on this phone, grouped into sections. A row of
- * plain Material chips picks the section: Songs, Albums, Artists, Genres,
- * Folders, Liked or Playlists. Albums, artists, genres and folders open their
- * own detail screens (see [LibraryDetailScreen]); Playlists shows the playlist
- * cards and opens each playlist's detail screen.
+ * The Library tab. Without a section it is the Library home page: a plain list
+ * of the sections (Songs, Albums, Artists, Genres, Folders, Liked, Playlists)
+ * and a two-column "Recently Added" grid of album covers. Tapping a section
+ * opens its own page ([LibrarySection]) with a back button. Albums show as a
+ * two-column cover grid; the other sections list songs or groups.
  *
- * The songs pass the Library filters from Settings → Library → Library
- * filters before they are grouped; a "N songs hidden by library filters" row
- * with Change opens Settings. Liked and Playlists use the whole library.
- * Albums and artists are grouped with the saved artist parsing
- * (Settings → Library → Artist parsing).
+ * Every page scrolls edge to edge behind the floating [PageTopBar]: the list
+ * keeps [LocalShellTopInset] clear at the top, and the bar's progressive blur
+ * keeps the status bar readable as content passes under it. Glass stays on the
+ * floating controls only: the top-bar buttons, the "Play all / Shuffle all"
+ * split button and the sort menu.
  *
- * Glass stays on the fixed floating controls: the sidebar and settings
- * buttons in the header, the "Play all / Shuffle all" split button and the
- * sort menu. Lists and chips are plain content.
+ * Songs pass the Library filters from Settings → Library → Library filters
+ * before they are listed or grouped; a "N songs hidden by library filters"
+ * row in Songs opens Settings. Albums and artists are grouped with the saved
+ * artist parsing (Settings → Library → Artist parsing). Liked and Playlists
+ * use the whole library.
  */
 @Composable
 fun GlassScope.LibraryTab(
@@ -91,12 +98,11 @@ fun GlassScope.LibraryTab(
     loading: Boolean,
     hasPermission: Boolean,
     denied: Boolean,
-    section: LibrarySection,
-    onSectionChange: (LibrarySection) -> Unit,
+    section: LibrarySection?,
+    onSectionChange: (LibrarySection?) -> Unit,
     onOpenDetail: (LibraryDetail) -> Unit,
     onOpenNowPlaying: () -> Unit,
     onOpenSettings: () -> Unit,
-    onOpenSidebar: (() -> Unit)?,
     onRequestPermission: () -> Unit,
     onOpenAppSettings: () -> Unit,
 ) {
@@ -104,124 +110,259 @@ fun GlassScope.LibraryTab(
     val parsing = AppSettings.artistParsingState
     val visibleTracks = remember(tracks, filter, parsing) { applyLibraryFilters(tracks, filter, parsing) }
     val hiddenCount = tracks.size - visibleTracks.size
-    val albumCount = remember(visibleTracks, parsing) { groupAlbums(visibleTracks, parsing).size }
-    val subtitle = when {
-        !hasPermission -> "Local music, on your phone"
-        loading -> "Loading songs…"
-        tracks.isEmpty() -> "No songs"
-        hiddenCount > 0 -> "${songCountLabel(visibleTracks.size)} · ${albumCountLabel(albumCount)} · $hiddenCount hidden"
-        else -> "${songCountLabel(tracks.size)} · ${albumCountLabel(albumCount)}"
-    }
-    val filteredSection = section != LibrarySection.Liked && section != LibrarySection.Playlists
+    val onBack: (() -> Unit)? = if (section != null) ({ onSectionChange(null) }) else null
 
-    Column(modifier = Modifier.fillMaxSize()) {
-        TabHeader(
-            title = "Library",
-            subtitle = subtitle,
-            onOpenSidebar = onOpenSidebar,
+    Box(modifier = Modifier.fillMaxSize()) {
+        when {
+            loading -> NacreLoading(
+                message = "Reading your library…",
+                modifier = Modifier.align(Alignment.Center),
+            )
+
+            !hasPermission -> LibraryAccessState(
+                denied = denied,
+                onRequestPermission = onRequestPermission,
+                onOpenAppSettings = onOpenAppSettings,
+                modifier = Modifier.align(Alignment.Center),
+            )
+
+            tracks.isEmpty() -> NoTracksState(Modifier.align(Alignment.Center))
+
+            section == null -> LibraryHome(
+                visibleTracks = visibleTracks,
+                parsing = parsing,
+                onOpenSection = { onSectionChange(it) },
+                onOpenAlbum = { key -> onOpenDetail(LibraryDetail.Album(key)) },
+            )
+
+            else -> SectionPage(
+                section = section,
+                controller = controller,
+                tracks = tracks,
+                visibleTracks = visibleTracks,
+                hiddenCount = hiddenCount,
+                parsing = parsing,
+                onOpenDetail = onOpenDetail,
+                onOpenNowPlaying = onOpenNowPlaying,
+                onOpenSettings = onOpenSettings,
+            )
+        }
+        PageTopBar(
+            title = section?.label ?: "Library",
+            modifier = Modifier.align(Alignment.TopCenter),
+            onBack = onBack,
             onOpenSettings = onOpenSettings,
         )
-        SectionChips(selected = section, onSelect = onSectionChange)
-        if (hasPermission && !loading && tracks.isNotEmpty() && filteredSection && hiddenCount > 0) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(start = 20.dp, end = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = "$hiddenCount ${if (hiddenCount == 1) "song" else "songs"} hidden by library filters",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.weight(1f),
-                )
-                TextButton(onClick = onOpenSettings) { Text("Change") }
-            }
+    }
+}
+
+// --- Library home -------------------------------------------------------------
+
+/** The Library home page: the section list, then the Recently Added album grid. */
+@Composable
+private fun LibraryHome(
+    visibleTracks: List<Track>,
+    parsing: ArtistParsing,
+    onOpenSection: (LibrarySection) -> Unit,
+    onOpenAlbum: (String) -> Unit,
+) {
+    val recentlyAdded = remember(visibleTracks, parsing) {
+        groupAlbums(visibleTracks, parsing).sortedByDescending { album -> album.tracks.maxOf { it.dateAddedSec } }
+    }
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(
+            top = LocalShellTopInset.current + 8.dp,
+            bottom = LocalShellBottomInset.current + 24.dp,
+        ),
+    ) {
+        items(LibrarySection.entries, key = { item -> "category-${item.name}" }) { item ->
+            LibraryCategoryRow(section = item, onClick = { onOpenSection(item) })
         }
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .weight(1f),
-        ) {
-            when {
-                loading -> NacreLoading(
-                    message = "Reading your library…",
-                    modifier = Modifier.align(Alignment.Center),
+        if (recentlyAdded.isNotEmpty()) {
+            item(key = "recently-added-title") {
+                Text(
+                    text = "Recently Added",
+                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 26.dp, bottom = 12.dp),
                 )
-
-                !hasPermission -> LibraryAccessState(
-                    denied = denied,
-                    onRequestPermission = onRequestPermission,
-                    onOpenAppSettings = onOpenAppSettings,
-                    modifier = Modifier.align(Alignment.Center),
-                )
-
-                tracks.isEmpty() -> NoTracksState(Modifier.align(Alignment.Center))
-
-                filteredSection && visibleTracks.isEmpty() -> EmptyState(
-                    icon = Icons.Rounded.Search,
-                    title = "No songs pass the filters",
-                    body = "Library filters hide $hiddenCount of ${tracks.size} songs. Clear or lower them in Settings → Library → Library filters.",
-                    modifier = Modifier.align(Alignment.Center),
-                ) {
-                    Button(onClick = onOpenSettings, shape = RoundedCornerShape(12.dp)) {
-                        Text("Open library settings")
-                    }
-                }
-
-                section == LibrarySection.Songs -> SongsSection(controller, visibleTracks, onOpenNowPlaying)
-                section == LibrarySection.Albums -> AlbumsSection(visibleTracks, parsing) { key ->
-                    onOpenDetail(LibraryDetail.Album(key))
-                }
-                section == LibrarySection.Artists -> ArtistsSection(visibleTracks, parsing) { name ->
-                    onOpenDetail(LibraryDetail.Artist(name))
-                }
-                section == LibrarySection.Genres -> GenresSection(visibleTracks) { name ->
-                    onOpenDetail(LibraryDetail.Genre(name))
-                }
-                section == LibrarySection.Folders -> FoldersSection(
-                    controller = controller,
-                    tracks = visibleTracks,
-                    onOpenFolder = { path -> onOpenDetail(LibraryDetail.Folder(path)) },
-                    onOpenNowPlaying = onOpenNowPlaying,
-                )
-
-                section == LibrarySection.Liked -> LikedContent(controller, tracks, onOpenNowPlaying)
-                else -> PlaylistsContent(
-                    controller = controller,
-                    tracks = tracks,
-                    onOpenPlaylist = { id -> onOpenDetail(LibraryDetail.Playlist(id)) },
-                    onOpenSmartPlaylist = { id -> onOpenDetail(LibraryDetail.SmartPlaylist(id)) },
-                )
+            }
+            items(recentlyAdded.chunked(2), key = { chunk -> "recently-added-${chunk.first().key}" }) { chunk ->
+                AlbumGridRow(chunk = chunk, onOpenAlbum = onOpenAlbum)
             }
         }
     }
 }
 
-/** The section picker: one Nacre chip per Library section in a single scrollable row. */
+/** One section row on the Library home page: icon, name and a chevron. */
 @Composable
-private fun SectionChips(selected: LibrarySection, onSelect: (LibrarySection) -> Unit) {
+private fun LibraryCategoryRow(section: LibrarySection, onClick: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .horizontalScroll(rememberScrollState())
-            .padding(horizontal = NacreSpace.gutter, vertical = 6.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+            .heightIn(min = 56.dp)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(start = 20.dp, end = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        LibrarySection.entries.forEach { section ->
-            NacreChip(
-                text = section.label,
-                selected = section == selected,
-                onClick = { onSelect(section) },
+        Icon(
+            imageVector = section.icon(),
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(NacreIconSize.large),
+        )
+        Spacer(Modifier.width(14.dp))
+        Text(
+            text = section.label,
+            style = MaterialTheme.typography.titleLarge,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+        Icon(
+            imageVector = Icons.AutoMirrored.Rounded.ChevronRight,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+            modifier = Modifier.size(NacreIconSize.medium),
+        )
+    }
+}
+
+/** One row of the two-column album grid: two cells, or one and a filler. */
+@Composable
+private fun AlbumGridRow(chunk: List<AlbumGroup>, onOpenAlbum: (String) -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 20.dp, end = 20.dp, bottom = 18.dp),
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        chunk.forEach { album ->
+            AlbumGridCell(
+                album = album,
+                onClick = { onOpenAlbum(album.key) },
+                modifier = Modifier.weight(1f),
+            )
+        }
+        if (chunk.size == 1) Spacer(Modifier.weight(1f))
+    }
+}
+
+/** One album card: square cover, title and artist. */
+@Composable
+private fun AlbumGridCell(album: AlbumGroup, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(16.dp))
+            .clickable(onClick = onClick)
+            .padding(bottom = 4.dp),
+    ) {
+        AlbumArt(
+            track = album.cover,
+            modifier = Modifier
+                .fillMaxWidth()
+                .aspectRatio(1f),
+            corner = 14.dp,
+        )
+        Spacer(Modifier.height(8.dp))
+        Text(
+            text = album.title,
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Text(
+            text = album.artist,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+// --- Section pages --------------------------------------------------------------
+
+/** The page of one Library section: Songs, Albums, Artists, Genres, Folders, Liked or Playlists. */
+@Composable
+private fun GlassScope.SectionPage(
+    section: LibrarySection,
+    controller: PlayerController,
+    tracks: List<Track>,
+    visibleTracks: List<Track>,
+    hiddenCount: Int,
+    parsing: ArtistParsing,
+    onOpenDetail: (LibraryDetail) -> Unit,
+    onOpenNowPlaying: () -> Unit,
+    onOpenSettings: () -> Unit,
+) {
+    when (section) {
+        LibrarySection.Songs -> SongsSection(
+            controller = controller,
+            tracks = visibleTracks,
+            hiddenCount = hiddenCount,
+            onOpenNowPlaying = onOpenNowPlaying,
+            onOpenSettings = onOpenSettings,
+        )
+
+        LibrarySection.Albums -> AlbumsSection(
+            tracks = visibleTracks,
+            parsing = parsing,
+            onOpenAlbum = { key -> onOpenDetail(LibraryDetail.Album(key)) },
+        )
+
+        LibrarySection.Artists -> ArtistsSection(
+            tracks = visibleTracks,
+            parsing = parsing,
+            onOpenArtist = { name -> onOpenDetail(LibraryDetail.Artist(name)) },
+        )
+
+        LibrarySection.Genres -> GenresSection(
+            tracks = visibleTracks,
+            onOpenGenre = { name -> onOpenDetail(LibraryDetail.Genre(name)) },
+        )
+
+        LibrarySection.Folders -> FoldersSection(
+            controller = controller,
+            tracks = visibleTracks,
+            onOpenFolder = { path -> onOpenDetail(LibraryDetail.Folder(path)) },
+            onOpenNowPlaying = onOpenNowPlaying,
+        )
+
+        LibrarySection.Liked -> LikedSection(
+            controller = controller,
+            tracks = tracks,
+            onOpenNowPlaying = onOpenNowPlaying,
+        )
+
+        LibrarySection.Playlists -> Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(top = LocalShellTopInset.current + 4.dp),
+        ) {
+            PlaylistsContent(
+                controller = controller,
+                tracks = tracks,
+                onOpenPlaylist = { id -> onOpenDetail(LibraryDetail.Playlist(id)) },
+                onOpenSmartPlaylist = { id -> onOpenDetail(LibraryDetail.SmartPlaylist(id)) },
             )
         }
     }
 }
 
-// --- Songs -------------------------------------------------------------------
+// --- Songs ---------------------------------------------------------------------
 
 @Composable
-private fun GlassScope.SongsSection(controller: PlayerController, tracks: List<Track>, onOpenNowPlaying: () -> Unit) {
+private fun GlassScope.SongsSection(
+    controller: PlayerController,
+    tracks: List<Track>,
+    hiddenCount: Int,
+    onOpenNowPlaying: () -> Unit,
+    onOpenSettings: () -> Unit,
+) {
     var sortOrder by rememberSaveable { mutableStateOf(SortOrder.Title) }
     var shuffleMode by rememberSaveable { mutableStateOf(false) }
     var fabExpanded by remember { mutableStateOf(false) }
@@ -229,75 +370,63 @@ private fun GlassScope.SongsSection(controller: PlayerController, tracks: List<T
     var editorTrack by remember { mutableStateOf<Track?>(null) }
     val context = LocalContext.current
     val radial = remember { GlassRadialMenuState() }
-    val listState = rememberLazyListState()
-    val scope = rememberCoroutineScope()
     val notify = rememberNotifier()
     val songs = remember(tracks, sortOrder) { sortTracks(tracks, sortOrder) }
-    val currentId = controller.currentTrack?.id
 
     Box(modifier = Modifier.fillMaxSize()) {
-        Column(modifier = Modifier.fillMaxSize()) {
-            if (currentId != null) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(start = 16.dp, end = 8.dp),
-                    horizontalArrangement = Arrangement.End,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    TextButton(
-                        onClick = {
-                            val index = songs.indexOfFirst { it.id == currentId }
-                            if (index >= 0) {
-                                scope.launch { listState.animateScrollToItem(index) }
-                            } else {
-                                notify("The current song is not in this list")
-                            }
-                        },
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(
+                top = LocalShellTopInset.current + 6.dp,
+                bottom = LocalShellBottomInset.current + 88.dp,
+                start = 8.dp,
+                end = 8.dp,
+            ),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            if (hiddenCount > 0) {
+                item(key = "hidden-notice") {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(start = 12.dp, end = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Icon(Icons.Rounded.MyLocation, contentDescription = null, modifier = Modifier.size(NacreIconSize.small))
-                        Spacer(Modifier.width(4.dp))
-                        Text("Locate current song")
+                        Text(
+                            text = "$hiddenCount ${if (hiddenCount == 1) "song" else "songs"} hidden by library filters",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.weight(1f),
+                        )
+                        TextButton(onClick = onOpenSettings) { Text("Change") }
                     }
                 }
             }
-            LazyColumn(
-                state = listState,
-                modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(
-                    top = 4.dp,
-                    bottom = LocalShellBottomInset.current + 88.dp,
-                    start = 8.dp,
-                    end = 8.dp,
-                ),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
-            ) {
-                items(songs, key = { it.id }) { track ->
-                    val playing = controller.currentTrack?.id == track.id && controller.isPlaying
-                    SongRow(
-                        track = track,
-                        playing = playing,
-                        onClick = {
-                            controller.playTrack(track, songs)
-                            onOpenNowPlaying()
-                        },
-                        modifier = Modifier
-                            .animateItem()
-                            .glassRadialMenuSource(radial, key = track.id)
-                            .graphicsLayer { alpha = if (radial.sourceKey == track.id) 0f else 1f },
-                    )
-                }
+            items(songs, key = { it.id }) { track ->
+                val playing = controller.currentTrack?.id == track.id && controller.isPlaying
+                SongRow(
+                    track = track,
+                    playing = playing,
+                    onClick = {
+                        controller.playTrack(track, songs)
+                        onOpenNowPlaying()
+                    },
+                    modifier = Modifier
+                        .animateItem()
+                        .glassRadialMenuSource(radial, key = track.id)
+                        .graphicsLayer { alpha = if (radial.sourceKey == track.id) 0f else 1f },
+                )
             }
         }
 
         // Bottom glass controls: Play all / shuffle split button and sort FAB menu.
-        Row(
+        // A Box, not a Row: the closed FAB menu is as wide as its widest
+        // label, so a Row would push the FAB past the trailing edge.
+        Box(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
                 .padding(start = 16.dp, end = 16.dp, bottom = 16.dp + LocalShellBottomInset.current),
-            verticalAlignment = Alignment.Bottom,
-            horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             PlayAllButton(
                 controller = controller,
@@ -305,8 +434,10 @@ private fun GlassScope.SongsSection(controller: PlayerController, tracks: List<T
                 shuffleMode = shuffleMode,
                 onShuffleChange = { shuffleMode = it },
                 onPlayed = onOpenNowPlaying,
+                modifier = Modifier.align(Alignment.BottomStart),
             )
             GlassFabMenu(
+                modifier = Modifier.align(Alignment.BottomEnd),
                 expanded = fabExpanded,
                 onExpandedChange = { fabExpanded = it },
                 fabSize = GlassFabSize.Medium,
@@ -401,7 +532,7 @@ private fun SortOrder.icon(): ImageVector = when (this) {
     SortOrder.Recent -> Icons.Rounded.Schedule
 }
 
-// --- Albums, artists and genres ----------------------------------------------
+// --- Albums, artists and genres ------------------------------------------------
 
 @Composable
 private fun AlbumsSection(tracks: List<Track>, parsing: ArtistParsing, onOpenAlbum: (String) -> Unit) {
@@ -409,22 +540,12 @@ private fun AlbumsSection(tracks: List<Track>, parsing: ArtistParsing, onOpenAlb
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(
-            start = 8.dp,
-            end = 8.dp,
-            top = 4.dp,
-            bottom = LocalShellBottomInset.current + 16.dp,
+            top = LocalShellTopInset.current + 6.dp,
+            bottom = LocalShellBottomInset.current + 24.dp,
         ),
-        verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
-        items(albums, key = { it.key }) { album ->
-            LibraryGroupRow(
-                title = album.title,
-                subtitle = "${album.artist} · ${songCountLabel(album.tracks.size)}",
-                onClick = { onOpenAlbum(album.key) },
-                modifier = Modifier.animateItem(),
-            ) {
-                AlbumArt(track = album.cover, modifier = Modifier.size(56.dp), corner = 12.dp)
-            }
+        items(albums.chunked(2), key = { chunk -> "album-${chunk.first().key}" }) { chunk ->
+            AlbumGridRow(chunk = chunk, onOpenAlbum = onOpenAlbum)
         }
     }
 }
@@ -437,8 +558,8 @@ private fun ArtistsSection(tracks: List<Track>, parsing: ArtistParsing, onOpenAr
         contentPadding = PaddingValues(
             start = 8.dp,
             end = 8.dp,
-            top = 4.dp,
-            bottom = LocalShellBottomInset.current + 16.dp,
+            top = LocalShellTopInset.current + 6.dp,
+            bottom = LocalShellBottomInset.current + 24.dp,
         ),
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
@@ -463,8 +584,8 @@ private fun GenresSection(tracks: List<Track>, onOpenGenre: (String) -> Unit) {
         contentPadding = PaddingValues(
             start = 8.dp,
             end = 8.dp,
-            top = 4.dp,
-            bottom = LocalShellBottomInset.current + 16.dp,
+            top = LocalShellTopInset.current + 6.dp,
+            bottom = LocalShellBottomInset.current + 24.dp,
         ),
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
@@ -481,7 +602,7 @@ private fun GenresSection(tracks: List<Track>, onOpenGenre: (String) -> Unit) {
     }
 }
 
-// --- Folders -----------------------------------------------------------------
+// --- Folders -------------------------------------------------------------------
 
 @Composable
 private fun GlassScope.FoldersSection(
@@ -503,8 +624,8 @@ private fun GlassScope.FoldersSection(
             contentPadding = PaddingValues(
                 start = 8.dp,
                 end = 8.dp,
-                top = 4.dp,
-                bottom = LocalShellBottomInset.current + if (playable.isEmpty()) 16.dp else 88.dp,
+                top = LocalShellTopInset.current + 6.dp,
+                bottom = LocalShellBottomInset.current + if (playable.isEmpty()) 24.dp else 88.dp,
             ),
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
@@ -606,5 +727,64 @@ fun FolderCover(node: FolderNode, modifier: Modifier = Modifier) {
         AlbumArt(track = cover, modifier = modifier.size(56.dp), corner = 12.dp)
     } else {
         LeadingIcon(icon = Icons.Rounded.Folder, modifier = modifier, size = 56.dp)
+    }
+}
+
+// --- Liked songs ----------------------------------------------------------------
+
+@Composable
+private fun GlassScope.LikedSection(
+    controller: PlayerController,
+    tracks: List<Track>,
+    onOpenNowPlaying: () -> Unit,
+) {
+    val likedIds = LikedStore.ids
+    val liked = remember(tracks, likedIds) { sortTracks(tracks.filter { it.id in likedIds }, SortOrder.Title) }
+    if (liked.isEmpty()) {
+        EmptyState(
+            icon = Icons.Rounded.FavoriteBorder,
+            title = "No liked songs yet",
+            body = "Tap the heart on a song to add it here. Liked songs also play more often with the Favor liked songs shuffle rule.",
+            modifier = Modifier.fillMaxSize(),
+        )
+        return
+    }
+    var shuffleMode by rememberSaveable { mutableStateOf(false) }
+    Box(modifier = Modifier.fillMaxSize()) {
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(
+                start = 8.dp,
+                end = 8.dp,
+                top = LocalShellTopInset.current + 6.dp,
+                bottom = LocalShellBottomInset.current + 88.dp,
+            ),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            items(liked, key = { it.id }) { track ->
+                SongRow(
+                    track = track,
+                    playing = controller.currentTrack?.id == track.id && controller.isPlaying,
+                    onClick = {
+                        controller.playTrack(track, liked)
+                        onOpenNowPlaying()
+                    },
+                    modifier = Modifier.animateItem(),
+                )
+            }
+        }
+        Row(
+            modifier = Modifier
+                .align(Alignment.BottomStart)
+                .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 16.dp + LocalShellBottomInset.current),
+        ) {
+            PlayAllButton(
+                controller = controller,
+                tracks = liked,
+                shuffleMode = shuffleMode,
+                onShuffleChange = { shuffleMode = it },
+                onPlayed = onOpenNowPlaying,
+            )
+        }
     }
 }

@@ -97,8 +97,8 @@ object ThemeSettings {
     /** Interface scale factor from Settings -> Appearance -> Layout. */
     var interfaceScale: Float by mutableStateOf(1f)
 
-    /** True uses the platform system font; false uses the app's own type style. */
-    var systemFont: Boolean by mutableStateOf(true)
+    /** True uses the platform system font; false uses Allo, the app's typeface. */
+    var systemFont: Boolean by mutableStateOf(false)
 
     /** Steps [seed] to the next of [Seeds], wrapping around. */
     fun nextSeed() {

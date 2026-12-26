@@ -393,11 +393,15 @@ glass controls; every card has a switch in Settings → Appearance → Home:
   switch), Blur on player open (ease the blur in) and Blur behind navigation
   (a stronger blurred band behind the navigation bar). The Lyrics screen uses
   the same backdrop, so these choices apply there too.
-- App icon card (Settings → Appearance → App icon): the default music note
-  plus five alternate icons (Waveform, Vinyl, Glass, Spark, Moon), switched
-  through launcher aliases. Every icon has a monochrome layer for themed
-  icons. Export icon as PNG saves the chosen icon at 512 × 512 pixels in
-  Pictures/Nacre.
+- One launcher icon for the whole app: a deep jade field with ambient light
+  pools and a frosted glass pearl carrying a play mark, a soft halo and a
+  sparkle. It is an adaptive vector icon with a monochrome layer for themed
+  icons. The app has no icon picker; the launcher icon is not changed from
+  Settings.
+- Type: Allo (https://allo.joshpuckett.me), bundled as one variable font. Its
+  optical size follows each type step, roundness softens from headings to
+  labels and four pinned weights avoid fake bold. The System font switch in
+  Settings → Appearance → Layout falls back to the platform font.
 
 **Home-screen widgets**
 - Five Glance widgets for the home screen, added from Settings → Appearance →
@@ -591,8 +595,9 @@ glass controls; every card has a switch in Settings → Appearance → Home:
   translated bullet lists. `releaseFor` matches exact versions, a `v` prefix
   and build suffixes such as `-beta` or `+debug`.
 - Open-source licences panel: Nacre and Material Glass (MIT), Material
-  Kolor, Jetpack Compose / Media3 / Glance / AndroidX, Lucide icons and
-  Kotlin (Apache 2.0, ISC or MIT as listed), each with its copyright line,
+  Kolor, Jetpack Compose / Media3 / Glance / AndroidX, Lucide, Generative Icons and
+  Allo, and Kotlin (Apache 2.0, MIT or SIL OFL as listed), each with its
+  copyright line,
   plus a note that the full texts are in LICENSE and NOTICE.
 - Device capabilities panel, read from the phone with no network: device and
   Android version, connected media audio outputs, output sample rate, frames
@@ -704,9 +709,7 @@ glass controls; every card has a switch in Settings → Appearance → Home:
   (#2F6B58). The Now Playing card holds the
   background style (Blurred cover, Cover colours, Theme gradient), Global Now
   Playing theme, Blur effects (master switch), Blur on player open and Blur
-  behind navigation. The App icon card has six launcher icons: Pearl
-  (default), Waveform, Disc, Dew, Spark and Moon, with themed icon support
-  and Export icon as PNG. The App shell card holds the bottom tabs in order
+  behind navigation. The App shell card holds the bottom tabs in order
   (up/down buttons, show/hide switches), the default tab chips and the
   Sidebar shortcuts switch. The Home card has a switch per Home card (Jump
   back in, Continue listening, Smart Mix, Daily Mix, Your Mix, Listening
@@ -809,8 +812,7 @@ styles and motion, Keep playing, Start radio, the Why this song panel, share
 cards and their settings), 13 (lyrics: `.lrc` and word-timed TTML files,
 import and the lyrics editor with sync offset and search, and the lyrics
 display settings), 14 (artwork sources, cover-art palette extraction and
-themes, Now Playing backgrounds and blur switches, and six launcher icons
-with PNG export), 15 (Now Playing carousel, chips and file info, seek bar
+themes, Now Playing backgrounds and blur switches), 15 (Now Playing carousel, chips and file info, seek bar
 styles, configurable buttons and play/pause halo; mini-player styles and
 swipe; navigation rail, sidebar and split layouts; gestures; and the new
 Appearance cards), 16 (five offline home-screen Glance widgets: Bar,
@@ -847,13 +849,20 @@ The glass engine and components keep their original package names so they stay
 - `ui/theme/Theme.kt`: the default seed is Nacre jade, the default mode is
   System, Nacre's soft-square shapes are wired in and the theme state is
   shared by the app's screens.
-- `ui/theme/Type.kt`: the stock M3 type scale in the platform's system font
-  with Nacre tracking and weights. Material Glass's bundled Google Sans Flex /
-  IBM Plex Mono files are left out to keep the APK small.
-- No binary files in the repo: `gradlew` is a small readable launcher that
-  downloads Gradle 9.5.0 (from `gradle/wrapper/gradle-wrapper.properties`) on
-  first use and caches it under `~/.gradle`, and the six launcher icons are
-  adaptive vector icons with monochrome layers only.
+- `ui/theme/Type.kt`: Nacre's M3 type scale in Allo, the app's variable font
+  (`res/font/allo_variable.ttf`). Each step pins its optical size, roundness
+  and weight; the System font switch uses the platform font instead. Material
+  Glass's bundled Google Sans Flex / IBM Plex Mono files are left out.
+- `ui/icons/GenIcons.kt`: most in-app, widget, tile and notification icons
+  come from Generative Icons (generativeicons.com) on one 32 px grid with
+  one stroke weight; the rest poses are compiled to vectors.
+- `ui/icons/Lucide.kt`: the Now Playing screen (and the dock and transport it
+  shares with Lyrics) uses Lucide icons (lucide.dev) on one 24 px grid.
+- `ui/NacreAnim.kt`: the motion tokens (durations, curves and springs) every
+  screen shares; reduced motion turns each token into an instant change.
+- The launcher icon is one adaptive vector icon with a monochrome layer.
+  `gradlew` is a small readable launcher that downloads Gradle 9.5.0 on first
+  use and caches it under `~/.gradle`.
 
 ## Build and test
 
@@ -883,7 +892,7 @@ downloads Gradle 9.5.0 into `~/.gradle`.
 # motion, spacing, pages and auto-rotate, share card styles, sizes, lyric lines, receipts, file
 # names and share text), and artwork, palettes, themes and icons (palette extraction, accuracy,
 # art-theme cache text and trimming, gradients, cover file matching, artwork source order and
-# switches, artwork and Now Playing settings round trips, theme modes, presets, app icons and
+# switches, artwork and Now Playing settings round trips, theme modes, presets and
 # cache pruning). Segment 15 tests cover settings encode/decode and sanitising, action order and
 # hidden buttons, album carousel grouping and pages, chip labels, file info labels, waveform
 # builder and 16-bit PCM decoding, swipe thresholds, double-tap seek, navigation layouts, sidebar
@@ -935,10 +944,12 @@ the design rules come from **Material Glass** by **Rikin Marfatia**
 (https://github.com/Rahkeen/MaterialGlass), MIT License, Copyright (c) 2026
 Rikin Marfatia. See [LICENSE](LICENSE) and [NOTICE](NOTICE).
 
-Also from Material Glass: Material Kolor for animated color schemes, Google
-Sans Flex and IBM Plex Mono under the SIL Open Font License (not bundled in
-Nacre). In-app UI icons, the radial menu, widget and tile icons come from
-Lucide (ISC License, https://lucide.dev), generated from `lucide-static`
-1.96.0 at one stroke weight.
+Also: Material Kolor for animated color schemes. Allo by Josh Puckett
+(https://allo.joshpuckett.me, SIL Open Font License 1.1, based on Inter).
+Most in-app UI icons, the radial menu, widget, tile and notification icons
+come from Generative Icons (https://generativeicons.com, MIT License,
+Copyright (c) LottieFiles), exported at one rest pose and one weight. The Now
+Playing screen icons come from Lucide (https://lucide.dev, ISC License). The
+launcher icon is drawn for Nacre.
 
 Nacre itself is MIT licensed.

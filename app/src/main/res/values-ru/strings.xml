@@ -19,7 +19,6 @@
     <string name="card_mini_player">Мини-плеер</string>
     <string name="card_gestures">Жесты</string>
     <string name="card_layout">Макет</string>
-    <string name="card_app_icon">Значок приложения</string>
     <string name="card_app_shell">Оболочка приложения</string>
     <string name="card_home">Главная</string>
     <string name="card_your_mix">Ваш микс</string>
@@ -87,6 +86,7 @@
     <string name="licences_mit">Лицензия MIT</string>
     <string name="licences_apache">Лицензия Apache 2.0</string>
     <string name="licences_isc">ISC License</string>
+    <string name="licences_ofl">SIL Open Font License 1.1</string>
     <string name="licences_full_note">Полные тексты лицензий находятся в файлах LICENSE и NOTICE проекта.</string>
     <string name="capabilities_intro">Что этот телефон поддерживает для локального воспроизведения. Данные с телефона, без сети.</string>
     <string name="cap_device">Устройство</string>

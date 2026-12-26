@@ -48,7 +48,6 @@ enum class NavLayout(val label: String) {
     Auto("Auto"),
     BottomBar("Bottom bar"),
     NavigationRail("Navigation rail"),
-    Sidebar("Sidebar"),
 }
 
 /** Interface scale choices from Settings -> Appearance -> Layout. */
@@ -57,14 +56,6 @@ enum class InterfaceScale(val label: String, val scale: Float) {
     Default("Default", 1.0f),
     Large("Large", 1.12f),
     ExtraLarge("Extra large", 1.24f),
-}
-
-/** Corner radius choices for the bottom bar dock, rail and sidebar. */
-enum class NavBarCorner(val label: String, val radiusDp: Float) {
-    Square("Square", 0f),
-    Small("Small", 12f),
-    Medium("Medium", 20f),
-    Large("Large", 28f),
 }
 
 /** The actions on the Now Playing button rows that can be reordered and hidden. */
@@ -102,10 +93,9 @@ data class UxSettings(
     val navLayout: NavLayout = NavLayout.Auto,
     val compactMode: Boolean = false,
     val interfaceScale: InterfaceScale = InterfaceScale.Default,
-    val navBarCorner: NavBarCorner = NavBarCorner.Large,
     val smoothCorners: Boolean = true,
     val showScrollbar: Boolean = false,
-    val systemFont: Boolean = true,
+    val systemFont: Boolean = false,
 )
 
 /**
@@ -235,20 +225,12 @@ fun rowSwipeAction(
 
 /** Chooses the navigation layout that fits the screen width. */
 fun resolveNavLayout(mode: NavLayout, widthDp: Float): NavLayout = when (mode) {
-    NavLayout.Auto -> when {
-        widthDp >= 840f -> NavLayout.Sidebar
-        widthDp >= 600f -> NavLayout.NavigationRail
-        else -> NavLayout.BottomBar
-    }
-    NavLayout.Sidebar -> if (widthDp >= 600f) NavLayout.Sidebar else NavLayout.BottomBar
+    NavLayout.Auto -> if (widthDp >= 600f) NavLayout.NavigationRail else NavLayout.BottomBar
     NavLayout.NavigationRail, NavLayout.BottomBar -> mode
 }
 
 /** Wide tablets and unfolded foldables show Now Playing beside the current page. */
 fun isSplitLayout(widthDp: Float): Boolean = widthDp >= 840f
-
-/** Sidebar width in dp for a given screen width. */
-fun sidebarWidthDp(widthDp: Float): Float = (widthDp * 0.32f).coerceIn(220f, 300f)
 
 /** Extra radius added when smooth, rounded corners are on. */
 fun smoothCornerDp(baseDp: Float, smooth: Boolean): Float = if (smooth) baseDp * 1.25f else baseDp
@@ -308,7 +290,6 @@ fun encodeUxSettings(settings: UxSettings): String {
         "nav" to clean.navLayout.name,
         "compact" to boolFlag(clean.compactMode),
         "scale" to clean.interfaceScale.name,
-        "corner" to clean.navBarCorner.name,
         "smooth" to boolFlag(clean.smoothCorners),
         "scroll" to boolFlag(clean.showScrollbar),
         "font" to boolFlag(clean.systemFont),
@@ -361,7 +342,6 @@ fun decodeUxSettings(text: String?): UxSettings {
             navLayout = enumValue("nav", NavLayout.entries.toTypedArray(), defaults.navLayout),
             compactMode = flag("compact", defaults.compactMode),
             interfaceScale = enumValue("scale", InterfaceScale.entries.toTypedArray(), defaults.interfaceScale),
-            navBarCorner = enumValue("corner", NavBarCorner.entries.toTypedArray(), defaults.navBarCorner),
             smoothCorners = flag("smooth", defaults.smoothCorners),
             showScrollbar = flag("scroll", defaults.showScrollbar),
             systemFont = flag("font", defaults.systemFont),
