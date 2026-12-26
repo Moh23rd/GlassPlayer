@@ -26,12 +26,8 @@ jobs:
           echo "download: $dl"
           curl -fsSL "$dl" -o /tmp/update.tgz
           echo "dffa01d542ac34c9f7a8b79975d3175488beccdc0f4a7ccd92e1a7db36085046  /tmp/update.tgz" | sha256sum -c -
-          # Remove every tracked file except this workflow; the archive holds the full tree.
           git ls-files -z | grep -zv '^\.github/workflows/apply-update\.yml$' | xargs -0 rm -f
           tar -xzf /tmp/update.tgz -C .
           git add -A
-          git -c user.name="Freebuff" -c user.email="noreply@freebuff.com" commit -q -m "feat(ui): sync the app with the latest workspace
-
-Allo type, Generative Icons, the glass launcher icon, rebuilt motion,
-the layout fixes and Lucide icons on the Now Playing screen."
+          git -c user.name="Freebuff" -c user.email="noreply@freebuff.com" commit -q -m "feat(ui): sync the app with the latest workspace: Allo type, Generative Icons, glass launcher icon, rebuilt motion, layout fixes and Lucide icons on Now Playing"
           git push origin HEAD:main
