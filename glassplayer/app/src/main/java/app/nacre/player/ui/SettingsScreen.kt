@@ -1,6 +1,7 @@
 package app.nacre.player.ui
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
@@ -23,6 +24,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Brush
@@ -39,15 +41,16 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import app.nacre.player.i18n.AppLocaleStore
 import app.nacre.player.info.APP_CHANGELOG
 import app.nacre.player.info.APP_LICENCES
 import app.nacre.player.settings.AppSettings
 import app.nacre.player.stats.StatsStore
-import app.nacre.player.ui.theme.CodaAccent
 import app.nacre.player.ui.theme.CodaTheme
+import app.nacre.player.ui.theme.CodaThemeMode
 import app.nacre.player.ui.theme.CodaType
 
-/** Settings page: playback switches, library actions and the about block. */
+/** Settings page: theme and accent, playback switches, library actions and the about block. */
 @Composable
 fun SettingsScreen(controller: CodaController) {
     val colors = CodaTheme.colors
@@ -64,6 +67,7 @@ fun SettingsScreen(controller: CodaController) {
     var licencesOpen by remember { mutableStateOf(false) }
     val keepAwake = AppSettings.keepScreenAwakeState
     val shufflePersistent = player.shufflePersistent
+    val hiddenFolders = AppSettings.excludedFoldersState.size
     val versionName = remember {
         runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull() ?: "1.1"
     }
@@ -79,7 +83,9 @@ fun SettingsScreen(controller: CodaController) {
         ScrollEdgeBlur(visible = scroll.value > 0, bandHeight = topPad + 16.dp, modifier = Modifier.fillMaxSize()) {
             Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(top = topPad, bottom = navigationBarHeight())) {
                 SettingsSection("Appearance")
-            AccentPicker(selected = AppSettings.accentColorState, onPick = { AppSettings.setAccentColor(context, it) })
+            ThemePicker(selected = AppSettings.themeModeState, onPick = { AppSettings.setThemeMode(context, it) })
+            SettingsRow("Accent colour", detail = AppSettings.accentColorState.label, onClick = { controller.sheet = CodaSheetState.AccentColor })
+            SettingsRow("Language", detail = AppLocaleStore.current(context).nativeName, onClick = { controller.sheet = CodaSheetState.Language })
 
             SettingsSection("Playback")
             SettingsToggle("Keep screen awake", keepAwake, detail = "While music plays") { AppSettings.setKeepScreenAwake(context, it) }
@@ -92,6 +98,7 @@ fun SettingsScreen(controller: CodaController) {
                 queueHistory = value
                 AppSettings.setQueueHistoryEnabled(context, value)
             }
+            SettingsRow("Playback tools", onClick = { controller.sheet = CodaSheetState.PlaybackTools })
 
             SettingsSection("Library")
             SettingsToggle("Listening stats", listeningStats, detail = "Builds Top Songs and Recently Played") { value ->
@@ -99,6 +106,7 @@ fun SettingsScreen(controller: CodaController) {
                 StatsStore.setEnabled(context, value)
             }
             SettingsRow("Refresh library", detail = "${songsLabel(controller.tracks.size)}", onClick = { controller.requestLibrary() })
+            SettingsRow("Hidden folders", detail = if (hiddenFolders == 0) null else "$hiddenFolders hidden", onClick = { controller.sheet = CodaSheetState.HiddenFolders })
 
             SettingsSection("About")
             CollapsibleRow(label = "About Nacre", detail = "Version $versionName", expanded = aboutOpen, onToggle = { aboutOpen = !aboutOpen }) {
@@ -170,7 +178,7 @@ private fun SettingsSection(title: String) {
         title.uppercase(),
         style = CodaType.Caption.copy(fontWeight = FontWeight.SemiBold, letterSpacing = 0.6.sp),
         color = CodaTheme.colors.textSecondary,
-        modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 18.dp, bottom = 4.dp),
+        modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 0.dp),
     )
 }
 
@@ -194,7 +202,7 @@ private fun CollapsibleRow(
     )
     Column(Modifier.fillMaxWidth()) {
         Row(
-            modifier = Modifier.fillMaxWidth().tap(onToggle).padding(horizontal = 20.dp, vertical = 11.dp),
+            modifier = Modifier.fillMaxWidth().tap(onToggle).padding(horizontal = 20.dp, vertical = 7.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             CodaText(label, style = CodaType.Body, modifier = Modifier.weight(1f))
@@ -213,33 +221,45 @@ private fun CollapsibleRow(
     }
 }
 
-/** Row of colour dots: tap one to recolour highlights, switches and the tab bar. */
+/** Compact segmented row: System follows the phone, Light and Dark pin the look. */
 @Composable
-private fun AccentPicker(selected: CodaAccent, onPick: (CodaAccent) -> Unit) {
+private fun ThemePicker(selected: CodaThemeMode, onPick: (CodaThemeMode) -> Unit) {
     val colors = CodaTheme.colors
-    Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 4.dp)) {
-        CodaText("Accent colour", style = CodaType.Body)
-        CodaText("Highlights, switches and the tab bar", style = CodaType.Caption, color = colors.textSecondary)
-        Spacer(Modifier.height(8.dp))
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        CodaText("Theme", style = CodaType.Body, modifier = Modifier.weight(1f))
         Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
+            modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(colors.surface).padding(2.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            CodaAccent.entries.forEach { option ->
+            CodaThemeMode.entries.forEach { option ->
                 val on = option == selected
-                val shades = if (colors.dark) option.dark else option.light
+                val pill by animateColorAsState(
+                    targetValue = if (on) (if (colors.dark) colors.surfaceStrong else colors.background) else Color.Transparent,
+                    animationSpec = tween(180, easing = CodaMotion.Ease),
+                    label = "themePill",
+                )
+                val label by animateColorAsState(
+                    targetValue = if (on) colors.text else colors.textSecondary,
+                    animationSpec = tween(180, easing = CodaMotion.Ease),
+                    label = "themeLabel",
+                )
                 Box(
                     modifier = Modifier
-                        .size(40.dp)
-                        .clip(CircleShape)
-                        .then(if (on) Modifier.border(2.dp, colors.text, CircleShape) else Modifier)
-                        .tap { onPick(option) },
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(pill)
+                        .tap { onPick(option) }
+                        .padding(horizontal = 12.dp, vertical = 6.dp),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Box(Modifier.size(28.dp).clip(CircleShape).background(shades.accent), contentAlignment = Alignment.Center) {
-                        if (on) CodaIcon(CodaIcons.Check, Color.White, size = 15.dp, strokeScale = 1.15f)
-                    }
+                    CodaText(
+                        option.label,
+                        style = CodaType.Secondary.copy(fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium),
+                        color = label,
+                        maxLines = 1,
+                    )
                 }
             }
         }
@@ -249,7 +269,7 @@ private fun AccentPicker(selected: CodaAccent, onPick: (CodaAccent) -> Unit) {
 @Composable
 private fun SettingsToggle(label: String, checked: Boolean, detail: String? = null, onChange: (Boolean) -> Unit) {
     Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 6.dp),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -264,7 +284,7 @@ private fun SettingsToggle(label: String, checked: Boolean, detail: String? = nu
 @Composable
 private fun SettingsRow(label: String, detail: String? = null, onClick: (() -> Unit)? = null) {
     Row(
-        modifier = Modifier.fillMaxWidth().then(if (onClick != null) Modifier.tap(onClick) else Modifier).padding(horizontal = 20.dp, vertical = 10.dp),
+        modifier = Modifier.fillMaxWidth().then(if (onClick != null) Modifier.tap(onClick) else Modifier).padding(horizontal = 20.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         CodaText(label, style = CodaType.Body, modifier = Modifier.weight(1f))

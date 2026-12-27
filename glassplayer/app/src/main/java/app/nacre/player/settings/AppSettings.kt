@@ -59,6 +59,7 @@ import app.nacre.player.mixes.mixAlbumKey
 import app.nacre.player.system.BluetoothAutoPlay
 import app.nacre.player.system.parseBluetoothAutoPlay
 import app.nacre.player.ui.theme.CodaAccent
+import app.nacre.player.ui.theme.CodaThemeMode
 
 /**
  * Saves the app's feature choices (playback, library, mixes, lyrics files,
@@ -127,6 +128,7 @@ object AppSettings {
     private const val KEY_ARTWORK_SETTINGS = "artwork_settings"
     private const val KEY_ARTWORK_FOLDER_URI = "artwork_folder_uri"
     private const val KEY_ACCENT_COLOR = "accent_color"
+    private const val KEY_THEME_MODE = "theme_mode"
 
     /** In-process copy of the Keep screen awake switch, so the player screen reacts at once. */
     var keepScreenAwakeState by mutableStateOf(false)
@@ -187,6 +189,10 @@ object AppSettings {
     var accentColorState by mutableStateOf(CodaAccent.Red)
         private set
 
+    /** The Theme picked in Settings, so every page switches between light and dark at once. */
+    var themeModeState by mutableStateOf(CodaThemeMode.System)
+        private set
+
     /** Reads the saved choices into memory. Missing values keep the defaults. */
     fun load(context: Context) {
         val prefs = prefs(context)
@@ -220,6 +226,14 @@ object AppSettings {
         collageSettingsState = decodeCollageSettings(prefs.getString(KEY_COLLAGE_SETTINGS, null))
         keepPlayingEnabledState = prefs.getBoolean(KEY_KEEP_PLAYING, false)
         accentColorState = CodaAccent.fromName(prefs.getString(KEY_ACCENT_COLOR, null))
+        themeModeState = CodaThemeMode.fromName(prefs.getString(KEY_THEME_MODE, null))
+    }
+
+    /** Saves the Theme choice and repaints the app at once. */
+    fun setThemeMode(context: Context, mode: CodaThemeMode) {
+        if (mode == themeModeState) return
+        themeModeState = mode
+        prefs(context).edit().putString(KEY_THEME_MODE, mode.name).apply()
     }
 
     /** The accent colour picked in Settings (Red when none is saved). */

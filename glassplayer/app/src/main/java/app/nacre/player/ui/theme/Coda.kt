@@ -120,6 +120,19 @@ enum class CodaAccent(val label: String, val light: AccentShades, val dark: Acce
     }
 }
 
+/** Theme choice in Settings: follow the phone, or always light or always dark. */
+enum class CodaThemeMode(val label: String) {
+    System("System"),
+    Light("Light"),
+    Dark("Dark"),
+    ;
+
+    companion object {
+        /** The mode with [name], or System when the name is missing or unknown. */
+        fun fromName(name: String?): CodaThemeMode = entries.firstOrNull { it.name == name } ?: System
+    }
+}
+
 /** This palette with the three shades of [accent]. */
 fun CodaColors.withAccent(accent: CodaAccent): CodaColors {
     val shades = if (dark) accent.dark else accent.light
@@ -130,7 +143,13 @@ val LocalCodaColors = staticCompositionLocalOf { LightCodaColors }
 
 /** Theme entry point: provides the light or dark [CodaColors] with the accent chosen in Settings. */
 @Composable
-fun CodaTheme(dark: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
+fun CodaTheme(content: @Composable () -> Unit) {
+    val systemDark = isSystemInDarkTheme()
+    val dark = when (AppSettings.themeModeState) {
+        CodaThemeMode.System -> systemDark
+        CodaThemeMode.Light -> false
+        CodaThemeMode.Dark -> true
+    }
     val base = if (dark) DarkCodaColors else LightCodaColors
     val accent = AppSettings.accentColorState
     val colors = remember(base, accent) { base.withAccent(accent) }

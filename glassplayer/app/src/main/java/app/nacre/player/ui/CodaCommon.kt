@@ -103,7 +103,7 @@ fun AlbumShelfCard(album: AlbumGroup, onClick: () -> Unit, modifier: Modifier = 
 /** Round artist portrait with the name below. */
 @Composable
 fun ArtistBubble(name: String, track: Track?, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val art = rememberTrackArt(track, 256)
+    val art = rememberArtistArt(name, track, 256)
     Column(modifier.width(92.dp).tap(onClick), horizontalAlignment = Alignment.CenterHorizontally) {
         Box(Modifier.size(84.dp).clip(CircleShape)) {
             ArtworkImage(art, Modifier.fillMaxSize(), shape = CircleShape, seed = name, glyph = CodaIcons.User, glyphSize = 30.dp)

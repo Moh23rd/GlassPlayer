@@ -2,6 +2,8 @@ package app.nacre.player.system
 
 import android.content.Context
 import androidx.media3.common.Player
+import app.nacre.player.library.LibraryCache
+import app.nacre.player.library.withLibraryFacts
 import app.nacre.player.player.QueueSnapshot
 import app.nacre.player.player.TrackMediaItem
 import app.nacre.player.player.restoreOriginalOrder
@@ -75,7 +77,10 @@ class LastQueueKeeper(
             }
             return
         }
+        // Songs restored from an old saved queue can miss their file facts; the library copy has them.
+        val known = LibraryCache.tracks.associateBy { it.id }
         val items = (0 until count).mapNotNull { index -> TrackMediaItem.toTrack(player.getMediaItemAt(index)) }
+            .map { it.withLibraryFacts(known::get) }
         if (items.isEmpty()) return
         sawQueue = true
         val index = player.currentMediaItemIndex.coerceIn(0, items.lastIndex)

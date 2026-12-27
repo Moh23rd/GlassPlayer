@@ -1,5 +1,8 @@
 package app.nacre.player.ui
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -29,12 +32,19 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Popup
+import androidx.compose.ui.window.PopupProperties
 import app.nacre.player.data.Track
+import app.nacre.player.library.ArtistPhotoStore
 import app.nacre.player.library.SortOrder
 import app.nacre.player.library.albumKey
+import app.nacre.player.library.artistGroupFor
 import app.nacre.player.library.filterTracks
 import app.nacre.player.library.formatTotalDuration
 import app.nacre.player.library.groupAlbums
@@ -53,7 +63,7 @@ import app.nacre.player.stats.topSongs
 import app.nacre.player.ui.theme.CodaTheme
 import app.nacre.player.ui.theme.CodaType
 
-/** Top row of a detail page: back button and, optionally, an in-page search field. */
+/** Top row of a detail page: back button, an optional trailing action and an in-page search field. */
 @Composable
 private fun DetailTopRow(
     controller: CodaController,
@@ -61,6 +71,7 @@ private fun DetailTopRow(
     onQuery: (String) -> Unit,
     placeholder: String,
     circleBack: Boolean,
+    trailing: (@Composable () -> Unit)? = null,
 ) {
     val colors = CodaTheme.colors
     Column(Modifier.fillMaxWidth().padding(top = 2.dp)) {
@@ -72,6 +83,10 @@ private fun DetailTopRow(
                 onBack = { controller.detail = null },
                 background = if (circleBack) colors.background.copy(alpha = 0.72f) else null,
             )
+            if (trailing != null) {
+                Spacer(Modifier.weight(1f))
+                trailing()
+            }
         }
         if (query != null) {
             SearchField(
@@ -82,6 +97,75 @@ private fun DetailTopRow(
                 background = if (colors.dark) colors.surface else Color.White.copy(alpha = 0.62f),
             )
         }
+    }
+}
+
+/**
+ * Pencil button at the top right of an artist page. With no photo yet it opens the
+ * photo picker; with a photo it shows a small menu to change or remove it.
+ */
+@Composable
+private fun ArtistPhotoButton(name: String) {
+    val context = LocalContext.current
+    val colors = CodaTheme.colors
+    val version = ArtistPhotoStore.version
+    val hasPhoto = remember(name, version) { ArtistPhotoStore.hasPhoto(context, name) }
+    var menuOpen by remember(name) { mutableStateOf(false) }
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) ArtistPhotoStore.save(context, name, uri)
+    }
+    val pickPhoto: () -> Unit = {
+        menuOpen = false
+        runCatching { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
+    }
+    val below = with(LocalDensity.current) { 46.dp.roundToPx() }
+    Box {
+        Box(
+            modifier = Modifier
+                .size(38.dp)
+                .clip(CircleShape)
+                .background(colors.background.copy(alpha = 0.72f))
+                .tap { if (hasPhoto) menuOpen = true else pickPhoto() },
+            contentAlignment = Alignment.Center,
+        ) {
+            CodaIcon(CodaIcons.Pencil, colors.accent, size = 21.dp)
+        }
+        if (menuOpen) {
+            Popup(
+                alignment = Alignment.TopEnd,
+                offset = IntOffset(0, below),
+                onDismissRequest = { menuOpen = false },
+                properties = PopupProperties(focusable = true),
+            ) {
+                Column(
+                    modifier = Modifier
+                        .width(210.dp)
+                        .shadow(16.dp, RoundedCornerShape(16.dp), clip = false, ambientColor = Color.Black.copy(alpha = 0.35f), spotColor = Color.Black.copy(alpha = 0.35f))
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(colors.background)
+                        .padding(vertical = 6.dp),
+                ) {
+                    PhotoMenuRow(CodaIcons.Pencil, "Change photo", colors.text) { pickPhoto() }
+                    PhotoMenuRow(CodaIcons.Trash, "Remove photo", colors.accent) {
+                        menuOpen = false
+                        ArtistPhotoStore.remove(context, name)
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** One row of the artist photo menu: an icon and a label in the same [tint]. */
+@Composable
+private fun PhotoMenuRow(icon: ImageVector, label: String, tint: Color, onClick: () -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth().tap(onClick).padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        CodaIcon(icon, tint, size = 19.dp)
+        CodaText(label, style = CodaType.Body.copy(fontSize = 16.sp), color = tint, maxLines = 1)
     }
 }
 
@@ -120,7 +204,7 @@ fun AlbumScreen(controller: CodaController, key: String) {
     val coverArt = rememberTrackArt(album.cover, 800)
     val backdropArt = rememberTrackArt(album.cover, 256)
     val palette = rememberPalette(album.cover)
-    val artistArt = rememberTrackArt(album.tracks.firstOrNull(), 96)
+    val artistArt = rememberArtistArt(album.artist, album.tracks.firstOrNull(), 96)
     val likedIds = controller.liked
     val allLiked = remember(album.tracks, likedIds) { album.tracks.isNotEmpty() && album.tracks.all { it.id in likedIds } }
     val variedArtists = remember(album.tracks) { album.tracks.map { it.artist.trim() }.distinct().size > 1 }
@@ -222,7 +306,7 @@ fun ArtistScreen(controller: CodaController, name: String) {
     val colors = CodaTheme.colors
     val tracks = controller.tracks
     val parsing = controller.parsing
-    val artist = remember(tracks, parsing, name) { groupArtists(tracks, parsing).firstOrNull { it.name == name } }
+    val artist = remember(tracks, parsing, name) { artistGroupFor(tracks, name, parsing) }
     val hasMini = controller.player.currentTrack != null
     if (artist == null) {
         PageScroll(chromeClearance(hasMini)) {
@@ -232,7 +316,7 @@ fun ArtistScreen(controller: CodaController, name: String) {
         return
     }
     val lead = artist.tracks.firstOrNull()
-    val portraitArt = rememberTrackArt(lead, 600)
+    val portraitArt = rememberArtistArt(name, lead, 600)
     val backdropArt = rememberTrackArt(lead, 256)
     val palette = rememberPalette(lead)
     val stats = controller.stats
@@ -246,7 +330,7 @@ fun ArtistScreen(controller: CodaController, name: String) {
     Box(Modifier.fillMaxSize()) {
         LightArtBackdrop(backdropArt, palette, Modifier.matchParentSize())
         PageScroll(bottomPad = chromeClearance(hasMini), edgeTint = Color.Transparent) {
-            DetailTopRow(controller, null, {}, "", circleBack = false)
+            DetailTopRow(controller, null, {}, "", circleBack = false, trailing = { ArtistPhotoButton(name) })
             Box(Modifier.fillMaxWidth().padding(top = 6.dp), contentAlignment = Alignment.Center) {
                 Box(
                     Modifier
@@ -589,7 +673,7 @@ fun CollectionScreen(controller: CodaController, kind: CollectionKind) {
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(14.dp),
                         ) {
-                            ArtworkImage(rememberTrackArt(artist.tracks.firstOrNull(), 160), Modifier.size(56.dp), shape = CircleShape, seed = artist.name, glyph = CodaIcons.User, glyphSize = 22.dp)
+                            ArtworkImage(rememberArtistArt(artist.name, artist.tracks.firstOrNull(), 160), Modifier.size(56.dp), shape = CircleShape, seed = artist.name, glyph = CodaIcons.User, glyphSize = 22.dp)
                             Column(Modifier.weight(1f)) {
                                 CodaText(artist.name, style = CodaType.CardTitle, maxLines = 1)
                                 CodaText("${songsLabel(artist.tracks.size)} · ${if (artist.albumCount == 1) "1 album" else "${artist.albumCount} albums"}", style = CodaType.Secondary.copy(fontSize = 13.sp), color = colors.textSecondary, maxLines = 1)

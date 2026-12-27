@@ -56,6 +56,8 @@ import app.nacre.player.library.MediaStoreSource
 import app.nacre.player.library.albumKey
 import app.nacre.player.library.groupAlbums
 import app.nacre.player.library.artistName
+import app.nacre.player.library.trackArtistLinks
+import app.nacre.player.library.visibleTracks
 import app.nacre.player.mixes.dailyMix
 import app.nacre.player.mixes.yourMix
 import app.nacre.player.player.PlayerController
@@ -112,6 +114,11 @@ sealed interface CodaSheetState {
     data object SleepTimer : CodaSheetState
     data class PlaylistMenu(val playlist: Playlist) : CodaSheetState
     data class AlbumMenu(val key: String) : CodaSheetState
+    data object AccentColor : CodaSheetState
+    data object Language : CodaSheetState
+    data object PlaybackTools : CodaSheetState
+    data object HiddenFolders : CodaSheetState
+    data object AudioOutput : CodaSheetState
 }
 
 /**
@@ -130,6 +137,9 @@ class CodaController(
     var showNowPlaying by mutableStateOf(false)
     var sheet by mutableStateOf<CodaSheetState?>(null)
     var searchQuery by mutableStateOf("")
+    /** Every song MediaStore returned, including songs in hidden folders. */
+    var allTracks by mutableStateOf(LibraryCache.tracks)
+    /** The songs the pages show: all songs minus the hidden folders. */
     var tracks by mutableStateOf(LibraryCache.tracks)
     var hasPermission by mutableStateOf(MediaStoreSource.hasPermission(context))
     var denied by mutableStateOf(false)
@@ -157,6 +167,7 @@ class CodaController(
         val granted = MediaStoreSource.hasPermission(context)
         hasPermission = granted
         if (!granted) {
+            allTracks = emptyList()
             tracks = emptyList()
             LibraryCache.tracks = emptyList()
             return
@@ -164,8 +175,10 @@ class CodaController(
         loading = true
         try {
             val fresh = withContext(Dispatchers.IO) { MediaStoreSource.load(context) }
-            LibraryCache.tracks = fresh
-            tracks = fresh
+            allTracks = fresh
+            val visible = visibleTracks(fresh, AppSettings.excludedFoldersState)
+            LibraryCache.tracks = visible
+            tracks = visible
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -174,6 +187,13 @@ class CodaController(
         } finally {
             loading = false
         }
+    }
+
+    /** Rebuilds the visible library after the hidden folders changed. */
+    fun applyHiddenFolders() {
+        val visible = visibleTracks(allTracks, AppSettings.excludedFoldersState)
+        tracks = visible
+        LibraryCache.tracks = visible
     }
 
     /** Daily Mix from the current likes, history and library. */
@@ -221,7 +241,7 @@ class CodaController(
     }
 
     fun openArtist(track: Track) {
-        open(CodaDetail.Artist(artistName(track)))
+        open(CodaDetail.Artist(trackArtistLinks(track).first()))
     }
 
     fun startSearch(query: String = "") {
@@ -289,6 +309,7 @@ fun CodaApp(player: PlayerController) {
                     }
                 } else if (controller.hasPermission || controller.tracks.isNotEmpty()) {
                     controller.hasPermission = false
+                    controller.allTracks = emptyList()
                     controller.tracks = emptyList()
                     LibraryCache.tracks = emptyList()
                 }
@@ -312,12 +333,15 @@ fun CodaApp(player: PlayerController) {
         view.keepScreenOn = keepAwake
         onDispose { view.keepScreenOn = false }
     }
-    // Light status bar icons on dark pages and in dark theme.
+    // Light status bar and gesture-bar icons on dark pages and in dark theme.
     val darkStage = controller.showNowPlaying || colors.dark
     DisposableEffect(darkStage) {
         val window = (view.context as? Activity)?.window
         if (window != null) {
-            WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = !darkStage
+            WindowCompat.getInsetsController(window, view).apply {
+                isAppearanceLightStatusBars = !darkStage
+                isAppearanceLightNavigationBars = !darkStage
+            }
         }
         onDispose {}
     }
@@ -539,6 +563,11 @@ private fun SheetBody(controller: CodaController, state: CodaSheetState) {
                 controller.sheet = null
             }
         }
+        CodaSheetState.AccentColor -> AccentSheet(controller)
+        CodaSheetState.Language -> LanguageSheet(controller)
+        CodaSheetState.PlaybackTools -> PlaybackToolsSheet(controller)
+        CodaSheetState.HiddenFolders -> HiddenFoldersSheet(controller)
+        CodaSheetState.AudioOutput -> AudioOutputSheet(controller)
         is CodaSheetState.AlbumMenu -> {
             val album = remember(state.key, controller.tracks, controller.parsing) {
                 groupAlbums(controller.tracks, controller.parsing).firstOrNull { it.key == state.key }

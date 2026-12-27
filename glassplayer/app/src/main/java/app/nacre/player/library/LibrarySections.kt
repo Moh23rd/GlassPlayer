@@ -322,6 +322,49 @@ fun decodeFolderList(text: String?): Set<String> {
         .toSet()
 }
 
+// --- Hidden folders ---------------------------------------------------------
+
+/** [tracks] without the songs stored in a hidden folder or inside one of them. */
+fun visibleTracks(tracks: List<Track>, excludedFolders: Set<String>): List<Track> =
+    if (excludedFolders.isEmpty()) tracks else tracks.filter { !isFolderExcluded(it.folder, excludedFolders) }
+
+/**
+ * The artist links on Now Playing: every artist on its own (the artist tag
+ * split on separators) plus the featured artists named in the title, so a
+ * song with several artists links each one to the right artist page.
+ */
+fun trackArtistLinks(track: Track): List<String> =
+    (splitArtists(artistName(track)) + featuredArtists(track.title))
+        .map { it.trim() }
+        .filter { it.isNotEmpty() }
+        .distinctBy { it.lowercase(Locale.ROOT) }
+        .ifEmpty { listOf(UNKNOWN_ARTIST) }
+
+/**
+ * The artist page for [name]: every song where [name] is one of the artists
+ * [trackArtistLinks] lists, or one the artist parsing settings read from the
+ * tags. A tap on one artist of a multi-artist song opens that artist, and
+ * their page also holds their solo songs and their other collaborations.
+ */
+fun artistGroupFor(
+    tracks: List<Track>,
+    name: String,
+    parsing: ArtistParsing = DEFAULT_ARTIST_PARSING,
+): ArtistGroup? {
+    val target = name.trim().lowercase(Locale.ROOT)
+    if (target.isEmpty()) return null
+    val namesOf = { track: Track -> trackArtistLinks(track) + artistNamesFor(track, parsing) }
+    val list = tracks.filter { track -> namesOf(track).any { it.lowercase(Locale.ROOT) == target } }
+    if (list.isEmpty()) return null
+    val spelling = list.mapNotNull { track -> namesOf(track).firstOrNull { it.lowercase(Locale.ROOT) == target } }
+        .groupingBy { it }.eachCount().maxByOrNull { it.value }?.key ?: name.trim()
+    return ArtistGroup(
+        name = spelling,
+        tracks = sortByAlbumThenTrack(list),
+        albumCount = list.map { albumGroupingKey(it, parsing) }.distinct().size,
+    )
+}
+
 // --- Labels ------------------------------------------------------------------
 
 /** "1 song" or "N songs". */

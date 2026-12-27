@@ -23,9 +23,11 @@ data class QueueSnapshot(
     val current: Track? get() = items.getOrNull(currentIndex)
 }
 
-private const val SNAPSHOT_VERSION = "GPQ1"
+private const val SNAPSHOT_VERSION = "GPQ2"
+private const val OLD_SNAPSHOT_VERSION = "GPQ1"
 private const val HEADER_FIELDS = 7
-private const val TRACK_FIELDS = 15
+private const val TRACK_FIELDS = 19
+private const val OLD_TRACK_FIELDS = 15
 private const val SEP = "\t"
 private const val LINE = "\n"
 
@@ -62,8 +64,10 @@ fun queueFromSnapshot(snapshot: QueueSnapshot): QueueState {
 /**
  * Writes [snapshot] as text. An empty queue gives an empty string. Track lines
  * keep every field the player uses (URI, names, duration, tempo and ReplayGain
- * tags, file size and change time), so a restored queue behaves like the
- * original. The original order is kept as track ids and rebuilt from the items.
+ * tags, file size and change time, plus genre, folder, track number and the
+ * file name, so the audio badge knows the format after a restore). Snapshots in
+ * the older GPQ1 layout are still read. The original order is kept as track ids
+ * and rebuilt from the items.
  */
 fun encodeQueueSnapshot(snapshot: QueueSnapshot): String {
     if (snapshot.items.isEmpty()) return ""
@@ -91,7 +95,7 @@ fun decodeQueueSnapshot(text: String?): QueueSnapshot? {
     val lines = text.split(LINE).filter { it.isNotEmpty() }
     if (lines.isEmpty()) return null
     val header = lines[0].split(SEP)
-    if (header.size < HEADER_FIELDS || header[0] != SNAPSHOT_VERSION) return null
+    if (header.size < HEADER_FIELDS || (header[0] != SNAPSHOT_VERSION && header[0] != OLD_SNAPSHOT_VERSION)) return null
     val index = header[1].toIntOrNull() ?: return null
     val position = header[2].toLongOrNull() ?: return null
     val shuffled = header[3] == "1"
@@ -133,11 +137,15 @@ private fun encodeTrack(track: Track): String = listOf(
     track.rgAlbumGainDb?.toString().orEmpty(),
     track.rgTrackPeak?.toString().orEmpty(),
     track.rgAlbumPeak?.toString().orEmpty(),
+    track.genre,
+    track.folder,
+    track.trackNumber.toString(),
+    track.displayName,
 ).joinToString(SEP) { field -> encodeField(field) }
 
 private fun decodeTrack(line: String): Track? {
     val fields = line.split(SEP)
-    if (fields.size != TRACK_FIELDS) return null
+    if (fields.size != TRACK_FIELDS && fields.size != OLD_TRACK_FIELDS) return null
     val values = fields.map { field -> decodeField(field) }
     if (values[0] != "T") return null
     val id = values[1].toLongOrNull() ?: return null
@@ -157,6 +165,11 @@ private fun decodeTrack(line: String): Track? {
         rgAlbumGainDb = values[12].takeIf { it.isNotEmpty() }?.toDoubleOrNull(),
         rgTrackPeak = values[13].takeIf { it.isNotEmpty() }?.toDoubleOrNull(),
         rgAlbumPeak = values[14].takeIf { it.isNotEmpty() }?.toDoubleOrNull(),
+        // Added in GPQ2; older snapshots stop at the ReplayGain fields.
+        genre = values.getOrNull(15).orEmpty(),
+        folder = values.getOrNull(16).orEmpty(),
+        trackNumber = values.getOrNull(17)?.toIntOrNull() ?: 0,
+        displayName = values.getOrNull(18).orEmpty(),
     )
 }
 

@@ -1,6 +1,7 @@
 package app.nacre.player.ui
 
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -30,6 +31,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.nacre.player.artwork.ArtworkLoader
 import app.nacre.player.data.Track
+import app.nacre.player.library.ArtistPhotoStore
 import app.nacre.player.ui.theme.CodaTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -74,6 +76,39 @@ fun rememberTrackArt(track: Track?, maxSizePx: Int = 512): ImageBitmap? {
         art = loaded?.asImageBitmap()
     }
     return art
+}
+
+/** Loads the artist photo the user picked on the artist page, off the main thread. */
+@Composable
+fun rememberArtistPhoto(name: String, maxSizePx: Int = 512): ImageBitmap? {
+    val context = LocalContext.current
+    val version = ArtistPhotoStore.version
+    val path = remember(name, version) { ArtistPhotoStore.file(context, name)?.absolutePath }
+    var art by remember(path, maxSizePx) { mutableStateOf<ImageBitmap?>(null) }
+    LaunchedEffect(path, maxSizePx) {
+        art = if (path == null) {
+            null
+        } else {
+            withContext(Dispatchers.IO) {
+                runCatching {
+                    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                    BitmapFactory.decodeFile(path, bounds)
+                    var sample = 1
+                    while (bounds.outWidth / (sample * 2) >= maxSizePx && bounds.outHeight / (sample * 2) >= maxSizePx) sample *= 2
+                    BitmapFactory.decodeFile(path, BitmapFactory.Options().apply { inSampleSize = sample })
+                }.getOrNull()?.asImageBitmap()
+            }
+        }
+    }
+    return art
+}
+
+/** The artist's picture: the user's photo when one is set, else the art of [track]. */
+@Composable
+fun rememberArtistArt(name: String, track: Track?, maxSizePx: Int = 512): ImageBitmap? {
+    val photo = rememberArtistPhoto(name, maxSizePx)
+    if (photo != null) return photo
+    return rememberTrackArt(track, maxSizePx)
 }
 
 /** The palette of [track]'s cover, or null while loading or without a cover. */

@@ -18,6 +18,17 @@ object LibraryCache {
 }
 
 /**
+ * [this] track, or the library copy of it when the saved copy lost its file
+ * name (songs restored from an old saved queue). [lookup] finds a library
+ * track by id.
+ */
+fun Track.withLibraryFacts(lookup: (Long) -> Track?): Track {
+    if (displayName.isNotBlank()) return this
+    val live = lookup(id) ?: return this
+    return if (live.displayName.isNotBlank()) live else this
+}
+
+/**
  * Asks the app shell to load the library again. The metadata editor raises
  * [requestReload] after it saved tags and the duplicates dialog after Android
  * removed files, so the lists and [LibraryCache] show the change at once.

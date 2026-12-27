@@ -11,6 +11,8 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -27,6 +29,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -37,6 +40,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -51,21 +56,37 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntRect
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Popup
+import androidx.compose.ui.window.PopupPositionProvider
+import androidx.compose.ui.window.PopupProperties
 import app.nacre.player.data.Track
+import app.nacre.player.library.LibraryCache
 import app.nacre.player.library.formatTime
+import app.nacre.player.library.withLibraryFacts
+import app.nacre.player.library.trackArtistLinks
 import app.nacre.player.lyrics.LyricLine
 import app.nacre.player.lyrics.Lyrics
 import app.nacre.player.lyrics.LyricsParser
 import app.nacre.player.lyrics.LyricsSource
 import app.nacre.player.player.PlayerController
 import app.nacre.player.player.RepeatMode
+import app.nacre.player.system.AudioOutputSession
 import app.nacre.player.ui.theme.AlloRound
 import app.nacre.player.ui.theme.CodaTheme
 import app.nacre.player.ui.theme.CodaType
@@ -93,32 +114,228 @@ fun NowPlayingOverlay(controller: CodaController) {
     val backdropArt = rememberTrackArt(track, 256)
     val coverArt = rememberTrackArt(track, 800)
     val palette = rememberPalette(track)
-    Box(Modifier.fillMaxSize()) {
-        BlurBackdrop(backdropArt, palette, Modifier.matchParentSize())
-        // Player, lyrics and queue cross-fade with a small rise on the GPU.
-        AnimatedContent(
-            targetState = mode,
-            modifier = Modifier.fillMaxSize(),
-            transitionSpec = { CodaMotion.modeTransform() },
-            label = "npMode",
-        ) { current ->
-            when (current) {
-                NowPlayingMode.Player -> PlayerBody(
-                    controller = controller,
-                    track = track,
-                    coverArt = coverArt,
-                    onOpenLyrics = { mode = NowPlayingMode.Lyrics },
-                    onOpenQueue = { mode = NowPlayingMode.Queue },
-                )
-                NowPlayingMode.Lyrics -> LyricsBody(
-                    controller = controller,
-                    track = track,
-                    coverArt = coverArt,
-                    onBack = { mode = NowPlayingMode.Player },
-                )
-                NowPlayingMode.Queue -> QueueBody(controller, onClose = { mode = NowPlayingMode.Player })
+    // Swipe down anywhere (clear of scrolling lists and sliders) closes Now Playing,
+    // or leaves Lyrics or Queue for the player. The layer follows the finger, then
+    // either falls away or settles back.
+    var pulled by remember { mutableFloatStateOf(0f) }
+    // True while the lyrics or queue list sits at its top, so a downward drag there
+    // pulls the page instead of scrolling.
+    var contentTop by remember { mutableStateOf(true) }
+    val closeAt = with(LocalDensity.current) { 110.dp.toPx() }
+    val swipeAway: () -> Unit = {
+        if (mode == NowPlayingMode.Player) controller.showNowPlaying = false else mode = NowPlayingMode.Player
+    }
+    LaunchedEffect(mode) { contentTop = true }
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .pointerInput(mode) {
+                if (mode == NowPlayingMode.Player) {
+                    detectVerticalDragGestures(
+                        onDragStart = { pulled = 0f },
+                        onVerticalDrag = { change, dragAmount ->
+                            // Only a downward pull moves the layer; upward drags belong to the content.
+                            if (dragAmount > 0f || pulled > 0f) {
+                                change.consume()
+                                pulled = (pulled + dragAmount).coerceAtLeast(0f)
+                            }
+                        },
+                        onDragEnd = {
+                            if (pulled > closeAt) swipeAway()
+                            pulled = 0f
+                        },
+                        onDragCancel = { pulled = 0f },
+                    )
+                } else {
+                    awaitEachGesture {
+                        val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                        var pulling = false
+                        var lastY = down.position.y
+                        var total = 0f
+                        while (true) {
+                            val event = awaitPointerEvent(PointerEventPass.Initial)
+                            val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                            if (!change.pressed) {
+                                // Finger lifted: the lift event carries the last travel, which
+                                // matters when the system drops move events on slow frames.
+                                if (pulling && change.position.y - lastY > 0f) {
+                                    pulled = (pulled + (change.position.y - lastY)).coerceAtLeast(0f)
+                                }
+                                break
+                            }
+                            val dy = change.position.y - lastY
+                            val dx = change.position.x - down.position.x
+                            if (!pulling) {
+                                if (abs(dx) > viewConfiguration.touchSlop) break
+                                val moved = change.position.y - down.position.y
+                                if (abs(moved) > viewConfiguration.touchSlop) {
+                                    if (moved > 0f && contentTop) {
+                                        pulling = true
+                                        total = moved
+                                        lastY = change.position.y
+                                        pulled = moved
+                                        change.consume()
+                                    } else {
+                                        break
+                                    }
+                                }
+                                continue
+                            }
+                            if (dy < 0f && total <= 0f) break
+                            total += dy
+                            lastY = change.position.y
+                            pulled = (pulled + dy).coerceAtLeast(0f)
+                            change.consume()
+                        }
+                        if (pulling) {
+                            if (pulled > closeAt) swipeAway()
+                            pulled = 0f
+                        }
+                    }
+                }
+            },
+    ) {
+        Box(Modifier.fillMaxSize().graphicsLayer { translationY = pulled }) {
+            BlurBackdrop(backdropArt, palette, Modifier.matchParentSize())
+            // Player, lyrics and queue cross-fade with a small rise on the GPU.
+            AnimatedContent(
+                targetState = mode,
+                modifier = Modifier.fillMaxSize(),
+                transitionSpec = { CodaMotion.modeTransform() },
+                label = "npMode",
+            ) { current ->
+                when (current) {
+                    NowPlayingMode.Player -> PlayerBody(
+                        controller = controller,
+                        track = track,
+                        coverArt = coverArt,
+                        onOpenLyrics = { mode = NowPlayingMode.Lyrics },
+                        onOpenQueue = { mode = NowPlayingMode.Queue },
+                    )
+                    NowPlayingMode.Lyrics -> LyricsBody(
+                        controller = controller,
+                        track = track,
+                        coverArt = coverArt,
+                        onBack = { mode = NowPlayingMode.Player },
+                        onAtTop = { contentTop = it },
+                    )
+                    NowPlayingMode.Queue -> QueueBody(
+                        controller = controller,
+                        onClose = { mode = NowPlayingMode.Player },
+                        onAtTop = { contentTop = it },
+                    )
+                }
             }
         }
+    }
+}
+
+/**
+ * Artist line of Now Playing: the artists sit on one horizontal line, split so a
+ * multi-artist tag never mixes names up ("Clara Vale · The Slow Pines · Atlas June").
+ * A tap on a single artist opens that artist's page. With more artists a small
+ * pop-up lists them, and a tap on one name opens that artist's page.
+ */
+@Composable
+private fun ArtistLinks(
+    controller: CodaController,
+    track: Track,
+    color: Color,
+    style: TextStyle,
+    modifier: Modifier = Modifier,
+) {
+    val names = remember(track.id, track.artist, track.title) { trackArtistLinks(track) }
+    var chooserOpen by remember(track.id) { mutableStateOf(false) }
+    val openArtist: (String) -> Unit = { name ->
+        chooserOpen = false
+        controller.showNowPlaying = false
+        controller.open(CodaDetail.Artist(name))
+    }
+    Box(modifier) {
+        Row(
+            modifier = Modifier.clip(RoundedCornerShape(6.dp)).tap {
+                if (names.size > 1) chooserOpen = true else openArtist(names.first())
+            },
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            CodaText(
+                text = names.joinToString(" · "),
+                style = style.copy(fontWeight = FontWeight.Medium),
+                color = color,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f, fill = false),
+            )
+            if (names.size > 1) {
+                CodaIcon(CodaIcons.ChevronRight, color.copy(alpha = 0.75f), size = 16.dp)
+            }
+        }
+        if (chooserOpen) {
+            ArtistChooser(names, onPick = openArtist, onDismiss = { chooserOpen = false })
+        }
+    }
+}
+
+/** Small pop-up above (or below) the artist line that lists every artist of the song. */
+@Composable
+private fun ArtistChooser(names: List<String>, onPick: (String) -> Unit, onDismiss: () -> Unit) {
+    val gap = with(LocalDensity.current) { 8.dp.roundToPx() }
+    val positioner = remember(gap) { ArtistPopupPosition(gap) }
+    Popup(
+        popupPositionProvider = positioner,
+        onDismissRequest = onDismiss,
+        properties = PopupProperties(focusable = true),
+    ) {
+        Column(
+            modifier = Modifier
+                .widthIn(min = 200.dp, max = 300.dp)
+                .shadow(18.dp, RoundedCornerShape(18.dp), clip = false, ambientColor = Color.Black.copy(alpha = 0.5f), spotColor = Color.Black.copy(alpha = 0.5f))
+                .clip(RoundedCornerShape(18.dp))
+                .background(Color(0xFF23212B))
+                .padding(vertical = 6.dp),
+        ) {
+            CodaText(
+                "Go to artist",
+                style = CodaType.Caption.copy(fontWeight = FontWeight.SemiBold, letterSpacing = 0.7.sp),
+                color = Color.White.copy(alpha = 0.55f),
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 4.dp),
+            )
+            names.forEach { name ->
+                Row(
+                    modifier = Modifier.fillMaxWidth().tap { onPick(name) }.padding(horizontal = 16.dp, vertical = 11.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    CodaIcon(CodaIcons.User, Color.White.copy(alpha = 0.8f), size = 18.dp)
+                    CodaText(
+                        name,
+                        style = CodaType.Body.copy(fontWeight = FontWeight.Medium),
+                        color = Color.White,
+                        maxLines = 1,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** Places a pop-up just above the anchor, or below it when there is no room above. */
+private class ArtistPopupPosition(private val gap: Int) : PopupPositionProvider {
+    override fun calculatePosition(
+        anchorBounds: IntRect,
+        windowSize: IntSize,
+        layoutDirection: LayoutDirection,
+        popupContentSize: IntSize,
+    ): IntOffset {
+        val edge = gap * 2
+        val maxX = (windowSize.width - popupContentSize.width - edge).coerceAtLeast(edge)
+        val x = anchorBounds.left.coerceIn(edge, maxX)
+        val above = anchorBounds.top - popupContentSize.height - gap
+        val maxY = (windowSize.height - popupContentSize.height - edge).coerceAtLeast(edge)
+        val y = if (above >= edge) above else (anchorBounds.bottom + gap).coerceIn(edge, maxY)
+        return IntOffset(x, y)
     }
 }
 
@@ -197,11 +414,11 @@ private fun PlayerBody(
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     CodaText(track.title, style = CodaType.SectionTitle, color = Color.White, maxLines = 1)
-                    CodaText(
-                        track.artist.ifBlank { "Unknown artist" },
+                    ArtistLinks(
+                        controller = controller,
+                        track = track,
+                        color = Color.White.copy(alpha = 0.86f),
                         style = ArtistLineStyle,
-                        color = Color.White.copy(alpha = 0.82f),
-                        maxLines = 1,
                     )
                 }
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -245,20 +462,40 @@ private fun PlayerBody(
             VolumeRow()
             Spacer(Modifier.height(18.dp))
         }
+        // Output pill: the active audio output; tap it to pick another one.
+        val output by AudioOutputSession.state.collectAsState()
+        val outputName = output.active?.name ?: "This phone"
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.38f))))
                 .navigationBarsPadding()
-                .padding(start = 26.dp, end = 20.dp, top = 10.dp, bottom = 8.dp),
+                .padding(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            CodaIcon(CodaIcons.Device, Color.White, size = 19.dp)
-            Spacer(Modifier.width(8.dp))
-            CodaText("This phone", style = CodaType.Secondary.copy(fontSize = 15.sp, fontWeight = FontWeight.SemiBold), color = Color.White.copy(alpha = 0.95f), maxLines = 1)
+            Row(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(50))
+                    .background(Color.White.copy(alpha = 0.12f))
+                    .tap { controller.sheet = CodaSheetState.AudioOutput }
+                    .padding(start = 12.dp, end = 9.dp, top = 8.dp, bottom = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                CodaIcon(CodaIcons.Device, Color.White, size = 18.dp)
+                Spacer(Modifier.width(7.dp))
+                CodaText(
+                    outputName,
+                    style = CodaType.Secondary.copy(fontSize = 15.sp, fontWeight = FontWeight.SemiBold),
+                    color = Color.White.copy(alpha = 0.95f),
+                    maxLines = 1,
+                    modifier = Modifier.widthIn(max = 190.dp),
+                )
+                Spacer(Modifier.width(3.dp))
+                CodaIcon(CodaIcons.ChevronRight, Color.White.copy(alpha = 0.7f), size = 15.dp)
+            }
             Spacer(Modifier.weight(1f))
             IconTap(CodaIcons.Queue, onClick = onOpenQueue, tint = Color.White)
-            Spacer(Modifier.width(8.dp))
+            Spacer(Modifier.width(4.dp))
             IconTap(CodaIcons.Lyrics, onClick = onOpenLyrics, tint = Color.White)
         }
     }
@@ -377,7 +614,7 @@ private fun VolumeRow() {
 
 /** Lyrics page: small header with the song facts, then the big scrolling lines. */
 @Composable
-private fun LyricsBody(controller: CodaController, track: Track, coverArt: ImageBitmap?, onBack: () -> Unit) {
+private fun LyricsBody(controller: CodaController, track: Track, coverArt: ImageBitmap?, onBack: () -> Unit, onAtTop: (Boolean) -> Unit) {
     val player = controller.player
     val colors = CodaTheme.colors
     val liked = track.id in controller.liked
@@ -393,6 +630,11 @@ private fun LyricsBody(controller: CodaController, track: Track, coverArt: Image
     val syncedState = rememberLazyListState()
     val plainScroll = rememberScrollState()
     val current = lyrics
+    val syncedTop = remember(syncedState) { derivedStateOf { !syncedState.canScrollBackward } }
+    val plainTop = remember(plainScroll) { derivedStateOf { plainScroll.value == 0 } }
+    val synced = current?.synced == true
+    val atTop by remember(synced, syncedTop, plainTop) { derivedStateOf { if (synced) syncedTop.value else plainTop.value } }
+    LaunchedEffect(atTop) { onAtTop(atTop) }
     Box(Modifier.fillMaxSize()) {
         when {
             current == null && !loaded -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -441,7 +683,12 @@ private fun LyricsBody(controller: CodaController, track: Track, coverArt: Image
                 ArtworkImage(coverArt, Modifier.size(60.dp), corner = 13.dp, seed = track.album.ifBlank { track.title }, glyph = CodaIcons.MusicNote, glyphSize = 22.dp)
                 Column(Modifier.weight(1f)) {
                     CodaText(track.title, style = CodaType.CardTitle.copy(fontSize = 17.sp), color = Color.White, maxLines = 1)
-                    CodaText(track.artist.ifBlank { "Unknown artist" }, style = CodaType.Secondary.copy(fontSize = 15.sp), color = Color.White.copy(alpha = 0.8f), maxLines = 1)
+                    ArtistLinks(
+                        controller = controller,
+                        track = track,
+                        color = Color.White.copy(alpha = 0.82f),
+                        style = CodaType.Secondary.copy(fontSize = 15.sp),
+                    )
                 }
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                     IconTap(CodaIcons.AddToQueue, onClick = { player.addToQueue(track) }, tint = Color.White)
@@ -517,13 +764,15 @@ private fun PlainLyrics(lines: List<LyricLine>, scroll: ScrollState, topPad: Dp,
 
 /** Queue page: the playing song and everything after it, on the same blurred backdrop. */
 @Composable
-private fun QueueBody(controller: CodaController, onClose: () -> Unit) {
+private fun QueueBody(controller: CodaController, onClose: () -> Unit, onAtTop: (Boolean) -> Unit) {
     val player = controller.player
     val queue = player.queue
     val nav = navigationBarHeight()
     val topPad = statusBarHeight() + 100.dp
     val state = rememberLazyListState()
     val scrolled = state.firstVisibleItemIndex > 0 || state.firstVisibleItemScrollOffset > 0
+    val atTop by remember(state) { derivedStateOf { !state.canScrollBackward } }
+    LaunchedEffect(atTop) { onAtTop(atTop) }
     Box(Modifier.fillMaxSize()) {
         ScrollEdgeBlur(visible = scrolled, bandHeight = topPad + 12.dp, modifier = Modifier.fillMaxSize(), tint = Color.Transparent) {
             LazyColumn(
@@ -608,7 +857,9 @@ private fun QueueRow(track: Track, active: Boolean, onClick: () -> Unit) {
 /** The codec badge shown under the progress bar ("FLAC · Lossless", "MP3", …). */
 fun qualityLabel(track: Track): String {
     // MediaStore URIs carry no file extension: read the codec from the file name.
-    val name = track.displayName.ifBlank { track.uri.substringAfterLast('/').substringAfterLast("%2F") }.lowercase()
+    // A song restored from an old saved queue can miss its file name; the library copy still has it.
+    val live = track.withLibraryFacts { id -> LibraryCache.tracks.firstOrNull { it.id == id } }
+    val name = live.displayName.ifBlank { track.uri.substringAfterLast('/').substringAfterLast("%2F") }.lowercase()
     val ext = name.substringAfterLast('.', "")
     val codec = when (ext) {
         "flac" -> "FLAC"

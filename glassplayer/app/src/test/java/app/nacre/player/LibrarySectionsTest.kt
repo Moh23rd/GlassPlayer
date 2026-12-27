@@ -1,12 +1,14 @@
 package app.nacre.player
 
 import app.nacre.player.data.Track
+import app.nacre.player.library.ArtistParsing
 import app.nacre.player.library.ROOT_FOLDER_NAME
 import app.nacre.player.library.UNKNOWN_ALBUM
 import app.nacre.player.library.UNKNOWN_ARTIST
 import app.nacre.player.library.UNKNOWN_GENRE
 import app.nacre.player.library.albumCountLabel
 import app.nacre.player.library.albumTitle
+import app.nacre.player.library.artistGroupFor
 import app.nacre.player.library.artistName
 import app.nacre.player.library.buildFolderTree
 import app.nacre.player.library.decodeFolderList
@@ -26,6 +28,8 @@ import app.nacre.player.library.songCountLabel
 import app.nacre.player.library.sortByAlbumThenTrack
 import app.nacre.player.library.sortByTrackNumber
 import app.nacre.player.library.subtreeTracks
+import app.nacre.player.library.trackArtistLinks
+import app.nacre.player.library.visibleTracks
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -316,5 +320,53 @@ class LibrarySectionsTest {
         assertEquals("1 h 00 min", formatTotalDuration(60 * 60_000L))
         assertEquals("1 h 05 min", formatTotalDuration(65 * 60_000L))
         assertEquals("2 h 05 min", formatTotalDuration(125 * 60_000L))
+    }
+
+    // --- Hidden folders on the song list --------------------------------------
+
+    @Test
+    fun visibleTracks_dropsHiddenFoldersAndTheirSubfolders() {
+        assertEquals(folderTracks, visibleTracks(folderTracks, emptySet()))
+        assertEquals(listOf(1L, 2L, 3L, 6L, 7L), visibleTracks(folderTracks, setOf("Music/Beta")).map { it.id })
+        assertEquals(listOf(1L, 2L, 3L), visibleTracks(folderTracks, setOf("Music", "Audiobooks")).map { it.id })
+    }
+
+    // --- Artist links on Now Playing ------------------------------------------
+
+    @Test
+    fun trackArtistLinks_listsTagArtistsAndFeaturedArtistsOnce() {
+        val song = track(1, "Paper Skies (feat. Atlas June)", artist = "Clara Vale & The Slow Pines")
+        assertEquals(listOf("Clara Vale", "The Slow Pines", "Atlas June"), trackArtistLinks(song))
+
+        val repeated = track(2, "Paper Skies (feat. clara vale)", artist = "Clara Vale & The Slow Pines")
+        assertEquals(listOf("Clara Vale", "The Slow Pines"), trackArtistLinks(repeated))
+
+        assertEquals(listOf(UNKNOWN_ARTIST), trackArtistLinks(track(3, "Song", artist = " ")))
+        assertEquals(listOf("Adele"), trackArtistLinks(track(4, "Hello", artist = "Adele")))
+    }
+
+    @Test
+    fun artistGroupFor_findsMultiArtistSongByEachArtist() {
+        val tracks = listOf(
+            track(1, "Paper Skies (feat. Atlas June)", artist = "Clara Vale & The Slow Pines", album = "Quiet Rooms"),
+            track(2, "Blue Hour", artist = "Atlas June", album = "Paper Moons"),
+            track(3, "Golden", artist = "Clara Vale", album = "Golden Hour"),
+        )
+        val slowPines = artistGroupFor(tracks, "the slow pines")
+        assertEquals("The Slow Pines", slowPines?.name)
+        assertEquals(listOf(1L), slowPines?.tracks?.map { it.id })
+        assertEquals(1, slowPines?.albumCount)
+
+        val clara = artistGroupFor(tracks, "Clara Vale")
+        assertEquals(listOf(3L, 1L), clara?.tracks?.map { it.id })
+        assertEquals(2, clara?.albumCount)
+
+        // With artist splitting on, the Artists list already has the group.
+        assertEquals(
+            groupArtists(tracks, ArtistParsing(splitSeparators = true)).firstOrNull { it.name == "The Slow Pines" },
+            artistGroupFor(tracks, "The Slow Pines", ArtistParsing(splitSeparators = true)),
+        )
+        assertNull(artistGroupFor(tracks, "Nobody"))
+        assertNull(artistGroupFor(tracks, "  "))
     }
 }

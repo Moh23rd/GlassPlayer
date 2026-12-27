@@ -66,6 +66,10 @@ class LastQueueLogicTest {
             rgAlbumGainDb = -5.5,
             rgTrackPeak = 0.98765,
             rgAlbumPeak = 0.91234,
+            genre = "Ambient",
+            folder = "Music/Album Name",
+            trackNumber = 7,
+            displayName = "07 - Song with spaces.flac",
         )
         val plain = track(7)
         val snapshot = QueueSnapshot(
@@ -79,6 +83,21 @@ class LastQueueLogicTest {
         val decoded = decodeQueueSnapshot(encodeQueueSnapshot(snapshot))
         assertNotNull(decoded)
         assertEquals(snapshot, decoded)
+    }
+
+    @Test
+    fun oldSnapshotWithoutFileFactsStillDecodes() {
+        // GPQ1 track lines stop after the ReplayGain fields: 15 values, no file name.
+        val oldTrack = "T\t5\tcontent%3A%2F%2Fmedia%2Fexternal%2Faudio%2Fmedia%2F5\tOld+Songs\tArtist\tAlbum\t50000\t1700000005\t0.0\t1000\t1700000000\t\t\t\t"
+        val text = "GPQ1\t0\t1234\t0\tOff\t0\t\n" + oldTrack
+        val decoded = decodeQueueSnapshot(text)
+        assertNotNull(decoded)
+        val item = decoded!!.items.single()
+        assertEquals("Old Songs", item.title)
+        assertEquals(50_000L, item.durationMs)
+        assertEquals("", item.displayName)
+        assertEquals("", item.genre)
+        assertEquals(0, item.trackNumber)
     }
 
     @Test
@@ -127,7 +146,7 @@ class LastQueueLogicTest {
             QueueSnapshot(items = listOf(track(1)), currentIndex = 0, positionMs = 10L, repeatMode = RepeatMode.All),
         )
         val lines = good.split("\n")
-        assertNull(decodeQueueSnapshot("GPQ2\t0\t10\t0\tOff\t0\t\n" + lines[1]))
+        assertNull(decodeQueueSnapshot("GPQ9\t0\t10\t0\tOff\t0\t\n" + lines[1]))
         assertNull(decodeQueueSnapshot("GPQ1\tonly\tshort"))
         assertNull(decodeQueueSnapshot("GPQ1\tzero\t10\t0\tOff\t0\t\n" + lines[1]))
         assertNull(decodeQueueSnapshot("GPQ1\t0\tten\t0\tOff\t0\t\n" + lines[1]))

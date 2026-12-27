@@ -15,6 +15,7 @@ import androidx.media3.session.MediaController
 import androidx.media3.session.SessionCommand
 import app.nacre.player.data.Track
 import app.nacre.player.library.LibraryCache
+import app.nacre.player.library.withLibraryFacts
 import app.nacre.player.mixes.RADIO_TRIGGER
 import app.nacre.player.mixes.RadioSeed
 import app.nacre.player.mixes.keepPlayingAdditions
@@ -227,6 +228,46 @@ class PlayerController(private val player: MediaController, context: Context) {
         applyRepeatMode()
         restoreShuffleState()
         sendShuffleState()
+        restoreLastQueue()
+    }
+
+    /**
+     * Resume where you left off: when the service has nothing loaded (fresh
+     * start), put the last saved queue back, paused at the saved song and
+     * position, so the mini player shows the song the listener left.
+     */
+    private fun restoreLastQueue() {
+        if (player.mediaItemCount > 0) return
+        val snapshot = AppSettings.lastQueue(appContext) ?: return
+        if (snapshot.items.isEmpty()) return
+        repeatMode = snapshot.repeatMode
+        circularQueue = snapshot.circularQueue
+        // Older saved queues have no file name; take the missing file facts from the library.
+        val items = fillFromLibrary(snapshot.items)
+        val restored = queueFromSnapshot(
+            snapshot.copy(items = items, originalOrder = snapshot.originalOrder?.let(::fillFromLibrary)),
+        )
+        val shuffled = shufflePersistent && snapshot.shuffled
+        queue = if (shuffled) {
+            restored.copy(shuffled = true, originalOrder = restored.originalOrder ?: items)
+        } else {
+            restored.copy(shuffled = false, originalOrder = null)
+        }
+        applyRepeatMode()
+        val mediaItems = items.map(TrackMediaItem::from)
+        val index = queue.currentIndex.coerceIn(0, mediaItems.lastIndex)
+        val trackDuration = items.getOrNull(index)?.durationMs ?: 0L
+        val saved = snapshot.positionMs.coerceAtLeast(0L)
+        val startPosition = if (trackDuration > 0L && saved >= trackDuration) 0L else saved
+        player.setMediaItems(mediaItems, index, startPosition)
+        player.prepare()
+        refreshProgress()
+    }
+
+    /** Restored tracks that lost their file facts (old snapshots) borrow them from the library. */
+    private fun fillFromLibrary(tracks: List<Track>): List<Track> {
+        val known = LibraryCache.tracks.associateBy { it.id }
+        return tracks.map { it.withLibraryFacts(known::get) }
     }
 
     /**

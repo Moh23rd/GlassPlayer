@@ -19,13 +19,19 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
@@ -75,7 +81,7 @@ fun CodaText(
     textAlign: TextAlign? = null,
 ) {
     BasicText(
-        text = text,
+        text = localizedText(text),
         modifier = modifier,
         style = style.copy(color = color, textAlign = textAlign ?: TextAlign.Unspecified),
         maxLines = maxLines,
@@ -329,7 +335,8 @@ fun CodaSheet(content: @Composable ColumnScope.() -> Unit) {
             .clip(RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp))
             .background(colors.background)
             .clickable(remember { MutableInteractionSource() }, indication = null, onClick = {})
-            .navigationBarsPadding()
+            // A sheet with a text field rises above the keyboard; otherwise it keeps clear of the navigation bar.
+            .windowInsetsPadding(WindowInsets.ime.union(WindowInsets.navigationBars).only(WindowInsetsSides.Bottom))
             .cutoutSidePadding()
             // When one sheet hands over to a shorter or taller body, the panel height glides.
             .animateContentSize(animationSpec = CodaMotion.settle(stiffness = 420f))
