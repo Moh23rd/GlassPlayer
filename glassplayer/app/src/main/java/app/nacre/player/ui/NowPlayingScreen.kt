@@ -16,7 +16,6 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
@@ -61,7 +60,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -121,7 +119,6 @@ import app.nacre.player.ui.theme.CodaLikeRed
 import app.nacre.player.ui.theme.CodaTheme
 import app.nacre.player.ui.theme.CodaType
 import app.nacre.player.ui.theme.alloStyle
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -162,38 +159,25 @@ fun AnimatedVisibilityScope.NowPlayingOverlay(controller: CodaController) {
     // Swipe down anywhere (clear of scrolling lists and sliders) closes Now Playing,
     // or leaves Lyrics or Queue for the player. The layer follows the finger, then
     // falls away with the release speed or springs back to rest.
-    // Pull distance in px. The finger moves it directly; the settle spring, the fall and
-    // the pull-back are animations that write it frame by frame.
-    var pull by remember { mutableFloatStateOf(0f) }
+    // Pull distance in px; the layer moves down by this much.
+    val pull = rememberDragMotion()
     // True while the lyrics or queue list sits at its top, so a downward drag there
     // pulls the page instead of scrolling.
     var contentTop by remember { mutableStateOf(true) }
     var pageHeight by remember { mutableIntStateOf(0) }
-    val scope = rememberCoroutineScope()
     val density = LocalDensity.current
     val closeAt = with(density) { 110.dp.toPx() }
     val flingAt = with(density) { 700.dp.toPx() }
-    // One motion at a time: a drag, a settle, a fall or a pull-back cancels the one before
-    // it. Drag steps arrive faster than frames, so they set the value directly; a step
-    // queued per event could otherwise catch a spring halfway and leave the sheet stuck.
-    val motionJob = remember { mutableStateOf<Job?>(null) }
-    val startMotion: (suspend () -> Unit) -> Unit = { step ->
-        motionJob.value?.cancel()
-        motionJob.value = scope.launch { step() }
-    }
-    val dragBy: (Float) -> Unit = { delta ->
-        motionJob.value?.cancel()
-        pull = (pull + delta).coerceAtLeast(0f)
-    }
+    // The layer moves at most one screen height, so a drag can never carry it further.
+    val dragBy: (Float) -> Unit = { delta -> pull.dragBy(delta, 0f..pageHeight.toFloat()) }
     // Below the distance: glide back up and rest. Fast flicks close even when short.
     val settleBack: (Float) -> Unit = { velocity ->
-        startMotion {
-            animate(
-                initialValue = pull,
-                targetValue = 0f,
+        pull.launch {
+            animateTo(
+                target = 0f,
+                spec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow, visibilityThreshold = 0.5f),
                 initialVelocity = velocity,
-                animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow, visibilityThreshold = 0.5f),
-            ) { value, _ -> pull = value }
+            )
         }
     }
     // Past the distance or flung: run off the bottom edge, then close the layer or
@@ -201,24 +185,23 @@ fun AnimatedVisibilityScope.NowPlayingOverlay(controller: CodaController) {
     val fallAway: (Float) -> Unit = { velocity ->
         val fromPlayer = mode == NowPlayingMode.Player
         if (fromPlayer) CodaHaptics.gesture(hapticView) else CodaHaptics.tick(hapticView)
-        startMotion {
-            animate(
-                initialValue = pull,
-                targetValue = maxOf(pageHeight.toFloat(), pull),
+        pull.launch {
+            animateTo(
+                target = pageHeight.toFloat(),
+                spec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow, visibilityThreshold = 1f),
                 initialVelocity = maxOf(velocity, 0f),
-                animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow, visibilityThreshold = 1f),
-            ) { value, _ -> pull = value }
+            )
             if (fromPlayer) {
                 controller.showNowPlaying = false
             } else {
                 // The layer rests off screen; the player page rises back from the bottom edge.
                 mode = NowPlayingMode.Player
-                animate(initialValue = pull, targetValue = 0f, animationSpec = tween(CodaMotion.SLOW, easing = CodaMotion.Ease)) { value, _ -> pull = value }
+                animateTo(0f, tween(CodaMotion.SLOW, easing = CodaMotion.Ease))
             }
         }
     }
     val releaseDrag: (Float) -> Unit = { velocity ->
-        if (pull > closeAt || velocity > flingAt) fallAway(velocity) else settleBack(velocity)
+        if (pull.value > closeAt || velocity > flingAt) fallAway(velocity) else settleBack(velocity)
     }
     LaunchedEffect(mode) { contentTop = true }
     // System Back on the lyrics or queue page goes to the player page first, like
@@ -231,13 +214,9 @@ fun AnimatedVisibilityScope.NowPlayingOverlay(controller: CodaController) {
     // curve, so the layer moves on from where it was instead of jumping.
     LaunchedEffect(controller.showNowPlaying) {
         if (controller.showNowPlaying) {
-            if (pull > 0f) {
-                startMotion {
-                    animate(initialValue = pull, targetValue = 0f, animationSpec = riseSpec) { value, _ -> pull = value }
-                }
-            }
+            if (pull.value > 0f) pull.launch { animateTo(0f, riseSpec) }
         } else {
-            motionJob.value?.cancel()
+            pull.stop()
         }
     }
     Box(
@@ -251,18 +230,18 @@ fun AnimatedVisibilityScope.NowPlayingOverlay(controller: CodaController) {
                         onDragStart = { tracker.resetTracking() },
                         onVerticalDrag = { change, dragAmount ->
                             // Only a downward pull moves the layer; upward drags belong to the content.
-                            if (dragAmount > 0f || pull > 0f) {
+                            if (dragAmount > 0f || pull.value > 0f) {
                                 change.consume()
                                 tracker.addPosition(change.uptimeMillis, change.position)
                                 dragBy(dragAmount)
                             }
                         },
                         onDragEnd = {
-                            if (pull > 0f) releaseDrag(tracker.calculateVelocity().y)
+                            if (pull.value > 0f) releaseDrag(tracker.calculateVelocity().y)
                         },
                         onDragCancel = {
                             // Another gesture took over (for example a system edge swipe): rest again.
-                            if (pull > 0f) settleBack(0f)
+                            if (pull.value > 0f) settleBack(0f)
                         },
                     )
                 } else {
@@ -325,12 +304,12 @@ fun AnimatedVisibilityScope.NowPlayingOverlay(controller: CodaController) {
             Modifier.fillMaxSize().graphicsLayer {
                 val rise = sheet.value
                 val corner = 28.dp.toPx() * (1f - rise)
-                translationY = (1f - rise) * pageHeight + pull
+                translationY = (1f - rise) * pageHeight + pull.value
                 // Rounded top corners and a soft shadow only while the sheet travels.
                 // The layer stays clipped whenever it is off its rest pose, so the blurred
                 // backdrop always travels inside the sheet and never leaks over the page below.
                 shape = RoundedCornerShape(corner)
-                clip = corner > 0.5f || pull > 0.5f
+                clip = corner > 0.5f || pull.value > 0.5f
                 shadowElevation = 28.dp.toPx() * (1f - rise)
             },
         ) {
@@ -538,25 +517,15 @@ private fun LikeTap(liked: Boolean, onClick: () -> Unit, iconSize: Dp = 24.dp) {
  */
 @Composable
 private fun ArtworkCarousel(player: PlayerController, track: Track, modifier: Modifier = Modifier) {
-    val scope = rememberCoroutineScope()
     val density = LocalDensity.current
     val view = LocalView.current
     var widthPx by remember { mutableIntStateOf(1) }
-    // Offset in px. The finger moves it directly; the settle and the track-change slides
-    // are animations that write it frame by frame.
-    var offset by remember { mutableFloatStateOf(0f) }
+    // Track-change offset in px.
+    val offset = rememberDragMotion()
     var direction by remember { mutableIntStateOf(1) }
     val commitAt = with(density) { 64.dp.toPx() }
     val flingAt = with(density) { 520.dp.toPx() }
     val settle = spring<Float>(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow, visibilityThreshold = 0.5f)
-    // One motion at a time: a drag, a settle or a track change cancels the one before it.
-    // Drag steps arrive faster than frames, so they set the value directly; a step queued
-    // per event could otherwise catch an animation halfway and leave the cover stuck.
-    val motionJob = remember { mutableStateOf<Job?>(null) }
-    val startMotion: (suspend () -> Unit) -> Unit = { step ->
-        motionJob.value?.cancel()
-        motionJob.value = scope.launch { step() }
-    }
     val shape = RoundedCornerShape(22.dp)
     // While the music is paused the cover rests a little smaller; it grows back when the music plays.
     val restScale by animateFloatAsState(
@@ -577,28 +546,25 @@ private fun ArtworkCarousel(player: PlayerController, track: Track, modifier: Mo
                         change.consume()
                         tracker.addPosition(change.uptimeMillis, change.position)
                         val limit = widthPx * 0.36f
-                        motionJob.value?.cancel()
-                        offset = (offset + dragAmount).coerceIn(-limit, limit)
+                        offset.dragBy(dragAmount, -limit..limit)
                     },
                     onDragEnd = {
                         val velocity = tracker.calculateVelocity().x
-                        val dir = if (offset < 0f) 1 else -1
-                        if (abs(offset) > commitAt || abs(velocity) > flingAt) {
+                        val dir = if (offset.value < 0f) 1 else -1
+                        if (abs(offset.value) > commitAt || abs(velocity) > flingAt) {
                             direction = dir
                             CodaHaptics.gesture(view)
-                            startMotion {
-                                animate(offset, dir * widthPx * 0.5f, animationSpec = tween(CodaMotion.QUICK, easing = CodaMotion.Leave)) { value, _ -> offset = value }
+                            offset.launch {
+                                animateTo(dir * widthPx * 0.5f, tween(CodaMotion.QUICK, easing = CodaMotion.Leave))
                                 if (dir > 0) player.next() else player.previousTrack()
-                                offset = -dir * widthPx * 0.14f
-                                animate(offset, 0f, animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessLow)) { value, _ -> offset = value }
+                                jumpTo(-dir * widthPx * 0.14f)
+                                animateTo(0f, spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessLow))
                             }
                         } else {
-                            startMotion { animate(offset, 0f, animationSpec = settle) { value, _ -> offset = value } }
+                            offset.launch { animateTo(0f, settle) }
                         }
                     },
-                    onDragCancel = {
-                        startMotion { animate(offset, 0f, animationSpec = settle) { value, _ -> offset = value } }
-                    },
+                    onDragCancel = { offset.launch { animateTo(0f, settle) } },
                 )
             },
     ) {
@@ -606,9 +572,9 @@ private fun ArtworkCarousel(player: PlayerController, track: Track, modifier: Mo
             Modifier
                 .fillMaxSize()
                 .graphicsLayer {
-                    translationX = offset
-                    rotationZ = (offset / widthPx) * 3f
-                    val fraction = abs(offset) / widthPx
+                    translationX = offset.value
+                    rotationZ = (offset.value / widthPx) * 3f
+                    val fraction = abs(offset.value) / widthPx
                     val s = restScale * (1f - fraction * 0.08f)
                     scaleX = s
                     scaleY = s

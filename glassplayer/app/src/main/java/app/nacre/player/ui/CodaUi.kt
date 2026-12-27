@@ -2,7 +2,9 @@ package app.nacre.player.ui
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -43,9 +45,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -85,6 +90,9 @@ import androidx.compose.foundation.Canvas
 import app.nacre.player.ui.theme.CodaTheme
 import app.nacre.player.ui.theme.CodaType
 import app.nacre.player.ui.glass.GlassSwitch
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 
 /** Text with a Coda text style and colour. */
 @Composable
@@ -152,6 +160,53 @@ fun Modifier.tap(onClick: () -> Unit, onClickLabel: String? = null, pressedScale
             CodaHaptics.tick(view)
             onClick()
         })
+}
+
+/**
+ * A drag offset in px that the finger moves directly and that runs one motion at a time:
+ * a new drag, settle or slide cancels the one before it. Drag steps arrive faster than
+ * frames, so they set [value] directly; a step queued per event could otherwise catch a
+ * running animation halfway and leave the content stuck between two positions.
+ */
+@Stable
+class DragMotion internal constructor(private val scope: CoroutineScope) {
+    var value by mutableFloatStateOf(0f)
+        private set
+    private var job: Job? = null
+
+    /** The finger takes over at once and moves the value directly, held inside [range]. */
+    fun dragBy(delta: Float, range: ClosedFloatingPointRange<Float>) {
+        job?.cancel()
+        value = (value + delta).coerceIn(range)
+    }
+
+    /** Runs [motion] as the only motion, cancelling the one before it. */
+    fun launch(motion: suspend DragMotion.() -> Unit) {
+        job?.cancel()
+        job = scope.launch { motion() }
+    }
+
+    /** Stops the running motion, if any, and leaves the value where it is. */
+    fun stop() {
+        job?.cancel()
+    }
+
+    /** Moves the value to [target] in one animation. */
+    suspend fun animateTo(target: Float, spec: AnimationSpec<Float>, initialVelocity: Float = 0f) {
+        animate(value, target, initialVelocity, spec) { frame, _ -> value = frame }
+    }
+
+    /** Sets the value at once, for example between two slides. */
+    fun jumpTo(target: Float) {
+        value = target
+    }
+}
+
+/** Remembers a [DragMotion] whose motions run in this composition's coroutine scope. */
+@Composable
+fun rememberDragMotion(): DragMotion {
+    val scope = rememberCoroutineScope()
+    return remember(scope) { DragMotion(scope) }
 }
 
 /** Round icon button on a tinted circle. */
