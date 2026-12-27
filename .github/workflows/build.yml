@@ -8,6 +8,14 @@ concurrency:
   group: build-${{ github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: read
+
+# The Android project lives in the glassplayer folder.
+defaults:
+  run:
+    working-directory: glassplayer
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -46,17 +54,18 @@ jobs:
       - name: Make gradlew executable
         run: chmod +x gradlew
 
-      - name: Unit tests
-        run: ./gradlew :app:testDebugUnitTest --no-daemon
+      # The repo default (1280m) is tight for AGP 9 and Compose; the runner has room.
+      - name: Run unit tests
+        run: ./gradlew :app:testDebugUnitTest --no-daemon -Dorg.gradle.jvmargs="-Xmx3g -XX:MaxMetaspaceSize=1024m"
 
       - name: Build debug APK
-        run: ./gradlew :app:assembleDebug --no-daemon
+        run: ./gradlew :app:assembleDebug --no-daemon -Dorg.gradle.jvmargs="-Xmx3g -XX:MaxMetaspaceSize=1024m"
 
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
           name: nacre-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
+          path: glassplayer/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
 
       - name: Build signed release APK (if signing secrets exist)
@@ -68,12 +77,12 @@ jobs:
           GLASS_PLAYER_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
         run: |
           printf '%s' "$RELEASE_KEYSTORE_BASE64" | base64 --decode > "$GLASS_PLAYER_KEYSTORE"
-          ./gradlew :app:assembleRelease --no-daemon
+          ./gradlew :app:assembleRelease --no-daemon -Dorg.gradle.jvmargs="-Xmx3g -XX:MaxMetaspaceSize=1024m"
 
       - name: Upload signed release APK
         if: env.RELEASE_KEYSTORE_BASE64 != ''
         uses: actions/upload-artifact@v4
         with:
           name: nacre-release-apk
-          path: app/build/outputs/apk/release/app-release.apk
+          path: glassplayer/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
