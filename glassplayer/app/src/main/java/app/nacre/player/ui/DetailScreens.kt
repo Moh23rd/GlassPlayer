@@ -23,6 +23,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -62,6 +63,7 @@ import app.nacre.player.stats.recentlyPlayed
 import app.nacre.player.stats.topSongs
 import app.nacre.player.ui.theme.CodaTheme
 import app.nacre.player.ui.theme.CodaType
+import kotlinx.coroutines.launch
 
 /** Top row of a detail page: back button, an optional trailing action and an in-page search field. */
 @Composable
@@ -111,8 +113,9 @@ private fun ArtistPhotoButton(name: String) {
     val version = ArtistPhotoStore.version
     val hasPhoto = remember(name, version) { ArtistPhotoStore.hasPhoto(context, name) }
     var menuOpen by remember(name) { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-        if (uri != null) ArtistPhotoStore.save(context, name, uri)
+        if (uri != null) scope.launch { ArtistPhotoStore.save(context, name, uri) }
     }
     val pickPhoto: () -> Unit = {
         menuOpen = false

@@ -1,5 +1,6 @@
 package app.nacre.player.library
 
+import android.content.ContentResolver
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -7,6 +8,8 @@ import android.net.Uri
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.FileOutputStream
 import java.security.MessageDigest
@@ -36,11 +39,14 @@ object ArtistPhotoStore {
     /** True when the user picked a photo for [artist]. */
     fun hasPhoto(context: Context, artist: String): Boolean = file(context, artist) != null
 
-    /** Copies the picture at [uri] into a square artist photo. Returns true when it was saved. */
-    fun save(context: Context, artist: String, uri: Uri): Boolean {
+    /** Copies the picture at [uri] into a square artist photo on a worker thread. Returns true when it was saved. */
+    suspend fun save(context: Context, artist: String, uri: Uri): Boolean {
         val name = key(artist) ?: return false
-        val dir = File(context.filesDir, DIR).apply { mkdirs() }
-        val ok = runCatching { writeSquare(context, uri, File(dir, "$name.jpg")) }.getOrDefault(false)
+        val app = context.applicationContext
+        val dir = File(app.filesDir, DIR).apply { mkdirs() }
+        val ok = withContext(Dispatchers.IO) {
+            runCatching { writeSquare(app.contentResolver, uri, File(dir, "$name.jpg")) }.getOrDefault(false)
+        }
         if (ok) version++
         return ok
     }
@@ -52,8 +58,7 @@ object ArtistPhotoStore {
         if (file.exists() && file.delete()) version++
     }
 
-    private fun writeSquare(context: Context, uri: Uri, target: File): Boolean {
-        val resolver = context.contentResolver
+    private fun writeSquare(resolver: ContentResolver, uri: Uri, target: File): Boolean {
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
         if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return false

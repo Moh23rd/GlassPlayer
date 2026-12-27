@@ -85,7 +85,9 @@ fun rememberArtistPhoto(name: String, maxSizePx: Int = 512): ImageBitmap? {
     val version = ArtistPhotoStore.version
     val path = remember(name, version) { ArtistPhotoStore.file(context, name)?.absolutePath }
     var art by remember(path, maxSizePx) { mutableStateOf<ImageBitmap?>(null) }
-    LaunchedEffect(path, maxSizePx) {
+    // [version] is a key too: a changed photo keeps the same file path, so only
+    // the version bump tells this page to read the new picture.
+    LaunchedEffect(path, maxSizePx, version) {
         art = if (path == null) {
             null
         } else {
