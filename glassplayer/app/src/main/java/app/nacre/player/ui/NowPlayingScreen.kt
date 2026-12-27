@@ -1,12 +1,13 @@
 package app.nacre.player.ui
 
 import android.media.AudioManager
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
@@ -46,7 +47,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -100,7 +100,6 @@ import app.nacre.player.ui.theme.AlloRound
 import app.nacre.player.ui.theme.CodaTheme
 import app.nacre.player.ui.theme.CodaType
 import app.nacre.player.ui.theme.alloStyle
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -128,64 +127,61 @@ fun NowPlayingOverlay(controller: CodaController) {
     // Swipe down anywhere (clear of scrolling lists and sliders) closes Now Playing,
     // or leaves Lyrics or Queue for the player. The layer follows the finger, then
     // falls away with the release speed or springs back to rest.
-    var pulled by remember { mutableFloatStateOf(0f) }
+    // Pull distance in px. Each new snap or animation cancels the one before it.
+    val pull = remember { Animatable(0f) }
     // True while the lyrics or queue list sits at its top, so a downward drag there
     // pulls the page instead of scrolling.
     var contentTop by remember { mutableStateOf(true) }
     var pageHeight by remember { mutableIntStateOf(0) }
     val scope = rememberCoroutineScope()
-    var motion by remember { mutableStateOf<Job?>(null) }
     val density = LocalDensity.current
     val closeAt = with(density) { 110.dp.toPx() }
     val flingAt = with(density) { 700.dp.toPx() }
+    val dragBy: (Float) -> Unit = { delta ->
+        scope.launch { pull.snapTo((pull.value + delta).coerceAtLeast(0f)) }
+    }
     // Below the distance: glide back up and rest. Fast flicks close even when short.
     val settleBack: (Float) -> Unit = { velocity ->
-        motion?.cancel()
-        motion = scope.launch {
-            animate(
-                initialValue = pulled,
+        scope.launch {
+            pull.animateTo(
                 targetValue = 0f,
-                initialVelocity = velocity,
                 animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow, visibilityThreshold = 0.5f),
-            ) { value, _ -> pulled = value }
+                initialVelocity = velocity,
+            )
         }
     }
     // Past the distance or flung: run off the bottom edge, then close the layer or
     // bring the player back up from that edge.
     val fallAway: (Float) -> Unit = { velocity ->
-        motion?.cancel()
-        motion = scope.launch {
-            val target = if (pageHeight > 0) pageHeight.toFloat() else pulled + closeAt * 4f
-            animate(
-                initialValue = pulled,
-                targetValue = target,
-                initialVelocity = maxOf(velocity, 0f),
+        val fromPlayer = mode == NowPlayingMode.Player
+        scope.launch {
+            pull.animateTo(
+                targetValue = maxOf(pageHeight.toFloat(), pull.value),
                 animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow, visibilityThreshold = 1f),
-            ) { value, _ -> pulled = value }
-            if (mode == NowPlayingMode.Player) {
+                initialVelocity = maxOf(velocity, 0f),
+            )
+            if (fromPlayer) {
                 controller.showNowPlaying = false
             } else {
-                // The layer rests just off screen; the player rises back from the bottom edge.
+                // The layer rests off screen; the player page rises back from the bottom edge.
                 mode = NowPlayingMode.Player
-                pulled = target
-                animate(
-                    initialValue = target,
-                    targetValue = 0f,
-                    animationSpec = tween(CodaMotion.SLOW, easing = CodaMotion.Ease),
-                ) { value, _ -> pulled = value }
+                pull.animateTo(0f, tween(CodaMotion.SLOW, easing = CodaMotion.Ease))
             }
         }
     }
     val releaseDrag: (Float) -> Unit = { velocity ->
-        if (pulled > closeAt || velocity > flingAt) fallAway(velocity) else settleBack(velocity)
+        if (pull.value > closeAt || velocity > flingAt) fallAway(velocity) else settleBack(velocity)
     }
     LaunchedEffect(mode) { contentTop = true }
-    // Reopened during the close animation: the layer comes back at once.
+    // System Back on the lyrics or queue page goes to the player page first, like
+    // the Back button there. A sheet on top takes Back for itself.
+    BackHandler(enabled = mode != NowPlayingMode.Player && controller.sheet == null) {
+        mode = NowPlayingMode.Player
+    }
+    // Reopen during the close animation: the layer returns at once. Close by a button
+    // or Back: stop any drag motion so the layer's exit slide carries it away cleanly.
     LaunchedEffect(controller.showNowPlaying) {
-        if (controller.showNowPlaying) {
-            motion?.cancel()
-            pulled = 0f
-        }
+        pull.snapTo(if (controller.showNowPlaying) 0f else pull.value)
     }
     Box(
         modifier = Modifier
@@ -195,24 +191,21 @@ fun NowPlayingOverlay(controller: CodaController) {
                 val tracker = VelocityTracker()
                 if (mode == NowPlayingMode.Player) {
                     detectVerticalDragGestures(
-                        onDragStart = {
-                            // A new touch takes over from a settle or close animation.
-                            motion?.cancel()
-                            tracker.resetTracking()
-                        },
+                        onDragStart = { tracker.resetTracking() },
                         onVerticalDrag = { change, dragAmount ->
                             // Only a downward pull moves the layer; upward drags belong to the content.
-                            if (dragAmount > 0f || pulled > 0f) {
+                            if (dragAmount > 0f || pull.value > 0f) {
                                 change.consume()
                                 tracker.addPosition(change.uptimeMillis, change.position)
-                                pulled = (pulled + dragAmount).coerceAtLeast(0f)
+                                dragBy(dragAmount)
                             }
                         },
                         onDragEnd = {
-                            if (pulled > 0f) releaseDrag(tracker.calculateVelocity().y)
+                            if (pull.value > 0f) releaseDrag(tracker.calculateVelocity().y)
                         },
                         onDragCancel = {
-                            if (pulled > 0f) releaseDrag(0f)
+                            // Another gesture took over (for example a system edge swipe): rest again.
+                            if (pull.value > 0f) settleBack(0f)
                         },
                     )
                 } else {
@@ -229,9 +222,7 @@ fun NowPlayingOverlay(controller: CodaController) {
                             if (!change.pressed) {
                                 // Finger lifted: the lift event carries the last travel, which
                                 // matters when the system drops move events on slow frames.
-                                if (pulling && change.position.y - lastY > 0f) {
-                                    pulled = (pulled + (change.position.y - lastY)).coerceAtLeast(0f)
-                                }
+                                if (pulling && change.position.y - lastY > 0f) dragBy(change.position.y - lastY)
                                 break
                             }
                             val dy = change.position.y - lastY
@@ -247,10 +238,9 @@ fun NowPlayingOverlay(controller: CodaController) {
                                         pulling = true
                                         total = moved
                                         lastY = change.position.y
-                                        pulled = moved
-                                        motion?.cancel()
                                         tracker.resetTracking()
                                         tracker.addPosition(change.uptimeMillis, change.position)
+                                        dragBy(moved)
                                         change.consume()
                                     } else {
                                         released = false
@@ -266,7 +256,7 @@ fun NowPlayingOverlay(controller: CodaController) {
                             total += dy
                             lastY = change.position.y
                             tracker.addPosition(change.uptimeMillis, change.position)
-                            pulled = (pulled + dy).coerceAtLeast(0f)
+                            dragBy(dy)
                             change.consume()
                         }
                         if (pulling) releaseDrag(if (released) tracker.calculateVelocity().y else 0f)
@@ -274,7 +264,7 @@ fun NowPlayingOverlay(controller: CodaController) {
                 }
             },
     ) {
-        Box(Modifier.fillMaxSize().graphicsLayer { translationY = pulled }) {
+        Box(Modifier.fillMaxSize().graphicsLayer { translationY = pull.value }) {
             BlurBackdrop(backdropArt, palette, Modifier.matchParentSize())
             // Player, lyrics and queue cross-fade with a small rise on the GPU.
             AnimatedContent(

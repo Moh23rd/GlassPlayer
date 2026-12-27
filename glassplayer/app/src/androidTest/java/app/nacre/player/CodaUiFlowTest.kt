@@ -130,6 +130,48 @@ class CodaUiFlowTest {
     }
 
     @Test
+    fun backStepsFromLyricsToThePlayerBeforeClosing() {
+        // Playing music keeps the progress loop running, which keeps Compose busy
+        // under the automatic test clock. Drive the frames by hand in this test.
+        rule.mainClock.autoAdvance = false
+
+        pumpClick(textIs("Library") and hasClickAction())
+        pumpWaitFor(textIs("Local Library"))
+        pump(30)
+        pumpClick(descIs("Songs"))
+        pumpWaitFor(textIs("Play"))
+        pump(30)
+        pumpClick(textIs("Play"))
+        pumpWaitFor(opensThePlayer)
+        pump(45)
+        pumpClick(opensThePlayer)
+        pumpWaitFor(descIs("Lyrics"))
+        pump(40)
+
+        // The lyrics page has a Back button in place of Close player.
+        pumpClick(descIs("Lyrics"))
+        pumpWaitFor(descIs("Back"))
+        pump(40)
+        rule.onNodeWithContentDescription("Close player").assertDoesNotExist()
+
+        // System Back returns to the player page first ...
+        pressBack()
+        pump(40)
+        pumpWaitFor(descIs("Close player"))
+        rule.onNodeWithContentDescription("Queue").assertIsDisplayed()
+
+        // ... and the next Back closes the player.
+        pressBack()
+        pump(4)
+        pumpWaitUntilGone(descIs("Close player"))
+
+        // Pause from the mini player so the test leaves no music playing.
+        pumpWaitFor(descIs("Pause"))
+        pumpClick(descIs("Pause"))
+        pumpWaitFor(descIs("Play"))
+    }
+
+    @Test
     fun nowPlayingClosesWithTheAccessibleCloseButton() {
         // Playing music keeps the progress loop running, which keeps Compose busy
         // under the automatic test clock. Drive the frames by hand in this test.
