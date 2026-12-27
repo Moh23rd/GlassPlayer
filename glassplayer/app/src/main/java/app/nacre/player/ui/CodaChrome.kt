@@ -8,8 +8,8 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
-import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -34,7 +34,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -62,6 +64,7 @@ import app.nacre.player.ui.glass.GlassTabBar
 import app.nacre.player.ui.glass.GlassTabItem
 import app.nacre.player.ui.theme.CodaTheme
 import app.nacre.player.ui.theme.CodaType
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 
@@ -162,11 +165,21 @@ fun MiniPlayer(player: PlayerController, track: Track, onOpen: () -> Unit, modif
     val density = LocalDensity.current
     val view = LocalView.current
     var widthPx by remember { mutableIntStateOf(1) }
-    val offset = remember { Animatable(0f) }
+    // Offset in px. The finger moves it directly; the settle and the track-change slides
+    // are animations that write it frame by frame.
+    var offset by remember { mutableFloatStateOf(0f) }
     var direction by remember { mutableIntStateOf(1) }
     val commitAt = with(density) { 56.dp.toPx() }
     val flingAt = with(density) { 480.dp.toPx() }
     val settle = spring<Float>(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow, visibilityThreshold = 0.5f)
+    // One motion at a time: a drag, a settle or a track change cancels the one before it.
+    // Drag steps arrive faster than frames, so they set the value directly; a step queued
+    // per event could otherwise catch an animation halfway and leave the pill stuck.
+    val motionJob = remember { mutableStateOf<Job?>(null) }
+    val startMotion: (suspend () -> Unit) -> Unit = { step ->
+        motionJob.value?.cancel()
+        motionJob.value = scope.launch { step() }
+    }
     // Same height as the tab bar, with the cover inset equally from the top and bottom
     // and clear of the pill's curve: a 46 dp cover in a 62 dp pill, 8 dp from each edge.
     Glass(
@@ -182,33 +195,34 @@ fun MiniPlayer(player: PlayerController, track: Track, onOpen: () -> Unit, modif
                     onHorizontalDrag = { change, dragAmount ->
                         change.consume()
                         tracker.addPosition(change.uptimeMillis, change.position)
-                        scope.launch {
-                            val limit = widthPx * 0.42f
-                            offset.snapTo((offset.value + dragAmount).coerceIn(-limit, limit))
-                        }
+                        val limit = widthPx * 0.42f
+                        motionJob.value?.cancel()
+                        offset = (offset + dragAmount).coerceIn(-limit, limit)
                     },
                     onDragEnd = {
                         val velocity = tracker.calculateVelocity().x
-                        val dir = if (offset.value < 0f) 1 else -1
-                        if (abs(offset.value) > commitAt || abs(velocity) > flingAt) {
+                        val dir = if (offset < 0f) 1 else -1
+                        if (abs(offset) > commitAt || abs(velocity) > flingAt) {
                             direction = dir
                             CodaHaptics.gesture(view)
-                            scope.launch {
-                                offset.animateTo(dir * widthPx * 0.5f, tween(CodaMotion.QUICK, easing = CodaMotion.Leave))
+                            startMotion {
+                                animate(offset, dir * widthPx * 0.5f, animationSpec = tween(CodaMotion.QUICK, easing = CodaMotion.Leave)) { value, _ -> offset = value }
                                 if (dir > 0) player.next() else player.previousTrack()
-                                offset.snapTo(-dir * widthPx * 0.14f)
-                                offset.animateTo(0f, spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessLow))
+                                offset = -dir * widthPx * 0.14f
+                                animate(offset, 0f, animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessLow)) { value, _ -> offset = value }
                             }
                         } else {
-                            scope.launch { offset.animateTo(0f, settle) }
+                            startMotion { animate(offset, 0f, animationSpec = settle) { value, _ -> offset = value } }
                         }
                     },
-                    onDragCancel = { scope.launch { offset.animateTo(0f, settle) } },
+                    onDragCancel = {
+                        startMotion { animate(offset, 0f, animationSpec = settle) { value, _ -> offset = value } }
+                    },
                 )
             }
             .graphicsLayer {
-                translationX = offset.value
-                val fraction = abs(offset.value) / widthPx
+                translationX = offset
+                val fraction = abs(offset) / widthPx
                 alpha = (1f - fraction * 1.2f).coerceIn(0.3f, 1f)
             }
             .tap(onOpen, onClickLabel = "Open player"),

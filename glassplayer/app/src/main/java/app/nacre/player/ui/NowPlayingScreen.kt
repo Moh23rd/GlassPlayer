@@ -542,11 +542,21 @@ private fun ArtworkCarousel(player: PlayerController, track: Track, modifier: Mo
     val density = LocalDensity.current
     val view = LocalView.current
     var widthPx by remember { mutableIntStateOf(1) }
-    val offset = remember { Animatable(0f) }
+    // Offset in px. The finger moves it directly; the settle and the track-change slides
+    // are animations that write it frame by frame.
+    var offset by remember { mutableFloatStateOf(0f) }
     var direction by remember { mutableIntStateOf(1) }
     val commitAt = with(density) { 64.dp.toPx() }
     val flingAt = with(density) { 520.dp.toPx() }
     val settle = spring<Float>(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow, visibilityThreshold = 0.5f)
+    // One motion at a time: a drag, a settle or a track change cancels the one before it.
+    // Drag steps arrive faster than frames, so they set the value directly; a step queued
+    // per event could otherwise catch an animation halfway and leave the cover stuck.
+    val motionJob = remember { mutableStateOf<Job?>(null) }
+    val startMotion: (suspend () -> Unit) -> Unit = { step ->
+        motionJob.value?.cancel()
+        motionJob.value = scope.launch { step() }
+    }
     val shape = RoundedCornerShape(22.dp)
     // While the music is paused the cover rests a little smaller; it grows back when the music plays.
     val restScale by animateFloatAsState(
@@ -566,28 +576,29 @@ private fun ArtworkCarousel(player: PlayerController, track: Track, modifier: Mo
                     onHorizontalDrag = { change, dragAmount ->
                         change.consume()
                         tracker.addPosition(change.uptimeMillis, change.position)
-                        scope.launch {
-                            val limit = widthPx * 0.36f
-                            offset.snapTo((offset.value + dragAmount).coerceIn(-limit, limit))
-                        }
+                        val limit = widthPx * 0.36f
+                        motionJob.value?.cancel()
+                        offset = (offset + dragAmount).coerceIn(-limit, limit)
                     },
                     onDragEnd = {
                         val velocity = tracker.calculateVelocity().x
-                        val dir = if (offset.value < 0f) 1 else -1
-                        if (abs(offset.value) > commitAt || abs(velocity) > flingAt) {
+                        val dir = if (offset < 0f) 1 else -1
+                        if (abs(offset) > commitAt || abs(velocity) > flingAt) {
                             direction = dir
                             CodaHaptics.gesture(view)
-                            scope.launch {
-                                offset.animateTo(dir * widthPx * 0.5f, tween(CodaMotion.QUICK, easing = CodaMotion.Leave))
+                            startMotion {
+                                animate(offset, dir * widthPx * 0.5f, animationSpec = tween(CodaMotion.QUICK, easing = CodaMotion.Leave)) { value, _ -> offset = value }
                                 if (dir > 0) player.next() else player.previousTrack()
-                                offset.snapTo(-dir * widthPx * 0.14f)
-                                offset.animateTo(0f, spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessLow))
+                                offset = -dir * widthPx * 0.14f
+                                animate(offset, 0f, animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessLow)) { value, _ -> offset = value }
                             }
                         } else {
-                            scope.launch { offset.animateTo(0f, settle) }
+                            startMotion { animate(offset, 0f, animationSpec = settle) { value, _ -> offset = value } }
                         }
                     },
-                    onDragCancel = { scope.launch { offset.animateTo(0f, settle) } },
+                    onDragCancel = {
+                        startMotion { animate(offset, 0f, animationSpec = settle) { value, _ -> offset = value } }
+                    },
                 )
             },
     ) {
@@ -595,9 +606,9 @@ private fun ArtworkCarousel(player: PlayerController, track: Track, modifier: Mo
             Modifier
                 .fillMaxSize()
                 .graphicsLayer {
-                    translationX = offset.value
-                    rotationZ = (offset.value / widthPx) * 3f
-                    val fraction = abs(offset.value) / widthPx
+                    translationX = offset
+                    rotationZ = (offset / widthPx) * 3f
+                    val fraction = abs(offset) / widthPx
                     val s = restScale * (1f - fraction * 0.08f)
                     scaleX = s
                     scaleY = s
