@@ -79,10 +79,10 @@ class CodaUiFlowTest {
         rule.waitUntil(WAIT) { count("Songs, artists, albums, playlists") == 1 }
 
         rule.onNode(textIs("Library") and hasClickAction()).performClick()
-        rule.waitUntil(WAIT) { count("Local Library") == 1 }
+        rule.waitUntil(WAIT) { count(onLibraryPage) == 1 }
 
         rule.onNode(textIs("Home") and hasClickAction()).performClick()
-        rule.waitUntil(WAIT) { count("Local Library") == 0 }
+        rule.waitUntil(WAIT) { count(onLibraryPage) == 0 }
         rule.onAllNodesWithText("Home").assertCountEquals(2)
     }
 
@@ -94,7 +94,7 @@ class CodaUiFlowTest {
 
         // Play the whole library from Library > Songs, so the mini player shows.
         pumpClick(textIs("Library") and hasClickAction())
-        pumpWaitFor(textIs("Local Library"))
+        pumpWaitFor(onLibraryPage)
         pump(30) // let the page transition finish
         pumpClick(descIs("Songs"))
         pumpWaitFor(textIs("Play"))
@@ -136,7 +136,7 @@ class CodaUiFlowTest {
         rule.mainClock.autoAdvance = false
 
         pumpClick(textIs("Library") and hasClickAction())
-        pumpWaitFor(textIs("Local Library"))
+        pumpWaitFor(onLibraryPage)
         pump(30)
         pumpClick(descIs("Songs"))
         pumpWaitFor(textIs("Play"))
@@ -179,7 +179,7 @@ class CodaUiFlowTest {
 
         // Play the whole library from Library > Songs, so the mini player shows.
         pumpClick(textIs("Library") and hasClickAction())
-        pumpWaitFor(textIs("Local Library"))
+        pumpWaitFor(onLibraryPage)
         pump(30) // let the page transition finish
         pumpClick(descIs("Songs"))
         pumpWaitFor(textIs("Play"))
@@ -226,7 +226,7 @@ class CodaUiFlowTest {
         val name = "UI Test ${System.currentTimeMillis() % 100000}"
         try {
             rule.onNode(textIs("Library") and hasClickAction()).performClick()
-            rule.waitUntil(WAIT) { count("Local Library") == 1 }
+            rule.waitUntil(WAIT) { count(onLibraryPage) == 1 }
 
             rule.onNodeWithContentDescription("New playlist").performScrollTo().performClick()
             waitFor(textIs("Create"))
@@ -252,7 +252,7 @@ class CodaUiFlowTest {
         val saved = savedThemeMode()
         try {
             rule.onNode(textIs("Library") and hasClickAction()).performClick()
-            rule.waitUntil(WAIT) { count("Local Library") == 1 }
+            rule.waitUntil(WAIT) { count(onLibraryPage) == 1 }
             rule.onNodeWithContentDescription("Settings").performClick()
             waitFor(textIs("Theme"))
 
@@ -272,7 +272,7 @@ class CodaUiFlowTest {
     fun textFieldsCarrySpokenLabels() {
         // The playlist name field in the New playlist sheet.
         rule.onNode(textIs("Library") and hasClickAction()).performClick()
-        rule.waitUntil(WAIT) { count("Local Library") == 1 }
+        rule.waitUntil(WAIT) { count(onLibraryPage) == 1 }
         rule.onNodeWithContentDescription("New playlist").performScrollTo().performClick()
         val playlistName = hintIs("Playlist name") and hasSetTextAction()
         waitFor(playlistName)
@@ -293,7 +293,7 @@ class CodaUiFlowTest {
 
         // The passphrase field in the Backup and restore sheet.
         rule.onNode(textIs("Library") and hasClickAction()).performClick()
-        rule.waitUntil(WAIT) { count("Local Library") == 1 }
+        rule.waitUntil(WAIT) { count(onLibraryPage) == 1 }
         rule.onNodeWithContentDescription("Settings").performClick()
         waitFor(textIs("Theme"))
         rule.onNodeWithText("Backup and restore").performScrollTo().performClick()
@@ -317,12 +317,20 @@ class CodaUiFlowTest {
         node.config.getOrNull(SemanticsActions.OnClick)?.label == "Open player"
     }
 
+    // The Library page's profile row carries the click label "Edit profile", so the
+    // page can be found whatever name is saved in the profile.
+    private val onLibraryPage = SemanticsMatcher("library page") { node ->
+        node.config.getOrNull(SemanticsActions.OnClick)?.label == "Edit profile"
+    }
+
     private fun textIs(text: String): SemanticsMatcher = hasText(text, substring = false)
 
     private fun descIs(text: String): SemanticsMatcher =
         SemanticsMatcher.expectValue(SemanticsProperties.ContentDescription, listOf(text))
 
     private fun count(text: String): Int = rule.onAllNodesWithText(text).fetchSemanticsNodes().size
+
+    private fun count(matcher: SemanticsMatcher): Int = rule.onAllNodes(matcher).fetchSemanticsNodes().size
 
     private fun savedThemeMode(): CodaThemeMode = CodaThemeMode.fromName(
         context.getSharedPreferences("nacre_settings", Context.MODE_PRIVATE).getString("theme_mode", null),

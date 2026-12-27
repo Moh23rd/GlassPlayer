@@ -226,7 +226,7 @@ private fun ProfileCard(controller: CodaController) {
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 6.dp)
-            .clip(RoundedCornerShape(22.dp))
+            .clip(RoundedCornerShape(20.dp))
             .background(colors.surface)
             .padding(14.dp),
         verticalAlignment = Alignment.CenterVertically,

@@ -18,6 +18,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -96,9 +97,11 @@ class MainActivity : ComponentActivity() {
         setContent {
             CodaTheme {
                 val player = playerState.value
-                var splash by remember { mutableStateOf(true) }
+                // Only a fresh launch shows the splash. A screen recreated by a
+                // rotation or restored after process death goes straight to the app.
+                var splash by rememberSaveable { mutableStateOf(savedInstanceState == null) }
                 // Hold the splash for a short breath after the service connects,
-                // so the mark's entrance is seen and the hand-over stays calm.
+                // so the hand-over to the app stays calm.
                 LaunchedEffect(player != null) {
                     if (player != null) {
                         delay(520)

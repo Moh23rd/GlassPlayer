@@ -1028,13 +1028,7 @@ class CrossfadePlayer(
     ): ExoPlayer {
         val appContext = context.applicationContext
         val deck = ExoPlayer.Builder(appContext, ReplayGainRenderersFactory(appContext, gainProcessor))
-            .setAudioAttributes(
-                AudioAttributes.Builder()
-                    .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC)
-                    .setUsage(C.USAGE_MEDIA)
-                    .build(),
-                /* handleAudioFocus = */ false,
-            )
+            .setAudioAttributes(deckAudioAttributes(), /* handleAudioFocus = */ false)
             .setHandleAudioBecomingNoisy(true)
             .setWakeMode(C.WAKE_MODE_LOCAL)
             .build()
@@ -1106,3 +1100,15 @@ class CrossfadePlayer(
         const val MAX_REPLAYGAIN_LINEAR = 16f
     }
 }
+
+/**
+ * The audio attributes of both decks. Haptic channels stay unmuted so the
+ * HapticGenerator behind Rhythm haptics can send its haptic data to the
+ * phone's haptic motor; music itself carries no haptic channels.
+ */
+internal fun deckAudioAttributes(): AudioAttributes =
+    AudioAttributes.Builder()
+        .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC)
+        .setUsage(C.USAGE_MEDIA)
+        .setHapticChannelsMuted(false)
+        .build()

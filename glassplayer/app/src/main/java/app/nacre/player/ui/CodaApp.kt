@@ -2,6 +2,7 @@ package app.nacre.player.ui
 
 import android.Manifest
 import android.app.Activity
+import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -30,10 +31,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -296,12 +300,81 @@ class CodaController(
     }
 }
 
+/**
+ * The visible page, kept across a screen recreation: a system theme switch, a
+ * font size change, rotation or a restore after process death.
+ */
+private data class CodaNav(
+    val tab: String = CodaTab.Home.name,
+    val details: List<String> = emptyList(),
+    val nowPlaying: Boolean = false,
+    val settings: Boolean = false,
+)
+
+private val CodaNavSaver = listSaver<CodaNav, String>(
+    save = { nav -> listOf(nav.tab, flag(nav.nowPlaying), flag(nav.settings)) + nav.details },
+    restore = { saved -> CodaNav(tab = saved[0], details = saved.drop(3), nowPlaying = saved[1] == "1", settings = saved[2] == "1") },
+)
+
+private fun flag(value: Boolean): String = if (value) "1" else "0"
+
+/** Pushed pages as plain strings, so the stack can go into the saved state. */
+private fun encodeDetail(detail: CodaDetail): String {
+    val kind: String
+    val arg: String
+    when (detail) {
+        is CodaDetail.Album -> { kind = "album"; arg = detail.key }
+        is CodaDetail.Artist -> { kind = "artist"; arg = detail.name }
+        is CodaDetail.ArtistAlbums -> { kind = "artistAlbums"; arg = detail.name }
+        is CodaDetail.Playlist -> { kind = "playlist"; arg = detail.id }
+        is CodaDetail.Smart -> { kind = "smart"; arg = detail.id }
+        is CodaDetail.Genre -> { kind = "genre"; arg = detail.name }
+        is CodaDetail.Mix -> { kind = "mix"; arg = detail.kind.name }
+        is CodaDetail.Collection -> { kind = "collection"; arg = detail.kind.name }
+    }
+    return "$kind|${Uri.encode(arg)}"
+}
+
+private fun decodeDetail(encoded: String): CodaDetail? {
+    val cut = encoded.indexOf('|')
+    if (cut < 0) return null
+    val arg = Uri.decode(encoded.substring(cut + 1))
+    return when (encoded.substring(0, cut)) {
+        "album" -> CodaDetail.Album(arg)
+        "artist" -> CodaDetail.Artist(arg)
+        "artistAlbums" -> CodaDetail.ArtistAlbums(arg)
+        "playlist" -> CodaDetail.Playlist(arg)
+        "smart" -> CodaDetail.Smart(arg)
+        "genre" -> CodaDetail.Genre(arg)
+        "mix" -> MixKind.entries.firstOrNull { it.name == arg }?.let { CodaDetail.Mix(it) }
+        "collection" -> CollectionKind.entries.firstOrNull { it.name == arg }?.let { CodaDetail.Collection(it) }
+        else -> null
+    }
+}
+
 /** The whole rebuilt app: tabs, pushed pages, overlays and bottom chrome. */
 @Composable
 fun CodaApp(player: PlayerController) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val controller = remember(player) { CodaController(context.applicationContext, player, scope) }
+    var nav by rememberSaveable(stateSaver = CodaNavSaver) { mutableStateOf(CodaNav()) }
+    val controller = remember(player) {
+        CodaController(context.applicationContext, player, scope).apply {
+            tab = CodaTab.entries.firstOrNull { it.name == nav.tab } ?: CodaTab.Home
+            detailStack = nav.details.mapNotNull(::decodeDetail)
+            showNowPlaying = nav.nowPlaying && player.currentTrack != null
+            showSettings = nav.settings
+        }
+    }
+    // Keep the saved copy in step with the pages, for the next recreation.
+    SideEffect {
+        nav = CodaNav(
+            tab = controller.tab.name,
+            details = controller.detailStack.map(::encodeDetail),
+            nowPlaying = controller.showNowPlaying,
+            settings = controller.showSettings,
+        )
+    }
     val colors = CodaTheme.colors
 
     // --- Library loading and audio permission ------------------------------------
