@@ -1,8 +1,8 @@
 /*
  * Copyright the LiquidDroid authors (https://github.com/NiladriHazra/LiquidDroid)
  *
- * Ported from LiquidDroid v0.3.0, library/portable/src/main/kotlin/dev/liquiddroid/portable/RuneBackdrop.kt
- * (commit bea01534535a51bc8d9e0f2c680c5a12ee4fa8cb).
+ * Ported from LiquidDroid v0.3.0 (tag commit 434310b4d31517cec0dfc481d269d0b955a3a925),
+ * library/portable/src/main/kotlin/dev/liquiddroid/portable/RuneBackdrop.kt.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.

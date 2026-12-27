@@ -136,11 +136,7 @@ fun GlassTabBar(
                 scaleY = b.sy
             }
         ) {
-            Glass(
-                modifier = Modifier.fillMaxSize(),
-                corner = GlassCorner.Pill,
-                surface = GlassSurface.Hybrid,
-            ) {
+            Glass(modifier = Modifier.fillMaxSize()) {
                 // The resting selection: a quiet dark pill under the chosen tab, hidden while the lens is up.
                 Box(
                     Modifier.matchParentSize().drawBehind {

@@ -26,7 +26,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -38,14 +37,11 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -55,7 +51,6 @@ import app.nacre.player.library.LibraryCache
 import app.nacre.player.library.MediaStoreSource
 import app.nacre.player.library.albumKey
 import app.nacre.player.library.groupAlbums
-import app.nacre.player.library.artistName
 import app.nacre.player.library.trackArtistLinks
 import app.nacre.player.library.visibleTracks
 import app.nacre.player.mixes.dailyMix
@@ -349,45 +344,44 @@ fun CodaApp(player: PlayerController) {
     BackHandler(enabled = controller.canGoBack()) { controller.back() }
 
     // --- Layers: pages, bottom chrome, overlays, sheets --------------------------
-    // The pages are recorded into one backdrop layer; the tab bar is drawn after them
-    // and bends that layer. Pages and overlays get no backdrop.
+    // The pages are recorded into one backdrop layer; the bottom chrome (tab bar and
+    // mini player) is drawn after them and bends that layer. Overlays and sheets sit
+    // outside the backdrop and get no glass.
     val backdrop = rememberRuneBackdrop()
     Box(Modifier.fillMaxSize().background(colors.background)) {
         // Pages: tabs cross-fade calmly; pushed pages drift in from the side.
-        CompositionLocalProvider(LocalGlassBackdrop provides null) {
         Box(Modifier.fillMaxSize().runeSource(backdrop)) {
-        AnimatedContent(
-            targetState = controller.detail,
-            modifier = Modifier.fillMaxSize(),
-            transitionSpec = { CodaMotion.pageTransform(forward = targetState != null) },
-            label = "page",
-        ) { detail ->
-            if (detail == null) {
-                AnimatedContent(
-                    targetState = controller.tab,
-                    modifier = Modifier.fillMaxSize(),
-                    transitionSpec = { CodaMotion.tabTransform() },
-                    label = "tab",
-                ) { tab ->
-                    when (tab) {
-                        CodaTab.Home -> HomeScreen(controller)
-                        CodaTab.Explore -> ExploreScreen(controller)
-                        CodaTab.Library -> LibraryScreen(controller)
+            AnimatedContent(
+                targetState = controller.detail,
+                modifier = Modifier.fillMaxSize(),
+                transitionSpec = { CodaMotion.pageTransform(forward = targetState != null) },
+                label = "page",
+            ) { detail ->
+                if (detail == null) {
+                    AnimatedContent(
+                        targetState = controller.tab,
+                        modifier = Modifier.fillMaxSize(),
+                        transitionSpec = { CodaMotion.tabTransform() },
+                        label = "tab",
+                    ) { tab ->
+                        when (tab) {
+                            CodaTab.Home -> HomeScreen(controller)
+                            CodaTab.Explore -> ExploreScreen(controller)
+                            CodaTab.Library -> LibraryScreen(controller)
+                        }
+                    }
+                } else {
+                    when (detail) {
+                        is CodaDetail.Album -> AlbumScreen(controller, detail.key)
+                        is CodaDetail.Artist -> ArtistScreen(controller, detail.name)
+                        is CodaDetail.Playlist -> PlaylistScreen(controller, detail.id)
+                        is CodaDetail.Smart -> SmartPlaylistScreen(controller, detail.id)
+                        is CodaDetail.Genre -> GenreScreen(controller, detail.name)
+                        is CodaDetail.Mix -> MixScreen(controller, detail.kind)
+                        is CodaDetail.Collection -> CollectionScreen(controller, detail.kind)
                     }
                 }
-            } else {
-                when (detail) {
-                    is CodaDetail.Album -> AlbumScreen(controller, detail.key)
-                    is CodaDetail.Artist -> ArtistScreen(controller, detail.name)
-                    is CodaDetail.Playlist -> PlaylistScreen(controller, detail.id)
-                    is CodaDetail.Smart -> SmartPlaylistScreen(controller, detail.id)
-                    is CodaDetail.Genre -> GenreScreen(controller, detail.name)
-                    is CodaDetail.Mix -> MixScreen(controller, detail.kind)
-                    is CodaDetail.Collection -> CollectionScreen(controller, detail.kind)
-                }
             }
-        }
-        }
         }
 
         val showChrome = !controller.showSearch && !controller.showSettings && !controller.showNowPlaying

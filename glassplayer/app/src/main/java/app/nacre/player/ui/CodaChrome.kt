@@ -44,8 +44,6 @@ import app.nacre.player.data.Track
 import app.nacre.player.library.formatTime
 import app.nacre.player.player.PlayerController
 import app.nacre.player.ui.glass.Glass
-import app.nacre.player.ui.glass.GlassCorner
-import app.nacre.player.ui.glass.GlassSurface
 import app.nacre.player.ui.glass.GlassTabBar
 import app.nacre.player.ui.glass.GlassTabItem
 import app.nacre.player.ui.theme.CodaTheme
@@ -151,8 +149,6 @@ fun MiniPlayer(player: PlayerController, track: Track, onOpen: () -> Unit, modif
             .height(62.dp)
             .shadow(16.dp, shape, clip = false, ambientColor = Color.Black.copy(alpha = 0.22f), spotColor = Color.Black.copy(alpha = 0.22f))
             .tap(onOpen),
-        corner = GlassCorner.Pill,
-        surface = GlassSurface.Hybrid,
     ) {
         Row(
             modifier = Modifier.fillMaxSize().padding(start = 8.dp, end = 10.dp),
