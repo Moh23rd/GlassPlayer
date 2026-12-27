@@ -276,6 +276,8 @@
     <string name="ui_0281">Pozícia prehrávania</string>
     <string name="ui_0282">Hlasitosť</string>
     <string name="ui_0283">Opakovať jednu</string>
+    <string name="ui_0284">Prístupová fráza zálohy</string>
+    <string name="ui_0285">Hľadať</string>
     <string name="ui_t_songs">%d skladieb</string>
     <string name="ui_t_albums">%d albumov</string>
     <string name="ui_t_artists">%d umelcov</string>

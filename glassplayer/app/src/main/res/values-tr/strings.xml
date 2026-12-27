@@ -276,6 +276,8 @@
     <string name="ui_0281">Çalma konumu</string>
     <string name="ui_0282">Ses düzeyi</string>
     <string name="ui_0283">Bir parçayı tekrarla</string>
+    <string name="ui_0284">Yedek parola ifadesi</string>
+    <string name="ui_0285">Ara</string>
     <string name="ui_t_songs">%d şarkı</string>
     <string name="ui_t_albums">%d albüm</string>
     <string name="ui_t_artists">%d sanatçı</string>

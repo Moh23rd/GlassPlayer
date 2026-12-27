@@ -236,6 +236,7 @@ fun SearchScreen(controller: CodaController) {
                 placeholder = "Songs, artists, albums, playlists",
                 modifier = Modifier.weight(1f).focusRequester(fieldFocus),
                 onSearch = commit,
+                label = "Search",
             )
         }
     }

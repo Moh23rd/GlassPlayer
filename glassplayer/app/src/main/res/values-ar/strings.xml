@@ -276,6 +276,8 @@
     <string name="ui_0281">موضع التشغيل</string>
     <string name="ui_0282">مستوى الصوت</string>
     <string name="ui_0283">تكرار أغنية واحدة</string>
+    <string name="ui_0284">عبارة مرور النسخة الاحتياطية</string>
+    <string name="ui_0285">بحث</string>
     <string name="ui_t_songs">%d أغنية</string>
     <string name="ui_t_albums">%d البوم</string>
     <string name="ui_t_artists">%d فنانا</string>

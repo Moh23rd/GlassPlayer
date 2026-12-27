@@ -45,6 +45,7 @@ fun ExploreScreen(controller: CodaController) {
             placeholder = "Songs, artists, albums, playlists",
             onTap = { controller.startSearch() },
             modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
+            label = "Search",
         )
         if (tracks.isEmpty()) {
             LibraryEmptyState(controller)

@@ -99,6 +99,7 @@ private fun DetailTopRow(
                 placeholder = placeholder,
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 6.dp),
                 background = if (colors.dark) colors.surface else Color.White.copy(alpha = 0.62f),
+                label = "Search",
             )
         }
     }

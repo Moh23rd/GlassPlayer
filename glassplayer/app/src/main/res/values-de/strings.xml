@@ -276,6 +276,8 @@
     <string name="ui_0281">Wiedergabeposition</string>
     <string name="ui_0282">Lautstärke</string>
     <string name="ui_0283">Einen Titel wiederholen</string>
+    <string name="ui_0284">Passphrase für die Sicherung</string>
+    <string name="ui_0285">Suchen</string>
     <string name="ui_t_songs">%d Lieder</string>
     <string name="ui_t_albums">%d Alben</string>
     <string name="ui_t_artists">%d Künstler</string>

@@ -276,6 +276,8 @@
     <string name="ui_0281">Posizione di riproduzione</string>
     <string name="ui_0282">Volume</string>
     <string name="ui_0283">Ripeti un brano</string>
+    <string name="ui_0284">Frase d\'accesso del backup</string>
+    <string name="ui_0285">Cerca</string>
     <string name="ui_t_songs">%d canzoni</string>
     <string name="ui_t_albums">%d album</string>
     <string name="ui_t_artists">%d artisti</string>

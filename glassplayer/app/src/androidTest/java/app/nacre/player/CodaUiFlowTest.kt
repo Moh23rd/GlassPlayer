@@ -226,6 +226,51 @@ class CodaUiFlowTest {
         }
     }
 
+    @Test
+    fun textFieldsCarrySpokenLabels() {
+        // The playlist name field in the New playlist sheet.
+        rule.onNode(textIs("Library") and hasClickAction()).performClick()
+        rule.waitUntil(WAIT) { count("Local Library") == 1 }
+        rule.onNodeWithContentDescription("New playlist").performScrollTo().performClick()
+        val playlistName = hintIs("Playlist name") and hasSetTextAction()
+        waitFor(playlistName)
+        rule.onNode(playlistName).assertIsDisplayed()
+        pressBack()
+        waitUntilGone(playlistName)
+
+        // The Explore search field names its action "Search", and the field on the search
+        // page it opens is named "Search" too.
+        rule.onNode(textIs("Explore") and hasClickAction()).performClick()
+        waitFor(opensSearch)
+        rule.onNode(opensSearch).performClick()
+        val search = hintIs("Search") and hasSetTextAction()
+        waitFor(search)
+        rule.onNode(search).assertIsDisplayed()
+        pressBack()
+        waitUntilGone(search)
+
+        // The passphrase field in the Backup and restore sheet.
+        rule.onNode(textIs("Library") and hasClickAction()).performClick()
+        rule.waitUntil(WAIT) { count("Local Library") == 1 }
+        rule.onNodeWithContentDescription("Settings").performClick()
+        waitFor(textIs("Theme"))
+        rule.onNodeWithText("Backup and restore").performScrollTo().performClick()
+        val passphrase = hintIs("Backup passphrase") and hasSetTextAction()
+        waitFor(passphrase)
+        rule.onNode(passphrase).assertIsDisplayed()
+    }
+
+    private fun pressBack() {
+        rule.runOnUiThread { rule.activity.onBackPressedDispatcher.onBackPressed() }
+    }
+
+    private val opensSearch = SemanticsMatcher("opens search") { node ->
+        node.config.getOrNull(SemanticsActions.OnClick)?.label == "Search"
+    }
+
+    private fun hintIs(text: String): SemanticsMatcher =
+        SemanticsMatcher.expectValue(SemanticsProperties.HintText, text)
+
     private val opensThePlayer = SemanticsMatcher("opens the player") { node ->
         node.config.getOrNull(SemanticsActions.OnClick)?.label == "Open player"
     }

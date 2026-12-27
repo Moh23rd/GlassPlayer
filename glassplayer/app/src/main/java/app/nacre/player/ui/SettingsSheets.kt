@@ -424,6 +424,7 @@ fun BackupSheet(controller: CodaController) {
                 placeholder = "Passphrase (optional)",
                 modifier = Modifier.fillMaxWidth().padding(start = 22.dp, end = 22.dp, top = 10.dp),
                 visualTransformation = PasswordVisualTransformation(),
+                label = "Backup passphrase",
             )
             CodaText(
                 "Leave blank for a plain file. A passphrase locks the backup.",

@@ -276,6 +276,8 @@
     <string name="ui_0281">Posición de reproducción</string>
     <string name="ui_0282">Volumen</string>
     <string name="ui_0283">Repetir una</string>
+    <string name="ui_0284">Frase de contraseña de la copia</string>
+    <string name="ui_0285">Buscar</string>
     <string name="ui_t_songs">%d canciones</string>
     <string name="ui_t_albums">%d álbumes</string>
     <string name="ui_t_artists">%d artistas</string>

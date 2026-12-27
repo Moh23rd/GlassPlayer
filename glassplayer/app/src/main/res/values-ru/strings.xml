@@ -276,6 +276,8 @@
     <string name="ui_0281">Позиция воспроизведения</string>
     <string name="ui_0282">Громкость</string>
     <string name="ui_0283">Повторять одну</string>
+    <string name="ui_0284">Кодовая фраза резервной копии</string>
+    <string name="ui_0285">Поиск</string>
     <string name="ui_t_songs">%d песен</string>
     <string name="ui_t_albums">%d альбомов</string>
     <string name="ui_t_artists">%d художников</string>

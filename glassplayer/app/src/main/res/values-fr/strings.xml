@@ -276,6 +276,8 @@
     <string name="ui_0281">Position de lecture</string>
     <string name="ui_0282">Volume</string>
     <string name="ui_0283">Répéter un titre</string>
+    <string name="ui_0284">Phrase secrète de la sauvegarde</string>
+    <string name="ui_0285">Rechercher</string>
     <string name="ui_t_songs">%d chansons</string>
     <string name="ui_t_albums">%d albums</string>
     <string name="ui_t_artists">%d artistes</string>

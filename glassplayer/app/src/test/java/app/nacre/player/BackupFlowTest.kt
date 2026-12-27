@@ -614,6 +614,42 @@ class BackupFlowTest {
     }
 
     @Test
+    fun textFieldLabelsAreTranslatedInEveryLocale() {
+        val defaultStrings = stringsByKey(File(resDir(), "values/strings.xml"))
+        val ids = listOf("ui_0284", "ui_0285")
+        assertEquals("Backup passphrase", defaultStrings["ui_0284"])
+        assertEquals("Search", defaultStrings["ui_0285"])
+        ids.forEach { id -> assertTrue("$id missing in default strings", !defaultStrings[id].isNullOrBlank()) }
+        val locales = resDir().listFiles { file ->
+            file.isDirectory && file.name.startsWith("values-") && File(file, "strings.xml").isFile
+        }!!
+        assertEquals(15, locales.size)
+        locales.forEach { dir ->
+            val strings = stringsByKey(File(dir, "strings.xml"))
+            ids.forEach { id ->
+                val translated = strings[id]
+                assertTrue("${dir.name} is missing $id", !translated.isNullOrBlank())
+                assertTrue("${dir.name} copies $id from English", translated != defaultStrings[id])
+            }
+            // The playlist name field uses its placeholder ("Playlist name") as the spoken label.
+            assertTrue("${dir.name} is missing ui_0111", !strings["ui_0111"].isNullOrBlank())
+        }
+        // The three fields name themselves: passphrase and search by label, the playlist
+        // name field through its placeholder after the existing "Playlist name" key.
+        assertTrue(sourceFile("ui/SettingsSheets.kt").readText().contains("label = \"Backup passphrase\""))
+        listOf("ui/SearchScreen.kt", "ui/DetailScreens.kt", "ui/ExploreScreen.kt").forEach { file ->
+            assertTrue("$file should label the search field", sourceFile(file).readText().contains("label = \"Search\""))
+        }
+        val ui = sourceFile("ui/CodaUi.kt").readText()
+        val codaInput = ui.substringAfter("fun CodaInput(").substringBefore("\n}\n")
+        assertTrue("CodaInput should take a spoken label", codaInput.contains("label: String? = null"))
+        assertTrue("CodaInput should carry its label as the field hint", codaInput.contains("hintText = spokenLabel"))
+        val searchField = ui.substringAfter("fun SearchField(").substringBefore("\n}\n")
+        assertTrue("SearchField should take a spoken label", searchField.contains("label: String? = null"))
+        assertTrue("SearchField should carry its label as the field hint", searchField.contains("hintText = spokenLabel"))
+    }
+
+    @Test
     fun sectionHeadingsAreTranslatedBeforeTheyBecomeUpperCase() {
         val sheet = sourceFile("ui/SettingsSheets.kt").readText()
         assertTrue(sheet.contains("localizedText(text).uppercase()"))

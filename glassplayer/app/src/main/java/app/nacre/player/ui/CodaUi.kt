@@ -60,6 +60,8 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.hideFromAccessibility
+import androidx.compose.ui.semantics.hintText
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
@@ -295,7 +297,10 @@ fun SectionHeader(
     }
 }
 
-/** Rounded search field; read-only when [onTap] is set (opens the search page). */
+/**
+ * Rounded search field; read-only when [onTap] is set (opens the search page).
+ * Screen readers name the field with [label], or with the placeholder when it is null.
+ */
 @Composable
 fun SearchField(
     value: String,
@@ -308,13 +313,15 @@ fun SearchField(
     placeholderColor: Color = CodaTheme.colors.textSecondary,
     height: Dp = 40.dp,
     onSearch: (() -> Unit)? = null,
+    label: String? = null,
 ) {
+    val spokenLabel = localizedText(label ?: placeholder)
     Row(
         modifier = modifier
             .height(height)
             .clip(RoundedCornerShape(11.dp))
             .background(background)
-            .then(if (onTap != null) Modifier.tap(onTap) else Modifier)
+            .then(if (onTap != null) Modifier.tap(onTap, onClickLabel = label ?: placeholder) else Modifier)
             .padding(horizontal = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -324,7 +331,16 @@ fun SearchField(
             CodaText(placeholder, style = CodaType.Body.copy(fontSize = 16.sp), color = placeholderColor, maxLines = 1, modifier = Modifier.weight(1f))
         } else {
             Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
-                if (value.isEmpty()) CodaText(placeholder, style = CodaType.Body.copy(fontSize = 16.sp), color = placeholderColor, maxLines = 1)
+                // The placeholder shows only while the field is empty; the label names the field.
+                if (value.isEmpty()) {
+                    CodaText(
+                        placeholder,
+                        style = CodaType.Body.copy(fontSize = 16.sp),
+                        color = placeholderColor,
+                        maxLines = 1,
+                        modifier = Modifier.semantics { hideFromAccessibility() },
+                    )
+                }
                 val focusRequester = remember { FocusRequester() }
                 BasicTextField(
                     value = value,
@@ -334,7 +350,8 @@ fun SearchField(
                     cursorBrush = SolidColor(CodaTheme.colors.accent),
                     keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = ImeAction.Search),
                     keyboardActions = androidx.compose.foundation.text.KeyboardActions(onSearch = { onSearch?.invoke() }),
-                    modifier = Modifier.fillMaxWidth().focusRequester(focusRequester),
+                    // The hint names the field to screen readers while it is empty.
+                    modifier = Modifier.fillMaxWidth().focusRequester(focusRequester).semantics { hintText = spokenLabel },
                 )
             }
             if (value.isNotEmpty()) {
@@ -416,7 +433,11 @@ fun CodaSwitch(checked: Boolean, onCheckedChange: (Boolean) -> Unit, modifier: M
     GlassSwitch(checked = checked, onCheckedChange = onCheckedChange, modifier = modifier, enabled = enabled)
 }
 
-/** Text field row used by small sheets (playlist name, search box, etc.). */
+/**
+ * Text field row used by small sheets (playlist name, backup passphrase, smart playlist
+ * rules, edit tags). Screen readers name the field with [label], or with the placeholder
+ * when it is null.
+ */
 @Composable
 fun CodaInput(
     value: String,
@@ -424,13 +445,24 @@ fun CodaInput(
     placeholder: String,
     modifier: Modifier = Modifier,
     visualTransformation: VisualTransformation = VisualTransformation.None,
+    label: String? = null,
 ) {
     val colors = CodaTheme.colors
+    val spokenLabel = localizedText(label ?: placeholder)
     Box(
         modifier = modifier.height(46.dp).clip(RoundedCornerShape(12.dp)).background(colors.surface).padding(horizontal = 14.dp),
         contentAlignment = Alignment.CenterStart,
     ) {
-        if (value.isEmpty()) CodaText(placeholder, style = CodaType.Body, color = colors.textSecondary, maxLines = 1)
+        // The placeholder shows only while the field is empty; the label names the field.
+        if (value.isEmpty()) {
+            CodaText(
+                placeholder,
+                style = CodaType.Body,
+                color = colors.textSecondary,
+                maxLines = 1,
+                modifier = Modifier.semantics { hideFromAccessibility() },
+            )
+        }
         BasicTextField(
             value = value,
             onValueChange = onValueChange,
@@ -438,7 +470,8 @@ fun CodaInput(
             textStyle = CodaType.Body.copy(color = colors.text),
             cursorBrush = SolidColor(colors.accent),
             visualTransformation = visualTransformation,
-            modifier = Modifier.fillMaxWidth(),
+            // The hint names the field to screen readers while it is empty.
+            modifier = Modifier.fillMaxWidth().semantics { hintText = spokenLabel },
         )
     }
 }
