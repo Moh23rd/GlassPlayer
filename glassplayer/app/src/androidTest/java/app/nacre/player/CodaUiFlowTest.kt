@@ -3,6 +3,7 @@ package app.nacre.player
 import android.Manifest
 import android.content.Context
 import android.os.SystemClock
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
@@ -41,8 +42,9 @@ import org.junit.runner.RunWith
  *     ./gradlew :app:connectedDebugAndroidTest
  *
  * They drive the real activity, stores and playback service. The tests match the
- * English labels, so the app language must be English. The theme, playback and
- * test playlists are put back as they were found.
+ * English labels, so the app language must be English. The theme and the test
+ * playlists are put back as they were found; a test that plays music pauses it
+ * at the end, and the played songs stay as the saved last queue.
  */
 @RunWith(AndroidJUnit4::class)
 class CodaUiFlowTest {
@@ -122,6 +124,56 @@ class CodaUiFlowTest {
         pumpWaitUntilGone(descIs("Queue"))
 
         // Pause from the mini player so the test leaves no music playing.
+        pumpWaitFor(descIs("Pause"))
+        pumpClick(descIs("Pause"))
+        pumpWaitFor(descIs("Play"))
+    }
+
+    @Test
+    fun nowPlayingClosesWithTheAccessibleCloseButton() {
+        // Playing music keeps the progress loop running, which keeps Compose busy
+        // under the automatic test clock. Drive the frames by hand in this test.
+        rule.mainClock.autoAdvance = false
+
+        // Play the whole library from Library > Songs, so the mini player shows.
+        pumpClick(textIs("Library") and hasClickAction())
+        pumpWaitFor(textIs("Local Library"))
+        pump(30) // let the page transition finish
+        pumpClick(descIs("Songs"))
+        pumpWaitFor(textIs("Play"))
+        pump(30)
+        pumpClick(textIs("Play"))
+
+        // The mini player pill carries the click label "Open player".
+        pumpWaitFor(opensThePlayer)
+        pump(45) // the mini player slides in; tap it only when it rests
+        pumpClick(opensThePlayer)
+
+        // The close control is a labelled button, so screen readers can reach and activate it.
+        val closePlayer = descIs("Close player") and hasClickAction() and
+            SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button)
+        pumpWaitFor(descIs("Queue"))
+        pumpWaitFor(closePlayer)
+        pump(40) // let the slide-in finish
+        rule.onNode(closePlayer).assertIsDisplayed()
+
+        // The seek bar and the volume bar are sliders with a spoken label and a value,
+        // and the shuffle and repeat toggles report whether they are on. The saved
+        // playback state decides whether they start on or off.
+        val seek = descIs("Playback position") and SemanticsMatcher.keyIsDefined(SemanticsProperties.ProgressBarRangeInfo)
+        rule.onNode(seek).assertIsDisplayed()
+        rule.onNode(descIs("Volume") and SemanticsMatcher.keyIsDefined(SemanticsProperties.ProgressBarRangeInfo)).assertExists()
+        val isToggle = SemanticsMatcher.keyIsDefined(SemanticsProperties.ToggleableState)
+        rule.onNode(descIs("Shuffle") and isToggle).assertExists()
+        rule.onNode((descIs("Repeat") or descIs("Repeat one")) and isToggle).assertExists()
+
+        pumpClick(closePlayer)
+        pump(4)
+        pumpWaitUntilGone(closePlayer)
+        pumpWaitUntilGone(descIs("Queue"))
+        pumpWaitUntilGone(descIs("Lyrics"))
+
+        // The mini player is back; pause there so the test leaves no music playing.
         pumpWaitFor(descIs("Pause"))
         pumpClick(descIs("Pause"))
         pumpWaitFor(descIs("Play"))

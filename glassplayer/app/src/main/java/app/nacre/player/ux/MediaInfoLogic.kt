@@ -4,12 +4,9 @@ import app.nacre.player.data.Track
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.roundToInt
-import kotlin.math.sin
-import kotlin.math.sqrt
 
 /**
- * Pure Segment 15 media logic: audio file info labels, the quality chip, the
- * waveform builder for the Waveform seek bar and the double-tap seek step.
+ * Pure Segment 15 media logic: audio file info labels and the quality chip.
  */
 
 /** What the phone reports about one local audio file. Zero means "not reported". */
@@ -146,117 +143,3 @@ fun fileInfoRows(track: Track, info: AudioFileInfo?): List<Pair<String, String>>
 }
 
 private fun Long.ifElseZero(other: Long): Long = if (this > 0L) this else other
-
-/** The number of bars drawn in the Waveform seek bar. */
-const val WAVEFORM_BAR_COUNT = 48
-
-/**
- * Collects mono frames and folds them into [barCount] RMS bars. The builder
- * spreads frames evenly over [totalFrames], so it needs no stored samples.
- */
-class WaveformBuilder(
-    private val barCount: Int = WAVEFORM_BAR_COUNT,
-    private val totalFrames: Long,
-) {
-    private val sums = DoubleArray(barCount.coerceAtLeast(0))
-    private val counts = LongArray(barCount.coerceAtLeast(0))
-    private var frame = 0L
-
-    /** How many frames have been added so far. */
-    val frames: Long get() = frame
-
-    /** True when every planned frame has been added. */
-    val done: Boolean get() = frame >= totalFrames
-
-    /** Adds one mono frame in -1..1. Extra frames after [totalFrames] are ignored. */
-    fun addFrame(value: Float) {
-        if (barCount <= 0 || totalFrames <= 0L || frame >= totalFrames) return
-        val bar = ((frame * barCount) / totalFrames).toInt().coerceIn(0, barCount - 1)
-        val sample = value.coerceIn(-1f, 1f).toDouble()
-        sums[bar] += sample * sample
-        counts[bar]++
-        frame++
-    }
-
-    /** Returns [barCount] heights in [MIN_BAR, 1], scaled so the loudest bar is 1. */
-    fun build(): FloatArray {
-        if (barCount <= 0) return FloatArray(0)
-        val rms = FloatArray(barCount) { index ->
-            if (counts[index] == 0L) 0f else sqrt(sums[index] / counts[index]).toFloat()
-        }
-        val peak = rms.maxOrNull() ?: 0f
-        if (peak <= 0.0001f) return FloatArray(barCount) { MIN_BAR }
-        return FloatArray(barCount) { index -> (rms[index] / peak).coerceIn(MIN_BAR, 1f) }
-    }
-
-    companion object {
-        /** The shortest bar drawn, so silence still looks like a line of bars. */
-        const val MIN_BAR = 0.08f
-    }
-}
-
-/**
- * Builds waveform bars from 16-bit little-endian PCM bytes. Channels are
- * averaged to mono first. Returns only [MIN_BAR] bars for empty input.
- */
-fun waveformBars(pcm16: ByteArray, channels: Int, barCount: Int = WAVEFORM_BAR_COUNT): FloatArray {
-    if (barCount <= 0) return FloatArray(0)
-    val channelCount = channels.coerceAtLeast(1)
-    val frameBytes = 2 * channelCount
-    val totalFrames = pcm16.size / frameBytes
-    if (totalFrames <= 0) return FloatArray(barCount) { WaveformBuilder.MIN_BAR }
-    val builder = WaveformBuilder(barCount, totalFrames.toLong())
-    for (frame in 0 until totalFrames) {
-        var sum = 0f
-        for (channel in 0 until channelCount) {
-            val at = frame * frameBytes + channel * 2
-            val low = pcm16[at].toInt() and 0xFF
-            val high = pcm16[at + 1].toInt()
-            val sample = ((high shl 8) or low).toShort() / 32768f
-            sum += sample
-        }
-        builder.addFrame(sum / channelCount)
-    }
-    return builder.build()
-}
-
-/**
- * A deterministic bar pattern from [seed] used before the real waveform is
- * ready or when a file cannot be decoded. Always the same for the same song.
- */
-fun fallbackWaveform(seed: Long, barCount: Int = WAVEFORM_BAR_COUNT): FloatArray {
-    if (barCount <= 0) return FloatArray(0)
-    var state = seed * 6364136223846793005L + 1442695040888963407L
-    val phase = (seed % 7L).toFloat()
-    return FloatArray(barCount) { index ->
-        state = state * 6364136223846793005L + 1442695040888963407L
-        val noise = ((state ushr 33).toInt() and 0x7FFFFFFF).toFloat() / 0x7FFFFFFF.toFloat()
-        val envelope = 0.55f + 0.35f * sin(index * 0.55f + phase)
-        (0.16f + (0.62f * noise + 0.22f) * envelope).coerceIn(0.12f, 1f)
-    }
-}
-
-/**
- * Seeks 10 seconds back when the left half of the art is double-tapped, or
- * 10 seconds forward on the right half, clamped to the song.
- */
-fun seekAfterDoubleTap(
-    sideFraction: Float,
-    positionMs: Long,
-    durationMs: Long,
-    stepMs: Long = 10_000L,
-): Long {
-    if (durationMs <= 0L) return 0L
-    val delta = if (sideFraction < 0.5f) -stepMs else stepMs
-    return (positionMs + delta).coerceIn(0L, durationMs)
-}
-
-/** The short hint shown after a double-tap seek, such as "+10 s". */
-fun seekStepLabel(beforeMs: Long, afterMs: Long): String {
-    val delta = afterMs - beforeMs
-    return when {
-        delta >= 1000L -> "+${delta / 1000L} s"
-        delta <= -1000L -> "−${-delta / 1000L} s"
-        else -> ""
-    }
-}

@@ -1,8 +1,5 @@
 package app.nacre.player.backup
 
-import app.nacre.player.bookmarks.Bookmark
-import app.nacre.player.bookmarks.decodeBookmarks
-import app.nacre.player.bookmarks.encodeBookmarks
 import app.nacre.player.data.Track
 import app.nacre.player.lyrics.decodeImportedLyrics
 import app.nacre.player.lyrics.encodeImportedLyrics
@@ -67,15 +64,14 @@ data class PreferenceBuckets(
     val size: Int get() = strings.size + ints.size + longs.size + floats.size + booleans.size
 }
 
-/** The preference part of a backup: the main settings plus the experimental and language choices. */
+/** The preference part of a backup: the main settings plus the language choice. */
 data class BackupPreferences(
     val settings: PreferenceBuckets = PreferenceBuckets(),
-    val experimental: String = "",
     val language: String = "",
 ) {
     /** The number of saved preference values and non-empty extra sections shown in restore history. */
     val restoredValueCount: Int
-        get() = settings.size + listOf(experimental, language).count { it.isNotEmpty() }
+        get() = settings.size + listOf(language).count { it.isNotEmpty() }
 }
 
 /**
@@ -98,7 +94,6 @@ data class BackupDocument(
     val playlists: List<Playlist> = emptyList(),
     val smartPlaylists: List<SmartPlaylist> = emptyList(),
     val favourites: List<FavouriteRef> = emptyList(),
-    val bookmarks: List<Bookmark> = emptyList(),
     val lyrics: Map<Long, String> = emptyMap(),
     val transitions: List<CrossfadeRule> = emptyList(),
     val stats: ListeningStats = ListeningStats(),
@@ -139,7 +134,6 @@ enum class BackupCategory(val label: String) {
     Preferences("Preferences"),
     Playlists("Playlists"),
     Favourites("Favourites"),
-    Bookmarks("Bookmarks"),
     Lyrics("Lyrics"),
     Transitions("Transitions"),
     Stats("Stats"),
@@ -154,8 +148,6 @@ enum class BackupWarningCode {
     LikedInvalidEntries,
     LikedMissingDetails,
     LikedUnmatched,
-    BookmarkInvalidEntries,
-    BookmarkMissingTracks,
     LyricsInvalidEntries,
     LyricsMissingTracks,
     TransitionInvalidEntries,
@@ -183,9 +175,6 @@ fun backupCategoryOf(code: BackupWarningCode): BackupCategory = when (code) {
     BackupWarningCode.LikedMissingDetails,
     BackupWarningCode.LikedUnmatched,
     -> BackupCategory.Favourites
-    BackupWarningCode.BookmarkInvalidEntries,
-    BackupWarningCode.BookmarkMissingTracks,
-    -> BackupCategory.Bookmarks
     BackupWarningCode.LyricsInvalidEntries,
     BackupWarningCode.LyricsMissingTracks,
     -> BackupCategory.Lyrics
@@ -206,8 +195,6 @@ fun backupWarningText(code: BackupWarningCode, count: Int): String = when (code)
     BackupWarningCode.LikedInvalidEntries -> "Liked song entries skipped: $count"
     BackupWarningCode.LikedMissingDetails -> "Liked songs without a title or artist: $count"
     BackupWarningCode.LikedUnmatched -> "Liked songs not found in your library: $count"
-    BackupWarningCode.BookmarkInvalidEntries -> "Bookmark records skipped: $count"
-    BackupWarningCode.BookmarkMissingTracks -> "Bookmarked songs not in your library: $count"
     BackupWarningCode.LyricsInvalidEntries -> "Lyric records skipped: $count"
     BackupWarningCode.LyricsMissingTracks -> "Lyrics for songs not in your library: $count"
     BackupWarningCode.TransitionInvalidEntries -> "Transition records skipped: $count"
@@ -221,7 +208,6 @@ data class RestoreCounts(
     val preferences: Int = 0,
     val playlists: Int = 0,
     val favourites: Int = 0,
-    val bookmarks: Int = 0,
     val lyrics: Int = 0,
     val transitions: Int = 0,
     val stats: Int = 0,
@@ -230,8 +216,7 @@ data class RestoreCounts(
 /** A one-line English summary of [RestoreCounts], used in restore history and result text. */
 fun restoreCountsSummary(counts: RestoreCounts): String =
     "Preferences ${counts.preferences} · Playlists ${counts.playlists} · Likes ${counts.favourites} · " +
-        "Bookmarks ${counts.bookmarks} · Lyrics ${counts.lyrics} · Transitions ${counts.transitions} · " +
-        "Stats ${counts.stats}"
+        "Lyrics ${counts.lyrics} · Transitions ${counts.transitions} · Stats ${counts.stats}"
 
 /** The result of opening and checking a backup against the current library, ready to preview and restore. */
 data class BackupAnalysis(
@@ -352,7 +337,6 @@ fun buildBackupDocument(
     smartPlaylists: List<SmartPlaylist>,
     likedIds: Set<Long>,
     library: List<Track>,
-    bookmarks: List<Bookmark>,
     lyrics: Map<Long, String>,
     transitions: List<CrossfadeRule>,
     stats: ListeningStats,
@@ -363,7 +347,6 @@ fun buildBackupDocument(
     playlists = playlists,
     smartPlaylists = smartPlaylists,
     favourites = favouriteRefs(likedIds, library),
-    bookmarks = bookmarks,
     lyrics = lyrics,
     transitions = transitions,
     stats = stats,
@@ -408,7 +391,6 @@ private fun documentToJson(document: BackupDocument): JsonValue.Obj {
         "appVersion" to JsonValue.Str(document.appVersion),
         "preferences" to objectOf(
             "settings" to bucketsToJson(preferences.settings),
-            "experimental" to JsonValue.Str(preferences.experimental),
             "language" to JsonValue.Str(preferences.language),
         ),
         "playlists" to objectOf(
@@ -425,7 +407,6 @@ private fun documentToJson(document: BackupDocument): JsonValue.Obj {
                 )
             },
         ),
-        "bookmarks" to JsonValue.Str(encodeBookmarks(document.bookmarks)),
         "lyrics" to JsonValue.Str(encodeImportedLyrics(document.lyrics)),
         "transitions" to JsonValue.Str(encodeCrossfadeRules(document.transitions)),
         "stats" to JsonValue.Str(encodeListeningStats(document.stats)),
@@ -552,15 +533,12 @@ private fun decodePlainBackup(root: JsonValue.Obj, encrypted: Boolean): DecodedB
     val favouritesValue = root.values["favourites"] ?: throw BackupException(BackupError.InvalidFormat)
     val favourites = decodeFavourites(favouritesValue, warnings)
 
-    val bookmarksText = root.textOrNull("bookmarks") ?: throw BackupException(BackupError.InvalidFormat)
     val lyricsText = root.textOrNull("lyrics") ?: throw BackupException(BackupError.InvalidFormat)
     val transitionsText = root.textOrNull("transitions") ?: throw BackupException(BackupError.InvalidFormat)
     val statsText = root.textOrNull("stats") ?: throw BackupException(BackupError.InvalidFormat)
-    val bookmarks = decodeBookmarks(bookmarksText)
     val lyrics = decodeImportedLyrics(lyricsText)
     val transitions = decodeCrossfadeRules(transitionsText)
     val stats = decodeListeningStats(statsText)
-    addWarning(warnings, BackupWarningCode.BookmarkInvalidEntries, (nonBlankLines(bookmarksText) - bookmarks.size).coerceAtLeast(0))
     addWarning(warnings, BackupWarningCode.LyricsInvalidEntries, (nonBlankLines(lyricsText) - lyrics.size).coerceAtLeast(0))
     addWarning(warnings, BackupWarningCode.TransitionInvalidEntries, (nonBlankLines(transitionsText) - transitions.size).coerceAtLeast(0))
     addWarning(warnings, BackupWarningCode.StatsInvalidEntries, invalidStatsLines(statsText, stats))
@@ -572,7 +550,6 @@ private fun decodePlainBackup(root: JsonValue.Obj, encrypted: Boolean): DecodedB
         playlists = playlists,
         smartPlaylists = smartPlaylists,
         favourites = favourites,
-        bookmarks = bookmarks,
         lyrics = lyrics,
         transitions = transitions,
         stats = stats,
@@ -679,7 +656,6 @@ private fun decodePreferences(obj: JsonValue.Obj, warnings: MutableList<BackupWa
     )
     val preferences = BackupPreferences(
         settings = settings,
-        experimental = extraText("experimental"),
         language = extraText("language"),
     )
     addWarning(warnings, BackupWarningCode.PreferencesSkipped, skipped)
@@ -745,9 +721,6 @@ private fun analyzeDocument(
     }
     addWarning(warnings, BackupWarningCode.PlaylistMissingTracks, missingPlaylistSongs)
 
-    val missingBookmarkSongs = document.bookmarks.map { it.trackId }.filter { it !in libraryIds }.distinct().size
-    addWarning(warnings, BackupWarningCode.BookmarkMissingTracks, missingBookmarkSongs)
-
     val missingLyrics = document.lyrics.keys.count { it !in libraryIds }
     addWarning(warnings, BackupWarningCode.LyricsMissingTracks, missingLyrics)
 
@@ -761,7 +734,6 @@ private fun analyzeDocument(
         preferences = document.preferences.restoredValueCount,
         playlists = document.playlists.size + document.smartPlaylists.size,
         favourites = likeMatch.matchedIds.size,
-        bookmarks = document.bookmarks.size,
         lyrics = document.lyrics.size,
         transitions = document.transitions.size,
         stats = document.stats.tracks.size,
@@ -813,7 +785,6 @@ private fun countsToJson(counts: RestoreCounts): JsonValue.Obj = objectOf(
     "preferences" to number(counts.preferences.coerceAtLeast(0).toLong()),
     "playlists" to number(counts.playlists.coerceAtLeast(0).toLong()),
     "favourites" to number(counts.favourites.coerceAtLeast(0).toLong()),
-    "bookmarks" to number(counts.bookmarks.coerceAtLeast(0).toLong()),
     "lyrics" to number(counts.lyrics.coerceAtLeast(0).toLong()),
     "transitions" to number(counts.transitions.coerceAtLeast(0).toLong()),
     "stats" to number(counts.stats.coerceAtLeast(0).toLong()),
@@ -825,7 +796,6 @@ private fun decodeCounts(obj: JsonValue.Obj): RestoreCounts {
         preferences = count("preferences"),
         playlists = count("playlists"),
         favourites = count("favourites"),
-        bookmarks = count("bookmarks"),
         lyrics = count("lyrics"),
         transitions = count("transitions"),
         stats = count("stats"),

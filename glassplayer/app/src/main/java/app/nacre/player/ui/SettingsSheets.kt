@@ -198,6 +198,7 @@ fun LanguageSheet(controller: CodaController) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .semantics { selected = on }
                     .tap {
                         controller.sheet = null
                         AppLocaleStore.apply(context, language)
@@ -567,7 +568,6 @@ private fun historyCountsText(counts: RestoreCounts): String {
         localizedText("Preferences") to counts.preferences,
         localizedText("Playlists") to counts.playlists,
         localizedText("Liked Songs") to counts.favourites,
-        localizedText("Bookmarks") to counts.bookmarks,
         localizedText("Lyrics") to counts.lyrics,
         localizedText("Transitions") to counts.transitions,
         localizedText("Stats") to counts.stats,

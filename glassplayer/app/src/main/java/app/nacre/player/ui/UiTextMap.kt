@@ -10,7 +10,6 @@ import app.nacre.player.R
 /** English UI text to the string resource that holds its translation. Generated from the UI text; do not edit by hand. */
 internal val uiTextIds: Map<String, Int> = mapOf(
     "1 album" to R.string.ui_0001,
-    "1 folder" to R.string.ui_0002,
     "1 hour" to R.string.ui_0003,
     "1 play" to R.string.ui_0004,
     "1 song" to R.string.ui_0005,
@@ -56,7 +55,6 @@ internal val uiTextIds: Map<String, Int> = mapOf(
     "Blank fields match any song." to R.string.ui_0206,
     "Blend the end of one song into the next" to R.string.ui_0027,
     "Blue" to R.string.ui_0028,
-    "Bookmarks" to R.string.ui_0166,
     "Browse by Genre" to R.string.ui_0029,
     "Builds Top Songs and Recently Played" to R.string.ui_0030,
     "by Artist" to R.string.ui_0264,
@@ -70,6 +68,7 @@ internal val uiTextIds: Map<String, Int> = mapOf(
     "Choose the language for the app. System default follows your phone." to R.string.ui_0034,
     "Clear" to R.string.ui_0035,
     "Clear history" to R.string.ui_0168,
+    "Close player" to R.string.ui_0277,
     "Codec" to R.string.ui_0208,
     "Create" to R.string.ui_0036,
     "Created by you" to R.string.ui_0037,
@@ -91,7 +90,6 @@ internal val uiTextIds: Map<String, Int> = mapOf(
     "Favorite Artists" to R.string.ui_0046,
     "File size" to R.string.ui_0216,
     "Find your music" to R.string.ui_0047,
-    "Folders" to R.string.ui_0048,
     "Follow the phone" to R.string.ui_0049,
     "Fresh picks every day" to R.string.ui_0050,
     "Genre" to R.string.ui_0217,
@@ -115,7 +113,6 @@ internal val uiTextIds: Map<String, Int> = mapOf(
     "Library" to R.string.ui_0065,
     "Light" to R.string.ui_0066,
     "Like songs or play some music and the mix fills up." to R.string.ui_0067,
-    "Liked" to R.string.ui_0068,
     "Liked Songs" to R.string.ui_0069,
     "Liked songs" to R.string.ui_0263,
     "Liked songs only" to R.string.ui_0220,
@@ -154,6 +151,7 @@ internal val uiTextIds: Map<String, Int> = mapOf(
     "No songs yet" to R.string.ui_0089,
     "Not in your library" to R.string.ui_0228,
     "Not reported" to R.string.ui_0229,
+    "Not supported on this phone" to R.string.ui_0280,
     "Nothing in this mix yet" to R.string.ui_0090,
     "Nothing played yet" to R.string.ui_0091,
     "Nothing to restore." to R.string.ui_0172,
@@ -177,6 +175,7 @@ internal val uiTextIds: Map<String, Int> = mapOf(
     "Play next" to R.string.ui_0105,
     "Play songs to build your chart" to R.string.ui_0106,
     "Playback" to R.string.ui_0107,
+    "Playback position" to R.string.ui_0281,
     "Playback speed" to R.string.ui_0108,
     "Playback tools" to R.string.ui_0109,
     "PLAYING · SHUFFLED" to R.string.ui_0110,
@@ -204,12 +203,14 @@ internal val uiTextIds: Map<String, Int> = mapOf(
     "Remove photo" to R.string.ui_0123,
     "Rename" to R.string.ui_0235,
     "Repeat" to R.string.ui_0272,
+    "Repeat one" to R.string.ui_0283,
     "ReplayGain" to R.string.ui_0236,
     "Reset" to R.string.ui_0237,
     "Restore" to R.string.ui_0177,
     "Restore backup" to R.string.ui_0178,
     "Restore from a file" to R.string.ui_0179,
     "Restore history" to R.string.ui_0180,
+    "Rhythm haptics" to R.string.ui_0278,
     "Rules" to R.string.ui_0238,
     "Sample rate" to R.string.ui_0239,
     "Save" to R.string.ui_0240,
@@ -250,7 +251,6 @@ internal val uiTextIds: Map<String, Int> = mapOf(
     "The backup could not be restored." to R.string.ui_0184,
     "The backup could not be saved." to R.string.ui_0185,
     "The backup file could not be read." to R.string.ui_0186,
-    "The file has no songs in it." to R.string.ui_0251,
     "The passphrase is wrong or the backup file is damaged." to R.string.ui_0187,
     "The playlist could not be imported." to R.string.ui_0252,
     "The tags could not be saved." to R.string.ui_0253,
@@ -272,10 +272,10 @@ internal val uiTextIds: Map<String, Int> = mapOf(
     "Try another search in this playlist." to R.string.ui_0150,
     "Turn off timer" to R.string.ui_0151,
     "Turn the system equaliser on or off" to R.string.ui_0259,
-    "Unknown album" to R.string.ui_0152,
     "Unknown artist" to R.string.ui_0153,
     "Unknown file" to R.string.ui_0260,
-    "Unknown genre" to R.string.ui_0154,
+    "Vibrate with the music" to R.string.ui_0279,
+    "Volume" to R.string.ui_0282,
     "What this backup holds" to R.string.ui_0193,
     "While music plays" to R.string.ui_0155,
     "Working…" to R.string.ui_0194,
@@ -291,7 +291,6 @@ internal val uiTextIds: Map<String, Int> = mapOf(
 internal val uiCountPatterns: List<Pair<Regex, Int>> = listOf(
     Regex("^(\\d+) songs$") to R.string.ui_t_songs,
     Regex("^(\\d+) albums$") to R.string.ui_t_albums,
-    Regex("^(\\d+) folders$") to R.string.ui_t_folders,
     Regex("^(\\d+) artists$") to R.string.ui_t_artists,
     Regex("^(\\d+) plays$") to R.string.ui_t_plays,
     Regex("^(\\d+) minutes$") to R.string.ui_t_minutes,
@@ -304,8 +303,6 @@ internal val uiCountPatterns: List<Pair<Regex, Int>> = listOf(
     Regex("^Liked song entries skipped: (\\d+)$") to R.string.ui_t_warn_liked_invalid,
     Regex("^Liked songs without a title or artist: (\\d+)$") to R.string.ui_t_warn_liked_missing_details,
     Regex("^Liked songs not found in your library: (\\d+)$") to R.string.ui_t_warn_liked_unmatched,
-    Regex("^Bookmark records skipped: (\\d+)$") to R.string.ui_t_warn_bookmark_invalid,
-    Regex("^Bookmarked songs not in your library: (\\d+)$") to R.string.ui_t_warn_bookmark_missing_tracks,
     Regex("^Lyric records skipped: (\\d+)$") to R.string.ui_t_warn_lyrics_invalid,
     Regex("^Lyrics for songs not in your library: (\\d+)$") to R.string.ui_t_warn_lyrics_missing_tracks,
     Regex("^Transition records skipped: (\\d+)$") to R.string.ui_t_warn_transition_invalid,
@@ -344,6 +341,18 @@ internal fun localizedText(text: String): String {
     val config = LocalConfiguration.current
     if (text.isEmpty()) return text
     return remember(text, config) { translateUiText(context, text) }
+}
+
+/**
+ * Fills a translated template with one text argument, for example
+ * "Version %1$s" with "1.1". Used where text would be too ambiguous for a
+ * phrase pattern: a song called "Version 2" must keep its name.
+ */
+@Composable
+internal fun localizedTemplate(id: Int, arg: String): String {
+    val context = LocalContext.current
+    val config = LocalConfiguration.current
+    return remember(id, arg, config) { runCatching { context.getString(id, arg) }.getOrDefault(arg) }
 }
 
 private fun translateUiText(context: Context, text: String): String {

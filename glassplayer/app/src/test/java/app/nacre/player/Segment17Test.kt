@@ -2,52 +2,23 @@ package app.nacre.player
 
 import app.nacre.player.info.APP_CHANGELOG
 import app.nacre.player.info.APP_LICENCES
-import app.nacre.player.info.ExperimentalSettings
-import app.nacre.player.info.HIGH_DETAIL_WAVEFORM_BARS
 import app.nacre.player.info.LicenceKind
-import app.nacre.player.info.PerfCounter
-import app.nacre.player.info.PerfMetric
-import app.nacre.player.info.PerformanceRecorder
-import app.nacre.player.info.PerformanceSnapshot
-import app.nacre.player.info.TimingStat
-import app.nacre.player.info.commonAudioFormats
-import app.nacre.player.info.decodeExperimentalSettings
-import app.nacre.player.info.encodeExperimentalSettings
-import app.nacre.player.info.formatBytes
-import app.nacre.player.info.formatSampleRate
 import app.nacre.player.info.releaseFor
-import app.nacre.player.info.sanitizeExperimentalSettings
-import app.nacre.player.info.waveformBarCount
 import app.nacre.player.i18n.AppLanguage
 import app.nacre.player.i18n.PluralQuantity
 import app.nacre.player.i18n.pluralCategories
 import app.nacre.player.i18n.pluralQuantity
-import app.nacre.player.ux.WAVEFORM_BAR_COUNT
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
-import org.junit.Before
 import org.junit.Test
 import org.w3c.dom.Element
 import java.io.File
 import javax.xml.parsers.DocumentBuilderFactory
 
-/** Segment 17: info logic, experimental settings, recorder and 15 languages. */
+/** Segment 17: info logic and 15 languages. */
 class Segment17Test {
-
-    @Before
-    fun setUpRecorder() {
-        PerformanceRecorder.setEnabled(false)
-        PerformanceRecorder.reset()
-    }
-
-    @After
-    fun tearDownRecorder() {
-        PerformanceRecorder.setEnabled(false)
-        PerformanceRecorder.reset()
-    }
 
     // --- Language catalog -----------------------------------------------------
 
@@ -267,238 +238,6 @@ class Segment17Test {
         assertTrue(APP_LICENCES.all { it.name.isNotBlank() && it.copyright.isNotBlank() })
         assertTrue(APP_LICENCES.any { it.licence == LicenceKind.Mit })
         assertTrue(APP_LICENCES.any { it.licence == LicenceKind.Apache })
-    }
-
-    // --- Device capability formatters -------------------------------------------
-
-    @Test
-    fun formatBytesUsesBinaryUnits() {
-        assertEquals("—", formatBytes(-1))
-        assertEquals("—", formatBytes(Long.MIN_VALUE))
-        assertEquals("0 B", formatBytes(0))
-        assertEquals("512 B", formatBytes(512))
-        assertEquals("1023 B", formatBytes(1023))
-        assertEquals("1 KB", formatBytes(1024))
-        assertEquals("2 KB", formatBytes(1536))
-        assertEquals("1.0 MB", formatBytes(1024L * 1024))
-        assertEquals("1.5 MB", formatBytes(1536L * 1024))
-        assertEquals("1.0 GB", formatBytes(1024L * 1024 * 1024))
-        assertEquals("1.5 GB", formatBytes(1536L * 1024 * 1024))
-        assertEquals("1.0 GB", formatBytes(1024L * 1024 * 1024 + 1))
-    }
-
-    @Test
-    fun formatSampleRateUsesKilohertz() {
-        assertEquals("—", formatSampleRate(0))
-        assertEquals("—", formatSampleRate(-44100))
-        assertEquals("48 kHz", formatSampleRate(48000))
-        assertEquals("96 kHz", formatSampleRate(96000))
-        assertEquals("44.1 kHz", formatSampleRate(44100))
-        assertEquals("32 kHz", formatSampleRate(32000))
-    }
-
-    @Test
-    fun commonAudioFormatsFollowCanonicalOrder() {
-        assertEquals(emptyList<String>(), commonAudioFormats(emptySet()))
-        val all = setOf(
-            "audio/mpeg", "audio/mp4a-latm", "audio/flac", "audio/opus",
-            "audio/vorbis", "audio/raw", "audio/alac",
-        )
-        assertEquals(listOf("MP3", "AAC", "FLAC", "Opus", "Vorbis", "WAV", "ALAC"), commonAudioFormats(all))
-        assertEquals(
-            listOf("MP3", "FLAC", "Opus"),
-            commonAudioFormats(setOf("audio/opus", "audio/mpeg", "audio/x-flac")),
-        )
-        assertEquals(listOf("AAC", "WAV"), commonAudioFormats(setOf("audio/aac", "audio/pcm")))
-        assertEquals(listOf("Vorbis", "ALAC"), commonAudioFormats(setOf("audio/x-vorbis", "audio/alac")))
-        assertEquals(emptyList<String>(), commonAudioFormats(setOf("video/avc", "audio/unknown")))
-    }
-
-    // --- Experimental settings ---------------------------------------------------
-
-    @Test
-    fun experimentalDefaultsAndBarCount() {
-        val defaults = ExperimentalSettings()
-        assertFalse(defaults.highDetailWaveform)
-        assertFalse(defaults.performanceRecorder)
-        assertEquals(48, WAVEFORM_BAR_COUNT)
-        assertEquals(96, HIGH_DETAIL_WAVEFORM_BARS)
-        assertEquals(WAVEFORM_BAR_COUNT * 2, HIGH_DETAIL_WAVEFORM_BARS)
-        assertEquals(48, waveformBarCount(defaults))
-        assertEquals(96, waveformBarCount(defaults.copy(highDetailWaveform = true)))
-        assertEquals(48, waveformBarCount(defaults.copy(performanceRecorder = true)))
-        assertEquals(defaults, sanitizeExperimentalSettings(defaults))
-        assertEquals(defaults.copy(highDetailWaveform = true), sanitizeExperimentalSettings(defaults.copy(highDetailWaveform = true)))
-    }
-
-    @Test
-    fun experimentalEncodeDecodeRoundTrips() {
-        assertEquals("waveform=0;recorder=0", encodeExperimentalSettings(ExperimentalSettings()))
-        assertEquals(
-            "waveform=1;recorder=0",
-            encodeExperimentalSettings(ExperimentalSettings(highDetailWaveform = true)),
-        )
-        assertEquals(
-            "waveform=0;recorder=1",
-            encodeExperimentalSettings(ExperimentalSettings(performanceRecorder = true)),
-        )
-        assertEquals(
-            "waveform=1;recorder=1",
-            encodeExperimentalSettings(ExperimentalSettings(highDetailWaveform = true, performanceRecorder = true)),
-        )
-        val all = listOf(false, true).flatMap { wave ->
-            listOf(false, true).map { rec -> ExperimentalSettings(wave, rec) }
-        }
-        all.forEach { settings ->
-            assertEquals(settings, decodeExperimentalSettings(encodeExperimentalSettings(settings)))
-        }
-    }
-
-    @Test
-    fun experimentalDecodeKeepsDefaultsForBadInput() {
-        val defaults = ExperimentalSettings()
-        assertEquals(defaults, decodeExperimentalSettings(null))
-        assertEquals(defaults, decodeExperimentalSettings(""))
-        assertEquals(defaults, decodeExperimentalSettings("   "))
-        assertEquals(defaults, decodeExperimentalSettings("not a setting"))
-        assertEquals(defaults, decodeExperimentalSettings("waveform=maybe;recorder=2"))
-        assertEquals(defaults, decodeExperimentalSettings("waveform=0;recorder=0;unknown=1"))
-        assertEquals(ExperimentalSettings(highDetailWaveform = true), decodeExperimentalSettings("waveform=true"))
-        assertEquals(ExperimentalSettings(performanceRecorder = true), decodeExperimentalSettings("recorder=TRUE"))
-        assertEquals(
-            ExperimentalSettings(highDetailWaveform = true, performanceRecorder = true),
-            decodeExperimentalSettings(" waveform = 1 ; recorder = true "),
-        )
-        assertEquals(
-            ExperimentalSettings(performanceRecorder = true),
-            decodeExperimentalSettings("waveform=0;recorder=1"),
-        )
-    }
-
-    // --- Performance recorder ----------------------------------------------------
-
-    @Test
-    fun recorderDisabledKeepsNoData() {
-        PerformanceRecorder.setEnabled(false)
-        PerformanceRecorder.reset()
-        PerformanceRecorder.record("app_start", 12.0)
-        PerformanceRecorder.record(PerfMetric.LibraryLoad, 8.0)
-        PerformanceRecorder.increment("library_loads")
-        assertTrue(PerformanceRecorder.snapshot().isEmpty)
-        assertEquals(2, PerformanceRecorder.formatReport().lines().size)
-        assertTrue(PerformanceRecorder.formatReport().contains("No data recorded."))
-    }
-
-    @Test
-    fun recorderTimingStatistics() {
-        PerformanceRecorder.setEnabled(true)
-        PerformanceRecorder.reset()
-        PerformanceRecorder.record("x", 4.0)
-        PerformanceRecorder.record("x", 6.0)
-        val stat = PerformanceRecorder.snapshot().timings.getValue("x")
-        assertEquals(2, stat.count)
-        assertEquals(10.0, stat.totalMs, 0.0001)
-        assertEquals(4.0, stat.minMs, 0.0001)
-        assertEquals(6.0, stat.maxMs, 0.0001)
-        assertEquals(6.0, stat.lastMs, 0.0001)
-        assertEquals(5.0, stat.avgMs, 0.0001)
-        assertEquals(0.0, TimingStat(0, 0.0, 0.0, 0.0, 0.0).avgMs, 0.0001)
-        assertEquals(5.0, TimingStat(2, 10.0, 4.0, 6.0, 6.0).avgMs, 0.0001)
-    }
-
-    @Test
-    fun recorderIgnoresBadTimingsAndUsesMetricKeys() {
-        PerformanceRecorder.setEnabled(true)
-        PerformanceRecorder.reset()
-        PerformanceRecorder.record("", 3.0)
-        PerformanceRecorder.record("   ", 3.0)
-        PerformanceRecorder.record("x", -1.0)
-        PerformanceRecorder.record("x", Double.NaN)
-        PerformanceRecorder.record("x", Double.POSITIVE_INFINITY)
-        PerformanceRecorder.record("x", Double.NEGATIVE_INFINITY)
-        assertTrue(PerformanceRecorder.snapshot().isEmpty)
-
-        PerformanceRecorder.record("zero", 0.0)
-        assertEquals(0.0, PerformanceRecorder.snapshot().timings.getValue("zero").avgMs, 0.0001)
-        PerformanceRecorder.record(PerfMetric.AppStart, 12.0)
-        PerformanceRecorder.record(PerfMetric.ArtworkLoad, 3.0)
-        PerformanceRecorder.record(PerfMetric.PaletteLoad, 2.0)
-        PerformanceRecorder.record(PerfMetric.LibraryLoad, 7.0)
-        val timings = PerformanceRecorder.snapshot().timings
-        assertTrue(timings.containsKey("app_start"))
-        assertTrue(timings.containsKey("artwork_load"))
-        assertTrue(timings.containsKey("palette_load"))
-        assertTrue(timings.containsKey("library_load"))
-        assertEquals(12.0, timings.getValue("app_start").lastMs, 0.0001)
-    }
-
-    @Test
-    fun recorderCountersAndResetAndDisable() {
-        PerformanceRecorder.setEnabled(true)
-        PerformanceRecorder.reset()
-        PerformanceRecorder.increment(PerfCounter.ArtworkLoaded)
-        PerformanceRecorder.increment(PerfCounter.ArtworkLoaded, 4)
-        PerformanceRecorder.increment(PerfCounter.ArtworkLoaded, -2)
-        PerformanceRecorder.increment(PerfCounter.ArtworkLoaded, 0)
-        PerformanceRecorder.increment("", 1)
-        assertEquals(3L, PerformanceRecorder.snapshot().counters.getValue(PerfCounter.ArtworkLoaded))
-
-        val before = PerformanceRecorder.snapshot()
-        PerformanceRecorder.record("x", 5.0)
-        assertEquals(1, PerformanceRecorder.snapshot().timings.getValue("x").count)
-        assertFalse(before.timings.containsKey("x"))
-
-        PerformanceRecorder.setEnabled(false)
-        assertTrue(before.counters.isNotEmpty())
-        PerformanceRecorder.record("x", 9.0)
-        PerformanceRecorder.increment(PerfCounter.ArtworkLoaded)
-        assertEquals(1, PerformanceRecorder.snapshot().timings.getValue("x").count)
-        assertEquals(3L, PerformanceRecorder.snapshot().counters.getValue(PerfCounter.ArtworkLoaded))
-
-        PerformanceRecorder.reset()
-        assertTrue(PerformanceRecorder.snapshot().isEmpty)
-        assertTrue(PerformanceRecorder.enabled.not())
-        PerformanceRecorder.record("x", 1.0)
-        assertTrue(PerformanceRecorder.snapshot().isEmpty)
-    }
-
-    @Test
-    fun recorderFormatMsAndReport() {
-        assertEquals("5.0", PerformanceRecorder.formatMs(5.0))
-        assertEquals("12.3", PerformanceRecorder.formatMs(12.34))
-        assertEquals("0.0", PerformanceRecorder.formatMs(0.0))
-
-        val empty = PerformanceRecorder.formatReport(PerformanceSnapshot())
-        assertTrue(empty.contains("No data recorded."))
-        assertFalse(empty.contains("Timings:"))
-
-        PerformanceRecorder.setEnabled(true)
-        PerformanceRecorder.reset()
-        PerformanceRecorder.record(PerfMetric.AppStart, 10.0)
-        PerformanceRecorder.record(PerfMetric.AppStart, 20.0)
-        PerformanceRecorder.increment(PerfCounter.ArtworkLoaded, 3)
-        val report = PerformanceRecorder.formatReport()
-        assertTrue(report.startsWith("Nacre performance report"))
-        assertTrue(report.contains("Timings:"))
-        assertTrue(report.contains("app_start: runs=2 avg=15.0 ms min=10.0 ms max=20.0 ms last=20.0 ms"))
-        assertTrue(report.contains("Counters:"))
-        assertTrue(report.contains("artwork_loaded=3"))
-        assertFalse(report.contains("No data recorded."))
-    }
-
-    @Test
-    fun recorderTimedMeasuresOnlyWhenEnabled() {
-        PerformanceRecorder.setEnabled(false)
-        assertEquals(42, PerformanceRecorder.timed(PerfMetric.AppStart) { 42 })
-        assertTrue(PerformanceRecorder.snapshot().isEmpty)
-
-        PerformanceRecorder.setEnabled(true)
-        PerformanceRecorder.reset()
-        assertEquals("ok", PerformanceRecorder.timed(PerfMetric.PaletteLoad) { "ok" })
-        val stat = PerformanceRecorder.snapshot().timings.getValue(PerfMetric.PaletteLoad.key)
-        assertEquals(1, stat.count)
-        assertTrue(stat.lastMs >= 0.0)
-        assertEquals(stat.lastMs, stat.avgMs, 0.0001)
     }
 
     // --- Resources, locales config and manifest -----------------------------------

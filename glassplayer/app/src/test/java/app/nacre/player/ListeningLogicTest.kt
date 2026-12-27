@@ -4,43 +4,26 @@ import app.nacre.player.data.Track
 import app.nacre.player.stats.ListenOutcome
 import app.nacre.player.stats.ListeningStats
 import app.nacre.player.stats.MAX_LISTEN_EVENTS
-import app.nacre.player.stats.RecapKind
-import app.nacre.player.stats.RecapPeriod
 import app.nacre.player.stats.TrackStat
 import app.nacre.player.stats.classifyDeparture
 import app.nacre.player.stats.decodeListeningStats
 import app.nacre.player.stats.encodeListeningStats
-import app.nacre.player.stats.formatListeningMinutes
 import app.nacre.player.stats.nearEndMs
-import app.nacre.player.stats.periodStats
 import app.nacre.player.stats.playsLabel
-import app.nacre.player.stats.recapHeading
-import app.nacre.player.stats.recapKindLabel
-import app.nacre.player.stats.recapMonths
-import app.nacre.player.stats.recapPeriods
-import app.nacre.player.stats.recapYears
 import app.nacre.player.stats.recentlyPlayed
 import app.nacre.player.stats.recordListen
 import app.nacre.player.stats.skipLineMs
-import app.nacre.player.stats.skipsLabel
 import app.nacre.player.stats.smartMix
 import app.nacre.player.stats.smartMixScore
 import app.nacre.player.stats.songsLabel
 import app.nacre.player.stats.spreadByArtist
-import app.nacre.player.stats.topAlbums
-import app.nacre.player.stats.topArtists
-import app.nacre.player.stats.topGenres
 import app.nacre.player.stats.topSongs
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.time.LocalDate
-import java.time.ZoneOffset
 
 class ListeningLogicTest {
-    private val utc = ZoneOffset.UTC
-
     private fun track(
         id: Long,
         title: String = "Song $id",
@@ -290,7 +273,7 @@ class ListeningLogicTest {
         assertEquals(listOf(1L, 2L), smartMix(tracks.reversed(), ListeningStats(), emptySet(), 1_000, limit = 10).map { it.id })
     }
 
-    // --- Top lists and period stats ----------------------------------------------
+    // --- Top songs ----------------------------------------------------------------
 
     @Test
     fun topSongs_ordersByPlaysAndFiltersByTime() {
@@ -309,147 +292,6 @@ class ListeningLogicTest {
         assertEquals(listOf(2L, 3L, 4L), early.map { it.track.id })
         assertEquals(1, early[0].plays)
         assertEquals(180_000L, early[0].listenedMs)
-    }
-
-    @Test
-    fun topArtistsAlbumsGenres_groupAndSort() {
-        val tracks = sampleTracks()
-        val stats = sampleStats()
-        val artists = topArtists(stats, tracks, 0L, 10_000L)
-        assertEquals(listOf("A", "B", "Unknown artist"), artists.map { it.name })
-        assertEquals(3, artists[0].plays)
-        assertEquals(540_000L, artists[0].listenedMs)
-        assertEquals(2, artists[1].plays)
-        assertEquals(1, artists[2].plays)
-
-        val albums = topAlbums(stats, tracks, 0L, 10_000L)
-        assertEquals(listOf("Alb1", "Alb2", "Unknown album"), albums.map { it.name })
-        assertEquals(4, albums[0].plays)
-        assertEquals(720_000L, albums[0].listenedMs)
-
-        val genres = topGenres(stats, tracks, 0L, 10_000L)
-        assertEquals(listOf("Rock", "Jazz"), genres.map { it.name })
-        assertEquals(4, genres[0].plays)
-        assertEquals(720_000L, genres[0].listenedMs)
-        assertEquals(1, topGenres(stats, tracks, 0L, 10_000L, limit = 1).size)
-    }
-
-    @Test
-    fun periodStats_totalsAndReplayMix() {
-        val tracks = sampleTracks()
-        val stats = sampleStats()
-        val summary = periodStats(stats, tracks, 0L, 10_000L)
-        assertEquals(1_085_000L, summary.listenedMs)
-        assertEquals(18L, summary.minutes)
-        assertEquals(6, summary.plays)
-        assertEquals(6, summary.completions)
-        assertEquals(1, summary.skips)
-        assertEquals(4, summary.uniqueSongs)
-        assertFalse(summary.isEmpty)
-        assertEquals(listOf(1L, 4L, 2L, 3L), summary.replayMix.map { it.id })
-        assertEquals(listOf("A", "B", "Unknown artist"), summary.topArtists.map { it.name })
-        assertEquals(listOf("Alb1", "Alb2", "Unknown album"), summary.topAlbums.map { it.name })
-        assertEquals(listOf("Rock", "Jazz"), summary.topGenres.map { it.name })
-
-        val small = periodStats(stats, tracks, 0L, 10_000L, limit = 2)
-        assertEquals(listOf(1L, 4L), small.replayMix.map { it.id })
-    }
-
-    @Test
-    fun periodStats_emptyPeriod() {
-        val summary = periodStats(sampleStats(), sampleTracks(), 50_000L, 60_000L)
-        assertTrue(summary.isEmpty)
-        assertEquals(0L, summary.minutes)
-        assertTrue(summary.replayMix.isEmpty())
-        assertTrue(summary.topSongs.isEmpty())
-        assertTrue(summary.topArtists.isEmpty())
-        assertTrue(summary.topAlbums.isEmpty())
-        assertTrue(summary.topGenres.isEmpty())
-    }
-
-    // --- Recaps ------------------------------------------------------------------
-
-    @Test
-    fun recapPeriod_rangeAndLabels() {
-        val month = RecapPeriod.ofMonth(2026, 12)
-        assertEquals(LocalDate.of(2026, 12, 1).atStartOfDay(utc).toEpochSecond(), month.fromSec(utc))
-        assertEquals(LocalDate.of(2027, 1, 1).atStartOfDay(utc).toEpochSecond(), month.toSec(utc))
-        assertEquals(month.toSec(utc) - 1L, month.range(utc).last)
-        assertEquals("December 2026", month.label())
-        assertEquals("Your December 2026", recapHeading(month))
-        assertEquals("Monthly Recap", recapKindLabel(month))
-
-        val year = RecapPeriod.ofYear(2026)
-        assertEquals(LocalDate.of(2026, 1, 1).atStartOfDay(utc).toEpochSecond(), year.fromSec(utc))
-        assertEquals(LocalDate.of(2027, 1, 1).atStartOfDay(utc).toEpochSecond(), year.toSec(utc))
-        assertEquals("2026", year.label())
-        assertEquals("Your 2026 in music", recapHeading(year))
-        assertEquals("Yearly Recap", recapKindLabel(year))
-        assertEquals(12, month.month)
-        assertEquals(RecapKind.Month, month.kind)
-        assertEquals(RecapKind.Year, year.kind)
-        assertEquals(12, RecapPeriod.ofMonth(2026, 15).month)
-        assertEquals(1, RecapPeriod.ofMonth(2026, 0).month)
-    }
-
-    private fun at(year: Int, month: Int, day: Int, hour: Int = 0): Long =
-        LocalDate.of(year, month, day).atStartOfDay(utc).toEpochSecond() + hour * 3600L
-
-    @Test
-    fun recapMonthsAndYears_listNewestFirst() {
-        var stats = ListeningStats()
-        stats = stats.complete(1, at(2026, 12, 10, 12))
-        stats = stats.complete(1, at(2026, 12, 1, 0))
-        stats = stats.complete(2, at(2026, 11, 15, 0))
-        stats = stats.complete(3, at(2025, 6, 1, 0))
-
-        assertEquals(
-            listOf(RecapPeriod.ofMonth(2026, 12), RecapPeriod.ofMonth(2026, 11), RecapPeriod.ofMonth(2025, 6)),
-            recapMonths(stats, utc),
-        )
-        assertEquals(listOf(RecapPeriod.ofYear(2026), RecapPeriod.ofYear(2025)), recapYears(stats, utc))
-        assertEquals(5, recapPeriods(stats, utc).size)
-        assertEquals(listOf(RecapPeriod.ofMonth(2026, 12)), recapMonths(stats, utc, limit = 1))
-        assertEquals(listOf(RecapPeriod.ofYear(2026)), recapYears(stats, utc, limit = 1))
-        assertTrue(recapMonths(ListeningStats(), utc).isEmpty())
-        assertTrue(recapYears(ListeningStats(), utc).isEmpty())
-        assertTrue(recapPeriods(ListeningStats(), utc).isEmpty())
-    }
-
-    @Test
-    fun recapPeriod_filtersEventsAndBuildsReplayMix() {
-        val tracks = sampleTracks()
-        var stats = ListeningStats()
-        // November: Bravo twice. December: Alpha four times, Echo once.
-        stats = stats.complete(2, at(2026, 11, 5))
-        stats = stats.complete(2, at(2026, 11, 6))
-        stats = stats.complete(1, at(2026, 12, 1))
-        stats = stats.complete(1, at(2026, 12, 2))
-        stats = stats.complete(1, at(2026, 12, 3))
-        stats = stats.complete(1, at(2026, 12, 4))
-        stats = stats.complete(5, at(2026, 12, 5))
-
-        val december = RecapPeriod.ofMonth(2026, 12)
-        val dec = periodStats(stats, tracks, december.fromSec(utc), december.toSec(utc), limit = 25)
-        assertEquals(5, dec.plays)
-        assertEquals(5, dec.completions)
-        assertEquals(0, dec.skips)
-        assertEquals(2, dec.uniqueSongs)
-        assertEquals(listOf(1L, 5L), dec.replayMix.map { it.id })
-        assertEquals("A", dec.topArtists.first().name)
-        assertEquals(4, dec.topArtists.first().plays)
-
-        val nov = RecapPeriod.ofMonth(2026, 11)
-        val november = periodStats(stats, tracks, nov.fromSec(utc), nov.toSec(utc))
-        assertEquals(listOf(2L), november.replayMix.map { it.id })
-
-        val year = RecapPeriod.ofYear(2026)
-        val all2026 = periodStats(stats, tracks, year.fromSec(utc), year.toSec(utc))
-        assertEquals(7, all2026.plays)
-        assertEquals(listOf(1L, 2L, 5L), all2026.replayMix.map { it.id })
-
-        val empty = RecapPeriod.ofYear(2024)
-        assertTrue(periodStats(stats, tracks, empty.fromSec(utc), empty.toSec(utc)).isEmpty)
     }
 
     // --- Saved text and labels ---------------------------------------------------
@@ -494,16 +336,9 @@ class ListeningLogicTest {
 
     @Test
     fun formatHelpers() {
-        assertEquals("0 min", formatListeningMinutes(0))
-        assertEquals("45 min", formatListeningMinutes(45))
-        assertEquals("1 h", formatListeningMinutes(60))
-        assertEquals("2 h 5 min", formatListeningMinutes(125))
-        assertEquals("0 min", formatListeningMinutes(-3))
         assertEquals("0 plays", playsLabel(0))
         assertEquals("1 play", playsLabel(1))
         assertEquals("3 plays", playsLabel(3))
-        assertEquals("1 skip", skipsLabel(1))
-        assertEquals("5 skips", skipsLabel(5))
         assertEquals("1 song", songsLabel(1))
         assertEquals("4 songs", songsLabel(4))
     }

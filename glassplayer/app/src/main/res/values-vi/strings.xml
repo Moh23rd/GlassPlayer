@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="ui_0001">1 album</string>
-    <string name="ui_0002">1 thư mục</string>
     <string name="ui_0003">1 giờ</string>
     <string name="ui_0004">1 lần chơi</string>
     <string name="ui_0005">1 bài hát</string>
@@ -47,7 +46,6 @@
     <string name="ui_0045">Giảm âm lượng trước khi đồng hồ hẹn giờ tạm dừng</string>
     <string name="ui_0046">Nghệ sĩ được yêu thích</string>
     <string name="ui_0047">Tìm âm nhạc của bạn</string>
-    <string name="ui_0048">Thư mục</string>
     <string name="ui_0049">Theo dõi điện thoại</string>
     <string name="ui_0050">Hàng tươi ngon mỗi ngày</string>
     <string name="ui_0051">Thể loại</string>
@@ -67,7 +65,6 @@
     <string name="ui_0065">Thư viện</string>
     <string name="ui_0066">Sáng</string>
     <string name="ui_0067">Thích các bài hát hoặc chơi một số bản nhạc và bản phối sẽ đầy lên.</string>
-    <string name="ui_0068">Đã thích</string>
     <string name="ui_0069">Bài hát thích</string>
     <string name="ui_0070">Bài hát thích, được xáo trộn</string>
     <string name="ui_0071">Đài đã thích</string>
@@ -151,9 +148,7 @@
     <string name="ui_0149">Hãy thử tìm kiếm khác trong album này.</string>
     <string name="ui_0150">Hãy thử tìm kiếm khác trong danh sách phát này.</string>
     <string name="ui_0151">Tắt hẹn giờ</string>
-    <string name="ui_0152">Album không xác định</string>
     <string name="ui_0153">Nghệ sĩ vô danh</string>
-    <string name="ui_0154">Thể loại không xác định</string>
     <string name="ui_0155">Trong khi nhạc đang phát</string>
     <string name="ui_0156">Bạn có thể bật quyền truy cập nhạc trong Cài đặt Android &gt; Ứng dụng &gt; Nacre &gt; Quyền.</string>
     <string name="ui_0157">Lượt thích và lượt nghe của bạn</string>
@@ -165,7 +160,6 @@
     <string name="ui_0163">Sao lưu và khôi phục</string>
     <string name="ui_0164">Đã khôi phục bản sao lưu.</string>
     <string name="ui_0165">Đã lưu bản sao lưu.</string>
-    <string name="ui_0166">Dấu trang</string>
     <string name="ui_0167">Hủy</string>
     <string name="ui_0168">Xóa lịch sử</string>
     <string name="ui_0169">Để trống để tạo tệp thường. Cụm mật khẩu sẽ khóa bản sao lưu.</string>
@@ -250,7 +244,6 @@
     <string name="ui_0248">Stereo</string>
     <string name="ui_0249">Dừng phân tích</string>
     <string name="ui_0250">Đã lưu thẻ.</string>
-    <string name="ui_0251">Tệp không có bài hát nào.</string>
     <string name="ui_0252">Không thể nhập danh sách phát.</string>
     <string name="ui_0253">Không thể lưu thẻ.</string>
     <string name="ui_0254">Không thể sửa thẻ của tệp này.</string>
@@ -276,9 +269,15 @@
     <string name="ui_0274">Di chuyển lên</string>
     <string name="ui_0275">Di chuyển xuống</string>
     <string name="ui_0276">Mở trình phát</string>
+    <string name="ui_0277">Đóng trình phát</string>
+    <string name="ui_0278">Phản hồi rung theo nhịp</string>
+    <string name="ui_0279">Rung theo nhạc</string>
+    <string name="ui_0280">Không được hỗ trợ trên điện thoại này</string>
+    <string name="ui_0281">Vị trí phát</string>
+    <string name="ui_0282">Âm lượng</string>
+    <string name="ui_0283">Lặp lại một bài</string>
     <string name="ui_t_songs">%d bài hát</string>
     <string name="ui_t_albums">%d album</string>
-    <string name="ui_t_folders">%d thư mục</string>
     <string name="ui_t_artists">%d nghệ sĩ</string>
     <string name="ui_t_plays">%d vở kịch</string>
     <string name="ui_t_minutes">%d phút</string>
@@ -291,8 +290,6 @@
     <string name="ui_t_warn_liked_invalid">Đã bỏ qua mục bài hát thích: %d</string>
     <string name="ui_t_warn_liked_missing_details">Bài hát thích không có tiêu đề hoặc nghệ sĩ: %d</string>
     <string name="ui_t_warn_liked_unmatched">Không tìm thấy bài hát thích trong thư viện của bạn: %d</string>
-    <string name="ui_t_warn_bookmark_invalid">Đã bỏ qua bản ghi dấu trang: %d</string>
-    <string name="ui_t_warn_bookmark_missing_tracks">Bài hát được đánh dấu không có trong thư viện của bạn: %d</string>
     <string name="ui_t_warn_lyrics_invalid">Đã bỏ qua bản ghi lời bài hát: %d</string>
     <string name="ui_t_warn_lyrics_missing_tracks">Lời bài hát của các bài không có trong thư viện của bạn: %d</string>
     <string name="ui_t_warn_transition_invalid">Đã bỏ qua bản ghi chuyển tiếp: %d</string>
@@ -309,4 +306,5 @@
     <string name="ui_t_rule_min_or_shorter">%1$s phút trở xuống</string>
     <string name="ui_t_rule_added_days">Đã thêm trong %1$s ngày qua</string>
     <string name="ui_t_rule_up_to_songs">Tối đa %1$s bài hát</string>
+    <string name="ui_t_version">Phiên bản %1$s</string>
 </resources>

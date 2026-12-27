@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="ui_0001">1 ألبوم</string>
-    <string name="ui_0002">1 مجلد</string>
     <string name="ui_0003">1 ساعة</string>
     <string name="ui_0004">1 مسرحية</string>
     <string name="ui_0005">1 أغنية</string>
@@ -47,7 +46,6 @@
     <string name="ui_0045">قم بتخفيف مستوى الصوت قبل توقف المؤقت مؤقتًا</string>
     <string name="ui_0046">الفنانين المفضلين</string>
     <string name="ui_0047">ابحث عن الموسيقى الخاصة بك</string>
-    <string name="ui_0048">المجلدات</string>
     <string name="ui_0049">اتبع الهاتف</string>
     <string name="ui_0050">اللقطات الطازجة كل يوم</string>
     <string name="ui_0051">الأنواع</string>
@@ -67,7 +65,6 @@
     <string name="ui_0065">مكتبة</string>
     <string name="ui_0066">فاتح</string>
     <string name="ui_0067">مثل الأغاني أو تشغيل بعض الموسيقى ويمتلئ المزيج.</string>
-    <string name="ui_0068">اعجبني</string>
     <string name="ui_0069">اغاني اعجبتني</string>
     <string name="ui_0070">الأغاني التي أحببتها، خلطت</string>
     <string name="ui_0071">محطة أعجبتني</string>
@@ -151,9 +148,7 @@
     <string name="ui_0149">حاول بحثًا آخر في هذا الألبوم.</string>
     <string name="ui_0150">حاول إجراء بحث آخر في قائمة التشغيل هذه.</string>
     <string name="ui_0151">قم بإيقاف تشغيل الموقت</string>
-    <string name="ui_0152">ألبوم غير معروف</string>
     <string name="ui_0153">فنان غير معروف</string>
-    <string name="ui_0154">نوع غير معروف</string>
     <string name="ui_0155">بينما تلعب الموسيقى</string>
     <string name="ui_0156">يمكنك تشغيل الوصول إلى الموسيقى في إعدادات Android › التطبيقات › Nacre › الأذونات.</string>
     <string name="ui_0157">إعجاباتك وتشغيلاتك</string>
@@ -165,7 +160,6 @@
     <string name="ui_0163">النسخ الاحتياطي والاستعادة</string>
     <string name="ui_0164">تمت استعادة النسخة الاحتياطية.</string>
     <string name="ui_0165">تم حفظ النسخة الاحتياطية.</string>
-    <string name="ui_0166">الإشارات المرجعية</string>
     <string name="ui_0167">إلغاء</string>
     <string name="ui_0168">مسح السجل</string>
     <string name="ui_0169">اتركه فارغًا لملف عادي. عبارة المرور تحمي النسخة الاحتياطية.</string>
@@ -250,7 +244,6 @@
     <string name="ui_0248">ثنائي</string>
     <string name="ui_0249">إيقاف التحليل</string>
     <string name="ui_0250">تم حفظ الوسوم.</string>
-    <string name="ui_0251">الملف لا يحتوي على أغانٍ.</string>
     <string name="ui_0252">تعذر استيراد قائمة التشغيل.</string>
     <string name="ui_0253">تعذر حفظ الوسوم.</string>
     <string name="ui_0254">لا يمكن تعديل وسوم هذا الملف.</string>
@@ -276,9 +269,15 @@
     <string name="ui_0274">نقل لأعلى</string>
     <string name="ui_0275">نقل لأسفل</string>
     <string name="ui_0276">فتح المشغل</string>
+    <string name="ui_0277">إغلاق المشغّل</string>
+    <string name="ui_0278">اهتزازات الإيقاع</string>
+    <string name="ui_0279">اهتزاز الهاتف مع الموسيقى</string>
+    <string name="ui_0280">غير مدعوم على هذا الهاتف</string>
+    <string name="ui_0281">موضع التشغيل</string>
+    <string name="ui_0282">مستوى الصوت</string>
+    <string name="ui_0283">تكرار أغنية واحدة</string>
     <string name="ui_t_songs">%d أغنية</string>
     <string name="ui_t_albums">%d البوم</string>
-    <string name="ui_t_folders">%d مجلدا</string>
     <string name="ui_t_artists">%d فنانا</string>
     <string name="ui_t_plays">%d مسرحية</string>
     <string name="ui_t_minutes">%d دقيقة</string>
@@ -291,8 +290,6 @@
     <string name="ui_t_warn_liked_invalid">تم تخطي إدخالات اغاني اعجبتني: %d</string>
     <string name="ui_t_warn_liked_missing_details">اغاني اعجبتني بدون عنوان أو فنان: %d</string>
     <string name="ui_t_warn_liked_unmatched">اغاني اعجبتني غير الموجودة في مكتبتك: %d</string>
-    <string name="ui_t_warn_bookmark_invalid">تم تخطي سجلات الإشارات المرجعية: %d</string>
-    <string name="ui_t_warn_bookmark_missing_tracks">الأغاني المشار إليها غير الموجودة في مكتبتك: %d</string>
     <string name="ui_t_warn_lyrics_invalid">تم تخطي سجلات كلمات الأغاني: %d</string>
     <string name="ui_t_warn_lyrics_missing_tracks">كلمات أغاني لأغانٍ غير موجودة في مكتبتك: %d</string>
     <string name="ui_t_warn_transition_invalid">تم تخطي سجلات الانتقالات: %d</string>
@@ -309,4 +306,5 @@
     <string name="ui_t_rule_min_or_shorter">%1$s دقيقة أو أقل</string>
     <string name="ui_t_rule_added_days">أضيفت خلال آخر %1$s يوم</string>
     <string name="ui_t_rule_up_to_songs">حتى %1$s أغنية</string>
+    <string name="ui_t_version">الإصدار %1$s</string>
 </resources>

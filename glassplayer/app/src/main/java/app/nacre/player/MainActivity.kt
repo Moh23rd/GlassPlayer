@@ -18,8 +18,6 @@ import androidx.core.content.ContextCompat
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import com.google.common.util.concurrent.ListenableFuture
-import app.nacre.player.bookmarks.BookmarkStore
-import app.nacre.player.info.ExperimentalStore
 import app.nacre.player.library.ArtCache
 import app.nacre.player.lyrics.ImportedLyricsStore
 import app.nacre.player.playback.LoudnessAnalysis
@@ -58,14 +56,12 @@ class MainActivity : ComponentActivity() {
 
         // Load the saved feature data the pages read.
         AppSettings.load(applicationContext)
-        ExperimentalStore.load(applicationContext)
         ArtCache.configure(applicationContext)
         LikedStore.load(applicationContext)
         PlaylistStore.load(applicationContext)
         LoudnessStore.load(applicationContext)
         LoudnessAnalysis.setChargingWatch(applicationContext, AppSettings.analyzeWhileCharging(applicationContext))
         StatsStore.load(applicationContext)
-        BookmarkStore.load(applicationContext)
         ImportedLyricsStore.ensureLoaded(applicationContext)
 
         // Connect to the playback service's MediaSession. The service owns the

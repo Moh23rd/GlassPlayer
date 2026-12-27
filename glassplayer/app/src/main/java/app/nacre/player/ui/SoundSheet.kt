@@ -25,6 +25,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -207,6 +209,7 @@ private fun PresetChipsRow(names: List<String>, selectedIndex: Int, onPick: (Int
                 modifier = Modifier
                     .clip(RoundedCornerShape(50))
                     .background(if (on) colors.accentSoft else colors.surface)
+                    .semantics { selected = on }
                     .tap { onPick(index) }
                     .padding(horizontal = 14.dp, vertical = 8.dp),
                 style = CodaType.Secondary.copy(fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal),

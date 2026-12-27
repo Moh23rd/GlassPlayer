@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="ui_0001">1 album</string>
-    <string name="ui_0002">1 cartella</string>
     <string name="ui_0003">1 ora</string>
     <string name="ui_0004">1 gioco</string>
     <string name="ui_0005">1 canzone</string>
@@ -47,7 +46,6 @@
     <string name="ui_0045">Abbassa il volume prima che il timer venga messo in pausa</string>
     <string name="ui_0046">Artisti preferiti</string>
     <string name="ui_0047">Trova la tua musica</string>
-    <string name="ui_0048">Cartelle</string>
     <string name="ui_0049">Segui il telefono</string>
     <string name="ui_0050">Scelte fresche ogni giorno</string>
     <string name="ui_0051">Generi</string>
@@ -67,7 +65,6 @@
     <string name="ui_0065">Biblioteca</string>
     <string name="ui_0066">Chiaro</string>
     <string name="ui_0067">Metti mi piace alle canzoni o riproduci della musica e il mix si riempie.</string>
-    <string name="ui_0068">Mi è piaciuto</string>
     <string name="ui_0069">Canzoni piaciute</string>
     <string name="ui_0070">Canzoni che mi sono piaciute, mescolate</string>
     <string name="ui_0071">Stazione piaciuta</string>
@@ -151,9 +148,7 @@
     <string name="ui_0149">Prova un\'altra ricerca in questo album.</string>
     <string name="ui_0150">Prova un\'altra ricerca in questa playlist.</string>
     <string name="ui_0151">Disattiva il timer</string>
-    <string name="ui_0152">Album sconosciuto</string>
     <string name="ui_0153">Artista sconosciuto</string>
-    <string name="ui_0154">Genere sconosciuto</string>
     <string name="ui_0155">Mentre la musica suona</string>
     <string name="ui_0156">Puoi attivare l\'accesso alla musica in Impostazioni Android › App › Nacre › Autorizzazioni.</string>
     <string name="ui_0157">I tuoi Mi piace e ascolti</string>
@@ -165,7 +160,6 @@
     <string name="ui_0163">Copia di sicurezza e ripristino</string>
     <string name="ui_0164">Copia di sicurezza ripristinata.</string>
     <string name="ui_0165">Copia di sicurezza salvata.</string>
-    <string name="ui_0166">Segnalibri</string>
     <string name="ui_0167">Annulla</string>
     <string name="ui_0168">Cancella cronologia</string>
     <string name="ui_0169">Lascia vuoto per un file non protetto. Una frase d\'accesso blocca la copia di sicurezza.</string>
@@ -250,7 +244,6 @@
     <string name="ui_0248">Stereo</string>
     <string name="ui_0249">Ferma analisi</string>
     <string name="ui_0250">Tag salvati.</string>
-    <string name="ui_0251">Il file non contiene brani.</string>
     <string name="ui_0252">Non è stato possibile importare la playlist.</string>
     <string name="ui_0253">Non è stato possibile salvare i tag.</string>
     <string name="ui_0254">I tag di questo file non possono essere modificati.</string>
@@ -276,9 +269,15 @@
     <string name="ui_0274">Sposta su</string>
     <string name="ui_0275">Sposta giù</string>
     <string name="ui_0276">Apri il lettore</string>
+    <string name="ui_0277">Chiudi lettore</string>
+    <string name="ui_0278">Aptica ritmica</string>
+    <string name="ui_0279">Vibra con la musica</string>
+    <string name="ui_0280">Non supportato su questo telefono</string>
+    <string name="ui_0281">Posizione di riproduzione</string>
+    <string name="ui_0282">Volume</string>
+    <string name="ui_0283">Ripeti un brano</string>
     <string name="ui_t_songs">%d canzoni</string>
     <string name="ui_t_albums">%d album</string>
-    <string name="ui_t_folders">%d cartelle</string>
     <string name="ui_t_artists">%d artisti</string>
     <string name="ui_t_plays">%d spettacoli</string>
     <string name="ui_t_minutes">%d minuti</string>
@@ -291,8 +290,6 @@
     <string name="ui_t_warn_liked_invalid">Voci delle canzoni piaciute saltate: %d</string>
     <string name="ui_t_warn_liked_missing_details">Canzoni piaciute senza titolo o artista: %d</string>
     <string name="ui_t_warn_liked_unmatched">Canzoni piaciute non trovate nella tua libreria: %d</string>
-    <string name="ui_t_warn_bookmark_invalid">Voci dei segnalibri saltate: %d</string>
-    <string name="ui_t_warn_bookmark_missing_tracks">Canzoni con segnalibro non presenti nella tua libreria: %d</string>
     <string name="ui_t_warn_lyrics_invalid">Voci dei testi saltate: %d</string>
     <string name="ui_t_warn_lyrics_missing_tracks">Testi di canzoni non presenti nella tua libreria: %d</string>
     <string name="ui_t_warn_transition_invalid">Voci delle transizioni saltate: %d</string>
@@ -309,4 +306,5 @@
     <string name="ui_t_rule_min_or_shorter">%1$s minuti o meno</string>
     <string name="ui_t_rule_added_days">Aggiunte negli ultimi %1$s giorni</string>
     <string name="ui_t_rule_up_to_songs">Fino a %1$s canzoni</string>
+    <string name="ui_t_version">Versione %1$s</string>
 </resources>

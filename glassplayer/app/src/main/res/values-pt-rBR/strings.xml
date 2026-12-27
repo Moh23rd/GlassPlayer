@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="ui_0001">1 álbum</string>
-    <string name="ui_0002">1 pasta</string>
     <string name="ui_0003">1 hora</string>
     <string name="ui_0004">1 peça</string>
     <string name="ui_0005">1 música</string>
@@ -47,7 +46,6 @@
     <string name="ui_0045">Diminua o volume antes que o cronômetro pare</string>
     <string name="ui_0046">Artistas favoritos</string>
     <string name="ui_0047">Encontre sua música</string>
-    <string name="ui_0048">Pastas</string>
     <string name="ui_0049">Siga o telefone</string>
     <string name="ui_0050">Escolhas frescas todos os dias</string>
     <string name="ui_0051">Gêneros</string>
@@ -67,7 +65,6 @@
     <string name="ui_0065">Biblioteca</string>
     <string name="ui_0066">Claro</string>
     <string name="ui_0067">Curta músicas ou toque alguma música e a mixagem enche.</string>
-    <string name="ui_0068">Gostou</string>
     <string name="ui_0069">Músicas curtidas</string>
     <string name="ui_0070">Músicas favoritas, embaralhadas</string>
     <string name="ui_0071">Estação Curtida</string>
@@ -151,9 +148,7 @@
     <string name="ui_0149">Tente outra pesquisa neste álbum.</string>
     <string name="ui_0150">Tente outra pesquisa nesta playlist.</string>
     <string name="ui_0151">Desligue o cronômetro</string>
-    <string name="ui_0152">Álbum desconhecido</string>
     <string name="ui_0153">Artista desconhecido</string>
-    <string name="ui_0154">Gênero desconhecido</string>
     <string name="ui_0155">Enquanto a música toca</string>
     <string name="ui_0156">Você pode ativar o acesso à música em Configurações do Android › Aplicativos › Nacre › Permissões.</string>
     <string name="ui_0157">Suas curtidas e reproduções</string>
@@ -165,7 +160,6 @@
     <string name="ui_0163">Cópia de segurança e restauração</string>
     <string name="ui_0164">Cópia de segurança restaurada.</string>
     <string name="ui_0165">Cópia de segurança salva.</string>
-    <string name="ui_0166">Marcadores</string>
     <string name="ui_0167">Cancelar</string>
     <string name="ui_0168">Limpar histórico</string>
     <string name="ui_0169">Deixe em branco para um arquivo sem proteção. Uma frase secreta bloqueia a cópia de segurança.</string>
@@ -250,7 +244,6 @@
     <string name="ui_0248">Estéreo</string>
     <string name="ui_0249">Parar análise</string>
     <string name="ui_0250">Tags salvas.</string>
-    <string name="ui_0251">O arquivo não contém músicas.</string>
     <string name="ui_0252">Não foi possível importar a playlist.</string>
     <string name="ui_0253">Não foi possível salvar as tags.</string>
     <string name="ui_0254">As tags deste arquivo não podem ser editadas.</string>
@@ -276,9 +269,15 @@
     <string name="ui_0274">Mover para cima</string>
     <string name="ui_0275">Mover para baixo</string>
     <string name="ui_0276">Abrir o reprodutor</string>
+    <string name="ui_0277">Fechar reprodutor</string>
+    <string name="ui_0278">Vibração rítmica</string>
+    <string name="ui_0279">Vibrar com a música</string>
+    <string name="ui_0280">Não compatível com este telefone</string>
+    <string name="ui_0281">Posição da reprodução</string>
+    <string name="ui_0282">Volume</string>
+    <string name="ui_0283">Repetir uma</string>
     <string name="ui_t_songs">%d músicas</string>
     <string name="ui_t_albums">%d álbuns</string>
-    <string name="ui_t_folders">%d pastas</string>
     <string name="ui_t_artists">%d artistas</string>
     <string name="ui_t_plays">%d peças</string>
     <string name="ui_t_minutes">%d minutos</string>
@@ -291,8 +290,6 @@
     <string name="ui_t_warn_liked_invalid">Entradas de músicas curtidas ignoradas: %d</string>
     <string name="ui_t_warn_liked_missing_details">Músicas curtidas sem título ou artista: %d</string>
     <string name="ui_t_warn_liked_unmatched">Músicas curtidas não encontradas na sua biblioteca: %d</string>
-    <string name="ui_t_warn_bookmark_invalid">Registros de marcadores ignorados: %d</string>
-    <string name="ui_t_warn_bookmark_missing_tracks">Músicas marcadas que não estão na sua biblioteca: %d</string>
     <string name="ui_t_warn_lyrics_invalid">Registros de letras ignorados: %d</string>
     <string name="ui_t_warn_lyrics_missing_tracks">Letras de músicas que não estão na sua biblioteca: %d</string>
     <string name="ui_t_warn_transition_invalid">Registros de transições ignorados: %d</string>
@@ -309,4 +306,5 @@
     <string name="ui_t_rule_min_or_shorter">%1$s minutos ou menos</string>
     <string name="ui_t_rule_added_days">Adicionadas nos últimos %1$s dias</string>
     <string name="ui_t_rule_up_to_songs">Até %1$s músicas</string>
+    <string name="ui_t_version">Versão %1$s</string>
 </resources>

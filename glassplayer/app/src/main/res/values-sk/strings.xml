@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="ui_0001">1 album</string>
-    <string name="ui_0002">1 priečinok</string>
     <string name="ui_0003">1 hodina</string>
     <string name="ui_0004">1 hra</string>
     <string name="ui_0005">1 skladba</string>
@@ -47,7 +46,6 @@
     <string name="ui_0045">Pred pozastavením časovača znížte hlasitosť</string>
     <string name="ui_0046">Obľúbení umelci</string>
     <string name="ui_0047">Nájdite svoju hudbu</string>
-    <string name="ui_0048">Priečinky</string>
     <string name="ui_0049">Sledujte telefón</string>
     <string name="ui_0050">Čerstvé výbery každý deň</string>
     <string name="ui_0051">Žánre</string>
@@ -67,7 +65,6 @@
     <string name="ui_0065">Knižnica</string>
     <string name="ui_0066">Svetlý</string>
     <string name="ui_0067">Páči sa mi pesnička alebo si pustite nejakú hudbu a mix sa naplní.</string>
-    <string name="ui_0068">Páčilo sa mi</string>
     <string name="ui_0069">Obľúbené skladby</string>
     <string name="ui_0070">Obľúbené pesničky, poprehadzované</string>
     <string name="ui_0071">Obľúbená stanica</string>
@@ -151,9 +148,7 @@
     <string name="ui_0149">Skúste ďalšie vyhľadávanie v tomto albume.</string>
     <string name="ui_0150">Skúste iné vyhľadávanie v tomto zozname skladieb.</string>
     <string name="ui_0151">Vypnúť časovač</string>
-    <string name="ui_0152">Neznámy album</string>
     <string name="ui_0153">Neznámy umelec</string>
-    <string name="ui_0154">Neznámy žáner</string>
     <string name="ui_0155">Kým hrá hudba</string>
     <string name="ui_0156">Prístup k hudbe môžete zapnúť v Nastaveniach systému Android › Aplikácie › Nacre › Povolenia.</string>
     <string name="ui_0157">Vaše lajky a prehrávania</string>
@@ -165,7 +160,6 @@
     <string name="ui_0163">Záloha a obnovenie</string>
     <string name="ui_0164">Záloha bola obnovená.</string>
     <string name="ui_0165">Záloha bola uložená.</string>
-    <string name="ui_0166">Záložky</string>
     <string name="ui_0167">Zrušiť</string>
     <string name="ui_0168">Vymazať históriu</string>
     <string name="ui_0169">Ponechajte prázdne pre nešifrovaný súbor. Prístupová fráza zálohu uzamkne.</string>
@@ -250,7 +244,6 @@
     <string name="ui_0248">Stereo</string>
     <string name="ui_0249">Zastaviť analýzu</string>
     <string name="ui_0250">Štítky uložené.</string>
-    <string name="ui_0251">Súbor neobsahuje žiadne skladby.</string>
     <string name="ui_0252">Zoznam skladieb sa nepodarilo importovať.</string>
     <string name="ui_0253">Štítky sa nepodarilo uložiť.</string>
     <string name="ui_0254">Štítky tohto súboru nemožno upraviť.</string>
@@ -276,9 +269,15 @@
     <string name="ui_0274">Presunúť nahor</string>
     <string name="ui_0275">Presunúť nadol</string>
     <string name="ui_0276">Otvoriť prehrávač</string>
+    <string name="ui_0277">Zavrieť prehrávač</string>
+    <string name="ui_0278">Rytmická haptika</string>
+    <string name="ui_0279">Vibrovať s hudbou</string>
+    <string name="ui_0280">Tento telefón to nepodporuje</string>
+    <string name="ui_0281">Pozícia prehrávania</string>
+    <string name="ui_0282">Hlasitosť</string>
+    <string name="ui_0283">Opakovať jednu</string>
     <string name="ui_t_songs">%d skladieb</string>
     <string name="ui_t_albums">%d albumov</string>
-    <string name="ui_t_folders">%d priečinkov</string>
     <string name="ui_t_artists">%d umelcov</string>
     <string name="ui_t_plays">%d prehratí</string>
     <string name="ui_t_minutes">%d minút</string>
@@ -291,8 +290,6 @@
     <string name="ui_t_warn_liked_invalid">Preskočené položky obľúbených skladieb: %d</string>
     <string name="ui_t_warn_liked_missing_details">Obľúbené skladby bez názvu alebo interpreta: %d</string>
     <string name="ui_t_warn_liked_unmatched">Obľúbené skladby, ktoré nie sú vo vašej knižnici: %d</string>
-    <string name="ui_t_warn_bookmark_invalid">Preskočené záznamy záložiek: %d</string>
-    <string name="ui_t_warn_bookmark_missing_tracks">Skladby v záložkách, ktoré nie sú vo vašej knižnici: %d</string>
     <string name="ui_t_warn_lyrics_invalid">Preskočené záznamy textov piesní: %d</string>
     <string name="ui_t_warn_lyrics_missing_tracks">Texty piesní pre skladby, ktoré nie sú vo vašej knižnici: %d</string>
     <string name="ui_t_warn_transition_invalid">Preskočené záznamy prechodov: %d</string>
@@ -309,4 +306,5 @@
     <string name="ui_t_rule_min_or_shorter">%1$s min a menej</string>
     <string name="ui_t_rule_added_days">Pridané za posledných %1$s dní</string>
     <string name="ui_t_rule_up_to_songs">Až %1$s skladieb</string>
+    <string name="ui_t_version">Verzia %1$s</string>
 </resources>

@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="ui_0001">1 Album</string>
-    <string name="ui_0002">1 Ordner</string>
     <string name="ui_0003">1 Stunde</string>
     <string name="ui_0004">1 Stück</string>
     <string name="ui_0005">1 Lied</string>
@@ -47,7 +46,6 @@
     <string name="ui_0045">Lautstärke sanft senken, bevor der Timer pausiert</string>
     <string name="ui_0046">Lieblingskünstler</string>
     <string name="ui_0047">Finden Sie Ihre Musik</string>
-    <string name="ui_0048">Ordner</string>
     <string name="ui_0049">Dem Telefon folgen</string>
     <string name="ui_0050">Jeden Tag frische Auswahl</string>
     <string name="ui_0051">Genres</string>
@@ -67,7 +65,6 @@
     <string name="ui_0065">Bibliothek</string>
     <string name="ui_0066">Hell</string>
     <string name="ui_0067">Liken Sie Lieder oder spielen Sie Musik und der Mix füllt sich.</string>
-    <string name="ui_0068">Gefallen</string>
     <string name="ui_0069">Gefallene Lieder</string>
     <string name="ui_0070">Gefallene Lieder, gemischt</string>
     <string name="ui_0071">Hat mir gefallen</string>
@@ -151,9 +148,7 @@
     <string name="ui_0149">Versuchen Sie eine andere Suche in diesem Album.</string>
     <string name="ui_0150">Versuchen Sie eine andere Suche in dieser Playlist.</string>
     <string name="ui_0151">Schalten Sie den Timer aus</string>
-    <string name="ui_0152">Unbekanntes Album</string>
     <string name="ui_0153">Unbekannter Künstler</string>
-    <string name="ui_0154">Unbekanntes Genre</string>
     <string name="ui_0155">Während Musik läuft</string>
     <string name="ui_0156">Sie können den Musikzugriff in den Android-Einstellungen › Apps › Nacre › Berechtigungen aktivieren.</string>
     <string name="ui_0157">Deine Likes und Wiedergaben</string>
@@ -165,7 +160,6 @@
     <string name="ui_0163">Sichern und wiederherstellen</string>
     <string name="ui_0164">Sicherung wiederhergestellt.</string>
     <string name="ui_0165">Sicherung gespeichert.</string>
-    <string name="ui_0166">Lesezeichen</string>
     <string name="ui_0167">Abbrechen</string>
     <string name="ui_0168">Verlauf löschen</string>
     <string name="ui_0169">Leer lassen für eine ungeschützte Datei. Eine Passphrase sperrt die Sicherung.</string>
@@ -250,7 +244,6 @@
     <string name="ui_0248">Stereo</string>
     <string name="ui_0249">Analyse stoppen</string>
     <string name="ui_0250">Tags gespeichert.</string>
-    <string name="ui_0251">Die Datei enthält keine Lieder.</string>
     <string name="ui_0252">Die Wiedergabeliste konnte nicht importiert werden.</string>
     <string name="ui_0253">Die Tags konnten nicht gespeichert werden.</string>
     <string name="ui_0254">Die Tags dieser Datei können nicht bearbeitet werden.</string>
@@ -276,9 +269,15 @@
     <string name="ui_0274">Nach oben verschieben</string>
     <string name="ui_0275">Nach unten verschieben</string>
     <string name="ui_0276">Player öffnen</string>
+    <string name="ui_0277">Player schließen</string>
+    <string name="ui_0278">Rhythmus-Haptik</string>
+    <string name="ui_0279">Mit der Musik vibrieren</string>
+    <string name="ui_0280">Auf diesem Telefon nicht verfügbar</string>
+    <string name="ui_0281">Wiedergabeposition</string>
+    <string name="ui_0282">Lautstärke</string>
+    <string name="ui_0283">Einen Titel wiederholen</string>
     <string name="ui_t_songs">%d Lieder</string>
     <string name="ui_t_albums">%d Alben</string>
-    <string name="ui_t_folders">%d Ordner</string>
     <string name="ui_t_artists">%d Künstler</string>
     <string name="ui_t_plays">%d Stücke</string>
     <string name="ui_t_minutes">%d Minuten</string>
@@ -291,8 +290,6 @@
     <string name="ui_t_warn_liked_invalid">Übersprungene Einträge für gefallene Lieder: %d</string>
     <string name="ui_t_warn_liked_missing_details">Gefallene Lieder ohne Titel oder Künstler: %d</string>
     <string name="ui_t_warn_liked_unmatched">Gefallene Lieder nicht in Ihrer Bibliothek: %d</string>
-    <string name="ui_t_warn_bookmark_invalid">Übersprungene Lesezeichen-Einträge: %d</string>
-    <string name="ui_t_warn_bookmark_missing_tracks">Lesezeichen-Songs nicht in Ihrer Bibliothek: %d</string>
     <string name="ui_t_warn_lyrics_invalid">Übersprungene Liedtext-Einträge: %d</string>
     <string name="ui_t_warn_lyrics_missing_tracks">Liedtexte für Songs nicht in Ihrer Bibliothek: %d</string>
     <string name="ui_t_warn_transition_invalid">Übersprungene Übergangs-Einträge: %d</string>
@@ -309,4 +306,5 @@
     <string name="ui_t_rule_min_or_shorter">%1$s Min oder kürzer</string>
     <string name="ui_t_rule_added_days">Hinzugefügt in den letzten %1$s Tagen</string>
     <string name="ui_t_rule_up_to_songs">Bis zu %1$s Lieder</string>
+    <string name="ui_t_version">Version %1$s</string>
 </resources>

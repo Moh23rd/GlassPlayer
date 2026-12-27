@@ -44,7 +44,6 @@ fun backupParts(counts: RestoreCounts): List<BackupPart> = listOf(
     BackupPart("Preferences", counts.preferences),
     BackupPart("Playlists", counts.playlists),
     BackupPart("Liked Songs", counts.favourites),
-    BackupPart("Bookmarks", counts.bookmarks),
     BackupPart("Lyrics", counts.lyrics),
     BackupPart("Transitions", counts.transitions),
     BackupPart("Stats", counts.stats),

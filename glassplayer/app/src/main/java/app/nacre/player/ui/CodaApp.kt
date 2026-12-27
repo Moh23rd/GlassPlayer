@@ -38,6 +38,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.hideFromAccessibility
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.platform.LocalView
@@ -356,9 +358,13 @@ fun CodaApp(player: PlayerController) {
     // mini player) is drawn after them and bends that layer. Overlays and sheets sit
     // outside the backdrop and get no glass.
     val backdrop = rememberRuneBackdrop()
+    // While a layer covers the pages (search, settings, Now Playing, a sheet), screen
+    // readers must not land on the controls behind it.
+    val covered = controller.showSearch || controller.showSettings || controller.showNowPlaying || controller.sheet != null
+    val coveredModifier = if (covered) Modifier.semantics { hideFromAccessibility() } else Modifier
     Box(Modifier.fillMaxSize().background(colors.background)) {
         // Pages: tabs cross-fade calmly; pushed pages drift in from the side.
-        Box(Modifier.fillMaxSize().runeSource(backdrop)) {
+        Box(Modifier.fillMaxSize().runeSource(backdrop).then(coveredModifier)) {
             AnimatedContent(
                 targetState = controller.detail,
                 modifier = Modifier.fillMaxSize(),
@@ -395,7 +401,7 @@ fun CodaApp(player: PlayerController) {
         val showChrome = !controller.showSearch && !controller.showSettings && !controller.showNowPlaying
         AnimatedVisibility(
             visible = showChrome,
-            modifier = Modifier.align(Alignment.BottomCenter),
+            modifier = Modifier.align(Alignment.BottomCenter).then(coveredModifier),
             enter = CodaMotion.riseEnter(fraction = 3f),
             exit = CodaMotion.sinkExit(fraction = 3f),
         ) {
@@ -444,6 +450,8 @@ fun CodaApp(player: PlayerController) {
  */
 @Composable
 private fun SheetLayer(controller: CodaController, modifier: Modifier = Modifier) {
+    // A tap on the scrim closes the sheet, so it carries the spoken action "Back".
+    val closeLabel = localizedText("Back")
     AnimatedVisibility(
         visible = controller.sheet != null,
         enter = fadeIn(tween(220, easing = CodaMotion.Ease)),
@@ -453,7 +461,7 @@ private fun SheetLayer(controller: CodaController, modifier: Modifier = Modifier
             Modifier
                 .fillMaxSize()
                 .background(Color.Black.copy(alpha = 0.45f))
-                .clickable(remember { MutableInteractionSource() }, indication = null, onClick = { controller.sheet = null }),
+                .clickable(remember { MutableInteractionSource() }, indication = null, onClickLabel = closeLabel, onClick = { controller.sheet = null }),
         )
     }
     // Same contentKey: one sheet can hand over to another without a slide.

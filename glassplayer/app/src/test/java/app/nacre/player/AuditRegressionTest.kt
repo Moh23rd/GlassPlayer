@@ -7,8 +7,6 @@ import app.nacre.player.library.applyLibraryFilters
 import app.nacre.player.playback.bs1770ChannelWeights
 import app.nacre.player.playback.crossfadeProgress
 import app.nacre.player.stats.ListeningStats
-import app.nacre.player.stats.TrackStat
-import app.nacre.player.stats.allTimeStats
 import app.nacre.player.stats.recordListen
 import app.nacre.player.system.playMusicTileState
 import org.junit.Assert.assertArrayEquals
@@ -61,28 +59,6 @@ class AuditRegressionTest {
         // Without an explicit position the old behaviour stays: the time heard is saved.
         val old = recordListen(ListeningStats(), 1L, 100L, 60_000L, 180_000L)
         assertEquals(60_000L, old.tracks.getValue(1L).lastPositionMs)
-    }
-
-    @Test
-    fun allTimeStats_keepsCountingAfterTheEventCap() {
-        val song = track(1, title = "Evergreen")
-        val stat = TrackStat(
-            trackId = 1L,
-            plays = 1_300,
-            completions = 1_250,
-            skips = 4,
-            listenedMs = 260_000_000L,
-        )
-        val stats = ListeningStats(tracks = mapOf(1L to stat))
-        val summary = allTimeStats(stats, listOf(song), limit = 10)
-        assertEquals(1_300, summary.plays)
-        assertEquals(1_250, summary.completions)
-        assertEquals(4, summary.skips)
-        assertEquals(1, summary.uniqueSongs)
-        assertEquals(260_000_000L, summary.listenedMs)
-        assertEquals(listOf("Evergreen"), summary.topSongs.map { it.track.title })
-        assertTrue(allTimeStats(stats, listOf(song), limit = 0).topSongs.isEmpty())
-        assertTrue(allTimeStats(ListeningStats(), listOf(song)).topSongs.isEmpty())
     }
 
     @Test

@@ -32,6 +32,7 @@ import app.nacre.player.playlist.Playlist
 import app.nacre.player.stats.ListeningStats
 import app.nacre.player.stats.TrackStat
 import app.nacre.player.ui.uiCountPatterns
+import app.nacre.player.ui.uiPhrasePatterns
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -434,7 +435,7 @@ class BackupFlowTest {
     @Test
     fun backupSheetLabelsAndPartsAreInTheTextMap() {
         val keys = textMapKeys()
-        val labels = backupParts(RestoreCounts(1, 1, 1, 1, 1, 1, 1)).map { it.label } + listOf(
+        val labels = backupParts(RestoreCounts(1, 1, 1, 1, 1, 1)).map { it.label } + listOf(
             "Backup",
             "Backup and restore",
             "Cancel",
@@ -470,7 +471,8 @@ class BackupFlowTest {
     fun everyTranslatedLocaleHasAllUiStringsAndTranslatesTheBackupStrings() {
         val defaultStrings = stringsByKey(File(resDir(), "values/strings.xml"))
         val expected = defaultStrings.keys.filter { it.startsWith("ui_") }.toSet()
-        val backupIds = (162..194).map { "ui_%04d".format(it) }
+        // The Bookmarks entry (ui_0166) was removed with the bookmarks feature.
+        val backupIds = (162..194).filter { it != 166 }.map { "ui_%04d".format(it) }
         backupIds.forEach { id -> assertTrue("values/strings.xml should hold $id", id in expected) }
         val locales = resDir().listFiles { file ->
             file.isDirectory && file.name.startsWith("values-") && File(file, "strings.xml").isFile
@@ -487,7 +489,7 @@ class BackupFlowTest {
 
     @Test
     fun backupWarningLinesAndHistoryWarningsMatchCountTemplates() {
-        assertEquals(24, uiCountPatterns.size)
+        assertEquals(21, uiCountPatterns.size)
         BackupWarningCode.entries.forEach { code ->
             val text = backupWarningText(code, 7)
             assertTrue("no count template for \"$text\"", uiCountPatterns.any { (pattern, _) -> pattern.matches(text) })
@@ -499,7 +501,8 @@ class BackupFlowTest {
     @Test
     fun everyNewFeatureStringIsTranslatedInEveryLocale() {
         val defaultStrings = stringsByKey(File(resDir(), "values/strings.xml"))
-        val newIds = (195..260).map { "ui_%04d".format(it) } + "ui_t_channels"
+        // The unused import error (ui_0251) was removed from the map and the resources.
+        val newIds = (195..260).filter { it != 251 }.map { "ui_%04d".format(it) } + "ui_t_channels"
         newIds.forEach { id -> assertTrue("$id missing in default strings", !defaultStrings[id].isNullOrBlank()) }
         assertTrue(defaultStrings.getValue("ui_t_channels").contains("%d"))
         val locales = resDir().listFiles { file ->
@@ -517,7 +520,7 @@ class BackupFlowTest {
     fun everyWarningTemplateIsTranslatedInEveryLocale() {
         val defaultStrings = stringsByKey(File(resDir(), "values/strings.xml"))
         val templates = defaultStrings.filterKeys { it.startsWith("ui_t_warn_") }
-        assertEquals(16, templates.size)
+        assertEquals(14, templates.size)
         templates.forEach { (id, text) -> assertTrue("$id should hold %d", text.contains("%d")) }
         val locales = resDir().listFiles { file ->
             file.isDirectory && file.name.startsWith("values-") && File(file, "strings.xml").isFile
@@ -562,7 +565,7 @@ class BackupFlowTest {
     @Test
     fun everyAccessibilityLabelIsTranslatedInEveryLocale() {
         val defaultStrings = stringsByKey(File(resDir(), "values/strings.xml"))
-        val labelIds = (267..276).map { "ui_%04d".format(it) }
+        val labelIds = (267..277).map { "ui_%04d".format(it) }
         labelIds.forEach { id -> assertTrue("$id missing in default strings", !defaultStrings[id].isNullOrBlank()) }
         val locales = resDir().listFiles { file ->
             file.isDirectory && file.name.startsWith("values-") && File(file, "strings.xml").isFile
@@ -580,6 +583,37 @@ class BackupFlowTest {
     }
 
     @Test
+    fun rhythmHapticsStringsAndVersionTemplateAreTranslatedInEveryLocale() {
+        val defaultStrings = stringsByKey(File(resDir(), "values/strings.xml"))
+        val ids = listOf("ui_0278", "ui_0279", "ui_0280", "ui_0281", "ui_0283")
+        // "Volume" is spelled the same as English in some languages.
+        val sharedWordIds = listOf("ui_0282")
+        (ids + sharedWordIds).forEach { id -> assertTrue("$id missing in default strings", !defaultStrings[id].isNullOrBlank()) }
+        assertEquals("Version %1\$s", defaultStrings["ui_t_version"])
+        val locales = resDir().listFiles { file ->
+            file.isDirectory && file.name.startsWith("values-") && File(file, "strings.xml").isFile
+        }!!
+        assertEquals(15, locales.size)
+        locales.forEach { dir ->
+            val strings = stringsByKey(File(dir, "strings.xml"))
+            ids.forEach { id ->
+                val translated = strings[id]
+                assertTrue("${dir.name} is missing $id", !translated.isNullOrBlank())
+                assertTrue("${dir.name} copies $id from English", translated != defaultStrings[id])
+            }
+            sharedWordIds.forEach { id -> assertTrue("${dir.name} is missing $id", !strings[id].isNullOrBlank()) }
+            val version = strings["ui_t_version"]
+            assertTrue("${dir.name} should hold ui_t_version with %1\$s", !version.isNullOrBlank() && version.contains("%1\$s"))
+        }
+        // The version line is filled from its template at the two call sites, not by a
+        // phrase pattern: a song called "Version 2" must keep its name.
+        assertTrue(uiPhrasePatterns.none { (pattern, _) -> pattern.matches("Version 2") })
+        val settings = sourceFile("ui/SettingsScreen.kt").readText()
+        assertTrue(settings.contains("localizedTemplate(R.string.ui_t_version, versionName)"))
+        assertTrue(settings.contains("localizedTemplate(R.string.ui_t_version, entry.version)"))
+    }
+
+    @Test
     fun sectionHeadingsAreTranslatedBeforeTheyBecomeUpperCase() {
         val sheet = sourceFile("ui/SettingsSheets.kt").readText()
         assertTrue(sheet.contains("localizedText(text).uppercase()"))
@@ -593,7 +627,7 @@ class BackupFlowTest {
     fun backupHistoryRowShowsEveryGroupLabelInThePickedLanguage() {
         val sheet = sourceFile("ui/SettingsSheets.kt").readText()
         assertTrue(sheet.contains("fun historyCountsText(counts: RestoreCounts)"))
-        listOf("Preferences", "Playlists", "Liked Songs", "Bookmarks", "Lyrics", "Transitions", "Stats").forEach { label ->
+        listOf("Preferences", "Playlists", "Liked Songs", "Lyrics", "Transitions", "Stats").forEach { label ->
             assertTrue("history counts should use the \"$label\" label", sheet.contains("localizedText(\"$label\") to counts."))
         }
         assertFalse(sheet.contains("restoreCountsSummary"))
@@ -738,7 +772,6 @@ class BackupFlowTest {
             smartPlaylists = emptyList(),
             likedIds = setOf(1L),
             library = sampleLibrary(),
-            bookmarks = emptyList(),
             lyrics = emptyMap(),
             transitions = emptyList(),
             stats = ListeningStats(tracks = mapOf(1L to TrackStat(trackId = 1L, plays = 3))),

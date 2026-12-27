@@ -1,19 +1,13 @@
 package app.nacre.player.stats
 
 import app.nacre.player.data.Track
-import java.time.Instant
-import java.time.LocalDate
-import java.time.Month
-import java.time.YearMonth
-import java.time.ZoneId
-import java.time.format.TextStyle
 import java.util.Locale
 
 /**
  * The listening stats rules: what counts as a play, a skip and a completion,
- * how the stats are updated, and how the top songs, artists, albums and
- * genres are worked out. Everything here is plain Kotlin, so it is unit tested
- * on the JVM; [StatsStore] saves the text form in the app settings.
+ * how the stats are updated, and how the top songs are worked out. Everything
+ * here is plain Kotlin, so it is unit tested on the JVM; [StatsStore] saves the
+ * text form in the app settings.
  *
  * A listen ends when playback leaves a song (next, previous, another song,
  * the queue cleared, or the song reaching its end). Its outcome is:
@@ -24,9 +18,8 @@ import java.util.Locale
  * - [ListenOutcome.Played] for anything in between: a play without completion.
  *
  * Each listen becomes one [ListenEvent] with its outcome, its time and the
- * milliseconds heard. The events feed the monthly and yearly recaps and the
- * top lists; the per-song [TrackStat] keeps the all-time totals and the last
- * playback position.
+ * milliseconds heard. The per-song [TrackStat] keeps the all-time totals and
+ * the last playback position.
  */
 
 /** How a listen ended. [code] is the single-letter form used in the saved text. */
@@ -68,7 +61,7 @@ data class ListeningStats(
     val isEmpty: Boolean get() = events.isEmpty() && tracks.isEmpty()
 }
 
-/** The newest events kept for the recaps; older events still count in the all-time totals. */
+/** The newest events kept in the stats history; older events still count in the all-time totals. */
 const val MAX_LISTEN_EVENTS = 1200
 
 /** A listen shorter than this is ignored (unless the song ended by itself). */
@@ -219,35 +212,8 @@ fun spreadByArtist(tracks: List<Track>): List<Track> {
     return result
 }
 
-/** One song with its plays and listened time in a period. */
+/** One song with its plays and listened time in a time range. */
 data class TrackCount(val track: Track, val plays: Int, val listenedMs: Long)
-
-/** One artist, album or genre with its plays and listened time in a period. */
-data class NameCount(val name: String, val plays: Int, val listenedMs: Long)
-
-/** The summary of one period (a month, a year or all time). */
-data class PeriodStats(
-    val fromSec: Long,
-    val toSec: Long,
-    val listenedMs: Long,
-    val plays: Int,
-    val skips: Int,
-    val completions: Int,
-    val uniqueSongs: Int,
-    val topSongs: List<TrackCount>,
-    val topArtists: List<NameCount>,
-    val topAlbums: List<NameCount>,
-    val topGenres: List<NameCount>,
-) {
-    /** Whole minutes listened in the period. */
-    val minutes: Long get() = listenedMs / 60_000L
-
-    /** True when nothing was played or skipped in the period. */
-    val isEmpty: Boolean get() = plays == 0 && skips == 0
-
-    /** The replay mix: the period's most played songs, best first. */
-    val replayMix: List<Track> get() = topSongs.map { it.track }
-}
 
 /** The events that ended in [fromSec, toSec). */
 fun eventsInRange(stats: ListeningStats, fromSec: Long, toSec: Long): List<ListenEvent> =
@@ -264,57 +230,6 @@ fun topSongs(
     toSec: Long,
     limit: Int = 5,
 ): List<TrackCount> = trackTotals(stats, tracks, fromSec, toSec).take(limit.coerceAtLeast(0))
-
-/** Groups [counts] by [name] and sums their plays and listened time, best first. */
-fun aggregateNames(counts: List<TrackCount>, name: (Track) -> String): List<NameCount> {
-    val plays = HashMap<String, Int>()
-    val listened = HashMap<String, Long>()
-    for (count in counts) {
-        val key = name(count.track)
-        plays[key] = (plays[key] ?: 0) + count.plays
-        listened[key] = (listened[key] ?: 0L) + count.listenedMs
-    }
-    return plays.keys
-        .map { NameCount(name = it, plays = plays.getValue(it), listenedMs = listened.getValue(it)) }
-        .sortedWith(
-            compareByDescending<NameCount> { it.plays }
-                .thenByDescending { it.listenedMs }
-                .thenBy(String.CASE_INSENSITIVE_ORDER) { it.name },
-        )
-}
-
-/** The top artists in [fromSec, toSec); a blank artist shows as "Unknown artist". */
-fun topArtists(
-    stats: ListeningStats,
-    tracks: List<Track>,
-    fromSec: Long,
-    toSec: Long,
-    limit: Int = 5,
-): List<NameCount> = aggregateNames(trackTotals(stats, tracks, fromSec, toSec)) {
-    it.artist.trim().ifBlank { "Unknown artist" }
-}.take(limit.coerceAtLeast(0))
-
-/** The top albums in [fromSec, toSec); a blank album shows as "Unknown album". */
-fun topAlbums(
-    stats: ListeningStats,
-    tracks: List<Track>,
-    fromSec: Long,
-    toSec: Long,
-    limit: Int = 5,
-): List<NameCount> = aggregateNames(trackTotals(stats, tracks, fromSec, toSec)) {
-    it.album.trim().ifBlank { "Unknown album" }
-}.take(limit.coerceAtLeast(0))
-
-/** The top genres in [fromSec, toSec); songs without a genre are left out. */
-fun topGenres(
-    stats: ListeningStats,
-    tracks: List<Track>,
-    fromSec: Long,
-    toSec: Long,
-    limit: Int = 5,
-): List<NameCount> = aggregateNames(
-    trackTotals(stats, tracks, fromSec, toSec).filter { it.track.genre.isNotBlank() },
-) { it.genre.trim() }.take(limit.coerceAtLeast(0))
 
 /** Every song heard in [fromSec, toSec) with at least one play, best first. */
 private fun trackTotals(
@@ -341,154 +256,8 @@ private fun trackTotals(
     )
 }
 
-/** The full summary of a period from [fromSec] to [toSec], with up to [limit] top songs. */
-fun periodStats(
-    stats: ListeningStats,
-    tracks: List<Track>,
-    fromSec: Long,
-    toSec: Long,
-    limit: Int = 25,
-): PeriodStats {
-    val events = eventsInRange(stats, fromSec, toSec)
-    val totals = trackTotals(stats, tracks, fromSec, toSec)
-    return PeriodStats(
-        fromSec = fromSec,
-        toSec = toSec,
-        listenedMs = events.sumOf { it.listenedMs },
-        plays = events.count { it.outcome != ListenOutcome.Skipped },
-        skips = events.count { it.outcome == ListenOutcome.Skipped },
-        completions = events.count { it.outcome == ListenOutcome.Completed },
-        uniqueSongs = totals.size,
-        topSongs = totals.take(limit.coerceAtLeast(0)),
-        topArtists = aggregateNames(totals) { it.artist.trim().ifBlank { "Unknown artist" } }.take(5),
-        topAlbums = aggregateNames(totals) { it.album.trim().ifBlank { "Unknown album" } }.take(5),
-        topGenres = aggregateNames(totals.filter { it.track.genre.isNotBlank() }) { it.genre.trim() }.take(5),
-    )
-}
-
-/**
- * The all-time summary from the per-song totals. Unlike [periodStats], this
- * keeps counting after the newest [MAX_LISTEN_EVENTS] events fill the recap
- * history.
- */
-fun allTimeStats(stats: ListeningStats, tracks: List<Track>, limit: Int = 25): PeriodStats {
-    val byId = tracks.associateBy { it.id }
-    val counts = stats.tracks.values
-        .filter { it.trackId in byId && it.plays > 0 }
-        .map { stat ->
-            TrackCount(
-                track = byId.getValue(stat.trackId),
-                plays = stat.plays,
-                listenedMs = stat.listenedMs,
-            )
-        }
-        .sortedWith(
-            compareByDescending<TrackCount> { it.plays }
-                .thenByDescending { it.listenedMs }
-                .thenBy(String.CASE_INSENSITIVE_ORDER) { it.track.title },
-        )
-    val values = stats.tracks.values
-    return PeriodStats(
-        fromSec = 0L,
-        toSec = Long.MAX_VALUE,
-        listenedMs = values.sumOf { it.listenedMs },
-        plays = values.sumOf { it.plays },
-        skips = values.sumOf { it.skips },
-        completions = values.sumOf { it.completions },
-        uniqueSongs = counts.size,
-        topSongs = counts.take(limit.coerceAtLeast(0)),
-        topArtists = aggregateNames(counts) { it.artist.trim().ifBlank { "Unknown artist" } }.take(5),
-        topAlbums = aggregateNames(counts) { it.album.trim().ifBlank { "Unknown album" } }.take(5),
-        topGenres = aggregateNames(counts.filter { it.track.genre.isNotBlank() }) { it.genre.trim() }.take(5),
-    )
-}
-
-/** The kind of a recap: one month or one year. */
-enum class RecapKind { Month, Year }
-
-/** A monthly or yearly recap period. */
-data class RecapPeriod(val kind: RecapKind, val year: Int, val month: Int = 1) {
-    /** The period name: "December 2026" for a month, "2026" for a year. */
-    fun label(): String = when (kind) {
-        RecapKind.Month -> "${Month.of(month).getDisplayName(TextStyle.FULL, Locale.US)} $year"
-        RecapKind.Year -> year.toString()
-    }
-
-    /** The first second of the period in [zone]. */
-    fun fromSec(zone: ZoneId = ZoneId.systemDefault()): Long = when (kind) {
-        RecapKind.Month -> LocalDate.of(year, month, 1).atStartOfDay(zone).toEpochSecond()
-        RecapKind.Year -> LocalDate.of(year, 1, 1).atStartOfDay(zone).toEpochSecond()
-    }
-
-    /** The first second after the period in [zone]. */
-    fun toSec(zone: ZoneId = ZoneId.systemDefault()): Long = when (kind) {
-        RecapKind.Month -> YearMonth.of(year, month).plusMonths(1).atDay(1).atStartOfDay(zone).toEpochSecond()
-        RecapKind.Year -> LocalDate.of(year + 1, 1, 1).atStartOfDay(zone).toEpochSecond()
-    }
-
-    /** The seconds of the period in [zone] as a range. */
-    fun range(zone: ZoneId = ZoneId.systemDefault()): LongRange = fromSec(zone)..(toSec(zone) - 1L)
-
-    companion object {
-        fun ofMonth(year: Int, month: Int): RecapPeriod = RecapPeriod(RecapKind.Month, year, month.coerceIn(1, 12))
-
-        fun ofYear(year: Int): RecapPeriod = RecapPeriod(RecapKind.Year, year)
-    }
-}
-
-/** The months with listening events, newest first, at most [limit]. */
-fun recapMonths(stats: ListeningStats, zone: ZoneId = ZoneId.systemDefault(), limit: Int = 6): List<RecapPeriod> {
-    if (stats.events.isEmpty() || limit <= 0) return emptyList()
-    return stats.events
-        .map { Instant.ofEpochSecond(it.atSec).atZone(zone).toLocalDate() }
-        .map { YearMonth.from(it) }
-        .distinct()
-        .sortedDescending()
-        .take(limit)
-        .map { RecapPeriod.ofMonth(it.year, it.monthValue) }
-}
-
-/** The years with listening events, newest first, at most [limit]. */
-fun recapYears(stats: ListeningStats, zone: ZoneId = ZoneId.systemDefault(), limit: Int = 5): List<RecapPeriod> {
-    if (stats.events.isEmpty() || limit <= 0) return emptyList()
-    return stats.events
-        .map { Instant.ofEpochSecond(it.atSec).atZone(zone).year }
-        .distinct()
-        .sortedDescending()
-        .take(limit)
-        .map { RecapPeriod.ofYear(it) }
-}
-
-/** Every recap on offer: the months first, then the years, newest first. */
-fun recapPeriods(stats: ListeningStats, zone: ZoneId = ZoneId.systemDefault()): List<RecapPeriod> =
-    recapMonths(stats, zone) + recapYears(stats, zone)
-
-/** The big heading of a recap: "Your December 2026" or "Your 2026 in music". */
-fun recapHeading(period: RecapPeriod): String = when (period.kind) {
-    RecapKind.Month -> "Your ${period.label()}"
-    RecapKind.Year -> "Your ${period.year} in music"
-}
-
-/** The small label of a recap: "Monthly Recap" or "Yearly Recap". */
-fun recapKindLabel(period: RecapPeriod): String = when (period.kind) {
-    RecapKind.Month -> "Monthly Recap"
-    RecapKind.Year -> "Yearly Recap"
-}
-
-/** Whole minutes as "45 min", "2 h" or "2 h 5 min". */
-fun formatListeningMinutes(minutes: Long): String {
-    val m = minutes.coerceAtLeast(0L)
-    if (m < 60L) return "$m min"
-    val h = m / 60L
-    val rest = m % 60L
-    return if (rest == 0L) "$h h" else "$h h $rest min"
-}
-
 /** "1 play" or "N plays". */
 fun playsLabel(plays: Int): String = if (plays == 1) "1 play" else "${plays.coerceAtLeast(0)} plays"
-
-/** "1 skip" or "N skips". */
-fun skipsLabel(skips: Int): String = if (skips == 1) "1 skip" else "${skips.coerceAtLeast(0)} skips"
 
 /** "1 song" or "N songs". */
 fun songsLabel(count: Int): String = if (count == 1) "1 song" else "${count.coerceAtLeast(0)} songs"

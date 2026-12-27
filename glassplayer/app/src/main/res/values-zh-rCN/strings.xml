@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="ui_0001">1 张专辑</string>
-    <string name="ui_0002">1 个文件夹</string>
     <string name="ui_0003">1小时</string>
     <string name="ui_0004">1 场比赛</string>
     <string name="ui_0005">1 首歌曲</string>
@@ -47,7 +46,6 @@
     <string name="ui_0045">在计时器暂停之前淡出音量</string>
     <string name="ui_0046">最喜欢的艺术家</string>
     <string name="ui_0047">找到你的音乐</string>
-    <string name="ui_0048">文件夹</string>
     <string name="ui_0049">关注电话</string>
     <string name="ui_0050">每天新鲜精选</string>
     <string name="ui_0051">流派</string>
@@ -67,7 +65,6 @@
     <string name="ui_0065">图书馆</string>
     <string name="ui_0066">浅色</string>
     <string name="ui_0067">喜欢歌曲或播放一些音乐，混音就会填满。</string>
-    <string name="ui_0068">喜欢</string>
     <string name="ui_0069">喜欢的歌曲</string>
     <string name="ui_0070">喜欢的歌曲，随机播放</string>
     <string name="ui_0071">喜欢的车站</string>
@@ -151,9 +148,7 @@
     <string name="ui_0149">尝试在此相册中进行其他搜索。</string>
     <string name="ui_0150">尝试在此播放列表中进行其他搜索。</string>
     <string name="ui_0151">关闭定时器</string>
-    <string name="ui_0152">未知专辑</string>
     <string name="ui_0153">未知艺术家</string>
-    <string name="ui_0154">未知类型</string>
     <string name="ui_0155">当音乐响起时</string>
     <string name="ui_0156">您可以在 Android 设置 › 应用程序 › Nacre › 权限中打开音乐访问权限。</string>
     <string name="ui_0157">你的喜欢和播放记录</string>
@@ -165,7 +160,6 @@
     <string name="ui_0163">备份与恢复</string>
     <string name="ui_0164">备份已恢复。</string>
     <string name="ui_0165">备份已保存。</string>
-    <string name="ui_0166">书签</string>
     <string name="ui_0167">取消</string>
     <string name="ui_0168">清除历史记录</string>
     <string name="ui_0169">留空则保存为普通文件。口令会锁定备份。</string>
@@ -250,7 +244,6 @@
     <string name="ui_0248">立体声</string>
     <string name="ui_0249">停止分析</string>
     <string name="ui_0250">标签已保存。</string>
-    <string name="ui_0251">文件中没有歌曲。</string>
     <string name="ui_0252">无法导入播放列表。</string>
     <string name="ui_0253">无法保存标签。</string>
     <string name="ui_0254">无法编辑此文件的标签。</string>
@@ -276,9 +269,15 @@
     <string name="ui_0274">上移</string>
     <string name="ui_0275">下移</string>
     <string name="ui_0276">打开播放器</string>
+    <string name="ui_0277">关闭播放器</string>
+    <string name="ui_0278">节奏触感</string>
+    <string name="ui_0279">随音乐振动</string>
+    <string name="ui_0280">此手机不支持</string>
+    <string name="ui_0281">播放位置</string>
+    <string name="ui_0282">音量</string>
+    <string name="ui_0283">单曲循环</string>
     <string name="ui_t_songs">%d首歌曲</string>
     <string name="ui_t_albums">%d 张专辑</string>
-    <string name="ui_t_folders">%d 个文件夹</string>
     <string name="ui_t_artists">%d位艺术家</string>
     <string name="ui_t_plays">%d 场演出</string>
     <string name="ui_t_minutes">%d分钟</string>
@@ -291,8 +290,6 @@
     <string name="ui_t_warn_liked_invalid">已跳过喜欢的歌曲条目：%d</string>
     <string name="ui_t_warn_liked_missing_details">缺少标题或歌手的喜欢的歌曲：%d</string>
     <string name="ui_t_warn_liked_unmatched">在您的资料库中找不到的喜欢的歌曲：%d</string>
-    <string name="ui_t_warn_bookmark_invalid">已跳过书签记录：%d</string>
-    <string name="ui_t_warn_bookmark_missing_tracks">带书签的歌曲不在您的资料库中：%d</string>
     <string name="ui_t_warn_lyrics_invalid">已跳过歌词记录：%d</string>
     <string name="ui_t_warn_lyrics_missing_tracks">不在您的资料库中的歌曲的歌词：%d</string>
     <string name="ui_t_warn_transition_invalid">已跳过过渡记录：%d</string>
@@ -309,4 +306,5 @@
     <string name="ui_t_rule_min_or_shorter">%1$s 分钟或更短</string>
     <string name="ui_t_rule_added_days">最近 %1$s 天内添加</string>
     <string name="ui_t_rule_up_to_songs">最多 %1$s 首歌曲</string>
+    <string name="ui_t_version">版本 %1$s</string>
 </resources>

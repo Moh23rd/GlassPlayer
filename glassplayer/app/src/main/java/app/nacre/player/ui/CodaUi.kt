@@ -10,6 +10,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.drag
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -56,7 +57,13 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.setProgress
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -197,7 +204,11 @@ fun PlayPill(
     }
 }
 
-/** A slider drawn from scratch: works on the light and on the blurred dark backdrop. */
+/**
+ * A slider drawn from scratch: works on the light and on the blurred dark backdrop.
+ * Screen readers get a slider with [label] and [valueText] that can be moved with
+ * the accessibility actions.
+ */
 @Composable
 fun CodaSlider(
     value: Float,
@@ -209,14 +220,27 @@ fun CodaSlider(
     height: Dp = 26.dp,
     trackHeight: Dp = 4.dp,
     thumbRadius: Dp = 0.dp,
+    label: String? = null,
+    valueText: String? = null,
 ) {
     var widthPx by remember { mutableIntStateOf(1) }
     val set: (Float) -> Unit = { raw -> onValueChange(raw.coerceIn(0f, 1f)) }
+    val spokenLabel = if (label != null) localizedText(label) else null
     Box(
         modifier = modifier
             .height(height)
             .fillMaxWidth()
             .onSizeChanged { widthPx = it.width.coerceAtLeast(1) }
+            .semantics {
+                if (spokenLabel != null) contentDescription = spokenLabel
+                if (valueText != null) stateDescription = valueText
+                progressBarRangeInfo = ProgressBarRangeInfo(value.coerceIn(0f, 1f), 0f..1f)
+                setProgress { target ->
+                    set(target)
+                    onValueChangeFinished?.invoke()
+                    true
+                }
+            }
             .pointerInput(widthPx) {
                 awaitEachGesture {
                     val down = awaitFirstDown()
@@ -347,7 +371,10 @@ fun CodaSheet(content: @Composable ColumnScope.() -> Unit) {
             .fillMaxWidth()
             .clip(RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp))
             .background(colors.background)
-            .clickable(remember { MutableInteractionSource() }, indication = null, onClick = {})
+            // Swallow touches so they never reach the scrim behind the panel. A plain tap
+            // detector, not clickable: clickable would merge all sheet text into one
+            // no-op button for screen readers.
+            .pointerInput(Unit) { detectTapGestures { } }
             // A sheet with a text field rises above the keyboard; otherwise it keeps clear of the navigation bar.
             .windowInsetsPadding(WindowInsets.ime.union(WindowInsets.navigationBars).only(WindowInsetsSides.Bottom))
             .cutoutSidePadding()
@@ -385,8 +412,8 @@ fun SheetAction(
 
 /** On/off switch: the glass kit's GlassSwitch, so it matches the tab bar. */
 @Composable
-fun CodaSwitch(checked: Boolean, onCheckedChange: (Boolean) -> Unit, modifier: Modifier = Modifier) {
-    GlassSwitch(checked = checked, onCheckedChange = onCheckedChange, modifier = modifier)
+fun CodaSwitch(checked: Boolean, onCheckedChange: (Boolean) -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
+    GlassSwitch(checked = checked, onCheckedChange = onCheckedChange, modifier = modifier, enabled = enabled)
 }
 
 /** Text field row used by small sheets (playlist name, search box, etc.). */

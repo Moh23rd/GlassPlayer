@@ -3,11 +3,9 @@ package app.nacre.player.backup
 import android.content.Context
 import android.net.Uri
 import android.provider.OpenableColumns
-import app.nacre.player.bookmarks.BookmarkStore
 import app.nacre.player.data.Track
 import app.nacre.player.i18n.AppLanguage
 import app.nacre.player.i18n.AppLocaleStore
-import app.nacre.player.info.ExperimentalStore
 import app.nacre.player.library.ArtCache
 import app.nacre.player.library.LibraryCache
 import app.nacre.player.lyrics.ImportedLyricsStore
@@ -22,7 +20,7 @@ import java.util.Locale
 /**
  * Reads and writes Segment 18 backups on the phone. Export saves the
  * preferences, playlists, favourites (as title, artist and album),
- * bookmarks, imported lyrics, custom transitions and listening stats into a
+ * imported lyrics, custom transitions and listening stats into a
  * plain or passphrase-protected JSON file chosen with the system file picker.
  * Import checks the file, previews grouped warnings, then replaces the saved
  * data and adds a restore history entry.
@@ -56,7 +54,6 @@ object BackupStore {
         val mainPrefs = app.getSharedPreferences(AppSettings.PREFS_NAME, Context.MODE_PRIVATE)
         val preferences = BackupPreferences(
             settings = preferenceBuckets(mainPrefs.all, AppSettings.backupExcludedKeys),
-            experimental = ExperimentalStore.backupText(app),
             language = AppLocaleStore.saved(app).tag,
         )
         val document = buildBackupDocument(
@@ -67,7 +64,6 @@ object BackupStore {
             smartPlaylists = PlaylistStore.smartPlaylists,
             likedIds = LikedStore.ids,
             library = LibraryCache.tracks,
-            bookmarks = BookmarkStore.bookmarks,
             lyrics = ImportedLyricsStore.lyrics,
             transitions = AppSettings.crossfadeRules(app),
             stats = StatsStore.stats,
@@ -98,12 +94,10 @@ object BackupStore {
         val document = analysis.document
 
         applyMainPreferences(app, document.preferences.settings)
-        ExperimentalStore.restoreBackupText(app, document.preferences.experimental)
         AppSettings.load(app)
 
         LikedStore.replaceAll(app, analysis.matchedLikedIds)
         PlaylistStore.replaceAll(app, document.playlists, document.smartPlaylists)
-        BookmarkStore.replaceAll(app, document.bookmarks)
         ImportedLyricsStore.replaceAll(app, document.lyrics)
         StatsStore.load(app)
         StatsStore.replaceAll(app, document.stats)

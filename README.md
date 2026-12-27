@@ -1,0 +1,66 @@
+# Nacre
+
+Nacre is a local music player for Android. It plays the audio files on your phone and keeps playlists, likes, lyrics, stats and settings on the device. It has no accounts, no ads, no analytics and no network permission: it is fully offline.
+
+The app is written in Kotlin with Jetpack Compose and AndroidX Media3. The Android project lives in the [`glassplayer/`](glassplayer) folder (the folder keeps the repository's first name).
+
+## Features
+
+- Local library from the phone's audio files: songs, albums, artists, genres, playlists and smart playlists.
+- Home, Explore and Library tabs with Daily Mix, Your Mix, Top Songs, Recently Played, likes and search.
+- Now Playing with cover art, synced and plain lyrics, the queue, swipe down to close and a Close button.
+- Sleep timer, playback tools (skip silence, playback speed, play/pause fade), equaliser and system equaliser, ReplayGain loudness analysis, crossfade with per-pair rules, and a sound output picker.
+- Backup and restore to a plain or passphrase-protected JSON file, with a preview, warnings and restore history.
+- Rhythm haptics, headset resume and Bluetooth auto-play where the phone supports them.
+- Quick Settings tiles for play/pause, shuffle all, last queue and sleep timer.
+- 15 languages with an in-app picker: Arabic, Chinese (Simplified), Czech, French, German, Indonesian, Italian, Korean, Norwegian Bokmål, Portuguese (Brazil), Russian, Slovak, Spanish, Turkish and Vietnamese.
+- Screen reader labels on icon-only controls.
+
+## Build
+
+Requirements:
+
+- JDK 21
+- Android SDK with platform 37.1, build-tools 37.0.0 and platform-tools
+- Android device or emulator with Android 14 (API 34) or newer
+
+Run the commands from the `glassplayer` folder:
+
+```sh
+cd glassplayer
+./gradlew :app:assembleDebug          # debug APK in app/build/outputs/apk/debug/
+./gradlew :app:testDebugUnitTest      # JVM unit tests
+./gradlew :app:connectedDebugAndroidTest   # Compose UI tests on a device or emulator (English app language)
+```
+
+Release builds are signed with your key when `GLASS_PLAYER_KEYSTORE`, `GLASS_PLAYER_KEYSTORE_PASSWORD`, `GLASS_PLAYER_KEY_ALIAS` and `GLASS_PLAYER_KEY_PASSWORD` are set; otherwise they use the debug key.
+
+The GitHub Actions workflow in [`.github/workflows/build.yml`](.github/workflows/build.yml) runs the unit tests, builds the debug APK and uploads it as an artifact.
+
+## Project layout
+
+```
+glassplayer/
+  app/src/main/java/app/nacre/player/
+    ui/          Compose screens, sheets and the text map (UiTextMap.kt)
+    player/      PlayerController and queue logic
+    playback/    PlaybackService, crossfade, equaliser, ReplayGain, sleep timer
+    library/     MediaStore loading, library sections and filters
+    playlist/    Playlists, smart playlists and playlist import
+    mixes/       Daily Mix and Your Mix
+    stats/       Listening stats
+    lyrics/      Lyrics loading and editing
+    backup/      Backup, restore and the backup sheet flow
+    system/      Audio outputs, rhythm haptics, tiles and system rules
+    sleep/       Sleep timer
+    settings/    Saved preferences
+  app/src/main/res/values*/strings.xml   UI text, one file per language
+  app/src/test/              JVM unit tests
+  app/src/androidTest/       Compose UI tests
+```
+
+All UI text is passed through `localizedText()` and the map in `ui/UiTextMap.kt`, so it is translated in every language. Count phrases ("12 songs") and phrase templates ("Artist: Rock", "Version 1.1") use the `ui_t_*` templates in the same files.
+
+## Licence
+
+Nacre is released under the MIT Licence; see [`glassplayer/LICENSE`](glassplayer/LICENSE). Third-party licence texts are in [`glassplayer/licenses/`](glassplayer/licenses): Allo font (OFL), Phosphor Icons (MIT) and LiquidDroid glass RuneBackdrop (Apache 2.0).

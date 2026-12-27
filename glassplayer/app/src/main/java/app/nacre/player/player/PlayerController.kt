@@ -395,7 +395,7 @@ class PlayerController(private val player: MediaController, context: Context) {
 
     /**
      * Plays [track] with [library] as the queue, starting at [positionMs]
-     * (used by Continue listening and the bookmarks).
+     * (used by Continue listening).
      */
     fun resumeTrack(track: Track, library: List<Track> = emptyList(), positionMs: Long) {
         playTrack(track, library)

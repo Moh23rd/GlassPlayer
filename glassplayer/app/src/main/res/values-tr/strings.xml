@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="ui_0001">1 albüm</string>
-    <string name="ui_0002">1 klasör</string>
     <string name="ui_0003">1 saat</string>
     <string name="ui_0004">1 oyun</string>
     <string name="ui_0005">1 şarkı</string>
@@ -47,7 +46,6 @@
     <string name="ui_0045">Zamanlayıcı duraklamadan önce sesi kısın</string>
     <string name="ui_0046">Favori Sanatçılar</string>
     <string name="ui_0047">Müziğinizi bulun</string>
-    <string name="ui_0048">Klasörler</string>
     <string name="ui_0049">Telefonu takip et</string>
     <string name="ui_0050">Her gün taze seçmeler</string>
     <string name="ui_0051">Türler</string>
@@ -67,7 +65,6 @@
     <string name="ui_0065">Kütüphane</string>
     <string name="ui_0066">Açık</string>
     <string name="ui_0067">Şarkıları beğenin veya biraz müzik çalın ve karışım dolsun.</string>
-    <string name="ui_0068">Beğendim</string>
     <string name="ui_0069">Beğenilen Şarkılar</string>
     <string name="ui_0070">Beğenilen şarkılar karıştırıldı</string>
     <string name="ui_0071">Beğenilen İstasyon</string>
@@ -151,9 +148,7 @@
     <string name="ui_0149">Bu albümde başka bir arama yapmayı deneyin.</string>
     <string name="ui_0150">Bu oynatma listesinde başka bir arama yapmayı deneyin.</string>
     <string name="ui_0151">Zamanlayıcıyı kapat</string>
-    <string name="ui_0152">Bilinmeyen albüm</string>
     <string name="ui_0153">Bilinmeyen sanatçı</string>
-    <string name="ui_0154">Bilinmeyen tür</string>
     <string name="ui_0155">Müzik çalarken</string>
     <string name="ui_0156">Müzik erişimini Android Ayarlar › Uygulamalar › Nacre › İzinler bölümünden açabilirsiniz.</string>
     <string name="ui_0157">Beğenileriniz ve dinlemeleriniz</string>
@@ -165,7 +160,6 @@
     <string name="ui_0163">Yedekleme ve geri yükleme</string>
     <string name="ui_0164">Yedek geri yüklendi.</string>
     <string name="ui_0165">Yedek kaydedildi.</string>
-    <string name="ui_0166">Yer imleri</string>
     <string name="ui_0167">İptal</string>
     <string name="ui_0168">Geçmişi temizle</string>
     <string name="ui_0169">Düz dosya için boş bırakın. Bir parola ifadesi yedeği kilitler.</string>
@@ -250,7 +244,6 @@
     <string name="ui_0248">Stereo</string>
     <string name="ui_0249">Analizi durdur</string>
     <string name="ui_0250">Etiketler kaydedildi.</string>
-    <string name="ui_0251">Dosyada şarkı yok.</string>
     <string name="ui_0252">Çalma listesi içe aktarılamadı.</string>
     <string name="ui_0253">Etiketler kaydedilemedi.</string>
     <string name="ui_0254">Bu dosyanın etiketleri düzenlenemez.</string>
@@ -276,9 +269,15 @@
     <string name="ui_0274">Yukarı taşı</string>
     <string name="ui_0275">Aşağı taşı</string>
     <string name="ui_0276">Oynatıcıyı aç</string>
+    <string name="ui_0277">Oynatıcıyı kapat</string>
+    <string name="ui_0278">Ritim titreşimi</string>
+    <string name="ui_0279">Müzikle birlikte titret</string>
+    <string name="ui_0280">Bu telefonda desteklenmiyor</string>
+    <string name="ui_0281">Çalma konumu</string>
+    <string name="ui_0282">Ses düzeyi</string>
+    <string name="ui_0283">Bir parçayı tekrarla</string>
     <string name="ui_t_songs">%d şarkı</string>
     <string name="ui_t_albums">%d albüm</string>
-    <string name="ui_t_folders">%d klasör</string>
     <string name="ui_t_artists">%d sanatçı</string>
     <string name="ui_t_plays">%d oyun</string>
     <string name="ui_t_minutes">%d dakika</string>
@@ -291,8 +290,6 @@
     <string name="ui_t_warn_liked_invalid">Atlanan beğenilen şarkı girişleri: %d</string>
     <string name="ui_t_warn_liked_missing_details">Başlığı veya sanatçısı olmayan beğenilen şarkılar: %d</string>
     <string name="ui_t_warn_liked_unmatched">Kitaplığınızda bulunmayan beğenilen şarkılar: %d</string>
-    <string name="ui_t_warn_bookmark_invalid">Atlanan yer imi kayıtları: %d</string>
-    <string name="ui_t_warn_bookmark_missing_tracks">Kitaplığınızda olmayan yer imli şarkılar: %d</string>
     <string name="ui_t_warn_lyrics_invalid">Atlanan şarkı sözü kayıtları: %d</string>
     <string name="ui_t_warn_lyrics_missing_tracks">Kitaplığınızda olmayan şarkıların sözleri: %d</string>
     <string name="ui_t_warn_transition_invalid">Atlanan geçiş kayıtları: %d</string>
@@ -309,4 +306,5 @@
     <string name="ui_t_rule_min_or_shorter">%1$s dakika veya daha kısa</string>
     <string name="ui_t_rule_added_days">Son %1$s günde eklenenler</string>
     <string name="ui_t_rule_up_to_songs">En fazla %1$s şarkı</string>
+    <string name="ui_t_version">Sürüm %1$s</string>
 </resources>

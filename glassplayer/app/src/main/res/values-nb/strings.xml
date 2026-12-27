@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="ui_0001">1 album</string>
-    <string name="ui_0002">1 mappe</string>
     <string name="ui_0003">1 time</string>
     <string name="ui_0004">1 spill</string>
     <string name="ui_0005">1 sang</string>
@@ -47,7 +46,6 @@
     <string name="ui_0045">Demp volumet før timeren stopper</string>
     <string name="ui_0046">Favoritt artister</string>
     <string name="ui_0047">Finn musikken din</string>
-    <string name="ui_0048">Mapper</string>
     <string name="ui_0049">Følg telefonen</string>
     <string name="ui_0050">Ferske plukker hver dag</string>
     <string name="ui_0051">Sjangere</string>
@@ -67,7 +65,6 @@
     <string name="ui_0065">Bibliotek</string>
     <string name="ui_0066">Lys</string>
     <string name="ui_0067">Lik sanger eller spill litt musikk og blandingen fylles opp.</string>
-    <string name="ui_0068">Likte</string>
     <string name="ui_0069">Likte sanger</string>
     <string name="ui_0070">Likte sanger, stokket</string>
     <string name="ui_0071">Likte Station</string>
@@ -151,9 +148,7 @@
     <string name="ui_0149">Prøv et nytt søk i dette albumet.</string>
     <string name="ui_0150">Prøv et nytt søk i denne spillelisten.</string>
     <string name="ui_0151">Slå av timeren</string>
-    <string name="ui_0152">Ukjent album</string>
     <string name="ui_0153">Ukjent artist</string>
-    <string name="ui_0154">Ukjent sjanger</string>
     <string name="ui_0155">Mens musikken spilles</string>
     <string name="ui_0156">Du kan slå på musikktilgang i Android-innstillinger › Apper › Nacre › Tillatelser.</string>
     <string name="ui_0157">Dine liker og avspillinger</string>
@@ -165,7 +160,6 @@
     <string name="ui_0163">Sikkerhetskopi og gjenoppretting</string>
     <string name="ui_0164">Sikkerhetskopien er gjenopprettet.</string>
     <string name="ui_0165">Sikkerhetskopien er lagret.</string>
-    <string name="ui_0166">Bokmerker</string>
     <string name="ui_0167">Avbryt</string>
     <string name="ui_0168">Tøm historikk</string>
     <string name="ui_0169">La stå tomt for en vanlig fil. En passfrase låser sikkerhetskopien.</string>
@@ -250,7 +244,6 @@
     <string name="ui_0248">Stereo</string>
     <string name="ui_0249">Stopp analyse</string>
     <string name="ui_0250">Taggene er lagret.</string>
-    <string name="ui_0251">Filen inneholder ingen sanger.</string>
     <string name="ui_0252">Spillelisten kunne ikke importeres.</string>
     <string name="ui_0253">Taggene kunne ikke lagres.</string>
     <string name="ui_0254">Taggene i denne filen kan ikke redigeres.</string>
@@ -276,9 +269,15 @@
     <string name="ui_0274">Flytt opp</string>
     <string name="ui_0275">Flytt ned</string>
     <string name="ui_0276">Åpne spilleren</string>
+    <string name="ui_0277">Lukk spilleren</string>
+    <string name="ui_0278">Rytmehaptikk</string>
+    <string name="ui_0279">Vibrer med musikken</string>
+    <string name="ui_0280">Støttes ikke på denne telefonen</string>
+    <string name="ui_0281">Avspillingsposisjon</string>
+    <string name="ui_0282">Volum</string>
+    <string name="ui_0283">Gjenta én</string>
     <string name="ui_t_songs">%d sanger</string>
     <string name="ui_t_albums">%d album</string>
-    <string name="ui_t_folders">%d mapper</string>
     <string name="ui_t_artists">%d artister</string>
     <string name="ui_t_plays">%d skuespill</string>
     <string name="ui_t_minutes">%d minutter</string>
@@ -291,8 +290,6 @@
     <string name="ui_t_warn_liked_invalid">Hoppet over oppføringer for likte sanger: %d</string>
     <string name="ui_t_warn_liked_missing_details">Likte sanger uten tittel eller artist: %d</string>
     <string name="ui_t_warn_liked_unmatched">Likte sanger som ikke finnes i biblioteket ditt: %d</string>
-    <string name="ui_t_warn_bookmark_invalid">Hoppet over bokmerkeposter: %d</string>
-    <string name="ui_t_warn_bookmark_missing_tracks">Bokmerkede sanger som ikke finnes i biblioteket ditt: %d</string>
     <string name="ui_t_warn_lyrics_invalid">Hoppet over tekstposter: %d</string>
     <string name="ui_t_warn_lyrics_missing_tracks">Tekster til sanger som ikke finnes i biblioteket ditt: %d</string>
     <string name="ui_t_warn_transition_invalid">Hoppet over overgangsposter: %d</string>
@@ -309,4 +306,5 @@
     <string name="ui_t_rule_min_or_shorter">%1$s min eller mindre</string>
     <string name="ui_t_rule_added_days">Lagt til de siste %1$s dagene</string>
     <string name="ui_t_rule_up_to_songs">Opptil %1$s sanger</string>
+    <string name="ui_t_version">Versjon %1$s</string>
 </resources>

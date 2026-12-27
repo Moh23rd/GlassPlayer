@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="ui_0001">1 album</string>
-    <string name="ui_0002">1 map</string>
     <string name="ui_0003">1 jam</string>
     <string name="ui_0004">1 permainan</string>
     <string name="ui_0005">1 lagu</string>
@@ -47,7 +46,6 @@
     <string name="ui_0045">Memudarkan volume sebelum pengatur waktu berhenti</string>
     <string name="ui_0046">Artis Favorit</string>
     <string name="ui_0047">Temukan musik Anda</string>
-    <string name="ui_0048">Folder</string>
     <string name="ui_0049">Ikuti teleponnya</string>
     <string name="ui_0050">Pilihan segar setiap hari</string>
     <string name="ui_0051">Genre</string>
@@ -67,7 +65,6 @@
     <string name="ui_0065">Perpustakaan</string>
     <string name="ui_0066">Ringan</string>
     <string name="ui_0067">Sukai lagu atau mainkan musik dan campurannya akan terisi.</string>
-    <string name="ui_0068">Menyukai</string>
     <string name="ui_0069">Lagu yang Disukai</string>
     <string name="ui_0070">Lagu yang disukai, dikocok</string>
     <string name="ui_0071">Stasiun yang Disukai</string>
@@ -151,9 +148,7 @@
     <string name="ui_0149">Coba penelusuran lain di album ini.</string>
     <string name="ui_0150">Coba penelusuran lain di playlist ini.</string>
     <string name="ui_0151">Matikan pengatur waktu</string>
-    <string name="ui_0152">Album tidak dikenal</string>
     <string name="ui_0153">Artis tidak dikenal</string>
-    <string name="ui_0154">Genre tidak diketahui</string>
     <string name="ui_0155">Saat musik diputar</string>
     <string name="ui_0156">Anda dapat mengaktifkan akses musik di Android Pengaturan › Aplikasi › Nacre › Izin.</string>
     <string name="ui_0157">Suka dan pemutaran Anda</string>
@@ -165,7 +160,6 @@
     <string name="ui_0163">Cadangkan dan pulihkan</string>
     <string name="ui_0164">Cadangan dipulihkan.</string>
     <string name="ui_0165">Cadangan disimpan.</string>
-    <string name="ui_0166">Penanda</string>
     <string name="ui_0167">Batal</string>
     <string name="ui_0168">Hapus riwayat</string>
     <string name="ui_0169">Biarkan kosong untuk file biasa. Frasa sandi mengunci cadangan.</string>
@@ -250,7 +244,6 @@
     <string name="ui_0248">Stereo</string>
     <string name="ui_0249">Hentikan analisis</string>
     <string name="ui_0250">Tag disimpan.</string>
-    <string name="ui_0251">File tidak berisi lagu.</string>
     <string name="ui_0252">Playlist tidak dapat diimpor.</string>
     <string name="ui_0253">Tag tidak dapat disimpan.</string>
     <string name="ui_0254">Tag file ini tidak dapat diedit.</string>
@@ -276,9 +269,15 @@
     <string name="ui_0274">Pindahkan ke atas</string>
     <string name="ui_0275">Pindahkan ke bawah</string>
     <string name="ui_0276">Buka pemutar</string>
+    <string name="ui_0277">Tutup pemutar</string>
+    <string name="ui_0278">Haptik irama</string>
+    <string name="ui_0279">Bergetar mengikuti musik</string>
+    <string name="ui_0280">Tidak didukung di ponsel ini</string>
+    <string name="ui_0281">Posisi pemutaran</string>
+    <string name="ui_0282">Volume</string>
+    <string name="ui_0283">Ulangi satu lagu</string>
     <string name="ui_t_songs">%d lagu</string>
     <string name="ui_t_albums">%d album</string>
-    <string name="ui_t_folders">%d folder</string>
     <string name="ui_t_artists">%d artis</string>
     <string name="ui_t_plays">%d drama</string>
     <string name="ui_t_minutes">%d menit</string>
@@ -291,8 +290,6 @@
     <string name="ui_t_warn_liked_invalid">Entri lagu yang disukai dilewati: %d</string>
     <string name="ui_t_warn_liked_missing_details">Lagu yang disukai tanpa judul atau artis: %d</string>
     <string name="ui_t_warn_liked_unmatched">Lagu yang disukai tidak ditemukan di perpustakaan Anda: %d</string>
-    <string name="ui_t_warn_bookmark_invalid">Entri penanda dilewati: %d</string>
-    <string name="ui_t_warn_bookmark_missing_tracks">Lagu bertanda tidak ada di perpustakaan Anda: %d</string>
     <string name="ui_t_warn_lyrics_invalid">Entri lirik dilewati: %d</string>
     <string name="ui_t_warn_lyrics_missing_tracks">Lirik untuk lagu yang tidak ada di perpustakaan Anda: %d</string>
     <string name="ui_t_warn_transition_invalid">Entri transisi dilewati: %d</string>
@@ -309,4 +306,5 @@
     <string name="ui_t_rule_min_or_shorter">%1$s menit atau kurang</string>
     <string name="ui_t_rule_added_days">Ditambahkan dalam %1$s hari terakhir</string>
     <string name="ui_t_rule_up_to_songs">Hingga %1$s lagu</string>
+    <string name="ui_t_version">Versi %1$s</string>
 </resources>

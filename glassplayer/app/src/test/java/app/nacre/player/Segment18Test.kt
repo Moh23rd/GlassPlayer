@@ -36,7 +36,6 @@ import app.nacre.player.backup.parseJson
 import app.nacre.player.backup.preferenceBuckets
 import app.nacre.player.backup.restoreCountsSummary
 import app.nacre.player.backup.sanitizeEncryptedPayload
-import app.nacre.player.bookmarks.Bookmark
 import app.nacre.player.data.Track
 import app.nacre.player.playback.CrossfadeCurve
 import app.nacre.player.playback.CrossfadeRule
@@ -128,7 +127,7 @@ class Segment18Test {
         assertFalse(analysis.encrypted)
         assertEquals(document, analysis.document)
         assertEquals(setOf(1L), analysis.matchedLikedIds)
-        assertEquals(RestoreCounts(preferences = 8, playlists = 2, favourites = 1, bookmarks = 1, lyrics = 2, transitions = 1, stats = 2), analysis.counts)
+        assertEquals(RestoreCounts(preferences = 7, playlists = 2, favourites = 1, lyrics = 2, transitions = 1, stats = 2), analysis.counts)
         assertEquals(listOf(BackupWarning(BackupWarningCode.LikedUnmatched, 1)), analysis.warnings)
         assertEquals(1, analysis.warningCount)
     }
@@ -259,12 +258,10 @@ class Segment18Test {
         val noVersion = mutateRoot(plain) { root -> root.values.remove("version") }
         expectBackupError(BackupError.InvalidFormat) { analyzeBackupText(noVersion, null, emptyList()) }
 
-        listOf("preferences", "playlists", "favourites", "bookmarks", "lyrics", "transitions", "stats").forEach { key ->
+        listOf("preferences", "playlists", "favourites", "lyrics", "transitions", "stats").forEach { key ->
             val missing = mutateRoot(plain) { root -> root.values.remove(key) }
             expectBackupError(BackupError.InvalidFormat) { analyzeBackupText(missing, null, emptyList()) }
         }
-        val wrongBookmarks = mutateRoot(plain) { root -> root.values["bookmarks"] = JsonValue.Num("3") }
-        expectBackupError(BackupError.InvalidFormat) { analyzeBackupText(wrongBookmarks, null, emptyList()) }
         val wrongFavourites = mutateRoot(plain) { root -> root.values["favourites"] = JsonValue.Str("none") }
         expectBackupError(BackupError.InvalidFormat) { analyzeBackupText(wrongFavourites, null, emptyList()) }
         val noSettings = mutateRoot(plain) { root ->
@@ -349,7 +346,6 @@ class Segment18Test {
             smartPlaylists = sampleDocument().smartPlaylists,
             likedIds = setOf(1L, 99L),
             library = sampleLibrary(),
-            bookmarks = sampleDocument().bookmarks,
             lyrics = sampleDocument().lyrics,
             transitions = sampleDocument().transitions,
             stats = sampleDocument().stats,
@@ -374,11 +370,6 @@ class Segment18Test {
         val document = base.copy(
             playlists = listOf(base.playlists.first().copy(trackIds = listOf(1L, 900L, 901L))),
             favourites = listOf(FavouriteRef(1L, "Blue Hour", "Nova", "Night Drive"), FavouriteRef(2L, "Gone", "Nobody", "None")),
-            bookmarks = listOf(
-                Bookmark(1L, 1L, 10_000L, "Here", 1L),
-                Bookmark(2L, 800L, 20_000L, "Gone", 2L),
-                Bookmark(3L, 800L, 30_000L, "Gone again", 3L),
-            ),
             lyrics = mapOf(1L to "Here", 700L to "Gone"),
             transitions = listOf(
                 CrossfadeRule(1L, 2L, "Blue Hour", "Red Sky", 4_000),
@@ -389,7 +380,6 @@ class Segment18Test {
         val analysis = analyzeBackupText(encodeBackupText(document), null, sampleLibrary())
         assertEquals(2, count(analysis.warnings, BackupWarningCode.PlaylistMissingTracks))
         assertEquals(1, count(analysis.warnings, BackupWarningCode.LikedUnmatched))
-        assertEquals(1, count(analysis.warnings, BackupWarningCode.BookmarkMissingTracks))
         assertEquals(1, count(analysis.warnings, BackupWarningCode.LyricsMissingTracks))
         assertEquals(1, count(analysis.warnings, BackupWarningCode.TransitionMissingTracks))
         assertEquals(1, count(analysis.warnings, BackupWarningCode.StatsMissingTracks))
@@ -405,7 +395,6 @@ class Segment18Test {
             val settings = preferences.values["settings"] as JsonValue.Obj
             val ints = settings.values["ints"] as JsonValue.Obj
             ints.values["bad_int"] = JsonValue.Str("oops")
-            preferences.values["experimental"] = JsonValue.Num("12")
 
             val playlists = root.values["playlists"] as JsonValue.Obj
             playlists.values["regular"] = JsonValue.Str(encodePlaylists(base.playlists) + "\nP\nname=Broken")
@@ -417,21 +406,18 @@ class Segment18Test {
                     objectOf("title" to JsonValue.Str("Only a title")),
                 ),
             )
-            root.values["bookmarks"] = JsonValue.Str(root.textValue("bookmarks") + "\nBAD|1|2")
             root.values["lyrics"] = JsonValue.Str(root.textValue("lyrics") + "\nnot-a-record")
             root.values["transitions"] = JsonValue.Str(root.textValue("transitions") + "\nbad|line")
             root.values["stats"] = JsonValue.Str(root.textValue("stats") + "\nE|bad|1|2|X")
         }
         val analysis = analyzeBackupText(mutated, null, sampleLibrary())
-        assertEquals(2, count(analysis.warnings, BackupWarningCode.PreferencesSkipped))
+        assertEquals(1, count(analysis.warnings, BackupWarningCode.PreferencesSkipped))
         assertEquals(1, count(analysis.warnings, BackupWarningCode.PlaylistInvalidEntries))
         assertEquals(2, count(analysis.warnings, BackupWarningCode.LikedInvalidEntries))
-        assertEquals(1, count(analysis.warnings, BackupWarningCode.BookmarkInvalidEntries))
         assertEquals(1, count(analysis.warnings, BackupWarningCode.LyricsInvalidEntries))
         assertEquals(1, count(analysis.warnings, BackupWarningCode.TransitionInvalidEntries))
         assertEquals(1, count(analysis.warnings, BackupWarningCode.StatsInvalidEntries))
         // The good entries still decode and the bad ones are skipped.
-        assertEquals(base.bookmarks, analysis.document.bookmarks)
         assertEquals(base.lyrics, analysis.document.lyrics)
         assertEquals(base.transitions, analysis.document.transitions)
         assertEquals(base.stats, analysis.document.stats)
@@ -487,7 +473,6 @@ class Segment18Test {
             BackupWarning(BackupWarningCode.LikedMissingDetails, 1),
             BackupWarning(BackupWarningCode.PreferencesSkipped, 3),
             BackupWarning(BackupWarningCode.PlaylistMissingTracks, 1),
-            BackupWarning(BackupWarningCode.BookmarkMissingTracks, 1),
         )
         val groups = groupedWarnings(warnings)
         assertEquals(
@@ -495,7 +480,6 @@ class Segment18Test {
                 BackupCategory.Preferences,
                 BackupCategory.Playlists,
                 BackupCategory.Favourites,
-                BackupCategory.Bookmarks,
                 BackupCategory.Stats,
             ),
             groups.map { it.category },
@@ -509,8 +493,7 @@ class Segment18Test {
             ),
             groups[2].warnings,
         )
-        assertEquals(listOf(BackupWarning(BackupWarningCode.BookmarkMissingTracks, 1)), groups[3].warnings)
-        assertEquals(listOf(BackupWarning(BackupWarningCode.StatsMissingTracks, 2)), groups[4].warnings)
+        assertEquals(listOf(BackupWarning(BackupWarningCode.StatsMissingTracks, 2)), groups[3].warnings)
         assertTrue(groupedWarnings(listOf(BackupWarning(BackupWarningCode.PlaylistMissingTracks, 0))).isEmpty())
         assertTrue(groupedWarnings(emptyList()).isEmpty())
     }
@@ -584,7 +567,6 @@ class Segment18Test {
         assertEquals(0, BackupPreferences().restoredValueCount)
         val prefs = BackupPreferences(
             settings = PreferenceBuckets(strings = mapOf("a" to "1"), booleans = mapOf("b" to true)),
-            experimental = "",
             language = "",
         )
         assertEquals(2, prefs.restoredValueCount)
@@ -596,9 +578,9 @@ class Segment18Test {
         listOf(
             "last_queue", "analysed_loudness", "liked_tracks",
             "shuffle_enabled", "shuffle_original_order",
-            "playlists", "smart_playlists", "listening_stats", "bookmarks", "imported_lyrics", "crossfade_rules",
+            "playlists", "smart_playlists", "listening_stats", "imported_lyrics", "crossfade_rules",
         ).forEach { key -> assertTrue("missing excluded key $key", key in excluded) }
-        assertEquals(11, excluded.size)
+        assertEquals(10, excluded.size)
         assertEquals("nacre_settings", AppSettings.PREFS_NAME)
     }
 
@@ -633,7 +615,7 @@ class Segment18Test {
                 atSec = 1_766_580_000L,
                 source = "glass player backup.json",
                 encrypted = true,
-                counts = RestoreCounts(preferences = 10, playlists = 2, favourites = 3, bookmarks = 1, lyrics = 2, transitions = 4, stats = 5),
+                counts = RestoreCounts(preferences = 10, playlists = 2, favourites = 3, lyrics = 2, transitions = 4, stats = 5),
                 warningCount = 3,
             ),
             RestoreHistoryEntry(
@@ -686,10 +668,10 @@ class Segment18Test {
     @Test
     fun restoreCountsSummaryListsEveryGroup() {
         val summary = restoreCountsSummary(
-            RestoreCounts(preferences = 10, playlists = 2, favourites = 3, bookmarks = 1, lyrics = 2, transitions = 4, stats = 5),
+            RestoreCounts(preferences = 10, playlists = 2, favourites = 3, lyrics = 2, transitions = 4, stats = 5),
         )
         assertEquals(
-            "Preferences 10 · Playlists 2 · Likes 3 · Bookmarks 1 · Lyrics 2 · Transitions 4 · Stats 5",
+            "Preferences 10 · Playlists 2 · Likes 3 · Lyrics 2 · Transitions 4 · Stats 5",
             summary,
         )
         assertTrue(restoreCountsSummary(RestoreCounts()).contains("Stats 0"))
@@ -728,7 +710,6 @@ class Segment18Test {
                 floats = mapOf("playback_speed" to 1.25f),
                 booleans = mapOf("amoled_black" to true),
             ),
-            experimental = "waveform=1;recorder=0",
             language = "de",
         ),
         playlists = listOf(
@@ -763,7 +744,6 @@ class Segment18Test {
             FavouriteRef(99L, "Blue Hour", "Nova", "Night Drive"),
             FavouriteRef(100L, "Missing Song", "Nobody", "None"),
         ),
-        bookmarks = listOf(Bookmark(id = 1L, trackId = 1L, positionMs = 30_000L, label = "Chorus", createdAtSec = 500L)),
         lyrics = mapOf(1L to "[00:01.00]Hello\n[00:02.00]World", 2L to "Plain lyrics"),
         transitions = listOf(
             CrossfadeRule(

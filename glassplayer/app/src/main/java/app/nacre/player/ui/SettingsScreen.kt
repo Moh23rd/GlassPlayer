@@ -42,12 +42,16 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import app.nacre.player.R
 import app.nacre.player.i18n.AppLocaleStore
 import app.nacre.player.info.APP_CHANGELOG
 import app.nacre.player.info.APP_LICENCES
 import app.nacre.player.playback.PlaybackToolsSession
 import app.nacre.player.settings.AppSettings
 import app.nacre.player.stats.StatsStore
+import app.nacre.player.system.RhythmHapticsSession
+import app.nacre.player.system.RhythmHapticsState
+import app.nacre.player.system.rhythmHapticsState
 import app.nacre.player.ui.theme.CodaTheme
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -67,6 +71,9 @@ fun SettingsScreen(controller: CodaController) {
     val skipSilence = tools.skipSilence
     val queueHistory = player.historyEnabled
     val listeningStats = StatsStore.enabled
+    // Published by the playback service: whether this phone has a haptic generator, and the saved choice.
+    val haptics by RhythmHapticsSession.state.collectAsState()
+    val hapticsState = rhythmHapticsState(enabled = haptics.enabled, available = haptics.available)
     // The lower blocks are long, so they stay folded until asked for.
     var aboutOpen by remember { mutableStateOf(false) }
     var changelogOpen by remember { mutableStateOf(false) }
@@ -102,6 +109,12 @@ fun SettingsScreen(controller: CodaController) {
             SettingsToggle("Keep the played songs in the queue", queueHistory) { value ->
                 player.updateHistoryEnabled(value)
             }
+            SettingsToggle(
+                label = "Rhythm haptics",
+                checked = hapticsState == RhythmHapticsState.On,
+                detail = if (hapticsState == RhythmHapticsState.Unsupported) "Not supported on this phone" else "Vibrate with the music",
+                enabled = hapticsState != RhythmHapticsState.Unsupported,
+            ) { value -> player.setRhythmHaptics(value) }
             SettingsRow("Playback tools", onClick = { controller.sheet = CodaSheetState.PlaybackTools })
             SettingsRow("Sound", detail = "Equaliser, ReplayGain, loudness", onClick = { controller.sheet = CodaSheetState.Sound })
 
@@ -114,7 +127,7 @@ fun SettingsScreen(controller: CodaController) {
             SettingsRow("Backup and restore", onClick = { controller.sheet = CodaSheetState.Backup })
 
             SettingsSection("About")
-            CollapsibleRow(label = "About Nacre", detail = "Version $versionName", expanded = aboutOpen, onToggle = { aboutOpen = !aboutOpen }) {
+            CollapsibleRow(label = "About Nacre", detail = localizedTemplate(R.string.ui_t_version, versionName), expanded = aboutOpen, onToggle = { aboutOpen = !aboutOpen }) {
                 CodaText(
                     "A local music player for the audio files on this phone. Playlists, likes, lyrics, stats and settings stay on the device.",
                     style = CodaType.Secondary,
@@ -131,7 +144,7 @@ fun SettingsScreen(controller: CodaController) {
                     APP_CHANGELOG.forEach { entry ->
                         Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                CodaText("Version ${entry.version}", style = CodaType.CardTitle)
+                                CodaText(localizedTemplate(R.string.ui_t_version, entry.version), style = CodaType.CardTitle)
                                 CodaText(entry.date, style = CodaType.Caption, color = colors.textSecondary)
                             }
                             entry.highlights.forEach { line ->
@@ -274,7 +287,7 @@ private fun ThemePicker(selected: CodaThemeMode, onPick: (CodaThemeMode) -> Unit
 }
 
 @Composable
-private fun SettingsToggle(label: String, checked: Boolean, detail: String? = null, onChange: (Boolean) -> Unit) {
+private fun SettingsToggle(label: String, checked: Boolean, detail: String? = null, enabled: Boolean = true, onChange: (Boolean) -> Unit) {
     Row(
         // One node for screen readers: the label and the switch state read together.
         modifier = Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}.padding(horizontal = 20.dp, vertical = 4.dp),
@@ -285,7 +298,7 @@ private fun SettingsToggle(label: String, checked: Boolean, detail: String? = nu
             CodaText(label, style = CodaType.Body)
             if (detail != null) CodaText(detail, style = CodaType.Caption, color = CodaTheme.colors.textSecondary)
         }
-        CodaSwitch(checked = checked, onCheckedChange = onChange)
+        CodaSwitch(checked = checked, onCheckedChange = onChange, enabled = enabled)
     }
 }
 

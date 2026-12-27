@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="ui_0001">1 álbum</string>
-    <string name="ui_0002">1 carpeta</string>
     <string name="ui_0003">1 hora</string>
     <string name="ui_0004">1 jugada</string>
     <string name="ui_0005">1 canción</string>
@@ -47,7 +46,6 @@
     <string name="ui_0045">Atenúa el volumen antes de que el cronómetro se detenga</string>
     <string name="ui_0046">Artistas favoritos</string>
     <string name="ui_0047">Encuentra tu música</string>
-    <string name="ui_0048">Carpetas</string>
     <string name="ui_0049">sigue el telefono</string>
     <string name="ui_0050">Selecciones nuevas todos los días</string>
     <string name="ui_0051">Géneros</string>
@@ -67,7 +65,6 @@
     <string name="ui_0065">Biblioteca</string>
     <string name="ui_0066">Claro</string>
     <string name="ui_0067">Me gusta canciones o reproduce algo de música y la mezcla se llena.</string>
-    <string name="ui_0068">Me gustó</string>
     <string name="ui_0069">Canciones que me gustan</string>
     <string name="ui_0070">Canciones que me gustaron, mezcladas</string>
     <string name="ui_0071">Estación que me gustó</string>
@@ -151,9 +148,7 @@
     <string name="ui_0149">Pruebe otra búsqueda en este álbum.</string>
     <string name="ui_0150">Prueba otra búsqueda en esta lista de reproducción.</string>
     <string name="ui_0151">Apagar el temporizador</string>
-    <string name="ui_0152">Álbum desconocido</string>
     <string name="ui_0153">Artista desconocido</string>
-    <string name="ui_0154">Género desconocido</string>
     <string name="ui_0155">Mientras suena la música</string>
     <string name="ui_0156">Puedes activar el acceso a la música en Configuración de Android &gt; Aplicaciones &gt; Nacre &gt; Permisos.</string>
     <string name="ui_0157">Tus me gusta y reproducciones</string>
@@ -165,7 +160,6 @@
     <string name="ui_0163">Copia de seguridad y restauración</string>
     <string name="ui_0164">Copia de seguridad restaurada.</string>
     <string name="ui_0165">Copia de seguridad guardada.</string>
-    <string name="ui_0166">Marcadores</string>
     <string name="ui_0167">Cancelar</string>
     <string name="ui_0168">Borrar historial</string>
     <string name="ui_0169">Déjalo en blanco para un archivo sin cifrar. Una frase de contraseña bloquea la copia de seguridad.</string>
@@ -250,7 +244,6 @@
     <string name="ui_0248">Estéreo</string>
     <string name="ui_0249">Detener análisis</string>
     <string name="ui_0250">Etiquetas guardadas.</string>
-    <string name="ui_0251">El archivo no contiene canciones.</string>
     <string name="ui_0252">No se pudo importar la lista.</string>
     <string name="ui_0253">No se pudieron guardar las etiquetas.</string>
     <string name="ui_0254">Las etiquetas de este archivo no se pueden editar.</string>
@@ -276,9 +269,15 @@
     <string name="ui_0274">Mover hacia arriba</string>
     <string name="ui_0275">Mover hacia abajo</string>
     <string name="ui_0276">Abrir el reproductor</string>
+    <string name="ui_0277">Cerrar reproductor</string>
+    <string name="ui_0278">Vibración rítmica</string>
+    <string name="ui_0279">Vibrar con la música</string>
+    <string name="ui_0280">No compatible con este teléfono</string>
+    <string name="ui_0281">Posición de reproducción</string>
+    <string name="ui_0282">Volumen</string>
+    <string name="ui_0283">Repetir una</string>
     <string name="ui_t_songs">%d canciones</string>
     <string name="ui_t_albums">%d álbumes</string>
-    <string name="ui_t_folders">%d carpetas</string>
     <string name="ui_t_artists">%d artistas</string>
     <string name="ui_t_plays">%d jugadas</string>
     <string name="ui_t_minutes">%d minutos</string>
@@ -291,8 +290,6 @@
     <string name="ui_t_warn_liked_invalid">Entradas de canciones que me gustan omitidas: %d</string>
     <string name="ui_t_warn_liked_missing_details">Canciones que me gustan sin título o artista: %d</string>
     <string name="ui_t_warn_liked_unmatched">Canciones que me gustan no encontradas en tu biblioteca: %d</string>
-    <string name="ui_t_warn_bookmark_invalid">Registros de marcadores omitidos: %d</string>
-    <string name="ui_t_warn_bookmark_missing_tracks">Canciones marcadas que no están en tu biblioteca: %d</string>
     <string name="ui_t_warn_lyrics_invalid">Registros de letras omitidos: %d</string>
     <string name="ui_t_warn_lyrics_missing_tracks">Letras de canciones que no están en tu biblioteca: %d</string>
     <string name="ui_t_warn_transition_invalid">Registros de transiciones omitidos: %d</string>
@@ -309,4 +306,5 @@
     <string name="ui_t_rule_min_or_shorter">%1$s minutos o menos</string>
     <string name="ui_t_rule_added_days">Añadidas en los últimos %1$s días</string>
     <string name="ui_t_rule_up_to_songs">Hasta %1$s canciones</string>
+    <string name="ui_t_version">Versión %1$s</string>
 </resources>

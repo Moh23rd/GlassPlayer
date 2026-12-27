@@ -12,7 +12,6 @@
 
     <!-- ui text begin -->
     <string name="ui_0001">1 album</string>
-    <string name="ui_0002">1 folder</string>
     <string name="ui_0003">1 hour</string>
     <string name="ui_0004">1 play</string>
     <string name="ui_0005">1 song</string>
@@ -58,7 +57,6 @@
     <string name="ui_0045">Fade the volume out before the timer pauses</string>
     <string name="ui_0046">Favorite Artists</string>
     <string name="ui_0047">Find your music</string>
-    <string name="ui_0048">Folders</string>
     <string name="ui_0049">Follow the phone</string>
     <string name="ui_0050">Fresh picks every day</string>
     <string name="ui_0051">Genres</string>
@@ -78,7 +76,6 @@
     <string name="ui_0065">Library</string>
     <string name="ui_0066">Light</string>
     <string name="ui_0067">Like songs or play some music and the mix fills up.</string>
-    <string name="ui_0068">Liked</string>
     <string name="ui_0069">Liked Songs</string>
     <string name="ui_0070">Liked songs, shuffled</string>
     <string name="ui_0071">Liked Station</string>
@@ -162,9 +159,7 @@
     <string name="ui_0149">Try another search in this album.</string>
     <string name="ui_0150">Try another search in this playlist.</string>
     <string name="ui_0151">Turn off timer</string>
-    <string name="ui_0152">Unknown album</string>
     <string name="ui_0153">Unknown artist</string>
-    <string name="ui_0154">Unknown genre</string>
     <string name="ui_0155">While music plays</string>
     <string name="ui_0156">You can turn on music access in Android Settings › Apps › Nacre › Permissions.</string>
     <string name="ui_0157">Your likes and plays</string>
@@ -176,7 +171,6 @@
     <string name="ui_0163">Backup and restore</string>
     <string name="ui_0164">Backup restored.</string>
     <string name="ui_0165">Backup saved.</string>
-    <string name="ui_0166">Bookmarks</string>
     <string name="ui_0167">Cancel</string>
     <string name="ui_0168">Clear history</string>
     <string name="ui_0169">Leave blank for a plain file. A passphrase locks the backup.</string>
@@ -261,7 +255,6 @@
     <string name="ui_0248">Stereo</string>
     <string name="ui_0249">Stop analysis</string>
     <string name="ui_0250">Tags saved.</string>
-    <string name="ui_0251">The file has no songs in it.</string>
     <string name="ui_0252">The playlist could not be imported.</string>
     <string name="ui_0253">The tags could not be saved.</string>
     <string name="ui_0254">The tags of this file cannot be edited.</string>
@@ -287,9 +280,15 @@
     <string name="ui_0274">Move up</string>
     <string name="ui_0275">Move down</string>
     <string name="ui_0276">Open player</string>
+    <string name="ui_0277">Close player</string>
+    <string name="ui_0278">Rhythm haptics</string>
+    <string name="ui_0279">Vibrate with the music</string>
+    <string name="ui_0280">Not supported on this phone</string>
+    <string name="ui_0281">Playback position</string>
+    <string name="ui_0282">Volume</string>
+    <string name="ui_0283">Repeat one</string>
     <string name="ui_t_songs">%d songs</string>
     <string name="ui_t_albums">%d albums</string>
-    <string name="ui_t_folders">%d folders</string>
     <string name="ui_t_artists">%d artists</string>
     <string name="ui_t_plays">%d plays</string>
     <string name="ui_t_minutes">%d minutes</string>
@@ -302,8 +301,6 @@
     <string name="ui_t_warn_liked_invalid">Liked song entries skipped: %d</string>
     <string name="ui_t_warn_liked_missing_details">Liked songs without a title or artist: %d</string>
     <string name="ui_t_warn_liked_unmatched">Liked songs not found in your library: %d</string>
-    <string name="ui_t_warn_bookmark_invalid">Bookmark records skipped: %d</string>
-    <string name="ui_t_warn_bookmark_missing_tracks">Bookmarked songs not in your library: %d</string>
     <string name="ui_t_warn_lyrics_invalid">Lyric records skipped: %d</string>
     <string name="ui_t_warn_lyrics_missing_tracks">Lyrics for songs not in your library: %d</string>
     <string name="ui_t_warn_transition_invalid">Transition records skipped: %d</string>
@@ -320,5 +317,6 @@
     <string name="ui_t_rule_min_or_shorter">%1$s min or shorter</string>
     <string name="ui_t_rule_added_days">Added in the last %1$s days</string>
     <string name="ui_t_rule_up_to_songs">Up to %1$s songs</string>
+    <string name="ui_t_version">Version %1$s</string>
     <!-- ui text end -->
 </resources>

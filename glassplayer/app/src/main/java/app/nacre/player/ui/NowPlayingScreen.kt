@@ -62,6 +62,9 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -398,7 +401,21 @@ private fun PlayerBody(
     val fraction = scrub ?: if (duration > 0L) (position.toFloat() / duration).coerceIn(0f, 1f) else 0f
 
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
-        DragHandle(controller)
+        // The drag handle is no control for screen readers, so the page has a
+        // labelled Close button in the same top band.
+        Box(Modifier.fillMaxWidth()) {
+            DragHandle(controller)
+            CircleButton(
+                icon = CodaIcons.Close,
+                onClick = { controller.showNowPlaying = false },
+                modifier = Modifier.align(Alignment.CenterEnd).padding(end = 14.dp),
+                contentDescription = "Close player",
+                background = Color.White.copy(alpha = 0.16f),
+                tint = Color.White,
+                size = 36.dp,
+                iconSize = 18.dp,
+            )
+        }
         Column(Modifier.fillMaxWidth().weight(1f).padding(horizontal = 26.dp)) {
             Box(
                 modifier = Modifier
@@ -436,6 +453,7 @@ private fun PlayerBody(
             ProgressSlider(
                 fraction = fraction,
                 scrubbing = scrub != null,
+                valueText = "${formatTime(scrub?.let { (it * duration).toLong() } ?: position)} / ${formatTime(duration)}",
                 onValueChange = { scrub = it },
                 onValueChangeFinished = {
                     scrub?.let { player.seekToFraction(it) }
@@ -508,7 +526,7 @@ private fun PlayerBody(
  * reads the animated value; its Canvas redraw is drawn by the GPU.
  */
 @Composable
-private fun ProgressSlider(fraction: Float, scrubbing: Boolean, onValueChange: (Float) -> Unit, onValueChangeFinished: () -> Unit) {
+private fun ProgressSlider(fraction: Float, scrubbing: Boolean, valueText: String, onValueChange: (Float) -> Unit, onValueChangeFinished: () -> Unit) {
     val shown by animateFloatAsState(
         targetValue = fraction,
         animationSpec = if (scrubbing) snap() else tween(250, easing = LinearEasing),
@@ -522,6 +540,8 @@ private fun ProgressSlider(fraction: Float, scrubbing: Boolean, onValueChange: (
         inactiveColor = Color.White.copy(alpha = 0.30f),
         height = 22.dp,
         trackHeight = 5.dp,
+        label = "Playback position",
+        valueText = valueText,
     )
 }
 
@@ -545,7 +565,7 @@ private fun TransportRow(player: PlayerController) {
         TransportButton(CodaFilledIcons.Next, contentDescription = "Next song", onClick = { player.next() }, size = 36.dp)
         TransportToggle(
             icon = if (repeat == RepeatMode.One) CodaIcons.RepeatOne else CodaIcons.Repeat,
-            contentDescription = "Repeat",
+            contentDescription = if (repeat == RepeatMode.One) "Repeat one" else "Repeat",
             active = repeat != RepeatMode.Off,
             onClick = { player.cycleRepeat() },
         )
@@ -576,7 +596,9 @@ private fun TransportToggle(icon: ImageVector, contentDescription: String, activ
             .size(40.dp)
             .clip(RoundedCornerShape(12.dp))
             .background(fill)
-            .tap(onClick),
+            .tap(onClick)
+            // Screen readers announce whether the toggle is on.
+            .semantics { toggleableState = if (active) ToggleableState.On else ToggleableState.Off },
         contentAlignment = Alignment.Center,
     ) {
         Image(
@@ -609,6 +631,8 @@ private fun VolumeRow() {
             inactiveColor = Color.White.copy(alpha = 0.30f),
             height = 24.dp,
             trackHeight = 5.dp,
+            label = "Volume",
+            valueText = "${(fraction * 100).roundToInt()}%",
         )
         CodaIcon(CodaIcons.VolumeHigh, Color.White.copy(alpha = 0.9f), size = 20.dp)
     }
@@ -676,7 +700,21 @@ private fun LyricsBody(controller: CodaController, track: Track, coverArt: Image
                 .statusBarsPadding()
                 .padding(bottom = 20.dp),
         ) {
-            DragHandle(controller, onDragDown = onBack)
+            // The drag handle is no control for screen readers, so the header has
+            // a labelled Back button in the same top band, like the Queue page.
+            Box(Modifier.fillMaxWidth()) {
+                DragHandle(controller, onDragDown = onBack)
+                CircleButton(
+                    icon = CodaIcons.Close,
+                    onClick = onBack,
+                    modifier = Modifier.align(Alignment.CenterEnd).padding(end = 14.dp),
+                    contentDescription = "Back",
+                    background = Color.White.copy(alpha = 0.16f),
+                    tint = Color.White,
+                    size = 36.dp,
+                    iconSize = 18.dp,
+                )
+            }
             Row(
                 modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 10.dp, top = 2.dp, bottom = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,

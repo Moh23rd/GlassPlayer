@@ -49,11 +49,8 @@ import app.nacre.player.player.decodeQueueSnapshot
 import app.nacre.player.player.decodeTrackIds
 import app.nacre.player.player.encodeQueueSnapshot
 import app.nacre.player.player.encodeTrackIds
-import app.nacre.player.mixes.CollageSettings
 import app.nacre.player.mixes.MixExclusions
-import app.nacre.player.mixes.decodeCollageSettings
 import app.nacre.player.mixes.decodeMixExclusions
-import app.nacre.player.mixes.encodeCollageSettings
 import app.nacre.player.mixes.encodeMixExclusions
 import app.nacre.player.mixes.mixAlbumKey
 import app.nacre.player.system.BluetoothAutoPlay
@@ -120,9 +117,7 @@ object AppSettings {
     private const val KEY_LRC_FOLDER_URI = "lrc_folder_uri"
     private const val KEY_LISTENING_STATS = "listening_stats"
     private const val KEY_LISTENING_STATS_ON = "listening_stats_on"
-    private const val KEY_BOOKMARKS = "bookmarks"
     private const val KEY_MIX_EXCLUSIONS = "mix_exclusions"
-    private const val KEY_COLLAGE_SETTINGS = "collage_settings"
     private const val KEY_KEEP_PLAYING = "keep_playing"
     private const val KEY_IMPORTED_LYRICS = "imported_lyrics"
     private const val KEY_ARTWORK_SETTINGS = "artwork_settings"
@@ -175,10 +170,6 @@ object AppSettings {
     var mixExclusionsState by mutableStateOf(MixExclusions())
         private set
 
-    /** The Your Mix collage choices: shape, motion, spacing and auto-rotate. */
-    var collageSettingsState by mutableStateOf(CollageSettings())
-        private set
-
     /** True when Keep playing tops the queue up with similar songs near its end. */
     var keepPlayingEnabledState by mutableStateOf(false)
         private set
@@ -223,7 +214,6 @@ object AppSettings {
         lrcFolderUriState = prefs.getString(KEY_LRC_FOLDER_URI, "").orEmpty()
         listeningStatsEnabledState = prefs.getBoolean(KEY_LISTENING_STATS_ON, true)
         mixExclusionsState = decodeMixExclusions(prefs.getString(KEY_MIX_EXCLUSIONS, null))
-        collageSettingsState = decodeCollageSettings(prefs.getString(KEY_COLLAGE_SETTINGS, null))
         keepPlayingEnabledState = prefs.getBoolean(KEY_KEEP_PLAYING, false)
         accentColorState = CodaAccent.fromName(prefs.getString(KEY_ACCENT_COLOR, null))
         themeModeState = CodaThemeMode.fromName(prefs.getString(KEY_THEME_MODE, null))
@@ -710,7 +700,7 @@ object AppSettings {
         prefs(context).edit().putString(KEY_LRC_FOLDER_URI, clean).apply()
     }
 
-    // --- Listening stats and bookmarks ---------------------------------------------
+    // --- Listening stats ---------------------------------------------------------------
 
     /** True when Nacre records local listening stats. */
     fun listeningStatsEnabled(context: Context): Boolean =
@@ -731,15 +721,7 @@ object AppSettings {
         prefs(context).edit().putString(KEY_LISTENING_STATS, text).apply()
     }
 
-    /** The saved audio bookmarks as text (see encodeBookmarks). */
-    fun bookmarksText(context: Context): String =
-        prefs(context).getString(KEY_BOOKMARKS, "").orEmpty()
-
-    /** Saves the audio bookmarks text ("" deletes them all). */
-    fun setBookmarksText(context: Context, text: String) {
-        prefs(context).edit().putString(KEY_BOOKMARKS, text).apply()
-    }
-    // --- Mixes, Keep playing and Your Mix collage ---------------------------------
+    // --- Mixes and Keep playing -----------------------------------------------------
 
     /** Leaves [trackId] out of Daily Mix and Your Mix ([excluded] true) or puts it back, and saves. */
     fun setMixTrackExcluded(context: Context, trackId: Long, excluded: Boolean) {
@@ -768,13 +750,6 @@ object AppSettings {
         prefs(context).edit().remove(KEY_MIX_EXCLUSIONS).apply()
     }
 
-    /** Saves the Your Mix collage choices (shape, motion, spacing and auto-rotate). */
-    fun setCollageSettings(context: Context, settings: CollageSettings) {
-        if (settings == collageSettingsState) return
-        collageSettingsState = settings
-        prefs(context).edit().putString(KEY_COLLAGE_SETTINGS, encodeCollageSettings(settings)).apply()
-    }
-
     /** Turns Keep playing on or off and saves the choice. */
     fun setKeepPlayingEnabled(context: Context, enabled: Boolean) {
         if (enabled == keepPlayingEnabledState) return
@@ -797,8 +772,8 @@ object AppSettings {
     /**
      * Preference keys that backups leave out: caches, playback session state,
      * likes (restored separately by matching song details) and the data groups
-     * that have their own backup sections (playlists, bookmarks, lyrics,
-     * transitions and stats).
+     * that have their own backup sections (playlists, lyrics, transitions and
+     * stats).
      */
     val backupExcludedKeys: Set<String> = setOf(
         KEY_LAST_QUEUE,
@@ -809,7 +784,6 @@ object AppSettings {
         KEY_PLAYLISTS,
         KEY_SMART_PLAYLISTS,
         KEY_LISTENING_STATS,
-        KEY_BOOKMARKS,
         KEY_IMPORTED_LYRICS,
         KEY_CROSSFADE_RULES,
     )
