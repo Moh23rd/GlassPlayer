@@ -180,9 +180,20 @@ fun LibraryScreen(controller: CodaController) {
             }
         }
 
+        Spacer(Modifier.height(6.dp))
+        SectionHeader(
+            title = "Smart Playlists",
+            trailing = {
+                CircleButton(
+                    CodaIcons.Plus,
+                    onClick = { controller.sheet = CodaSheetState.SmartPlaylist(null) },
+                    background = colors.surface,
+                    size = 32.dp,
+                    iconSize = 17.dp,
+                )
+            },
+        )
         if (smart.isNotEmpty()) {
-            Spacer(Modifier.height(6.dp))
-            SectionHeader(title = "Smart Playlists")
             Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 smart.chunked(2).forEach { row ->
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {

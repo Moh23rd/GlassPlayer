@@ -160,3 +160,7 @@ fun replayGainVolume(
     settings: ReplayGainSettings,
     targetLufs: Double = REPLAYGAIN_TARGET_LUFS,
 ): Float = gainDbToLinear(replayGainFor(info, settings, targetLufs))
+
+/** The pre-amp moved by [steps] steps of 0.5 dB, clamped to -12..+12 dB. */
+fun steppedPreampDb(currentDb: Double, steps: Int): Double =
+    sanitizePreampDb(sanitizePreampDb(currentDb) + steps * REPLAYGAIN_PREAMP_STEP_DB)

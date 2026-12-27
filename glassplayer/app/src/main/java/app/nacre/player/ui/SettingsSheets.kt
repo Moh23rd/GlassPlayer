@@ -67,14 +67,14 @@ private val CROSSFADE_CHOICES_MS = listOf(3_000, 5_000, 8_000, 12_000)
 private val SPEED_CHOICES = listOf(0.75f, 1.0f, 1.25f, 1.5f, 2.0f)
 
 @Composable
-private fun SheetTitle(text: String) {
+internal fun SheetTitle(text: String) {
     Box(Modifier.fillMaxWidth().padding(start = 22.dp, end = 22.dp, bottom = 6.dp)) {
         CodaText(text, style = CodaType.SectionTitle, maxLines = 1)
     }
 }
 
 @Composable
-private fun SheetNote(text: String) {
+internal fun SheetNote(text: String) {
     CodaText(
         text,
         style = CodaType.Caption,
@@ -84,7 +84,7 @@ private fun SheetNote(text: String) {
 }
 
 @Composable
-private fun SheetSection(text: String) {
+internal fun SheetSection(text: String) {
     // Translate first: the map holds the normal-case text, not the upper-case heading.
     CodaText(
         localizedText(text).uppercase(),
@@ -95,7 +95,7 @@ private fun SheetSection(text: String) {
 }
 
 @Composable
-private fun SheetToggle(label: String, detail: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+internal fun SheetToggle(label: String, detail: String? = null, checked: Boolean, onChange: (Boolean) -> Unit) {
     Row(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 22.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -103,7 +103,7 @@ private fun SheetToggle(label: String, detail: String, checked: Boolean, onChang
     ) {
         Column(Modifier.weight(1f)) {
             CodaText(label, style = CodaType.Body)
-            CodaText(detail, style = CodaType.Caption, color = CodaTheme.colors.textSecondary)
+            if (detail != null) CodaText(detail, style = CodaType.Caption, color = CodaTheme.colors.textSecondary)
         }
         CodaSwitch(checked = checked, onCheckedChange = onChange)
     }
@@ -111,7 +111,7 @@ private fun SheetToggle(label: String, detail: String, checked: Boolean, onChang
 
 /** One row of pill chips; the chosen chip takes the accent tint. */
 @Composable
-private fun ChipRow(labels: List<String>, selectedIndex: Int, onPick: (Int) -> Unit) {
+internal fun ChipRow(labels: List<String>, selectedIndex: Int, onPick: (Int) -> Unit) {
     val colors = CodaTheme.colors
     Row(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 22.dp, vertical = 6.dp),

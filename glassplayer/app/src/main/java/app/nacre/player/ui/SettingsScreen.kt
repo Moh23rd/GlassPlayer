@@ -101,6 +101,7 @@ fun SettingsScreen(controller: CodaController) {
                 player.updateHistoryEnabled(value)
             }
             SettingsRow("Playback tools", onClick = { controller.sheet = CodaSheetState.PlaybackTools })
+            SettingsRow("Sound", detail = "Equaliser, ReplayGain, loudness", onClick = { controller.sheet = CodaSheetState.Sound })
 
             SettingsSection("Library")
             SettingsToggle("Listening stats", listeningStats, detail = "Builds Top Songs and Recently Played") { value ->

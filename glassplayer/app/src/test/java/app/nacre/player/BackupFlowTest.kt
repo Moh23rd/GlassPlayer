@@ -23,6 +23,7 @@ import app.nacre.player.backup.RestoreHistoryEntry
 import app.nacre.player.backup.analyzeBackupText
 import app.nacre.player.backup.backupErrorMessage
 import app.nacre.player.backup.backupParts
+import app.nacre.player.backup.backupWarningText
 import app.nacre.player.backup.buildBackupDocument
 import app.nacre.player.backup.encodeBackupText
 import app.nacre.player.backup.encodeProtectedBackupText
@@ -30,6 +31,7 @@ import app.nacre.player.data.Track
 import app.nacre.player.playlist.Playlist
 import app.nacre.player.stats.ListeningStats
 import app.nacre.player.stats.TrackStat
+import app.nacre.player.ui.uiCountPatterns
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -480,6 +482,80 @@ class BackupFlowTest {
             assertTrue("${dir.name} is missing: $missing", missing.isEmpty())
             val sameAsEnglish = backupIds.count { strings[it] == defaultStrings[it] }
             assertTrue("${dir.name} copies $sameAsEnglish backup strings from English", sameAsEnglish <= 1)
+        }
+    }
+
+    @Test
+    fun backupWarningLinesAndHistoryWarningsMatchCountTemplates() {
+        assertEquals(24, uiCountPatterns.size)
+        BackupWarningCode.entries.forEach { code ->
+            val text = backupWarningText(code, 7)
+            assertTrue("no count template for \"$text\"", uiCountPatterns.any { (pattern, _) -> pattern.matches(text) })
+        }
+        assertTrue(uiCountPatterns.any { (pattern, _) -> pattern.matches("Warnings: 7") })
+        assertTrue(uiCountPatterns.any { (pattern, _) -> pattern.matches("3 channels") })
+    }
+
+    @Test
+    fun everyNewFeatureStringIsTranslatedInEveryLocale() {
+        val defaultStrings = stringsByKey(File(resDir(), "values/strings.xml"))
+        val newIds = (195..260).map { "ui_%04d".format(it) } + "ui_t_channels"
+        newIds.forEach { id -> assertTrue("$id missing in default strings", !defaultStrings[id].isNullOrBlank()) }
+        assertTrue(defaultStrings.getValue("ui_t_channels").contains("%d"))
+        val locales = resDir().listFiles { file ->
+            file.isDirectory && file.name.startsWith("values-") && File(file, "strings.xml").isFile
+        }!!
+        assertEquals(15, locales.size)
+        locales.forEach { dir ->
+            val strings = stringsByKey(File(dir, "strings.xml"))
+            val missing = newIds.filter { strings[it].isNullOrBlank() }
+            assertTrue("${dir.name} is missing: $missing", missing.isEmpty())
+        }
+    }
+
+    @Test
+    fun everyWarningTemplateIsTranslatedInEveryLocale() {
+        val defaultStrings = stringsByKey(File(resDir(), "values/strings.xml"))
+        val templates = defaultStrings.filterKeys { it.startsWith("ui_t_warn_") }
+        assertEquals(16, templates.size)
+        templates.forEach { (id, text) -> assertTrue("$id should hold %d", text.contains("%d")) }
+        val locales = resDir().listFiles { file ->
+            file.isDirectory && file.name.startsWith("values-") && File(file, "strings.xml").isFile
+        }!!
+        locales.forEach { dir ->
+            val strings = stringsByKey(File(dir, "strings.xml"))
+            templates.forEach { (id, english) ->
+                val translated = strings[id]
+                assertTrue("${dir.name} should hold $id with %d", !translated.isNullOrBlank() && translated.contains("%d"))
+                assertTrue("${dir.name} copies $id from English", translated != english)
+            }
+        }
+    }
+
+    @Test
+    fun everySmartRuleSummaryStringIsTranslatedInEveryLocale() {
+        val defaultStrings = stringsByKey(File(resDir(), "values/strings.xml"))
+        val phraseIds = (261..266).map { "ui_%04d".format(it) }
+        val templates = defaultStrings.filterKeys { it.startsWith("ui_t_rule_") }
+        assertEquals(9, templates.size)
+        templates.forEach { (id, text) -> assertTrue("$id should hold %1\$s", text.contains("%1\$s")) }
+        assertTrue(defaultStrings.getValue("ui_t_rule_min_range").contains("%2\$s"))
+        val locales = resDir().listFiles { file ->
+            file.isDirectory && file.name.startsWith("values-") && File(file, "strings.xml").isFile
+        }!!
+        assertEquals(15, locales.size)
+        locales.forEach { dir ->
+            val strings = stringsByKey(File(dir, "strings.xml"))
+            phraseIds.forEach { id ->
+                val translated = strings[id]
+                assertTrue("${dir.name} is missing $id", !translated.isNullOrBlank())
+                assertTrue("${dir.name} copies $id from English", translated != defaultStrings[id])
+            }
+            templates.forEach { (id, _) ->
+                val translated = strings[id]
+                assertTrue("${dir.name} should hold $id with %1\$s", !translated.isNullOrBlank() && translated.contains("%1\$s"))
+            }
+            assertTrue("${dir.name} should hold %2\$s in ui_t_rule_min_range", strings.getValue("ui_t_rule_min_range").contains("%2\$s"))
         }
     }
 

@@ -14,6 +14,9 @@ import app.nacre.player.playlist.sanitizeSmartRules
 import app.nacre.player.playlist.smartPlaylistTracks
 import app.nacre.player.playlist.smartRuleSummary
 import app.nacre.player.playlist.updateSmartRules
+import app.nacre.player.ui.uiCountPatterns
+import app.nacre.player.ui.uiPhrasePatterns
+import app.nacre.player.ui.uiTextIds
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertSame
@@ -209,6 +212,39 @@ class SmartPlaylistLogicTest {
         )
         assertEquals("5 min or shorter", smartRuleSummary(SmartRules(maxDurationSec = 300)))
         assertEquals("Added in the last day · by Recently added", smartRuleSummary(SmartRules(addedWithinDays = 1, sort = SmartSort.Recent)))
+    }
+
+    @Test
+    fun everyRuleSummaryPartHasATranslationTemplate() {
+        val samples = listOf(
+            SmartRules(),
+            SmartRules(
+                artist = "Wolves",
+                genre = "Rock",
+                album = "Night Sky",
+                title = "Moon",
+                likedOnly = true,
+                minDurationSec = 180,
+                maxDurationSec = 360,
+                addedWithinDays = 30,
+                limit = 25,
+                sort = SmartSort.Artist,
+            ),
+            SmartRules(minDurationSec = 5_430, sort = SmartSort.Longest),
+            SmartRules(maxDurationSec = 300),
+            SmartRules(addedWithinDays = 1, sort = SmartSort.Recent),
+            SmartRules(minDurationSec = 60, sort = SmartSort.Recent),
+            SmartRules(limit = 10, sort = SmartSort.Longest),
+        )
+        assertEquals(9, uiPhrasePatterns.size)
+        samples.forEach { rules ->
+            smartRuleSummary(rules).split(" \u00b7 ").forEach { part ->
+                val known = part in uiTextIds ||
+                    uiCountPatterns.any { (pattern, _) -> pattern.matches(part) } ||
+                    uiPhrasePatterns.any { (pattern, _) -> pattern.matches(part) }
+                assertTrue("\"$part\" has no translation template", known)
+            }
+        }
     }
 
     // --- Saved smart playlists --------------------------------------------------------

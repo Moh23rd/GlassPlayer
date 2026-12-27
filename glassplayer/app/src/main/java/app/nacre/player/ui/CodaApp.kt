@@ -55,6 +55,7 @@ import app.nacre.player.library.trackArtistLinks
 import app.nacre.player.library.visibleTracks
 import app.nacre.player.mixes.dailyMix
 import app.nacre.player.mixes.yourMix
+import app.nacre.player.playback.LoudnessAnalysis
 import app.nacre.player.player.PlayerController
 import app.nacre.player.playlist.Playlist
 import app.nacre.player.playlist.PlaylistStore
@@ -115,6 +116,11 @@ sealed interface CodaSheetState {
     data object HiddenFolders : CodaSheetState
     data object AudioOutput : CodaSheetState
     data object Backup : CodaSheetState
+    data object Sound : CodaSheetState
+    data class EditPlaylist(val id: String) : CodaSheetState
+    data class SmartPlaylist(val id: String?) : CodaSheetState
+    data class SongInfo(val track: Track) : CodaSheetState
+    data class TagEditor(val track: Track) : CodaSheetState
 }
 
 /**
@@ -175,6 +181,7 @@ class CodaController(
             val visible = visibleTracks(fresh, AppSettings.excludedFoldersState)
             LibraryCache.tracks = visible
             tracks = visible
+            LoudnessAnalysis.notifyLibraryLoaded()
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -501,6 +508,8 @@ private fun SheetBody(controller: CodaController, state: CodaSheetState) {
             }
             SheetAction(CodaIcons.Album, "Go to album") { controller.sheet = null; controller.openAlbum(track) }
             SheetAction(CodaIcons.Artist, "Go to artist") { controller.sheet = null; controller.openArtist(track) }
+            SheetAction(CodaIcons.Pencil, "Edit tags") { controller.sheet = CodaSheetState.TagEditor(track) }
+            SheetAction(CodaIcons.Stats, "Song info") { controller.sheet = CodaSheetState.SongInfo(track) }
         }
         is CodaSheetState.NowPlayingMore -> {
             val track = state.track
@@ -517,6 +526,8 @@ private fun SheetBody(controller: CodaController, state: CodaSheetState) {
             SheetAction(CodaIcons.Moon, "Sleep timer") { controller.sheet = CodaSheetState.SleepTimer }
             SheetAction(CodaIcons.Album, "Go to album") { controller.sheet = null; controller.showNowPlaying = false; controller.openAlbum(track) }
             SheetAction(CodaIcons.Artist, "Go to artist") { controller.sheet = null; controller.showNowPlaying = false; controller.openArtist(track) }
+            SheetAction(CodaIcons.Pencil, "Edit tags") { controller.sheet = CodaSheetState.TagEditor(track) }
+            SheetAction(CodaIcons.Stats, "Song info") { controller.sheet = CodaSheetState.SongInfo(track) }
         }
         is CodaSheetState.AddToPlaylist -> {
             val track = state.track
@@ -564,6 +575,11 @@ private fun SheetBody(controller: CodaController, state: CodaSheetState) {
         CodaSheetState.HiddenFolders -> HiddenFoldersSheet(controller)
         CodaSheetState.AudioOutput -> AudioOutputSheet(controller)
         CodaSheetState.Backup -> BackupSheet(controller)
+        CodaSheetState.Sound -> SoundSheet(controller)
+        is CodaSheetState.EditPlaylist -> EditPlaylistSheet(controller, state.id)
+        is CodaSheetState.SmartPlaylist -> SmartPlaylistSheet(controller, state.id)
+        is CodaSheetState.SongInfo -> SongInfoSheet(controller, state.track)
+        is CodaSheetState.TagEditor -> TagEditorSheet(controller, state.track)
         is CodaSheetState.AlbumMenu -> {
             val album = remember(state.key, controller.tracks, controller.parsing) {
                 groupAlbums(controller.tracks, controller.parsing).firstOrNull { it.key == state.key }
@@ -605,6 +621,7 @@ private fun SheetBody(controller: CodaController, state: CodaSheetState) {
                 list.forEach { player.addToQueue(it) }
                 controller.sheet = null
             }
+            SheetAction(CodaIcons.Pencil, "Edit playlist") { controller.sheet = CodaSheetState.EditPlaylist(playlist.id) }
             SheetAction(CodaIcons.Trash, "Delete playlist", destructive = true) {
                 PlaylistStore.delete(context, playlist.id)
                 controller.sheet = null

@@ -52,6 +52,8 @@ import app.nacre.player.library.groupAlbums
 import app.nacre.player.library.groupArtists
 import app.nacre.player.library.groupGenres
 import app.nacre.player.library.sortTracks
+import app.nacre.player.playlist.PlaylistStore
+import app.nacre.player.playlist.buildPlaylistImport
 import app.nacre.player.playlist.playlistSubtitle
 import app.nacre.player.playlist.playlistTracks
 import app.nacre.player.playlist.smartPlaylistTracks
@@ -531,6 +533,8 @@ fun SmartPlaylistScreen(controller: CodaController, id: String) {
                 CircleButton(CodaIcons.Shuffle, onClick = { controller.shuffle(tracks) }, background = colors.surface, size = 46.dp, iconSize = 20.dp)
                 Spacer(Modifier.width(12.dp))
                 PlayPill("Play", onClick = { controller.playAll(tracks) }, icon = CodaFilledIcons.Play, background = colors.text, foreground = colors.background)
+                Spacer(Modifier.width(12.dp))
+                CircleButton(CodaIcons.Pencil, onClick = { controller.sheet = CodaSheetState.SmartPlaylist(smart.id) }, background = colors.surface, size = 46.dp, iconSize = 20.dp)
             }
             Spacer(Modifier.height(16.dp))
             if (tracks.isEmpty()) EmptyState(CodaIcons.Shuffle, "No songs match the rules", "Edit the smart playlist to widen its rules.")
@@ -646,6 +650,34 @@ fun CollectionScreen(controller: CodaController, kind: CollectionKind) {
     val stats = controller.stats
     val parsing = controller.parsing
     val hasMini = controller.player.currentTrack != null
+    val pickContext = controller.context
+    val pickScope = rememberCoroutineScope()
+    var importMessage by remember { mutableStateOf<String?>(null) }
+    val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            pickScope.launch {
+                val picked = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    runCatching {
+                        val text = pickContext.contentResolver.openInputStream(uri)
+                            ?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
+                        text to pickedFileName(pickContext, uri)
+                    }.getOrNull()
+                }
+                if (picked == null) {
+                    importMessage = "The playlist could not be imported."
+                } else {
+                    val result = buildPlaylistImport(picked.first, picked.second, controller.tracks)
+                    if (result.error == null && result.hasMatches) {
+                        val created = PlaylistStore.create(pickContext, result.name, result.matched.map { it.id })
+                        importMessage = null
+                        controller.open(CodaDetail.Playlist(created.id))
+                    } else {
+                        importMessage = if (result.error != null) "The playlist could not be imported." else "No songs in this list match your library."
+                    }
+                }
+            }
+        }
+    }
 
     if (kind == CollectionKind.Albums || kind == CollectionKind.Artists || kind == CollectionKind.Playlists) {
         PageScroll(bottomPad = chromeClearance(hasMini)) {
@@ -718,10 +750,25 @@ fun CollectionScreen(controller: CodaController, kind: CollectionKind) {
                             }
                         }
                     }
-                    Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 16.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(14.dp),
+                    ) {
                         CircleButton(CodaIcons.Plus, onClick = { controller.sheet = CodaSheetState.NewPlaylist(null) }, background = colors.surface, size = 34.dp, iconSize = 18.dp)
-                        Spacer(Modifier.width(10.dp))
                         CodaText("New playlist", style = CodaType.TrackTitle, color = colors.accent, modifier = Modifier.tap { controller.sheet = CodaSheetState.NewPlaylist(null) })
+                        Spacer(Modifier.width(6.dp))
+                        CircleButton(CodaIcons.UploadSimple, onClick = { importLauncher.launch(arrayOf("*/*")) }, background = colors.surface, size = 34.dp, iconSize = 18.dp)
+                        CodaText("Import playlist", style = CodaType.TrackTitle, color = colors.accent, modifier = Modifier.tap { importLauncher.launch(arrayOf("*/*")) })
+                    }
+                    val importNote = importMessage
+                    if (importNote != null) {
+                        CodaText(
+                            importNote,
+                            style = CodaType.Secondary,
+                            color = colors.accent,
+                            modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 8.dp),
+                        )
                     }
                 }
             }
@@ -820,6 +867,19 @@ fun CollectionScreen(controller: CodaController, kind: CollectionKind) {
             }
         }
     }
+}
+
+/** The display name of a picked document, for the playlist name of an import. */
+private fun pickedFileName(context: android.content.Context, uri: android.net.Uri): String {
+    runCatching {
+        context.contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+            if (cursor.moveToFirst()) {
+                val name = cursor.getString(0)
+                if (!name.isNullOrBlank()) return name
+            }
+        }
+    }
+    return uri.lastPathSegment.orEmpty().substringAfterLast('/')
 }
 
 private data class PlaylistCell(

@@ -88,3 +88,16 @@ fun encodeEqBands(levelsMb: List<Short>): String = levelsMb.joinToString(",")
 /** Reads band levels written by [encodeEqBands]. Bad pieces are skipped. */
 fun decodeEqBands(text: String?): List<Short> =
     text.orEmpty().split(',').mapNotNull { it.trim().toShortOrNull() }
+
+/** The chip index in [eqPresetNames] for a saved [preset]: 0 is Custom, device preset i sits at i + 1. */
+fun eqPresetChipIndex(preset: Int): Int {
+    val clean = sanitizeEqPreset(preset)
+    return if (clean == EQ_PRESET_CUSTOM) 0 else clean + 1
+}
+
+/** The preset index for a chip in [eqPresetNames]: chip 0 is Custom, any other chip is device preset (chip - 1). */
+fun eqPresetForChip(chip: Int): Int = if (chip <= 0) EQ_PRESET_CUSTOM else chip - 1
+
+/** One equaliser band step: [levelMb] moved by [steps] steps of 1 dB, snapped and clamped to the device range. */
+fun eqSteppedLevel(levelMb: Int, steps: Int, minMb: Int, maxMb: Int): Short =
+    snapEqLevel((levelMb + steps * EQ_LEVEL_STEP_MB).toFloat(), minMb, maxMb)

@@ -22,6 +22,7 @@ import app.nacre.player.bookmarks.BookmarkStore
 import app.nacre.player.info.ExperimentalStore
 import app.nacre.player.library.ArtCache
 import app.nacre.player.lyrics.ImportedLyricsStore
+import app.nacre.player.playback.LoudnessAnalysis
 import app.nacre.player.playback.PlaybackService
 import app.nacre.player.player.PlayerController
 import app.nacre.player.playlist.PlaylistStore
@@ -62,6 +63,7 @@ class MainActivity : ComponentActivity() {
         LikedStore.load(applicationContext)
         PlaylistStore.load(applicationContext)
         LoudnessStore.load(applicationContext)
+        LoudnessAnalysis.setChargingWatch(applicationContext, AppSettings.analyzeWhileCharging(applicationContext))
         StatsStore.load(applicationContext)
         BookmarkStore.load(applicationContext)
         ImportedLyricsStore.ensureLoaded(applicationContext)
