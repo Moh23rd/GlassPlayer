@@ -85,148 +85,148 @@ fun SearchScreen(controller: CodaController) {
         ScrollEdgeBlur(visible = scrolled, bandHeight = topPad + HEADER_EXTRA.dp, modifier = Modifier.fillMaxSize()) {
             // Results keep a comfortable measure in the middle on tablets and wide screens.
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-            if (query.isBlank()) {
-                Column(Modifier.widthIn(max = 680.dp).fillMaxWidth().fillMaxHeight().verticalScroll(emptyScroll).padding(top = topPad)) {
-                    if (history.isNotEmpty()) {
-                        SectionHeader(
-                            title = "Recent Searches",
-                            trailing = {
-                                CodaText(
-                                    "Clear",
-                                    style = CodaType.Secondary,
-                                    color = colors.accent,
-                                    modifier = Modifier.clip(RoundedCornerShape(8.dp)).tap {
-                                        runCatching { AppSettings.clearSearchHistory(context) }
-                                    },
-                                )
-                            },
-                        )
-                        FlowRow(
-                            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            history.forEach { term ->
-                                CodaChip(term, onClick = { query = term; commit() })
-                            }
-                        }
-                    }
-                    val genres = remember(tracks) { groupGenres(tracks) }
-                    if (genres.isNotEmpty()) {
-                        SectionHeader(title = "Browse by Genre")
-                        FlowRow(
-                            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            genres.take(14).forEach { genre ->
-                                CodaChip(genre.name, onClick = { controller.open(CodaDetail.Genre(genre.name)) })
-                            }
-                        }
-                    }
-                    if (history.isEmpty() && genres.isEmpty()) {
-                        EmptyState(CodaIcons.Search, "Find your music", "Search by song, artist, album, genre or playlist.")
-                    }
-                }
-            } else {
-                LazyColumn(
-                    state = resultsState,
-                    modifier = Modifier.widthIn(max = 680.dp).fillMaxWidth().fillMaxHeight(),
-                    contentPadding = PaddingValues(top = topPad, bottom = 56.dp),
-                ) {
-                    if (results.isEmpty) {
-                        item {
-                            EmptyState(CodaIcons.Search, "No results for \u201C${query.trim()}\u201D", "Check the spelling or try a different word.")
-                        }
-                    }
-                    if (results.songs.isNotEmpty()) {
-                        item { SectionHeader(title = "Songs") }
-                        item {
-                            Column(Modifier.padding(horizontal = 8.dp)) {
-                                results.songs.take(20).forEach { track ->
-                                    TrackRow(
-                                        track = track,
-                                        onClick = {
-                                            commit()
-                                            controller.play(track, results.songs)
-                                        },
-                                        isActive = controller.player.currentTrack?.id == track.id,
-                                        onMore = {
-                                            commit()
-                                            controller.sheet = CodaSheetState.TrackMenu(track)
+                if (query.isBlank()) {
+                    Column(Modifier.widthIn(max = 680.dp).fillMaxWidth().fillMaxHeight().verticalScroll(emptyScroll).padding(top = topPad)) {
+                        if (history.isNotEmpty()) {
+                            SectionHeader(
+                                title = "Recent Searches",
+                                trailing = {
+                                    CodaText(
+                                        "Clear",
+                                        style = CodaType.Secondary,
+                                        color = colors.accent,
+                                        modifier = Modifier.clip(RoundedCornerShape(8.dp)).tap {
+                                            runCatching { AppSettings.clearSearchHistory(context) }
                                         },
                                     )
-                                }
-                            }
-                        }
-                    }
-                    if (results.albums.isNotEmpty()) {
-                        item { SectionHeader(title = "Albums") }
-                        item {
-                            ShelfRow {
-                                items(results.albums, key = { it.key }) { album ->
-                                    AlbumShelfCard(album, onClick = { commit(); controller.open(CodaDetail.Album(album.key)) }, width = 140.dp)
-                                }
-                            }
-                        }
-                    }
-                    if (results.artists.isNotEmpty()) {
-                        item { SectionHeader(title = "Artists") }
-                        items(results.artists, key = { it.name }) { artist ->
-                            Row(
-                                modifier = Modifier.fillMaxWidth().tap { commit(); controller.open(CodaDetail.Artist(artist.name)) }.padding(horizontal = 20.dp, vertical = 8.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(14.dp),
-                            ) {
-                                ArtworkImage(rememberArtistArt(artist.name, artist.tracks.firstOrNull(), 160), Modifier.size(52.dp), shape = CircleShape, seed = artist.name, glyph = CodaIcons.User, glyphSize = 20.dp)
-                                Column(Modifier.weight(1f)) {
-                                    CodaText(artist.name, style = CodaType.CardTitle, maxLines = 1)
-                                    CodaText("${songsLabel(artist.tracks.size)} · ${albumsLabel(artist.albumCount)}", style = CodaType.Secondary.copy(fontSize = 13.sp), color = colors.textSecondary, maxLines = 1)
-                                }
-                                CodaIcon(CodaIcons.ChevronRight, colors.textTertiary, size = 18.dp)
-                            }
-                        }
-                    }
-                    if (results.genres.isNotEmpty()) {
-                        item { SectionHeader(title = "Genres") }
-                        item {
+                                },
+                            )
                             FlowRow(
                                 modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                                 verticalArrangement = Arrangement.spacedBy(8.dp),
                             ) {
-                                results.genres.forEach { genre ->
-                                    CodaChip(genre.name, onClick = { commit(); controller.open(CodaDetail.Genre(genre.name)) })
+                                history.forEach { term ->
+                                    CodaChip(term, onClick = { query = term; commit() })
                                 }
                             }
                         }
-                    }
-                    if (results.playlists.isNotEmpty()) {
-                        item { SectionHeader(title = "Playlists") }
-                        items(results.playlists) { name ->
-                            val regular = playlists.firstOrNull { it.name == name }
-                            val smartOne = smart.firstOrNull { it.name == name }
-                            Row(
-                                modifier = Modifier.fillMaxWidth().tap {
-                                    commit()
-                                    when {
-                                        regular != null -> controller.open(CodaDetail.Playlist(regular.id))
-                                        smartOne != null -> controller.open(CodaDetail.Smart(smartOne.id))
-                                    }
-                                }.padding(horizontal = 20.dp, vertical = 10.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        val genres = remember(tracks) { groupGenres(tracks) }
+                        if (genres.isNotEmpty()) {
+                            SectionHeader(title = "Browse by Genre")
+                            FlowRow(
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp),
                             ) {
-                                Box(Modifier.size(44.dp).clip(RoundedCornerShape(10.dp)).background(colors.accentSoft), contentAlignment = Alignment.Center) {
-                                    CodaIcon(if (smartOne != null) CodaIcons.Shuffle else CodaIcons.List, colors.accent, size = 20.dp)
+                                genres.take(14).forEach { genre ->
+                                    CodaChip(genre.name, onClick = { controller.open(CodaDetail.Genre(genre.name)) })
                                 }
-                                CodaText(name, style = CodaType.TrackTitle, maxLines = 1, modifier = Modifier.weight(1f))
-                                CodaIcon(CodaIcons.ChevronRight, colors.textTertiary, size = 18.dp)
+                            }
+                        }
+                        if (history.isEmpty() && genres.isEmpty()) {
+                            EmptyState(CodaIcons.Search, "Find your music", "Search by song, artist, album, genre or playlist.")
+                        }
+                    }
+                } else {
+                    LazyColumn(
+                        state = resultsState,
+                        modifier = Modifier.widthIn(max = 680.dp).fillMaxWidth().fillMaxHeight(),
+                        contentPadding = PaddingValues(top = topPad, bottom = 56.dp),
+                    ) {
+                        if (results.isEmpty) {
+                            item {
+                                EmptyState(CodaIcons.Search, "No results for \u201C${query.trim()}\u201D", "Check the spelling or try a different word.")
+                            }
+                        }
+                        if (results.songs.isNotEmpty()) {
+                            item { SectionHeader(title = "Songs") }
+                            item {
+                                Column(Modifier.padding(horizontal = 8.dp)) {
+                                    results.songs.take(20).forEach { track ->
+                                        TrackRow(
+                                            track = track,
+                                            onClick = {
+                                                commit()
+                                                controller.play(track, results.songs)
+                                            },
+                                            isActive = controller.player.currentTrack?.id == track.id,
+                                            onMore = {
+                                                commit()
+                                                controller.sheet = CodaSheetState.TrackMenu(track)
+                                            },
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                        if (results.albums.isNotEmpty()) {
+                            item { SectionHeader(title = "Albums") }
+                            item {
+                                ShelfRow {
+                                    items(results.albums, key = { it.key }) { album ->
+                                        AlbumShelfCard(album, onClick = { commit(); controller.open(CodaDetail.Album(album.key)) }, width = 140.dp)
+                                    }
+                                }
+                            }
+                        }
+                        if (results.artists.isNotEmpty()) {
+                            item { SectionHeader(title = "Artists") }
+                            items(results.artists, key = { it.name }) { artist ->
+                                Row(
+                                    modifier = Modifier.fillMaxWidth().tap { commit(); controller.open(CodaDetail.Artist(artist.name)) }.padding(horizontal = 20.dp, vertical = 8.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                                ) {
+                                    ArtworkImage(rememberArtistArt(artist.name, artist.tracks.firstOrNull(), 160), Modifier.size(52.dp), shape = CircleShape, seed = artist.name, glyph = CodaIcons.User, glyphSize = 20.dp)
+                                    Column(Modifier.weight(1f)) {
+                                        CodaText(artist.name, style = CodaType.CardTitle, maxLines = 1)
+                                        CodaText("${songsLabel(artist.tracks.size)} · ${albumsLabel(artist.albumCount)}", style = CodaType.Secondary.copy(fontSize = 13.sp), color = colors.textSecondary, maxLines = 1)
+                                    }
+                                    CodaIcon(CodaIcons.ChevronRight, colors.textTertiary, size = 18.dp)
+                                }
+                            }
+                        }
+                        if (results.genres.isNotEmpty()) {
+                            item { SectionHeader(title = "Genres") }
+                            item {
+                                FlowRow(
+                                    modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                                ) {
+                                    results.genres.forEach { genre ->
+                                        CodaChip(genre.name, onClick = { commit(); controller.open(CodaDetail.Genre(genre.name)) })
+                                    }
+                                }
+                            }
+                        }
+                        if (results.playlists.isNotEmpty()) {
+                            item { SectionHeader(title = "Playlists") }
+                            items(results.playlists) { name ->
+                                val regular = playlists.firstOrNull { it.name == name }
+                                val smartOne = smart.firstOrNull { it.name == name }
+                                Row(
+                                    modifier = Modifier.fillMaxWidth().tap {
+                                        commit()
+                                        when {
+                                            regular != null -> controller.open(CodaDetail.Playlist(regular.id))
+                                            smartOne != null -> controller.open(CodaDetail.Smart(smartOne.id))
+                                        }
+                                    }.padding(horizontal = 20.dp, vertical = 10.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                ) {
+                                    Box(Modifier.size(44.dp).clip(RoundedCornerShape(10.dp)).background(colors.accentSoft), contentAlignment = Alignment.Center) {
+                                        CodaIcon(if (smartOne != null) CodaIcons.Shuffle else CodaIcons.List, colors.accent, size = 20.dp)
+                                    }
+                                    CodaText(name, style = CodaType.TrackTitle, maxLines = 1, modifier = Modifier.weight(1f))
+                                    CodaIcon(CodaIcons.ChevronRight, colors.textTertiary, size = 18.dp)
+                                }
                             }
                         }
                     }
                 }
-            }
             }
         }
         // Pinned top bar: the results scroll under it and blur as they pass.

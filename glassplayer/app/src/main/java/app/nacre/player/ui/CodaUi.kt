@@ -420,12 +420,12 @@ fun CodaSheet(content: @Composable ColumnScope.() -> Unit) {
             // When one sheet hands over to a shorter or taller body, the panel height glides.
             .animateContentSize(animationSpec = CodaMotion.settle(stiffness = 420f)),
     ) {
-        Box(Modifier.fillMaxWidth().padding(top = 8.dp), contentAlignment = Alignment.Center) {
+        // The handle stays put while the rows scroll inside the panel.
+        Box(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 16.dp), contentAlignment = Alignment.Center) {
             Box(Modifier.width(38.dp).height(5.dp).clip(RoundedCornerShape(50)).background(colors.textTertiary))
         }
-        Box(Modifier.height(8.dp))
         Column(
-            modifier = Modifier.fillMaxWidth().verticalScroll(scroll).padding(top = 8.dp, bottom = 18.dp),
+            modifier = Modifier.fillMaxWidth().verticalScroll(scroll).padding(bottom = 18.dp),
             content = content,
         )
     }

@@ -101,114 +101,114 @@ fun SettingsScreen(controller: CodaController) {
         ScrollEdgeBlur(visible = scroll.value > 0, bandHeight = topPad + 16.dp, modifier = Modifier.fillMaxSize()) {
             // On tablets and wide screens the page keeps a comfortable reading width in the middle.
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-            Column(Modifier.widthIn(max = 640.dp).fillMaxWidth().fillMaxHeight().verticalScroll(scroll).padding(top = topPad, bottom = navigationBarHeight())) {
-                ProfileCard(controller)
+                Column(Modifier.widthIn(max = 640.dp).fillMaxWidth().fillMaxHeight().verticalScroll(scroll).padding(top = topPad, bottom = navigationBarHeight())) {
+                    ProfileCard(controller)
 
-                SettingsSection("Appearance")
-                SettingsCard {
-                    ThemePicker(selected = AppSettings.themeModeState, onPick = { AppSettings.setThemeMode(context, it) })
-                    SettingsDivider()
-                    SettingsRow("Accent colour", detail = AppSettings.accentColorState.label, onClick = { controller.sheet = CodaSheetState.AccentColor })
-                    SettingsDivider()
-                    SettingsRow("Language", detail = AppLocaleStore.current(context).nativeName, onClick = { controller.sheet = CodaSheetState.Language })
-                }
-
-                SettingsSection("Playback")
-                SettingsCard {
-                    SettingsToggle("Keep screen awake", keepAwake, detail = "While music plays") { AppSettings.setKeepScreenAwake(context, it) }
-                    SettingsDivider()
-                    SettingsToggle("Skip silence", skipSilence, detail = "Jump over quiet parts") { value ->
-                        player.setSkipSilence(value)
+                    SettingsSection("Appearance")
+                    SettingsCard {
+                        ThemePicker(selected = AppSettings.themeModeState, onPick = { AppSettings.setThemeMode(context, it) })
+                        SettingsDivider()
+                        SettingsRow("Accent colour", detail = AppSettings.accentColorState.label, onClick = { controller.sheet = CodaSheetState.AccentColor })
+                        SettingsDivider()
+                        SettingsRow("Language", detail = AppLocaleStore.current(context).nativeName, onClick = { controller.sheet = CodaSheetState.Language })
                     }
-                    SettingsDivider()
-                    SettingsToggle("Shuffle stays on after restart", shufflePersistent) { player.updateShufflePersistent(it) }
-                    SettingsDivider()
-                    SettingsToggle("Keep the played songs in the queue", queueHistory) { value ->
-                        player.updateHistoryEnabled(value)
-                    }
-                    SettingsDivider()
-                    SettingsToggle(
-                        label = "Haptic feedback",
-                        checked = hapticFeedback,
-                        detail = "Soft ticks on taps and gestures",
-                    ) { AppSettings.setHapticFeedback(context, it) }
-                    SettingsDivider()
-                    SettingsToggle(
-                        label = "Rhythm haptics",
-                        checked = hapticsState == RhythmHapticsState.On,
-                        detail = if (hapticsState == RhythmHapticsState.Unsupported) "Not supported on this phone" else "Vibrate with the music",
-                        enabled = hapticsState != RhythmHapticsState.Unsupported,
-                    ) { value -> player.setRhythmHaptics(value) }
-                    SettingsDivider()
-                    SettingsRow("Playback tools", onClick = { controller.sheet = CodaSheetState.PlaybackTools })
-                    SettingsDivider()
-                    SettingsRow("Sound", detail = "Equaliser, ReplayGain, loudness", onClick = { controller.sheet = CodaSheetState.Sound })
-                }
 
-                SettingsSection("Library")
-                SettingsCard {
-                    SettingsToggle("Listening stats", listeningStats, detail = "Builds Top Songs and Recently Played") { value ->
-                        StatsStore.setEnabled(context, value)
-                    }
-                    SettingsDivider()
-                    SettingsRow("Refresh library", detail = songsLabel(controller.tracks.size), onClick = { controller.requestLibrary() })
-                    SettingsDivider()
-                    SettingsRow("Hidden folders", detail = if (hiddenFolders == 0) null else "$hiddenFolders hidden", onClick = { controller.sheet = CodaSheetState.HiddenFolders })
-                    SettingsDivider()
-                    SettingsRow("Backup and restore", onClick = { controller.sheet = CodaSheetState.Backup })
-                }
-
-                SettingsSection("About")
-                SettingsCard {
-                    CollapsibleRow(label = "About Nacre", detail = localizedTemplate(R.string.ui_t_version, versionName), expanded = aboutOpen, onToggle = { aboutOpen = !aboutOpen }) {
-                        CodaText(
-                            "A local music player for the audio files on this phone. Playlists, likes, lyrics, stats and settings stay on the device.",
-                            style = CodaType.Secondary,
-                            color = colors.textSecondary,
-                            modifier = Modifier.padding(bottom = 6.dp),
-                        )
-                        Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                            CodaText("Offline only", style = CodaType.Body, modifier = Modifier.weight(1f))
-                            CodaText("No network access", style = CodaType.Body.copy(fontSize = 15.sp), color = colors.textSecondary)
+                    SettingsSection("Playback")
+                    SettingsCard {
+                        SettingsToggle("Keep screen awake", keepAwake, detail = "While music plays") { AppSettings.setKeepScreenAwake(context, it) }
+                        SettingsDivider()
+                        SettingsToggle("Skip silence", skipSilence, detail = "Jump over quiet parts") { value ->
+                            player.setSkipSilence(value)
                         }
+                        SettingsDivider()
+                        SettingsToggle("Shuffle stays on after restart", shufflePersistent) { player.updateShufflePersistent(it) }
+                        SettingsDivider()
+                        SettingsToggle("Keep the played songs in the queue", queueHistory) { value ->
+                            player.updateHistoryEnabled(value)
+                        }
+                        SettingsDivider()
+                        SettingsToggle(
+                            label = "Haptic feedback",
+                            checked = hapticFeedback,
+                            detail = "Soft ticks on taps and gestures",
+                        ) { AppSettings.setHapticFeedback(context, it) }
+                        SettingsDivider()
+                        SettingsToggle(
+                            label = "Rhythm haptics",
+                            checked = hapticsState == RhythmHapticsState.On,
+                            detail = if (hapticsState == RhythmHapticsState.Unsupported) "Not supported on this phone" else "Vibrate with the music",
+                            enabled = hapticsState != RhythmHapticsState.Unsupported,
+                        ) { value -> player.setRhythmHaptics(value) }
+                        SettingsDivider()
+                        SettingsRow("Playback tools", onClick = { controller.sheet = CodaSheetState.PlaybackTools })
+                        SettingsDivider()
+                        SettingsRow("Sound", detail = "Equaliser, ReplayGain, loudness", onClick = { controller.sheet = CodaSheetState.Sound })
                     }
-                    SettingsDivider()
-                    CollapsibleRow(label = "Changelog", expanded = changelogOpen, onToggle = { changelogOpen = !changelogOpen }) {
-                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            APP_CHANGELOG.forEach { entry ->
-                                Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                        CodaText(localizedTemplate(R.string.ui_t_version, entry.version), style = CodaType.CardTitle)
-                                        CodaText(entry.date, style = CodaType.Caption, color = colors.textSecondary)
-                                    }
-                                    entry.highlights.forEach { line ->
-                                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                            CodaText("•", style = CodaType.Secondary, color = colors.textSecondary)
-                                            CodaText(line, style = CodaType.Secondary, color = colors.textSecondary, modifier = Modifier.weight(1f))
+
+                    SettingsSection("Library")
+                    SettingsCard {
+                        SettingsToggle("Listening stats", listeningStats, detail = "Builds Top Songs and Recently Played") { value ->
+                            StatsStore.setEnabled(context, value)
+                        }
+                        SettingsDivider()
+                        SettingsRow("Refresh library", detail = songsLabel(controller.tracks.size), onClick = { controller.requestLibrary() })
+                        SettingsDivider()
+                        SettingsRow("Hidden folders", detail = if (hiddenFolders == 0) null else "$hiddenFolders hidden", onClick = { controller.sheet = CodaSheetState.HiddenFolders })
+                        SettingsDivider()
+                        SettingsRow("Backup and restore", onClick = { controller.sheet = CodaSheetState.Backup })
+                    }
+
+                    SettingsSection("About")
+                    SettingsCard {
+                        CollapsibleRow(label = "About Nacre", detail = localizedTemplate(R.string.ui_t_version, versionName), expanded = aboutOpen, onToggle = { aboutOpen = !aboutOpen }) {
+                            CodaText(
+                                "A local music player for the audio files on this phone. Playlists, likes, lyrics, stats and settings stay on the device.",
+                                style = CodaType.Secondary,
+                                color = colors.textSecondary,
+                                modifier = Modifier.padding(bottom = 6.dp),
+                            )
+                            Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                                CodaText("Offline only", style = CodaType.Body, modifier = Modifier.weight(1f))
+                                CodaText("No network access", style = CodaType.Body.copy(fontSize = 15.sp), color = colors.textSecondary)
+                            }
+                        }
+                        SettingsDivider()
+                        CollapsibleRow(label = "Changelog", expanded = changelogOpen, onToggle = { changelogOpen = !changelogOpen }) {
+                            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                APP_CHANGELOG.forEach { entry ->
+                                    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                            CodaText(localizedTemplate(R.string.ui_t_version, entry.version), style = CodaType.CardTitle)
+                                            CodaText(entry.date, style = CodaType.Caption, color = colors.textSecondary)
+                                        }
+                                        entry.highlights.forEach { line ->
+                                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                                CodaText("•", style = CodaType.Secondary, color = colors.textSecondary)
+                                                CodaText(line, style = CodaType.Secondary, color = colors.textSecondary, modifier = Modifier.weight(1f))
+                                            }
                                         }
                                     }
                                 }
                             }
                         }
-                    }
-                    SettingsDivider()
-                    CollapsibleRow(label = "Open-source licences", expanded = licencesOpen, onToggle = { licencesOpen = !licencesOpen }) {
-                        APP_LICENCES.forEach { licence ->
-                            Row(Modifier.fillMaxWidth().padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                CodaText(licence.name, style = CodaType.TrackTitle, modifier = Modifier.weight(1f))
-                                CodaText(licence.licence.name, style = CodaType.Caption, color = colors.textSecondary)
+                        SettingsDivider()
+                        CollapsibleRow(label = "Open-source licences", expanded = licencesOpen, onToggle = { licencesOpen = !licencesOpen }) {
+                            APP_LICENCES.forEach { licence ->
+                                Row(Modifier.fillMaxWidth().padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                    CodaText(licence.name, style = CodaType.TrackTitle, modifier = Modifier.weight(1f))
+                                    CodaText(licence.licence.name, style = CodaType.Caption, color = colors.textSecondary)
+                                }
                             }
+                            CodaText(
+                                "Icons from Phosphor Icons (MIT licence).",
+                                style = CodaType.Caption,
+                                color = colors.textSecondary,
+                                modifier = Modifier.padding(top = 6.dp),
+                            )
                         }
-                        CodaText(
-                            "Icons from Phosphor Icons (MIT licence).",
-                            style = CodaType.Caption,
-                            color = colors.textSecondary,
-                            modifier = Modifier.padding(top = 6.dp),
-                        )
                     }
+                    Box(Modifier.height(28.dp))
                 }
-                Box(Modifier.height(28.dp))
-            }
             }
         }
         // Header keeps the page colour so scrolled rows never ghost behind the title.

@@ -559,10 +559,6 @@ object AppSettings {
         prefs(context).edit().putBoolean(KEY_KEEP_SCREEN_AWAKE, enabled).apply()
     }
 
-    /** Whether taps and gestures give a soft haptic tick. On by default. */
-    fun hapticFeedback(context: Context): Boolean =
-        prefs(context).getBoolean(KEY_HAPTIC_FEEDBACK, true)
-
     fun setHapticFeedback(context: Context, enabled: Boolean) {
         hapticFeedbackState = enabled
         prefs(context).edit().putBoolean(KEY_HAPTIC_FEEDBACK, enabled).apply()

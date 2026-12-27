@@ -16,6 +16,7 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
@@ -60,6 +61,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -119,6 +121,7 @@ import app.nacre.player.ui.theme.CodaLikeRed
 import app.nacre.player.ui.theme.CodaTheme
 import app.nacre.player.ui.theme.CodaType
 import app.nacre.player.ui.theme.alloStyle
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -144,13 +147,11 @@ fun AnimatedVisibilityScope.NowPlayingOverlay(controller: CodaController) {
     // The layer rises like a sheet: it slides up from the bottom edge with soft rounded
     // top corners and a light shadow under them, then settles flat into the screen.
     // On the way out it drops away again, and the mini player and tab bar rise back in.
+    // The rise curve is shared with the pull-back of an interrupted close, so both keep step.
+    val riseSpec = tween<Float>(520, easing = CodaMotion.Ease)
     val sheet = transition.animateFloat(
         transitionSpec = {
-            if (targetState == EnterExitState.Visible) {
-                tween(520, easing = CodaMotion.Ease)
-            } else {
-                tween(360, easing = CodaMotion.Leave)
-            }
+            if (targetState == EnterExitState.Visible) riseSpec else tween(360, easing = CodaMotion.Leave)
         },
         label = "nowPlayingSheet",
     ) { state -> if (state == EnterExitState.Visible) 1f else 0f }
@@ -161,8 +162,9 @@ fun AnimatedVisibilityScope.NowPlayingOverlay(controller: CodaController) {
     // Swipe down anywhere (clear of scrolling lists and sliders) closes Now Playing,
     // or leaves Lyrics or Queue for the player. The layer follows the finger, then
     // falls away with the release speed or springs back to rest.
-    // Pull distance in px. Each new snap or animation cancels the one before it.
-    val pull = remember { Animatable(0f) }
+    // Pull distance in px. The finger moves it directly; the settle spring, the fall and
+    // the pull-back are animations that write it frame by frame.
+    var pull by remember { mutableFloatStateOf(0f) }
     // True while the lyrics or queue list sits at its top, so a downward drag there
     // pulls the page instead of scrolling.
     var contentTop by remember { mutableStateOf(true) }
@@ -171,17 +173,27 @@ fun AnimatedVisibilityScope.NowPlayingOverlay(controller: CodaController) {
     val density = LocalDensity.current
     val closeAt = with(density) { 110.dp.toPx() }
     val flingAt = with(density) { 700.dp.toPx() }
+    // One motion at a time: a drag, a settle, a fall or a pull-back cancels the one before
+    // it. Drag steps arrive faster than frames, so they set the value directly; a step
+    // queued per event could otherwise catch a spring halfway and leave the sheet stuck.
+    val motionJob = remember { mutableStateOf<Job?>(null) }
+    val startMotion: (suspend () -> Unit) -> Unit = { step ->
+        motionJob.value?.cancel()
+        motionJob.value = scope.launch { step() }
+    }
     val dragBy: (Float) -> Unit = { delta ->
-        scope.launch { pull.snapTo((pull.value + delta).coerceAtLeast(0f)) }
+        motionJob.value?.cancel()
+        pull = (pull + delta).coerceAtLeast(0f)
     }
     // Below the distance: glide back up and rest. Fast flicks close even when short.
     val settleBack: (Float) -> Unit = { velocity ->
-        scope.launch {
-            pull.animateTo(
+        startMotion {
+            animate(
+                initialValue = pull,
                 targetValue = 0f,
-                animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow, visibilityThreshold = 0.5f),
                 initialVelocity = velocity,
-            )
+                animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow, visibilityThreshold = 0.5f),
+            ) { value, _ -> pull = value }
         }
     }
     // Past the distance or flung: run off the bottom edge, then close the layer or
@@ -189,23 +201,24 @@ fun AnimatedVisibilityScope.NowPlayingOverlay(controller: CodaController) {
     val fallAway: (Float) -> Unit = { velocity ->
         val fromPlayer = mode == NowPlayingMode.Player
         if (fromPlayer) CodaHaptics.gesture(hapticView) else CodaHaptics.tick(hapticView)
-        scope.launch {
-            pull.animateTo(
-                targetValue = maxOf(pageHeight.toFloat(), pull.value),
-                animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow, visibilityThreshold = 1f),
+        startMotion {
+            animate(
+                initialValue = pull,
+                targetValue = maxOf(pageHeight.toFloat(), pull),
                 initialVelocity = maxOf(velocity, 0f),
-            )
+                animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow, visibilityThreshold = 1f),
+            ) { value, _ -> pull = value }
             if (fromPlayer) {
                 controller.showNowPlaying = false
             } else {
                 // The layer rests off screen; the player page rises back from the bottom edge.
                 mode = NowPlayingMode.Player
-                pull.animateTo(0f, tween(CodaMotion.SLOW, easing = CodaMotion.Ease))
+                animate(initialValue = pull, targetValue = 0f, animationSpec = tween(CodaMotion.SLOW, easing = CodaMotion.Ease)) { value, _ -> pull = value }
             }
         }
     }
     val releaseDrag: (Float) -> Unit = { velocity ->
-        if (pull.value > closeAt || velocity > flingAt) fallAway(velocity) else settleBack(velocity)
+        if (pull > closeAt || velocity > flingAt) fallAway(velocity) else settleBack(velocity)
     }
     LaunchedEffect(mode) { contentTop = true }
     // System Back on the lyrics or queue page goes to the player page first, like
@@ -213,10 +226,19 @@ fun AnimatedVisibilityScope.NowPlayingOverlay(controller: CodaController) {
     BackHandler(enabled = mode != NowPlayingMode.Player && controller.sheet == null) {
         mode = NowPlayingMode.Player
     }
-    // Reopen during the close animation: the layer returns at once. Close by a button
-    // or Back: stop any drag motion so the layer's exit slide carries it away cleanly.
+    // Close by a button or Back: stop any motion so the sheet's exit slide carries the
+    // layer away cleanly. Reopen during the close: glide the pull back to rest on the rise
+    // curve, so the layer moves on from where it was instead of jumping.
     LaunchedEffect(controller.showNowPlaying) {
-        pull.snapTo(if (controller.showNowPlaying) 0f else pull.value)
+        if (controller.showNowPlaying) {
+            if (pull > 0f) {
+                startMotion {
+                    animate(initialValue = pull, targetValue = 0f, animationSpec = riseSpec) { value, _ -> pull = value }
+                }
+            }
+        } else {
+            motionJob.value?.cancel()
+        }
     }
     Box(
         modifier = Modifier
@@ -229,18 +251,18 @@ fun AnimatedVisibilityScope.NowPlayingOverlay(controller: CodaController) {
                         onDragStart = { tracker.resetTracking() },
                         onVerticalDrag = { change, dragAmount ->
                             // Only a downward pull moves the layer; upward drags belong to the content.
-                            if (dragAmount > 0f || pull.value > 0f) {
+                            if (dragAmount > 0f || pull > 0f) {
                                 change.consume()
                                 tracker.addPosition(change.uptimeMillis, change.position)
                                 dragBy(dragAmount)
                             }
                         },
                         onDragEnd = {
-                            if (pull.value > 0f) releaseDrag(tracker.calculateVelocity().y)
+                            if (pull > 0f) releaseDrag(tracker.calculateVelocity().y)
                         },
                         onDragCancel = {
                             // Another gesture took over (for example a system edge swipe): rest again.
-                            if (pull.value > 0f) settleBack(0f)
+                            if (pull > 0f) settleBack(0f)
                         },
                     )
                 } else {
@@ -303,12 +325,12 @@ fun AnimatedVisibilityScope.NowPlayingOverlay(controller: CodaController) {
             Modifier.fillMaxSize().graphicsLayer {
                 val rise = sheet.value
                 val corner = 28.dp.toPx() * (1f - rise)
-                translationY = (1f - rise) * pageHeight + pull.value
+                translationY = (1f - rise) * pageHeight + pull
                 // Rounded top corners and a soft shadow only while the sheet travels.
                 // The layer stays clipped whenever it is off its rest pose, so the blurred
                 // backdrop always travels inside the sheet and never leaks over the page below.
                 shape = RoundedCornerShape(corner)
-                clip = corner > 0.5f || pull.value > 0.5f
+                clip = corner > 0.5f || pull > 0.5f
                 shadowElevation = 28.dp.toPx() * (1f - rise)
             },
         ) {
@@ -743,7 +765,7 @@ private fun PlayerTitleRow(controller: CodaController, track: Track, showClose: 
                 style = ArtistLineStyle,
             )
         }
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(0.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
             LikeTap(liked = liked, onClick = { controller.toggleLike(track) })
             IconTap(CodaIcons.More, contentDescription = "More options", onClick = { controller.sheet = CodaSheetState.NowPlayingMore(track) }, tint = Color.White)
             if (showClose) {
@@ -1086,7 +1108,8 @@ private fun LyricsBody(controller: CodaController, track: Track, coverArt: Image
                         modifier = Modifier
                             .size(if (compact) 44.dp else 60.dp)
                             .clip(RoundedCornerShape(13.dp))
-                            .tap(onBack, onClickLabel = "Back to player", pressedScale = 0.92f)
+                            // The cover has no text, so its description names the button; no second click label.
+                            .tap(onBack, pressedScale = 0.92f)
                             .semantics { contentDescription = coverBackLabel },
                     ) {
                         ArtworkImage(
@@ -1107,7 +1130,7 @@ private fun LyricsBody(controller: CodaController, track: Track, coverArt: Image
                             style = CodaType.Secondary.copy(fontSize = 15.sp),
                         )
                     }
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(0.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
                         LikeTap(liked = liked, onClick = { controller.toggleLike(track) }, iconSize = 22.dp)
                         IconTap(CodaIcons.More, contentDescription = "More options", onClick = { controller.sheet = CodaSheetState.NowPlayingMore(track) }, tint = Color.White)
                         if (compact) {
@@ -1148,7 +1171,7 @@ private fun SyncedLyrics(
         if (active != null && lines.isNotEmpty()) {
             // Keep the line being sung in the upper part of the page, with the next lines in view below it.
             val target = (active - if (compact) 1 else 2).coerceIn(0, lines.size - 1)
-            runCatching { state.animateScrollToItem(target) }
+            state.animateScrollToItem(target)
         }
     }
     LazyColumn(
@@ -1195,9 +1218,9 @@ private fun SyncedLyricLine(line: LyricLine, active: Boolean, distance: Int, onS
         text = line.text.ifBlank { " " },
         style = style,
         color = Color.White.copy(alpha = alpha),
+        // No clip: the soft glow of a growing line must be free to spread past the text box.
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(10.dp))
             .then(if (line.timeMs != null) Modifier.tap(onClick = { onSeek(line.timeMs) }, pressedScale = 0.985f) else Modifier),
     )
 }
