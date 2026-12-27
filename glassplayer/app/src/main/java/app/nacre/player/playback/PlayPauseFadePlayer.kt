@@ -72,6 +72,24 @@ class PlayPauseFadePlayer(
 
     override fun getPlayWhenReady(): Boolean = !fadingToPause && engine.playWhenReady
 
+    /**
+     * Keeps Next and Previous available whenever a queue is loaded, like the
+     * app's own transport buttons. ExoPlayer drops them on the last (or first)
+     * song with repeat off, which hides the Next button on the notification and
+     * the lock screen. A skip at the end then wraps when repeat or the circular
+     * queue is on, and otherwise stays on the song.
+     */
+    override fun getAvailableCommands(): Player.Commands {
+        val commands = super.getAvailableCommands()
+        if (engine.mediaItemCount == 0) return commands
+        return commands.buildUpon()
+            .add(Player.COMMAND_SEEK_TO_NEXT)
+            .add(Player.COMMAND_SEEK_TO_NEXT_MEDIA_ITEM)
+            .add(Player.COMMAND_SEEK_TO_PREVIOUS)
+            .add(Player.COMMAND_SEEK_TO_PREVIOUS_MEDIA_ITEM)
+            .build()
+    }
+
     override fun isPlaying(): Boolean = !fadingToPause && engine.isPlaying
 
     override fun getVolume(): Float = if (fadeJob?.isActive == true) restedVolume else engine.volume

@@ -12,6 +12,7 @@ import app.nacre.player.player.previousIndex
 import app.nacre.player.player.removeFromQueue
 import app.nacre.player.player.startQueue
 import app.nacre.player.player.startShuffledQueue
+import app.nacre.player.player.swipeNeighbour
 import app.nacre.player.player.withShuffle
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -256,6 +257,40 @@ class QueueLogicTest {
         assertEquals(0, previousIndex(startQueue(tracks, 1), RepeatMode.Off, circular = true))
         assertEquals(2, previousIndex(first, RepeatMode.All, circular = true))
         assertEquals(2, previousIndex(first, RepeatMode.One, circular = true))
+    }
+
+    // --- swipeNeighbour -----------------------------------------------------
+
+    @Test
+    fun swipeNeighbour_givesTheNextAndPreviousSongs() {
+        val middle = startQueue(tracks, 1)
+        assertEquals(c, swipeNeighbour(middle, RepeatMode.Off, circular = false, forward = true))
+        assertEquals(a, swipeNeighbour(middle, RepeatMode.Off, circular = false, forward = false))
+        val first = startQueue(tracks, 0)
+        assertEquals(b, swipeNeighbour(first, RepeatMode.Off, circular = false, forward = true))
+        assertNull(swipeNeighbour(first, RepeatMode.Off, circular = false, forward = false))
+    }
+
+    @Test
+    fun swipeNeighbour_followsRepeatAndCircularQueue() {
+        val last = startQueue(tracks, 2)
+        assertNull(swipeNeighbour(last, RepeatMode.Off, circular = false, forward = true))
+        assertEquals(a, swipeNeighbour(last, RepeatMode.All, circular = false, forward = true))
+        assertEquals(a, swipeNeighbour(last, RepeatMode.One, circular = false, forward = true))
+        assertEquals(a, swipeNeighbour(last, RepeatMode.Off, circular = true, forward = true))
+        val first = startQueue(tracks, 0)
+        assertNull(swipeNeighbour(first, RepeatMode.Off, circular = false, forward = false))
+        assertEquals(c, swipeNeighbour(first, RepeatMode.All, circular = false, forward = false))
+        assertEquals(c, swipeNeighbour(first, RepeatMode.Off, circular = true, forward = false))
+    }
+
+    @Test
+    fun swipeNeighbour_hasNothingForAQueueOfOneOrAnEmptyQueue() {
+        val single = startQueue(listOf(a), 0)
+        assertNull(swipeNeighbour(single, RepeatMode.All, circular = true, forward = true))
+        assertNull(swipeNeighbour(single, RepeatMode.One, circular = true, forward = false))
+        assertNull(swipeNeighbour(QueueState(), RepeatMode.All, circular = true, forward = true))
+        assertNull(swipeNeighbour(QueueState(), RepeatMode.All, circular = true, forward = false))
     }
 
     @Test

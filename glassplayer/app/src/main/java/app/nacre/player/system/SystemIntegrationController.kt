@@ -6,12 +6,14 @@ import android.content.Context
 import android.media.AudioDeviceCallback
 import android.media.AudioDeviceInfo
 import android.media.AudioManager
+import android.media.audiofx.AudioEffect
 import android.media.audiofx.HapticGenerator
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import androidx.annotation.OptIn
+import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.MediaSession
@@ -58,7 +60,10 @@ import kotlin.random.Random
  *   has one).
  * - **Rhythm haptics**: attaches Android's [HapticGenerator] to both decks'
  *   audio sessions, so the phone's haptic motor follows the music on phones
- *   that support it. The switch is unavailable on other phones.
+ *   that support it. The platform effect can stop following the music after
+ *   the player builds a new audio track (a new song, playback starting, a
+ *   new output), so the generators are attached again a moment after each of
+ *   those changes. The switch is unavailable on other phones.
  * - **Quick Settings tile actions**: play/pause, shuffle all and play the
  *   last queue, sent from the tiles as custom session commands.
  *
@@ -90,6 +95,11 @@ class SystemIntegrationController(
     private val hapticsAvailable: Boolean = runCatching { HapticGenerator.isAvailable() }.getOrDefault(false)
     private var hapticsEnabled: Boolean = AppSettings.rhythmHaptics(this.context)
     private val haptics = ArrayList<HapticGenerator>()
+    private val rearmHaptics = Runnable {
+        if (released || !hapticsEnabled || !hapticsAvailable) return@Runnable
+        createHaptics()
+        publishHaptics()
+    }
 
     private val mediaAttributes: android.media.AudioAttributes =
         android.media.AudioAttributes.Builder()
@@ -107,6 +117,20 @@ class SystemIntegrationController(
                 // it clears a pending headset resume.
                 else -> handleHeadsetEvent(HeadsetEvent.UserPaused)
             }
+        }
+
+        // A new audio track can leave the haptic effect behind, so attach the
+        // generators again once the new track is playing.
+        override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+            rearmHapticsSoon()
+        }
+
+        override fun onPlaybackStateChanged(playbackState: Int) {
+            if (playbackState == Player.STATE_READY) rearmHapticsSoon()
+        }
+
+        override fun onIsPlayingChanged(isPlaying: Boolean) {
+            if (isPlaying) rearmHapticsSoon()
         }
     }
 
@@ -192,6 +216,7 @@ class SystemIntegrationController(
             runCatching { manager.unregisterAudioDeviceCallback(deviceCallback) }
         }
         watchedOutputs = false
+        mainHandler.removeCallbacks(rearmHaptics)
         releaseHaptics()
         AudioOutputSession.reset()
         RhythmHapticsSession.reset()
@@ -265,6 +290,8 @@ class SystemIntegrationController(
     /** Sets the preferred output on both decks; null lets the phone route audio again. */
     private fun applyPreferredDevice(device: AudioDeviceInfo?) {
         runCatching { engine.setPreferredAudioOutput(device) }
+        // The decks build new audio tracks for the new output: attach the haptics again.
+        rearmHapticsSoon()
     }
 
     /** Called when audio devices connect or disconnect. */
@@ -517,12 +544,27 @@ class SystemIntegrationController(
         releaseHaptics()
         for (id in sessionIds) {
             val generator = runCatching { HapticGenerator.create(id) }.getOrNull() ?: continue
-            runCatching { generator.setEnabled(true) }
-            haptics.add(generator)
+            val result = runCatching { generator.setEnabled(true) }.getOrDefault(AudioEffect.ERROR)
+            if (result == AudioEffect.SUCCESS) {
+                haptics.add(generator)
+            } else {
+                runCatching { generator.release() }
+            }
         }
     }
 
+    /**
+     * Attaches the generators again a moment after a change that gives the
+     * player a new audio track. The short wait lets the new track start first.
+     */
+    private fun rearmHapticsSoon() {
+        if (released || !hapticsEnabled || !hapticsAvailable) return
+        mainHandler.removeCallbacks(rearmHaptics)
+        mainHandler.postDelayed(rearmHaptics, HAPTICS_REARM_DELAY_MS)
+    }
+
     private fun releaseHaptics() {
+        mainHandler.removeCallbacks(rearmHaptics)
         haptics.forEach { generator ->
             runCatching {
                 generator.setEnabled(false)
@@ -537,5 +579,10 @@ class SystemIntegrationController(
             available = hapticsAvailable,
             enabled = hapticsAvailable && hapticsEnabled && haptics.isNotEmpty(),
         )
+    }
+
+    private companion object {
+        /** How long after a new track or output the generators are attached again. */
+        const val HAPTICS_REARM_DELAY_MS = 250L
     }
 }

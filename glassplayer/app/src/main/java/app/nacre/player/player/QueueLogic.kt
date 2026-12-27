@@ -185,6 +185,21 @@ fun previousIndex(
 }
 
 /**
+ * The song a song swipe brings in: the next one when [forward] is true, the
+ * previous one otherwise. It follows the same rules as a manual Next
+ * ([nextIndex] with auto = false) and [previousIndex], and is null when there
+ * is no other song to bring in (the end of the queue with repeat off, or a
+ * queue of one song).
+ */
+fun swipeNeighbour(state: QueueState, repeat: RepeatMode, circular: Boolean, forward: Boolean): Track? {
+    if (state.currentIndex !in state.items.indices) return null
+    val target = (if (forward) nextIndex(state, repeat, auto = false, circular = circular) else previousIndex(state, repeat, circular = circular))
+        ?: return null
+    if (target == state.currentIndex) return null
+    return state.items.getOrNull(target)
+}
+
+/**
  * The repeat mode the player should really use. With the circular queue on,
  * Repeat Off plays like Repeat All so the player wraps at the end of the queue,
  * and the queue also wraps when the app is closed and the screen is off. The

@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -68,12 +67,12 @@ fun HomeScreen(controller: CodaController) {
         LargeTitle(
             title = "Home",
             trailing = {
-                Box(
-                    modifier = Modifier.size(36.dp).clip(CircleShape).background(colors.surface).tap { controller.showSettings = true },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    CodaIcon(CodaIcons.User, colors.textSecondary, size = 20.dp, contentDescription = "Settings")
-                }
+                // The Library profile header's avatar: the profile photo (or the note on the
+                // accent gradient). A tap opens the profile editor, as on the Library tab.
+                ProfileAvatar(
+                    size = 36.dp,
+                    modifier = Modifier.tap({ controller.sheet = CodaSheetState.EditProfile }, onClickLabel = "Edit profile"),
+                )
             },
         )
         if (tracks.isEmpty()) {
