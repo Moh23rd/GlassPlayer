@@ -1,10 +1,18 @@
 package app.nacre.player.ui
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -26,6 +34,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -49,6 +58,10 @@ fun SettingsScreen(controller: CodaController) {
     var skipSilence by remember { mutableStateOf(AppSettings.skipSilenceEnabled(context)) }
     var queueHistory by remember { mutableStateOf(AppSettings.queueHistoryEnabled(context)) }
     var listeningStats by remember { mutableStateOf(StatsStore.enabled) }
+    // The lower blocks are long, so they stay folded until asked for.
+    var aboutOpen by remember { mutableStateOf(false) }
+    var changelogOpen by remember { mutableStateOf(false) }
+    var licencesOpen by remember { mutableStateOf(false) }
     val keepAwake = AppSettings.keepScreenAwakeState
     val shufflePersistent = player.shufflePersistent
     val versionName = remember {
@@ -88,44 +101,51 @@ fun SettingsScreen(controller: CodaController) {
             SettingsRow("Refresh library", detail = "${songsLabel(controller.tracks.size)}", onClick = { controller.requestLibrary() })
 
             SettingsSection("About")
-            SettingsRow("Version", detail = versionName)
-            SettingsRow("Offline only", detail = "No network access")
-            CodaText(
-                "A local music player for the audio files on this phone. Playlists, likes, lyrics, stats and settings stay on the device.",
-                style = CodaType.Secondary,
-                color = colors.textSecondary,
-                modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
-            )
-
-            SettingsSection("Changelog")
-            APP_CHANGELOG.forEach { entry ->
-                Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    CodaText("Version ${entry.version}", style = CodaType.CardTitle)
-                    CodaText(entry.date, style = CodaType.Caption, color = colors.textSecondary)
-                    entry.highlights.forEach { line ->
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            CodaText("•", style = CodaType.Secondary, color = colors.textSecondary)
-                            CodaText(line, style = CodaType.Secondary, color = colors.textSecondary, modifier = Modifier.weight(1f))
+            CollapsibleRow(label = "About Nacre", detail = "Version $versionName", expanded = aboutOpen, onToggle = { aboutOpen = !aboutOpen }) {
+                CodaText(
+                    "A local music player for the audio files on this phone. Playlists, likes, lyrics, stats and settings stay on the device.",
+                    style = CodaType.Secondary,
+                    color = colors.textSecondary,
+                    modifier = Modifier.padding(bottom = 6.dp),
+                )
+                Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    CodaText("Offline only", style = CodaType.Body, modifier = Modifier.weight(1f))
+                    CodaText("No network access", style = CodaType.Body.copy(fontSize = 15.sp), color = colors.textSecondary)
+                }
+            }
+            CollapsibleRow(label = "Changelog", expanded = changelogOpen, onToggle = { changelogOpen = !changelogOpen }) {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    APP_CHANGELOG.forEach { entry ->
+                        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                CodaText("Version ${entry.version}", style = CodaType.CardTitle)
+                                CodaText(entry.date, style = CodaType.Caption, color = colors.textSecondary)
+                            }
+                            entry.highlights.forEach { line ->
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    CodaText("•", style = CodaType.Secondary, color = colors.textSecondary)
+                                    CodaText(line, style = CodaType.Secondary, color = colors.textSecondary, modifier = Modifier.weight(1f))
+                                }
+                            }
                         }
                     }
                 }
             }
-
-            SettingsSection("Open-source licences")
-            APP_LICENCES.forEach { licence ->
-                Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 7.dp), verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    CodaText(licence.name, style = CodaType.TrackTitle, modifier = Modifier.weight(1f))
-                    CodaText(licence.licence.name, style = CodaType.Caption, color = colors.textSecondary)
+            CollapsibleRow(label = "Open-source licences", expanded = licencesOpen, onToggle = { licencesOpen = !licencesOpen }) {
+                APP_LICENCES.forEach { licence ->
+                    Row(Modifier.fillMaxWidth().padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        CodaText(licence.name, style = CodaType.TrackTitle, modifier = Modifier.weight(1f))
+                        CodaText(licence.licence.name, style = CodaType.Caption, color = colors.textSecondary)
+                    }
                 }
+                CodaText(
+                    "Icons from Phosphor Icons (MIT licence).",
+                    style = CodaType.Caption,
+                    color = colors.textSecondary,
+                    modifier = Modifier.padding(top = 6.dp),
+                )
             }
-            Spacer(Modifier.height(14.dp))
-            CodaText(
-                "Icons from Phosphor Icons (MIT licence).",
-                style = CodaType.Caption,
-                color = colors.textSecondary,
-                modifier = Modifier.padding(horizontal = 20.dp),
-            )
-                Spacer(Modifier.height(36.dp))
+            Spacer(Modifier.height(28.dp))
             }
         }
         // Header keeps the page colour so scrolled rows never ghost behind the title.
@@ -150,18 +170,57 @@ private fun SettingsSection(title: String) {
         title.uppercase(),
         style = CodaType.Caption.copy(fontWeight = FontWeight.SemiBold, letterSpacing = 0.6.sp),
         color = CodaTheme.colors.textSecondary,
-        modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 22.dp, bottom = 6.dp),
+        modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 18.dp, bottom = 4.dp),
     )
+}
+
+/**
+ * One settings row that folds its long content away. The chevron turns down while
+ * it is open, and the content slides in or out under the row.
+ */
+@Composable
+private fun CollapsibleRow(
+    label: String,
+    expanded: Boolean,
+    onToggle: () -> Unit,
+    detail: String? = null,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val colors = CodaTheme.colors
+    val turn by animateFloatAsState(
+        targetValue = if (expanded) 90f else 0f,
+        animationSpec = tween(220, easing = CodaMotion.Ease),
+        label = "collapseChevron",
+    )
+    Column(Modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier.fillMaxWidth().tap(onToggle).padding(horizontal = 20.dp, vertical = 11.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            CodaText(label, style = CodaType.Body, modifier = Modifier.weight(1f))
+            if (detail != null) CodaText(detail, style = CodaType.Body.copy(fontSize = 15.sp), color = colors.textSecondary)
+            Box(Modifier.padding(start = 6.dp).graphicsLayer { rotationZ = turn }) {
+                CodaIcon(CodaIcons.ChevronRight, colors.textTertiary, size = 18.dp)
+            }
+        }
+        AnimatedVisibility(
+            visible = expanded,
+            enter = expandVertically(tween(240, easing = CodaMotion.Ease)) + fadeIn(tween(200, easing = CodaMotion.Ease)),
+            exit = shrinkVertically(tween(200, easing = CodaMotion.Ease)) + fadeOut(tween(140, easing = CodaMotion.Ease)),
+        ) {
+            Column(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, bottom = 12.dp), content = content)
+        }
+    }
 }
 
 /** Row of colour dots: tap one to recolour highlights, switches and the tab bar. */
 @Composable
 private fun AccentPicker(selected: CodaAccent, onPick: (CodaAccent) -> Unit) {
     val colors = CodaTheme.colors
-    Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp)) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 4.dp)) {
         CodaText("Accent colour", style = CodaType.Body)
         CodaText("Highlights, switches and the tab bar", style = CodaType.Caption, color = colors.textSecondary)
-        Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(8.dp))
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -190,7 +249,7 @@ private fun AccentPicker(selected: CodaAccent, onPick: (CodaAccent) -> Unit) {
 @Composable
 private fun SettingsToggle(label: String, checked: Boolean, detail: String? = null, onChange: (Boolean) -> Unit) {
     Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -205,7 +264,7 @@ private fun SettingsToggle(label: String, checked: Boolean, detail: String? = nu
 @Composable
 private fun SettingsRow(label: String, detail: String? = null, onClick: (() -> Unit)? = null) {
     Row(
-        modifier = Modifier.fillMaxWidth().then(if (onClick != null) Modifier.tap(onClick) else Modifier).padding(horizontal = 20.dp, vertical = 13.dp),
+        modifier = Modifier.fillMaxWidth().then(if (onClick != null) Modifier.tap(onClick) else Modifier).padding(horizontal = 20.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         CodaText(label, style = CodaType.Body, modifier = Modifier.weight(1f))
