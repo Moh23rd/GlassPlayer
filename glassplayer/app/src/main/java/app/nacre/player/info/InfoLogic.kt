@@ -72,6 +72,7 @@ val APP_LICENCES: List<LicenceEntry> = listOf(
     LicenceEntry("AndroidX Media3", LicenceKind.Apache, "Android Open Source Project"),
     LicenceEntry("Kotlin", LicenceKind.Apache, "JetBrains"),
     LicenceEntry("Phosphor Icons", LicenceKind.Mit, "Copyright (c) 2023 Phosphor Icons"),
+    LicenceEntry("LiquidDroid glass (RuneBackdrop)", LicenceKind.Apache, "Copyright the LiquidDroid authors"),
 )
 
 /**

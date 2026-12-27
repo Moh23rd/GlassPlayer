@@ -69,8 +69,8 @@ import app.nacre.player.settings.LikedStore
 import app.nacre.player.stats.ListeningStats
 import app.nacre.player.stats.StatsStore
 import app.nacre.player.ui.glass.LocalGlassBackdrop
-import app.nacre.player.ui.glass.glassSource
-import app.nacre.player.ui.glass.rememberGlassBackdropState
+import app.nacre.player.ui.glass.rememberRuneBackdrop
+import app.nacre.player.ui.glass.runeSource
 import app.nacre.player.ui.theme.CodaTheme
 import app.nacre.player.ui.theme.CodaType
 import kotlinx.coroutines.Dispatchers
@@ -351,11 +351,11 @@ fun CodaApp(player: PlayerController) {
     // --- Layers: pages, bottom chrome, overlays, sheets --------------------------
     // The pages are recorded into one backdrop layer; the tab bar is drawn after them
     // and bends that layer. Pages and overlays get no backdrop.
-    val backdrop = rememberGlassBackdropState()
+    val backdrop = rememberRuneBackdrop()
     Box(Modifier.fillMaxSize().background(colors.background)) {
         // Pages: tabs cross-fade calmly; pushed pages drift in from the side.
         CompositionLocalProvider(LocalGlassBackdrop provides null) {
-        Box(Modifier.fillMaxSize().glassSource(backdrop)) {
+        Box(Modifier.fillMaxSize().runeSource(backdrop)) {
         AnimatedContent(
             targetState = controller.detail,
             modifier = Modifier.fillMaxSize(),

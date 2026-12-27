@@ -253,12 +253,13 @@ class Segment17Test {
 
     @Test
     fun licencesCoverTheProjectsAndKinds() {
-        assertEquals(5, APP_LICENCES.size)
+        assertEquals(6, APP_LICENCES.size)
         val byName = APP_LICENCES.associateBy { it.name }
         assertEquals(LicenceKind.Mit, byName["Nacre"]?.licence)
         assertEquals(LicenceKind.Mit, byName["Phosphor Icons"]?.licence)
         assertEquals(LicenceKind.Apache, byName["AndroidX Media3"]?.licence)
         assertEquals(LicenceKind.Apache, byName["Kotlin"]?.licence)
+        assertEquals(LicenceKind.Apache, byName["LiquidDroid glass (RuneBackdrop)"]?.licence)
         val allNames = APP_LICENCES.joinToString(" ") { it.name }
         assertTrue(allNames.contains("AndroidX"))
         assertTrue(allNames.contains("Compose"))
