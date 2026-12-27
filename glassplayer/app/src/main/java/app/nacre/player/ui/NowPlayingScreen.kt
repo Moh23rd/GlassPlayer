@@ -526,6 +526,7 @@ private fun ArtworkCarousel(player: PlayerController, track: Track, modifier: Mo
     val commitAt = with(density) { 64.dp.toPx() }
     val flingAt = with(density) { 520.dp.toPx() }
     val settle = spring<Float>(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow, visibilityThreshold = 0.5f)
+    val settleBack: () -> Unit = { offset.launch { animateTo(0f, settle) } }
     val shape = RoundedCornerShape(22.dp)
     // While the music is paused the cover rests a little smaller; it grows back when the music plays.
     val restScale by animateFloatAsState(
@@ -561,10 +562,10 @@ private fun ArtworkCarousel(player: PlayerController, track: Track, modifier: Mo
                                 animateTo(0f, spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessLow))
                             }
                         } else {
-                            offset.launch { animateTo(0f, settle) }
+                            settleBack()
                         }
                     },
-                    onDragCancel = { offset.launch { animateTo(0f, settle) } },
+                    onDragCancel = settleBack,
                 )
             },
     ) {

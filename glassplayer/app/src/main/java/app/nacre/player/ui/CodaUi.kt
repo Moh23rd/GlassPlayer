@@ -163,10 +163,9 @@ fun Modifier.tap(onClick: () -> Unit, onClickLabel: String? = null, pressedScale
 }
 
 /**
- * A drag offset in px that the finger moves directly and that runs one motion at a time:
- * a new drag, settle or slide cancels the one before it. Drag steps arrive faster than
- * frames, so they set [value] directly; a step queued per event could otherwise catch a
- * running animation halfway and leave the content stuck between two positions.
+ * A drag offset in px. The finger moves it directly, and one motion runs on it at a time:
+ * a new drag, settle or slide cancels the one before it, so a late drag step can never
+ * stop a running animation halfway.
  */
 @Stable
 class DragMotion internal constructor(private val scope: CoroutineScope) {

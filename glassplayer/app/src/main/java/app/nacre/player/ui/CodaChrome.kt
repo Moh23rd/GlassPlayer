@@ -164,6 +164,7 @@ fun MiniPlayer(player: PlayerController, track: Track, onOpen: () -> Unit, modif
     val commitAt = with(density) { 56.dp.toPx() }
     val flingAt = with(density) { 480.dp.toPx() }
     val settle = spring<Float>(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow, visibilityThreshold = 0.5f)
+    val settleBack: () -> Unit = { offset.launch { animateTo(0f, settle) } }
     // Same height as the tab bar, with the cover inset equally from the top and bottom
     // and clear of the pill's curve: a 46 dp cover in a 62 dp pill, 8 dp from each edge.
     Glass(
@@ -195,10 +196,10 @@ fun MiniPlayer(player: PlayerController, track: Track, onOpen: () -> Unit, modif
                                 animateTo(0f, spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessLow))
                             }
                         } else {
-                            offset.launch { animateTo(0f, settle) }
+                            settleBack()
                         }
                     },
-                    onDragCancel = { offset.launch { animateTo(0f, settle) } },
+                    onDragCancel = settleBack,
                 )
             }
             .graphicsLayer {
