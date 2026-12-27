@@ -190,6 +190,7 @@ class PlaybackToolsController(
                 currentSpeed = currentSpeed,
                 speedIsSongOnly = currentSongOnly,
                 trackId = currentTrackId,
+                skipSilence = skipSilence,
             ),
         )
     }

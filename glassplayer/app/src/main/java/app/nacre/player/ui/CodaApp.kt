@@ -114,6 +114,7 @@ sealed interface CodaSheetState {
     data object PlaybackTools : CodaSheetState
     data object HiddenFolders : CodaSheetState
     data object AudioOutput : CodaSheetState
+    data object Backup : CodaSheetState
 }
 
 /**
@@ -562,6 +563,7 @@ private fun SheetBody(controller: CodaController, state: CodaSheetState) {
         CodaSheetState.PlaybackTools -> PlaybackToolsSheet(controller)
         CodaSheetState.HiddenFolders -> HiddenFoldersSheet(controller)
         CodaSheetState.AudioOutput -> AudioOutputSheet(controller)
+        CodaSheetState.Backup -> BackupSheet(controller)
         is CodaSheetState.AlbumMenu -> {
             val album = remember(state.key, controller.tracks, controller.parsing) {
                 groupAlbums(controller.tracks, controller.parsing).firstOrNull { it.key == state.key }

@@ -28,6 +28,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -44,6 +45,7 @@ import androidx.compose.ui.unit.sp
 import app.nacre.player.i18n.AppLocaleStore
 import app.nacre.player.info.APP_CHANGELOG
 import app.nacre.player.info.APP_LICENCES
+import app.nacre.player.playback.PlaybackToolsSession
 import app.nacre.player.settings.AppSettings
 import app.nacre.player.stats.StatsStore
 import app.nacre.player.ui.theme.CodaTheme
@@ -58,9 +60,11 @@ fun SettingsScreen(controller: CodaController) {
     val player = controller.player
     val scroll = rememberScrollState()
 
-    var skipSilence by remember { mutableStateOf(AppSettings.skipSilenceEnabled(context)) }
-    var queueHistory by remember { mutableStateOf(AppSettings.queueHistoryEnabled(context)) }
-    var listeningStats by remember { mutableStateOf(StatsStore.enabled) }
+    // Read live state, not a copy: a backup restore changes these while Settings stays open.
+    val tools by PlaybackToolsSession.state.collectAsState()
+    val skipSilence = tools.skipSilence
+    val queueHistory = player.historyEnabled
+    val listeningStats = StatsStore.enabled
     // The lower blocks are long, so they stay folded until asked for.
     var aboutOpen by remember { mutableStateOf(false) }
     var changelogOpen by remember { mutableStateOf(false) }
@@ -90,23 +94,21 @@ fun SettingsScreen(controller: CodaController) {
             SettingsSection("Playback")
             SettingsToggle("Keep screen awake", keepAwake, detail = "While music plays") { AppSettings.setKeepScreenAwake(context, it) }
             SettingsToggle("Skip silence", skipSilence, detail = "Jump over quiet parts") { value ->
-                skipSilence = value
                 player.setSkipSilence(value)
             }
             SettingsToggle("Shuffle stays on after restart", shufflePersistent) { player.updateShufflePersistent(it) }
             SettingsToggle("Keep the played songs in the queue", queueHistory) { value ->
-                queueHistory = value
-                AppSettings.setQueueHistoryEnabled(context, value)
+                player.updateHistoryEnabled(value)
             }
             SettingsRow("Playback tools", onClick = { controller.sheet = CodaSheetState.PlaybackTools })
 
             SettingsSection("Library")
             SettingsToggle("Listening stats", listeningStats, detail = "Builds Top Songs and Recently Played") { value ->
-                listeningStats = value
                 StatsStore.setEnabled(context, value)
             }
             SettingsRow("Refresh library", detail = "${songsLabel(controller.tracks.size)}", onClick = { controller.requestLibrary() })
             SettingsRow("Hidden folders", detail = if (hiddenFolders == 0) null else "$hiddenFolders hidden", onClick = { controller.sheet = CodaSheetState.HiddenFolders })
+            SettingsRow("Backup and restore", onClick = { controller.sheet = CodaSheetState.Backup })
 
             SettingsSection("About")
             CollapsibleRow(label = "About Nacre", detail = "Version $versionName", expanded = aboutOpen, onToggle = { aboutOpen = !aboutOpen }) {
@@ -174,8 +176,9 @@ fun SettingsScreen(controller: CodaController) {
 
 @Composable
 private fun SettingsSection(title: String) {
+    // Translate first: the map holds the normal-case text, not the upper-case heading.
     CodaText(
-        title.uppercase(),
+        localizedText(title).uppercase(),
         style = CodaType.Caption.copy(fontWeight = FontWeight.SemiBold, letterSpacing = 0.6.sp),
         color = CodaTheme.colors.textSecondary,
         modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 0.dp),

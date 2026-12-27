@@ -4,13 +4,14 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
-/** What the Now Playing speed and A-B repeat controls show. */
+/** What the Now Playing speed and A-B repeat controls show, and the skip silence switch in Settings. */
 data class PlaybackToolsSnapshot(
     val abRepeat: ABRepeatState = ABRepeatState(),
     val defaultSpeed: Float = DEFAULT_PLAYBACK_SPEED,
     val currentSpeed: Float = DEFAULT_PLAYBACK_SPEED,
     val speedIsSongOnly: Boolean = false,
     val trackId: Long? = null,
+    val skipSilence: Boolean = false,
 )
 
 /**

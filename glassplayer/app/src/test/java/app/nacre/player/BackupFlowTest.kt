@@ -1,0 +1,651 @@
+package app.nacre.player
+
+import app.nacre.player.backup.BACKUP_MSG_READ_FAILED
+import app.nacre.player.backup.BACKUP_MSG_RESTORED
+import app.nacre.player.backup.BACKUP_MSG_RESTORE_FAILED
+import app.nacre.player.backup.BACKUP_MSG_SAVED
+import app.nacre.player.backup.BACKUP_MSG_SAVED_PROTECTED
+import app.nacre.player.backup.BACKUP_MSG_SAVE_FAILED
+import app.nacre.player.backup.BackupAnalysis
+import app.nacre.player.backup.BackupDocument
+import app.nacre.player.backup.BackupError
+import app.nacre.player.backup.BackupException
+import app.nacre.player.backup.BackupFlow
+import app.nacre.player.backup.BackupPart
+import app.nacre.player.backup.BackupPort
+import app.nacre.player.backup.BackupPreferences
+import app.nacre.player.backup.BackupState
+import app.nacre.player.backup.BackupWarning
+import app.nacre.player.backup.BackupWarningCode
+import app.nacre.player.backup.PreferenceBuckets
+import app.nacre.player.backup.RestoreCounts
+import app.nacre.player.backup.RestoreHistoryEntry
+import app.nacre.player.backup.analyzeBackupText
+import app.nacre.player.backup.backupErrorMessage
+import app.nacre.player.backup.backupParts
+import app.nacre.player.backup.buildBackupDocument
+import app.nacre.player.backup.encodeBackupText
+import app.nacre.player.backup.encodeProtectedBackupText
+import app.nacre.player.data.Track
+import app.nacre.player.playlist.Playlist
+import app.nacre.player.stats.ListeningStats
+import app.nacre.player.stats.TrackStat
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.w3c.dom.Element
+import java.io.File
+import java.io.IOException
+import javax.xml.parsers.DocumentBuilderFactory
+
+/**
+ * The Backup and restore wiring: [BackupFlow] runs every sheet step over a fake
+ * port that calls the real backup logic, and source checks confirm that Settings,
+ * the sheet state, the system file pickers and [app.nacre.player.backup.BackupStoreGateway]
+ * are connected in the app.
+ */
+class BackupFlowTest {
+
+    // --- Export -------------------------------------------------------------------
+
+    @Test
+    fun exportWithEmptyPassphraseWritesAPlainBackupAndReportsSaved() = runBlocking {
+        val port = FakePort(sampleLibrary())
+        val changes = mutableListOf<BackupState>()
+        lateinit var flow: BackupFlow
+        flow = BackupFlow(port) { changes += flow.state() }
+
+        assertTrue(flow.exportTo("content://docs/backup.json", ""))
+        assertEquals("", port.exportPassphrase)
+        assertEquals(listOf("build", "write"), port.calls)
+        val written = port.files.getValue("content://docs/backup.json")
+        val analysis = analyzeBackupText(written, null, sampleLibrary())
+        assertFalse(analysis.encrypted)
+        assertEquals(RestoreCounts(preferences = 2, playlists = 1, favourites = 1, stats = 1), analysis.counts)
+
+        val state = flow.state()
+        assertEquals(BACKUP_MSG_SAVED, state.message)
+        assertFalse(state.messageIsError)
+        assertFalse(state.busy)
+        assertNull(state.preview)
+        assertTrue(changes.any { it.busy })
+        assertFalse(changes.last().busy)
+        assertEquals(BACKUP_MSG_SAVED, changes.last().message)
+    }
+
+    @Test
+    fun exportWithPassphraseLocksTheFileAndSaysProtected() = runBlocking {
+        val port = FakePort(sampleLibrary())
+        val flow = BackupFlow(port)
+
+        assertTrue(flow.exportTo("content://docs/locked.json", "open sesame"))
+        assertEquals("open sesame", port.exportPassphrase)
+        val written = port.files.getValue("content://docs/locked.json")
+        val missing = runCatching { analyzeBackupText(written, null, sampleLibrary()) }.exceptionOrNull()
+        assertTrue(missing is BackupException)
+        assertEquals(BackupError.PassphraseRequired, (missing as BackupException).error)
+        assertTrue(analyzeBackupText(written, "open sesame", sampleLibrary()).encrypted)
+
+        assertEquals(BACKUP_MSG_SAVED_PROTECTED, flow.state().message)
+        assertFalse(flow.state().messageIsError)
+    }
+
+    @Test
+    fun exportFailureShowsTheSaveErrorAndClearsBusy() = runBlocking {
+        val port = FakePort(sampleLibrary())
+        port.writeError = IOException("disk full")
+        val flow = BackupFlow(port)
+
+        assertFalse(flow.exportTo("content://docs/backup.json", ""))
+        val state = flow.state()
+        assertEquals(BACKUP_MSG_SAVE_FAILED, state.message)
+        assertTrue(state.messageIsError)
+        assertFalse(state.busy)
+        assertTrue(port.files.isEmpty())
+    }
+
+    @Test
+    fun exportFailureWhileBuildingShowsTheSaveError() = runBlocking {
+        val port = FakePort(sampleLibrary())
+        port.buildError = IllegalStateException("no data")
+        val flow = BackupFlow(port)
+
+        assertFalse(flow.exportTo("content://docs/backup.json", ""))
+        assertEquals(listOf("build"), port.calls)
+        assertEquals(BACKUP_MSG_SAVE_FAILED, flow.state().message)
+        assertTrue(flow.state().messageIsError)
+    }
+
+    @Test
+    fun exportIsBusyWhileItRunsAndIgnoresASecondCall() = runBlocking {
+        val port = FakePort(sampleLibrary())
+        lateinit var flow: BackupFlow
+        var busyInside = false
+        var secondCall = true
+        port.onBuild = {
+            busyInside = flow.state().busy
+            secondCall = flow.exportTo("content://docs/other.json", "")
+        }
+        flow = BackupFlow(port)
+
+        assertTrue(flow.exportTo("content://docs/backup.json", ""))
+        assertTrue(busyInside)
+        assertFalse(secondCall)
+        assertEquals(setOf("content://docs/backup.json"), port.files.keys)
+        assertFalse(flow.state().busy)
+    }
+
+    // --- Import and preview -----------------------------------------------------------
+
+    @Test
+    fun importPlainFileShowsAPreviewWithPartsAndWarnings() = runBlocking {
+        val port = FakePort(sampleLibrary())
+        port.files["content://docs/my.json"] = encodeBackupText(sampleDocument())
+        port.names["content://docs/my.json"] = "my-backup.json"
+        val changes = mutableListOf<BackupState>()
+        lateinit var flow: BackupFlow
+        flow = BackupFlow(port) { changes += flow.state() }
+
+        assertTrue(flow.startImport("content://docs/my.json", ""))
+        val state = flow.state()
+        val preview = state.preview
+        assertNotNull(preview)
+        assertEquals("my-backup.json", preview!!.sourceName)
+        assertFalse(preview.analysis.encrypted)
+        assertEquals(RestoreCounts(preferences = 2, playlists = 1, favourites = 1, stats = 1), preview.analysis.counts)
+        assertEquals(
+            listOf(
+                BackupPart("Preferences", 2),
+                BackupPart("Playlists", 1),
+                BackupPart("Liked Songs", 1),
+                BackupPart("Stats", 1),
+            ),
+            backupParts(preview.analysis.counts),
+        )
+        assertEquals(1, preview.analysis.warningCount)
+        assertEquals(1, preview.warningGroups.size)
+        assertEquals(
+            listOf(BackupWarning(BackupWarningCode.PlaylistMissingTracks, 1)),
+            preview.warningGroups.single().warnings,
+        )
+        assertNull(state.message)
+        assertFalse(state.messageIsError)
+        assertFalse(state.busy)
+        assertTrue(changes.any { it.busy })
+        assertFalse(changes.last().busy)
+    }
+
+    @Test
+    fun protectedFileNeedsItsPassphrase() = runBlocking {
+        val port = FakePort(sampleLibrary())
+        port.files["content://docs/locked.json"] =
+            encodeProtectedBackupText(sampleDocument(), "secret", iterations = 10_000)
+        port.names["content://docs/locked.json"] = "locked.json"
+        val flow = BackupFlow(port)
+
+        assertFalse(flow.startImport("content://docs/locked.json", ""))
+        assertEquals("This backup is protected. Enter its passphrase and import it again.", flow.state().message)
+        assertTrue(flow.state().messageIsError)
+        assertNull(flow.state().preview)
+        assertFalse(flow.state().busy)
+
+        assertFalse(flow.startImport("content://docs/locked.json", "wrong"))
+        assertEquals("The passphrase is wrong or the backup file is damaged.", flow.state().message)
+        assertTrue(flow.state().messageIsError)
+        assertNull(flow.state().preview)
+
+        assertTrue(flow.startImport("content://docs/locked.json", "secret"))
+        val preview = flow.state().preview
+        assertNotNull(preview)
+        assertTrue(preview!!.analysis.encrypted)
+        assertEquals("locked.json", preview.sourceName)
+        assertNull(flow.state().message)
+        assertFalse(flow.state().messageIsError)
+    }
+
+    @Test
+    fun filesThatAreNotBackupsShowTheMatchingError() = runBlocking {
+        val port = FakePort(sampleLibrary())
+        val flow = BackupFlow(port)
+
+        port.files["content://docs/a.json"] = "just some text"
+        assertFalse(flow.startImport("content://docs/a.json", ""))
+        assertEquals("This file is not a valid Nacre backup.", flow.state().message)
+        assertTrue(flow.state().messageIsError)
+        assertNull(flow.state().preview)
+
+        port.files["content://docs/b.json"] = "{\"format\":\"other-app\",\"version\":1}"
+        assertFalse(flow.startImport("content://docs/b.json", ""))
+        assertEquals("This file is not a Nacre backup.", flow.state().message)
+
+        port.files["content://docs/c.json"] = "{\"format\":\"nacre-backup\",\"version\":99}"
+        assertFalse(flow.startImport("content://docs/c.json", ""))
+        assertEquals("This backup uses a format version this app cannot read.", flow.state().message)
+        assertTrue(flow.state().messageIsError)
+        assertNull(flow.state().preview)
+        assertFalse(flow.state().busy)
+    }
+
+    @Test
+    fun unreadableFileShowsTheReadError() = runBlocking {
+        val port = FakePort(sampleLibrary())
+        port.readError = IOException("gone")
+        val flow = BackupFlow(port)
+
+        assertFalse(flow.startImport("content://docs/missing.json", ""))
+        assertEquals(BACKUP_MSG_READ_FAILED, flow.state().message)
+        assertTrue(flow.state().messageIsError)
+        assertNull(flow.state().preview)
+        assertFalse(flow.state().busy)
+    }
+
+    @Test
+    fun importFallsBackToADefaultNameWhenTheFileHasNoName() = runBlocking {
+        val port = FakePort(sampleLibrary())
+        port.files["content://docs/"] = encodeBackupText(sampleDocument())
+        val flow = BackupFlow(port)
+
+        assertTrue(flow.startImport("content://docs/", ""))
+        assertEquals("backup.json", flow.state().preview!!.sourceName)
+    }
+
+    @Test
+    fun cancelReturnsToThePickerAndClearsTheMessage() = runBlocking {
+        val port = FakePort(sampleLibrary())
+        val flow = BackupFlow(port)
+
+        assertFalse(flow.confirmRestore())
+        assertTrue(port.calls.isEmpty())
+
+        port.files["content://docs/my.json"] = encodeBackupText(sampleDocument())
+        assertFalse(flow.startImport("content://docs/missing.json", ""))
+        assertNotNull(flow.state().message)
+        flow.clearPreview()
+        assertNull(flow.state().message)
+        assertFalse(flow.state().messageIsError)
+
+        assertTrue(flow.startImport("content://docs/my.json", ""))
+        assertNotNull(flow.state().preview)
+        flow.clearPreview()
+        assertNull(flow.state().preview)
+        assertNull(flow.state().message)
+        assertFalse(flow.state().busy)
+    }
+
+    // --- Restore and history ------------------------------------------------------------
+
+    @Test
+    fun confirmRestoreAppliesThePreviewAndAddsHistory() = runBlocking {
+        val port = FakePort(sampleLibrary())
+        port.files["content://docs/my.json"] = encodeBackupText(sampleDocument())
+        port.names["content://docs/my.json"] = "my-backup.json"
+        val flow = BackupFlow(port)
+        assertTrue(flow.startImport("content://docs/my.json", ""))
+        val preview = flow.state().preview!!
+
+        assertTrue(flow.confirmRestore())
+        val state = flow.state()
+        assertNull(state.preview)
+        assertEquals(BACKUP_MSG_RESTORED, state.message)
+        assertFalse(state.messageIsError)
+        assertFalse(state.busy)
+        assertEquals(preview.analysis to "my-backup.json", port.restored)
+        val entry = state.history.single()
+        assertEquals("my-backup.json", entry.source)
+        assertFalse(entry.encrypted)
+        assertEquals(preview.analysis.counts, entry.counts)
+        assertEquals(1, entry.warningCount)
+        assertTrue(port.calls.indexOf("prepareImport") < port.calls.indexOf("restore"))
+
+        flow.clearHistory()
+        assertTrue(flow.state().history.isEmpty())
+        assertTrue(port.historyEntries.isEmpty())
+        assertEquals("clearHistory", port.calls.last())
+    }
+
+    @Test
+    fun restoreFailureKeepsThePreviewAndShowsTheRestoreError() = runBlocking {
+        val port = FakePort(sampleLibrary())
+        port.files["content://docs/my.json"] = encodeBackupText(sampleDocument())
+        port.restoreError = IllegalStateException("storage full")
+        val flow = BackupFlow(port)
+        assertTrue(flow.startImport("content://docs/my.json", ""))
+
+        assertFalse(flow.confirmRestore())
+        val state = flow.state()
+        assertNotNull(state.preview)
+        assertEquals(BACKUP_MSG_RESTORE_FAILED, state.message)
+        assertTrue(state.messageIsError)
+        assertFalse(state.busy)
+        assertTrue(state.history.isEmpty())
+    }
+
+    @Test
+    fun exportedProtectedFileRestoresThroughTheSameFlow() = runBlocking {
+        val port = FakePort(sampleLibrary())
+        val flow = BackupFlow(port)
+        assertTrue(flow.exportTo("content://docs/round.json", "nacre pass"))
+        port.names["content://docs/round.json"] = "round.json"
+
+        assertFalse(flow.startImport("content://docs/round.json", ""))
+        assertEquals("This backup is protected. Enter its passphrase and import it again.", flow.state().message)
+        assertTrue(flow.startImport("content://docs/round.json", "nacre pass"))
+        assertTrue(flow.state().preview!!.analysis.encrypted)
+        assertEquals("round.json", flow.state().preview!!.sourceName)
+
+        assertTrue(flow.confirmRestore())
+        val entry = flow.state().history.single()
+        assertEquals("round.json", entry.source)
+        assertTrue(entry.encrypted)
+        assertEquals(1, entry.warningCount)
+    }
+
+    @Test
+    fun refreshHistoryLoadsTheSavedEntries() {
+        val port = FakePort(sampleLibrary())
+        val entry = RestoreHistoryEntry(
+            atSec = 1_700_000_000L,
+            source = "old-backup.json",
+            encrypted = true,
+            counts = RestoreCounts(preferences = 3, playlists = 2),
+            warningCount = 0,
+        )
+        port.historyEntries = listOf(entry)
+        var changes = 0
+        val flow = BackupFlow(port) { changes++ }
+
+        assertTrue(flow.state().history.isEmpty())
+        flow.refreshHistory()
+        assertEquals(listOf(entry), flow.state().history)
+        assertTrue(changes > 0)
+    }
+
+    // --- Wiring in the app source -------------------------------------------------------
+
+    @Test
+    fun settingsRowOpensTheBackupSheet() {
+        val settings = sourceFile("ui/SettingsScreen.kt").readText()
+        assertTrue(
+            settings.contains("SettingsRow(\"Backup and restore\", onClick = { controller.sheet = CodaSheetState.Backup })"),
+        )
+        val app = sourceFile("ui/CodaApp.kt").readText()
+        assertTrue(app.contains("data object Backup : CodaSheetState"))
+        assertTrue(app.contains("CodaSheetState.Backup -> BackupSheet(controller)"))
+    }
+
+    @Test
+    fun backupSheetUsesTheSystemFilePickersAndTheGateway() {
+        val sheet = sourceFile("ui/SettingsSheets.kt").readText()
+        assertTrue(sheet.contains("fun BackupSheet(controller: CodaController)"))
+        assertTrue(sheet.contains("private const val BACKUP_MIME = \"application/json\""))
+        assertTrue(sheet.contains("ActivityResultContracts.CreateDocument(BACKUP_MIME)"))
+        assertTrue(sheet.contains("ActivityResultContracts.OpenDocument()"))
+        assertTrue(sheet.contains("BackupStoreGateway(context)"))
+        assertTrue(sheet.contains("exportLauncher.launch(flow.suggestedFileName())"))
+        assertTrue(sheet.contains("importLauncher.launch(arrayOf(\"*/*\"))"))
+        assertTrue(sheet.contains("flow.exportTo(uri.toString(), phrase)"))
+        assertTrue(sheet.contains("flow.startImport(uri.toString(), phrase)"))
+        assertTrue(sheet.contains("flow.confirmRestore()"))
+        assertTrue(sheet.contains("flow.clearPreview()"))
+        assertTrue(sheet.contains("flow.clearHistory()"))
+        assertTrue(sheet.contains("controller.applyHiddenFolders()"))
+        assertTrue(sheet.contains("controller.player.reloadFromSettings()"))
+    }
+
+    @Test
+    fun gatewayHandsEveryStepToBackupStore() {
+        val gateway = sourceFile("backup/BackupStoreGateway.kt").readText()
+        assertTrue(gateway.contains("class BackupStoreGateway("))
+        assertTrue(gateway.contains(") : BackupPort"))
+        listOf(
+            "BackupStore.suggestedFileName()",
+            "BackupStore.buildBackupText(app, passphrase)",
+            "BackupStore.writeText(app, Uri.parse(uri), text)",
+            "BackupStore.readText(app, Uri.parse(uri))",
+            "BackupStore.displayName(app, Uri.parse(uri))",
+            "BackupStore.prepareImport(text, passphrase)",
+            "BackupStore.restore(app, analysis, sourceName)",
+            "BackupStore.history(app)",
+            "BackupStore.clearHistory(app)",
+        ).forEach { call -> assertTrue("gateway should call $call", gateway.contains(call)) }
+        assertFalse(gateway.contains("http"))
+    }
+
+    @Test
+    fun backupFlowMessagesAndErrorsAreInTheTextMap() {
+        val keys = textMapKeys()
+        val texts = listOf(
+            BACKUP_MSG_SAVED,
+            BACKUP_MSG_SAVED_PROTECTED,
+            BACKUP_MSG_RESTORED,
+            BACKUP_MSG_SAVE_FAILED,
+            BACKUP_MSG_READ_FAILED,
+            BACKUP_MSG_RESTORE_FAILED,
+        ) + BackupError.entries.map { backupErrorMessage(it) }
+        texts.forEach { text -> assertTrue("UiTextMap should hold \"$text\"", text in keys) }
+    }
+
+    @Test
+    fun backupSheetLabelsAndPartsAreInTheTextMap() {
+        val keys = textMapKeys()
+        val labels = backupParts(RestoreCounts(1, 1, 1, 1, 1, 1, 1)).map { it.label } + listOf(
+            "Backup",
+            "Backup and restore",
+            "Cancel",
+            "Clear history",
+            "Leave blank for a plain file. A passphrase locks the backup.",
+            "Missing or skipped items",
+            "Nothing to restore.",
+            "Passphrase (optional)",
+            "Protected",
+            "Restore",
+            "Restore backup",
+            "Restore from a file",
+            "Restore history",
+            "Save backup",
+            "Save your library data to a file, or restore it from a backup.",
+            "What this backup holds",
+            "Working…",
+        )
+        labels.forEach { text -> assertTrue("UiTextMap should hold \"$text\"", text in keys) }
+    }
+
+    @Test
+    fun everyUiTextMapIdHasADefaultString() {
+        val mapText = sourceFile("ui/UiTextMap.kt").readText()
+        val ids = Regex("R\\.string\\.(ui_\\d+)").findAll(mapText).map { it.groupValues[1] }.toSet()
+        val res = File("src/main/res/values/strings.xml").let { if (it.isFile) it else File("app/src/main/res/values/strings.xml") }
+        val names = Regex("<string name=\"([^\"]+)\"").findAll(res.readText()).map { it.groupValues[1] }.toSet()
+        assertTrue(ids.size > 150)
+        ids.forEach { id -> assertTrue("values/strings.xml should hold $id", id in names) }
+    }
+
+    @Test
+    fun everyTranslatedLocaleHasAllUiStringsAndTranslatesTheBackupStrings() {
+        val defaultStrings = stringsByKey(File(resDir(), "values/strings.xml"))
+        val expected = defaultStrings.keys.filter { it.startsWith("ui_") }.toSet()
+        val backupIds = (162..194).map { "ui_%04d".format(it) }
+        backupIds.forEach { id -> assertTrue("values/strings.xml should hold $id", id in expected) }
+        val locales = resDir().listFiles { file ->
+            file.isDirectory && file.name.startsWith("values-") && File(file, "strings.xml").isFile
+        }!!.sortedBy { it.name }
+        assertEquals(15, locales.size)
+        locales.forEach { dir ->
+            val strings = stringsByKey(File(dir, "strings.xml"))
+            val missing = expected.filter { strings[it].isNullOrBlank() }
+            assertTrue("${dir.name} is missing: $missing", missing.isEmpty())
+            val sameAsEnglish = backupIds.count { strings[it] == defaultStrings[it] }
+            assertTrue("${dir.name} copies $sameAsEnglish backup strings from English", sameAsEnglish <= 1)
+        }
+    }
+
+    @Test
+    fun sectionHeadingsAreTranslatedBeforeTheyBecomeUpperCase() {
+        val sheet = sourceFile("ui/SettingsSheets.kt").readText()
+        assertTrue(sheet.contains("localizedText(text).uppercase()"))
+        assertFalse(sheet.contains("text.uppercase(),"))
+        val settings = sourceFile("ui/SettingsScreen.kt").readText()
+        assertTrue(settings.contains("localizedText(title).uppercase()"))
+        assertFalse(settings.contains("title.uppercase(),"))
+    }
+
+    @Test
+    fun backupHistoryRowShowsEveryGroupLabelInThePickedLanguage() {
+        val sheet = sourceFile("ui/SettingsSheets.kt").readText()
+        assertTrue(sheet.contains("fun historyCountsText(counts: RestoreCounts)"))
+        listOf("Preferences", "Playlists", "Liked Songs", "Bookmarks", "Lyrics", "Transitions", "Stats").forEach { label ->
+            assertTrue("history counts should use the \"$label\" label", sheet.contains("localizedText(\"$label\") to counts."))
+        }
+        assertFalse(sheet.contains("restoreCountsSummary"))
+    }
+
+    // --- Helpers ------------------------------------------------------------------------
+
+    private fun resDir(): File {
+        val direct = File("src/main/res")
+        return if (direct.isDirectory) direct else File("app/src/main/res")
+    }
+
+    private fun stringsByKey(file: File): Map<String, String> {
+        val root = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(file).documentElement
+        val nodes = root.getElementsByTagName("string")
+        return (0 until nodes.length).associate { index ->
+            val element = nodes.item(index) as Element
+            element.getAttribute("name") to element.textContent
+        }
+    }
+
+    private fun textMapKeys(): Set<String> {
+        val mapText = sourceFile("ui/UiTextMap.kt").readText()
+        return Regex("^\\s*\"((?:[^\"\\\\]|\\\\.)*)\" to R\\.string\\.ui_\\d+,$", RegexOption.MULTILINE)
+            .findAll(mapText)
+            .map { it.groupValues[1].replace("\\\"", "\"") }
+            .toSet()
+    }
+
+    private fun sourceFile(relative: String): File {
+        val direct = File("src/main/java/app/nacre/player/$relative")
+        return if (direct.isFile) direct else File("app/src/main/java/app/nacre/player/$relative")
+    }
+
+    /** A fake phone: keeps files in a map and runs the real backup logic for export and import. */
+    private class FakePort(
+        private val library: List<Track>,
+        private val document: BackupDocument = sampleDocument(),
+    ) : BackupPort {
+        val calls = mutableListOf<String>()
+        val files = mutableMapOf<String, String>()
+        val names = mutableMapOf<String, String>()
+        var suggested = "nacre-backup-20261227-120000.json"
+        var buildError: Exception? = null
+        var writeError: Exception? = null
+        var readError: Exception? = null
+        var restoreError: Exception? = null
+        var exportPassphrase: String? = null
+        var restored: Pair<BackupAnalysis, String>? = null
+        var historyEntries: List<RestoreHistoryEntry> = emptyList()
+        var onBuild: (suspend () -> Unit)? = null
+
+        override fun suggestedFileName(): String = suggested
+
+        override suspend fun buildBackupText(passphrase: String): String {
+            calls += "build"
+            onBuild?.invoke()
+            buildError?.let { throw it }
+            exportPassphrase = passphrase
+            return if (passphrase.isEmpty()) {
+                encodeBackupText(document)
+            } else {
+                encodeProtectedBackupText(document, passphrase, iterations = 10_000)
+            }
+        }
+
+        override suspend fun writeText(uri: String, text: String) {
+            calls += "write"
+            writeError?.let { throw it }
+            files[uri] = text
+        }
+
+        override suspend fun readText(uri: String): String {
+            calls += "read"
+            readError?.let { throw it }
+            return files[uri] ?: throw IOException("No such file: $uri")
+        }
+
+        override suspend fun displayName(uri: String): String {
+            calls += "displayName"
+            return names[uri] ?: uri.substringAfterLast('/')
+        }
+
+        override suspend fun prepareImport(text: String, passphrase: String?): BackupAnalysis {
+            calls += "prepareImport"
+            return analyzeBackupText(text, passphrase, library)
+        }
+
+        override suspend fun restore(analysis: BackupAnalysis, sourceName: String): RestoreHistoryEntry {
+            calls += "restore"
+            restoreError?.let { throw it }
+            restored = analysis to sourceName
+            val entry = RestoreHistoryEntry(
+                atSec = NOW_SEC,
+                source = sourceName,
+                encrypted = analysis.encrypted,
+                counts = analysis.counts,
+                warningCount = analysis.warningCount,
+            )
+            historyEntries = listOf(entry) + historyEntries
+            return entry
+        }
+
+        override fun history(): List<RestoreHistoryEntry> {
+            calls += "history"
+            return historyEntries
+        }
+
+        override fun clearHistory() {
+            calls += "clearHistory"
+            historyEntries = emptyList()
+        }
+    }
+
+    companion object {
+        private const val NOW_SEC = 1_700_000_000L
+
+        private fun track(id: Long, title: String, artist: String = "Artist", album: String = "Album") = Track(
+            id = id,
+            uri = "content://media/external/audio/media/$id",
+            title = title,
+            artist = artist,
+            album = album,
+            durationMs = 200_000L,
+            dateAddedSec = 1_000L,
+        )
+
+        private fun sampleLibrary(): List<Track> = listOf(
+            track(1L, title = "Night Drive", artist = "Neon", album = "Late"),
+            track(2L, title = "Slow Motion Sunday", artist = "Echo", album = "Weekend"),
+        )
+
+        /** A backup with settings, a language, one playlist that misses a song, one like and one stat. */
+        private fun sampleDocument(): BackupDocument = buildBackupDocument(
+            nowSec = NOW_SEC,
+            appVersion = "1.1",
+            preferences = BackupPreferences(
+                settings = PreferenceBuckets(strings = mapOf("theme_mode" to "Dark")),
+                language = "en",
+            ),
+            playlists = listOf(Playlist(id = "p-1", name = "Road trip", trackIds = listOf(1L, 2L, 99L))),
+            smartPlaylists = emptyList(),
+            likedIds = setOf(1L),
+            library = sampleLibrary(),
+            bookmarks = emptyList(),
+            lyrics = emptyMap(),
+            transitions = emptyList(),
+            stats = ListeningStats(tracks = mapOf(1L to TrackStat(trackId = 1L, plays = 3))),
+        )
+    }
+}

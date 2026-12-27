@@ -1,5 +1,7 @@
 package app.nacre.player.ui
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -15,19 +17,31 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import app.nacre.player.backup.BackupCategory
+import app.nacre.player.backup.BackupFlow
+import app.nacre.player.backup.BackupPreview
+import app.nacre.player.backup.BackupState
+import app.nacre.player.backup.BackupStoreGateway
+import app.nacre.player.backup.RestoreCounts
+import app.nacre.player.backup.RestoreHistoryEntry
+import app.nacre.player.backup.backupParts
+import app.nacre.player.backup.backupWarningText
 import app.nacre.player.i18n.AppLanguage
 import app.nacre.player.i18n.AppLocaleStore
 import app.nacre.player.library.folderPathOf
@@ -44,6 +58,9 @@ import app.nacre.player.system.AudioOutputSession
 import app.nacre.player.ui.theme.CodaAccent
 import app.nacre.player.ui.theme.CodaTheme
 import app.nacre.player.ui.theme.CodaType
+import kotlinx.coroutines.launch
+import java.text.DateFormat
+import java.util.Date
 
 // Simple choices: enough for everyday listening without the full rule editors.
 private val CROSSFADE_CHOICES_MS = listOf(3_000, 5_000, 8_000, 12_000)
@@ -68,8 +85,9 @@ private fun SheetNote(text: String) {
 
 @Composable
 private fun SheetSection(text: String) {
+    // Translate first: the map holds the normal-case text, not the upper-case heading.
     CodaText(
-        text.uppercase(),
+        localizedText(text).uppercase(),
         style = CodaType.Caption.copy(fontWeight = FontWeight.SemiBold, letterSpacing = 0.6.sp),
         color = CodaTheme.colors.textSecondary,
         modifier = Modifier.padding(start = 22.dp, end = 22.dp, top = 14.dp, bottom = 2.dp),
@@ -327,4 +345,222 @@ fun AudioOutputSheet(controller: CodaController) {
         player.followSystemOutput()
         controller.sheet = null
     }
+}
+
+/** The file type asked from the system picker when a backup is saved. */
+private const val BACKUP_MIME = "application/json"
+
+/**
+ * Backup and restore: save the app data to a file the user picks with the system
+ * file picker, restore a backup after a preview, and show the restore history.
+ * [BackupFlow] runs the steps; the pickers only hand over the file address.
+ */
+@Composable
+fun BackupSheet(controller: CodaController) {
+    val context = controller.context
+    val colors = CodaTheme.colors
+    val scope = rememberCoroutineScope()
+    var revision by remember { mutableIntStateOf(0) }
+    val flow = remember(controller) { BackupFlow(BackupStoreGateway(context)) { revision++ } }
+    val state = remember(revision) { flow.state() }
+    var passphrase by remember { mutableStateOf("") }
+    LaunchedEffect(flow) { flow.refreshHistory() }
+
+    // The system pickers: one chooses where a new backup file goes, one picks a backup file to restore.
+    val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(BACKUP_MIME)) { uri ->
+        if (uri != null) {
+            val phrase = passphrase
+            scope.launch { flow.exportTo(uri.toString(), phrase) }
+        }
+    }
+    val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            val phrase = passphrase
+            scope.launch { flow.startImport(uri.toString(), phrase) }
+        }
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(max = 560.dp)
+            .verticalScroll(rememberScrollState()),
+    ) {
+        val pending = state.preview
+        if (pending != null) {
+            BackupPreviewBody(
+                state = state,
+                pending = pending,
+                onCancel = { flow.clearPreview() },
+                onRestore = {
+                    if (!state.busy) {
+                        scope.launch {
+                            if (flow.confirmRestore()) {
+                                controller.applyHiddenFolders()
+                                controller.player.reloadFromSettings()
+                            }
+                        }
+                    }
+                },
+            )
+        } else {
+            SheetTitle("Backup and restore")
+            SheetNote("Save your library data to a file, or restore it from a backup.")
+            BackupStatusLine(state)
+            CodaInput(
+                value = passphrase,
+                onValueChange = { passphrase = it },
+                placeholder = "Passphrase (optional)",
+                modifier = Modifier.fillMaxWidth().padding(start = 22.dp, end = 22.dp, top = 10.dp),
+                visualTransformation = PasswordVisualTransformation(),
+            )
+            CodaText(
+                "Leave blank for a plain file. A passphrase locks the backup.",
+                style = CodaType.Caption,
+                color = colors.textSecondary,
+                modifier = Modifier.padding(start = 22.dp, end = 22.dp, top = 6.dp),
+            )
+            SheetSection("Backup")
+            SheetAction(CodaIcons.DownloadSimple, "Save backup") {
+                if (!state.busy) exportLauncher.launch(flow.suggestedFileName())
+            }
+            SheetSection("Restore")
+            SheetAction(CodaIcons.UploadSimple, "Restore from a file") {
+                if (!state.busy) importLauncher.launch(arrayOf("*/*"))
+            }
+            if (state.history.isNotEmpty()) {
+                SheetSection("Restore history")
+                state.history.forEach { entry -> BackupHistoryRow(entry) }
+                SheetAction(CodaIcons.Trash, "Clear history", destructive = true) {
+                    if (!state.busy) flow.clearHistory()
+                }
+            }
+        }
+    }
+}
+
+/** The preview shown before a restore: what the file holds, what will be skipped, and the two buttons. */
+@Composable
+private fun BackupPreviewBody(
+    state: BackupState,
+    pending: BackupPreview,
+    onCancel: () -> Unit,
+    onRestore: () -> Unit,
+) {
+    val colors = CodaTheme.colors
+    SheetTitle("Restore backup")
+    SheetNote(pending.sourceName)
+    BackupStatusLine(state)
+    val parts = remember(pending) { backupParts(pending.analysis.counts) }
+    SheetSection("What this backup holds")
+    if (parts.isEmpty()) {
+        CodaText(
+            "Nothing to restore.",
+            style = CodaType.Secondary,
+            color = colors.textSecondary,
+            modifier = Modifier.padding(horizontal = 22.dp, vertical = 8.dp),
+        )
+    }
+    parts.forEach { part ->
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 22.dp, vertical = 5.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            CodaText(part.label, style = CodaType.Body, modifier = Modifier.weight(1f), maxLines = 1)
+            CodaText(part.count.toString(), style = CodaType.Body, color = colors.textSecondary)
+        }
+    }
+    val groups = remember(pending) { pending.warningGroups }
+    if (groups.isNotEmpty()) {
+        SheetSection("Missing or skipped items")
+        groups.forEach { group ->
+            CodaText(
+                if (group.category == BackupCategory.Favourites) "Liked Songs" else group.category.label,
+                style = CodaType.Caption.copy(fontWeight = FontWeight.SemiBold, letterSpacing = 0.6.sp),
+                color = colors.textSecondary,
+                modifier = Modifier.padding(start = 22.dp, end = 22.dp, top = 8.dp, bottom = 2.dp),
+            )
+            group.warnings.forEach { warning ->
+                CodaText(
+                    backupWarningText(warning.code, warning.count),
+                    style = CodaType.Secondary,
+                    color = colors.textSecondary,
+                    modifier = Modifier.padding(horizontal = 22.dp, vertical = 2.dp),
+                )
+            }
+        }
+    }
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(start = 22.dp, end = 22.dp, top = 14.dp, bottom = 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        PlayPill(
+            text = "Cancel",
+            onClick = { if (!state.busy) onCancel() },
+            icon = null,
+            background = colors.surface,
+            foreground = colors.text,
+            modifier = Modifier.weight(1f),
+        )
+        PlayPill(
+            text = "Restore",
+            onClick = onRestore,
+            icon = CodaIcons.Check,
+            modifier = Modifier.weight(1f),
+        )
+    }
+}
+
+/** The result or error line of the last backup step; it shows "Working…" while a step runs. */
+@Composable
+private fun BackupStatusLine(state: BackupState) {
+    val colors = CodaTheme.colors
+    val text = when {
+        state.message != null -> state.message
+        state.busy -> "Working…"
+        else -> null
+    } ?: return
+    CodaText(
+        text,
+        style = CodaType.Secondary,
+        color = if (state.messageIsError) colors.accent else colors.textSecondary,
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 22.dp, vertical = 6.dp),
+    )
+}
+
+/** One finished restore in the history list: source file, date, and what came back. */
+@Composable
+private fun BackupHistoryRow(entry: RestoreHistoryEntry) {
+    val colors = CodaTheme.colors
+    val date = remember(entry.atSec) {
+        DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(entry.atSec * 1000L))
+    }
+    Column(Modifier.fillMaxWidth().padding(horizontal = 22.dp, vertical = 7.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            CodaText(entry.source, style = CodaType.Body, modifier = Modifier.weight(1f), maxLines = 1)
+            if (entry.encrypted) {
+                CodaText("Protected", style = CodaType.Caption, color = colors.textSecondary, maxLines = 1)
+            }
+        }
+        CodaText(date, style = CodaType.Caption, color = colors.textSecondary)
+        CodaText(historyCountsText(entry.counts), style = CodaType.Caption, color = colors.textSecondary)
+        if (entry.warningCount > 0) {
+            CodaText("Warnings: ${entry.warningCount}", style = CodaType.Caption, color = colors.accent)
+        }
+    }
+}
+
+/** The items a finished restore put back, with each group label in the picked language. */
+@Composable
+private fun historyCountsText(counts: RestoreCounts): String {
+    val parts = listOf(
+        localizedText("Preferences") to counts.preferences,
+        localizedText("Playlists") to counts.playlists,
+        localizedText("Liked Songs") to counts.favourites,
+        localizedText("Bookmarks") to counts.bookmarks,
+        localizedText("Lyrics") to counts.lyrics,
+        localizedText("Transitions") to counts.transitions,
+        localizedText("Stats") to counts.stats,
+    )
+    return parts.joinToString(" \u00b7 ") { (label, count) -> "$label $count" }
 }
