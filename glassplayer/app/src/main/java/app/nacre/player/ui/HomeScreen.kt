@@ -72,7 +72,7 @@ fun HomeScreen(controller: CodaController) {
                     modifier = Modifier.size(36.dp).clip(CircleShape).background(colors.surface).tap { controller.showSettings = true },
                     contentAlignment = Alignment.Center,
                 ) {
-                    CodaIcon(CodaIcons.User, colors.textSecondary, size = 20.dp)
+                    CodaIcon(CodaIcons.User, colors.textSecondary, size = 20.dp, contentDescription = "Settings")
                 }
             },
         )

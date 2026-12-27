@@ -29,6 +29,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
@@ -97,7 +100,8 @@ internal fun SheetSection(text: String) {
 @Composable
 internal fun SheetToggle(label: String, detail: String? = null, checked: Boolean, onChange: (Boolean) -> Unit) {
     Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 22.dp, vertical = 6.dp),
+        // One node for screen readers: the label and the switch state read together.
+        modifier = Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}.padding(horizontal = 22.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -125,6 +129,7 @@ internal fun ChipRow(labels: List<String>, selectedIndex: Int, onPick: (Int) -> 
                 modifier = Modifier
                     .clip(RoundedCornerShape(50))
                     .background(if (on) colors.accentSoft else colors.surface)
+                    .semantics { selected = on }
                     .tap { onPick(index) }
                     .padding(horizontal = 14.dp, vertical = 8.dp),
                 style = CodaType.Secondary.copy(fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal),
@@ -151,12 +156,17 @@ fun AccentSheet(controller: CodaController) {
     ) {
         CodaAccent.entries.forEach { option ->
             val on = option == AppSettings.accentColorState
+            val label = localizedText(option.label)
             val shades = if (colors.dark) option.dark else option.light
             Box(
                 modifier = Modifier
                     .size(40.dp)
                     .clip(CircleShape)
                     .then(if (on) Modifier.border(2.dp, colors.text, CircleShape) else Modifier)
+                    .semantics {
+                        contentDescription = label
+                        selected = on
+                    }
                     .tap { AppSettings.setAccentColor(context, option) },
                 contentAlignment = Alignment.Center,
             ) {
@@ -294,7 +304,7 @@ fun HiddenFoldersSheet(controller: CodaController) {
         folders.forEach { (name, count) ->
             val hidden = isFolderExcluded(name, excluded)
             Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 22.dp, vertical = 6.dp),
+                modifier = Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}.padding(horizontal = 22.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {

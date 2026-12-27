@@ -266,6 +266,16 @@
     <string name="ui_0264">per artista</string>
     <string name="ui_0265">per durata</string>
     <string name="ui_0266">per data di aggiunta</string>
+    <string name="ui_0267">Indietro</string>
+    <string name="ui_0268">Pausa</string>
+    <string name="ui_0269">Canzone precedente</string>
+    <string name="ui_0270">Canzone successiva</string>
+    <string name="ui_0271">Altre opzioni</string>
+    <string name="ui_0272">Ripeti</string>
+    <string name="ui_0273">Rimuovi dalla playlist</string>
+    <string name="ui_0274">Sposta su</string>
+    <string name="ui_0275">Sposta giù</string>
+    <string name="ui_0276">Apri il lettore</string>
     <string name="ui_t_songs">%d canzoni</string>
     <string name="ui_t_albums">%d album</string>
     <string name="ui_t_folders">%d cartelle</string>

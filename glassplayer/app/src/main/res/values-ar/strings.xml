@@ -266,6 +266,16 @@
     <string name="ui_0264">حسب الفنان</string>
     <string name="ui_0265">حسب الطول</string>
     <string name="ui_0266">حسب تاريخ الإضافة</string>
+    <string name="ui_0267">رجوع</string>
+    <string name="ui_0268">إيقاف مؤقت</string>
+    <string name="ui_0269">الأغنية السابقة</string>
+    <string name="ui_0270">الأغنية التالية</string>
+    <string name="ui_0271">المزيد من الخيارات</string>
+    <string name="ui_0272">تكرار</string>
+    <string name="ui_0273">إزالة من قائمة التشغيل</string>
+    <string name="ui_0274">نقل لأعلى</string>
+    <string name="ui_0275">نقل لأسفل</string>
+    <string name="ui_0276">فتح المشغل</string>
     <string name="ui_t_songs">%d أغنية</string>
     <string name="ui_t_albums">%d البوم</string>
     <string name="ui_t_folders">%d مجلدا</string>

@@ -28,6 +28,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.Role as SemanticsRole
+import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.toggleableState
@@ -92,6 +94,15 @@ fun GlassSwitch(
             .semantics {
                 role = SemanticsRole.Switch
                 toggleableState = state
+                if (enabled) {
+                    // Screen readers toggle the switch through the click action; the drag gesture stays.
+                    onClick {
+                        currentOnCheckedChange(!currentChecked)
+                        true
+                    }
+                } else {
+                    disabled()
+                }
             }
             .drawBehind {
                 val cy = size.height / 2f

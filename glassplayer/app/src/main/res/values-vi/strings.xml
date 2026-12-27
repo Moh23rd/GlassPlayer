@@ -266,6 +266,16 @@
     <string name="ui_0264">theo nghệ sĩ</string>
     <string name="ui_0265">theo thời lượng</string>
     <string name="ui_0266">theo ngày thêm</string>
+    <string name="ui_0267">Quay lại</string>
+    <string name="ui_0268">Tạm dừng</string>
+    <string name="ui_0269">Bài hát trước</string>
+    <string name="ui_0270">Bài hát tiếp theo</string>
+    <string name="ui_0271">Tùy chọn khác</string>
+    <string name="ui_0272">Lặp lại</string>
+    <string name="ui_0273">Xóa khỏi danh sách phát</string>
+    <string name="ui_0274">Di chuyển lên</string>
+    <string name="ui_0275">Di chuyển xuống</string>
+    <string name="ui_0276">Mở trình phát</string>
     <string name="ui_t_songs">%d bài hát</string>
     <string name="ui_t_albums">%d album</string>
     <string name="ui_t_folders">%d thư mục</string>

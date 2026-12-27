@@ -266,6 +266,16 @@
     <string name="ui_0264">nach Interpret</string>
     <string name="ui_0265">längste zuerst</string>
     <string name="ui_0266">kürzlich hinzugefügt zuerst</string>
+    <string name="ui_0267">Zurück</string>
+    <string name="ui_0268">Pause</string>
+    <string name="ui_0269">Vorheriger Titel</string>
+    <string name="ui_0270">Nächster Titel</string>
+    <string name="ui_0271">Weitere Optionen</string>
+    <string name="ui_0272">Wiederholen</string>
+    <string name="ui_0273">Aus Playlist entfernen</string>
+    <string name="ui_0274">Nach oben verschieben</string>
+    <string name="ui_0275">Nach unten verschieben</string>
+    <string name="ui_0276">Player öffnen</string>
     <string name="ui_t_songs">%d Lieder</string>
     <string name="ui_t_albums">%d Alben</string>
     <string name="ui_t_folders">%d Ordner</string>

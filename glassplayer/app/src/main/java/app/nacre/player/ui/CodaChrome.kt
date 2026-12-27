@@ -124,7 +124,7 @@ fun TrackRow(
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
             if (onMore != null) {
                 Box(Modifier.size(30.dp).clip(CircleShape).tap(onMore), contentAlignment = Alignment.Center) {
-                    CodaIcon(CodaIcons.More, colors.textSecondary, size = 18.dp)
+                    CodaIcon(CodaIcons.More, colors.textSecondary, size = 18.dp, contentDescription = "More options")
                 }
             }
             CodaText(formatTime(track.durationMs), style = CodaType.Secondary, color = colors.textSecondary, maxLines = 1)
@@ -148,7 +148,7 @@ fun MiniPlayer(player: PlayerController, track: Track, onOpen: () -> Unit, modif
             .fillMaxWidth()
             .height(62.dp)
             .shadow(16.dp, shape, clip = false, ambientColor = Color.Black.copy(alpha = 0.22f), spotColor = Color.Black.copy(alpha = 0.22f))
-            .tap(onOpen),
+            .tap(onOpen, onClickLabel = "Open player"),
     ) {
         Row(
             modifier = Modifier.fillMaxSize().padding(start = 8.dp, end = 10.dp),
@@ -160,21 +160,26 @@ fun MiniPlayer(player: PlayerController, track: Track, onOpen: () -> Unit, modif
                 CodaText(track.title, style = CodaType.CardTitle.copy(fontSize = 15.sp), color = colors.text, maxLines = 1)
                 CodaText(track.artist.ifBlank { "Unknown artist" }, style = CodaType.Secondary, color = colors.textSecondary, maxLines = 1)
             }
-            MiniPlayerButton(CodaIcons.Previous, onClick = { player.previous() })
+            MiniPlayerButton(CodaIcons.Previous, contentDescription = "Previous song", onClick = { player.previous() })
             Box(Modifier.size(34.dp).clip(CircleShape).tap { player.togglePlayPause() }, contentAlignment = Alignment.Center) {
                 Crossfade(targetState = player.isPlaying, animationSpec = tween(160, easing = CodaMotion.Ease), label = "miniPlay") { playing ->
-                    CodaIcon(if (playing) CodaFilledIcons.Pause else CodaFilledIcons.Play, colors.text, size = 24.dp)
+                    CodaIcon(
+                        if (playing) CodaFilledIcons.Pause else CodaFilledIcons.Play,
+                        colors.text,
+                        size = 24.dp,
+                        contentDescription = if (playing) "Pause" else "Play",
+                    )
                 }
             }
-            MiniPlayerButton(CodaIcons.Next, onClick = { player.next() })
+            MiniPlayerButton(CodaIcons.Next, contentDescription = "Next song", onClick = { player.next() })
         }
     }
 }
 
 @Composable
-private fun MiniPlayerButton(icon: ImageVector, onClick: () -> Unit) {
+private fun MiniPlayerButton(icon: ImageVector, contentDescription: String, onClick: () -> Unit) {
     Box(Modifier.size(34.dp).clip(CircleShape).tap(onClick), contentAlignment = Alignment.Center) {
-        CodaIcon(icon, CodaTheme.colors.text, size = 19.dp)
+        CodaIcon(icon, CodaTheme.colors.text, size = 19.dp, contentDescription = contentDescription)
     }
 }
 
@@ -228,7 +233,7 @@ fun BackButton(onBack: () -> Unit, modifier: Modifier = Modifier, background: Co
         modifier = modifier.size(38.dp).clip(CircleShape).then(if (background != null) Modifier.background(background) else Modifier).tap(onBack),
         contentAlignment = Alignment.Center,
     ) {
-        CodaIcon(CodaIcons.ChevronLeft, tint, size = 26.dp)
+        CodaIcon(CodaIcons.ChevronLeft, tint, size = 26.dp, contentDescription = "Back")
     }
 }
 

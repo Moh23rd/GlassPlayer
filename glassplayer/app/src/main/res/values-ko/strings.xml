@@ -266,6 +266,16 @@
     <string name="ui_0264">아티스트순</string>
     <string name="ui_0265">긴 순</string>
     <string name="ui_0266">최근 추가순</string>
+    <string name="ui_0267">뒤로</string>
+    <string name="ui_0268">일시정지</string>
+    <string name="ui_0269">이전 노래</string>
+    <string name="ui_0270">다음 노래</string>
+    <string name="ui_0271">추가 옵션</string>
+    <string name="ui_0272">반복</string>
+    <string name="ui_0273">재생목록에서 삭제</string>
+    <string name="ui_0274">위로 이동</string>
+    <string name="ui_0275">아래로 이동</string>
+    <string name="ui_0276">플레이어 열기</string>
     <string name="ui_t_songs">%d곡</string>
     <string name="ui_t_albums">앨범 %d개</string>
     <string name="ui_t_folders">%d개 폴더</string>

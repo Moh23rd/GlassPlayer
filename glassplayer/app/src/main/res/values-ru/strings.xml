@@ -266,6 +266,16 @@
     <string name="ui_0264">по исполнителю</string>
     <string name="ui_0265">по длительности</string>
     <string name="ui_0266">по дате добавления</string>
+    <string name="ui_0267">Назад</string>
+    <string name="ui_0268">Пауза</string>
+    <string name="ui_0269">Предыдущая песня</string>
+    <string name="ui_0270">Следующая песня</string>
+    <string name="ui_0271">Дополнительные параметры</string>
+    <string name="ui_0272">Повтор</string>
+    <string name="ui_0273">Удалить из плейлиста</string>
+    <string name="ui_0274">Переместить вверх</string>
+    <string name="ui_0275">Переместить вниз</string>
+    <string name="ui_0276">Открыть проигрыватель</string>
     <string name="ui_t_songs">%d песен</string>
     <string name="ui_t_albums">%d альбомов</string>
     <string name="ui_t_folders">%d папок</string>

@@ -49,6 +49,8 @@ import app.nacre.player.playback.PlaybackToolsSession
 import app.nacre.player.settings.AppSettings
 import app.nacre.player.stats.StatsStore
 import app.nacre.player.ui.theme.CodaTheme
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import app.nacre.player.ui.theme.CodaThemeMode
 import app.nacre.player.ui.theme.CodaType
 
@@ -254,6 +256,7 @@ private fun ThemePicker(selected: CodaThemeMode, onPick: (CodaThemeMode) -> Unit
                     modifier = Modifier
                         .clip(RoundedCornerShape(8.dp))
                         .background(pill)
+                        .semantics { this.selected = on }
                         .tap { onPick(option) }
                         .padding(horizontal = 12.dp, vertical = 6.dp),
                     contentAlignment = Alignment.Center,
@@ -273,7 +276,8 @@ private fun ThemePicker(selected: CodaThemeMode, onPick: (CodaThemeMode) -> Unit
 @Composable
 private fun SettingsToggle(label: String, checked: Boolean, detail: String? = null, onChange: (Boolean) -> Unit) {
     Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 4.dp),
+        // One node for screen readers: the label and the switch state read together.
+        modifier = Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}.padding(horizontal = 20.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {

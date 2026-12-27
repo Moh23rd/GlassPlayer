@@ -56,6 +56,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -90,7 +91,7 @@ fun CodaText(
     )
 }
 
-/** A tinted line icon. */
+/** A tinted line icon; [contentDescription] gives an icon-only control its screen-reader label. */
 @Composable
 fun CodaIcon(
     icon: ImageVector,
@@ -98,18 +99,27 @@ fun CodaIcon(
     modifier: Modifier = Modifier,
     size: Dp = 22.dp,
     strokeScale: Float = 1f,
+    contentDescription: String? = null,
 ) {
     Image(
         imageVector = icon,
-        contentDescription = null,
+        contentDescription = contentDescription?.let { localizedText(it) },
         modifier = modifier.size(size).graphicsLayer { scaleX = strokeScale; scaleY = strokeScale },
         colorFilter = ColorFilter.tint(tint),
     )
 }
 
-/** Clickable with a small press-down scale, like the iOS buttons. */
+/**
+ * Clickable with a small press-down scale, like the iOS buttons. Every tap is a
+ * button to screen readers. The overload with [onClickLabel] also names the
+ * action when the visible text alone or the icon does not say it.
+ */
 @Composable
-fun Modifier.tap(onClick: () -> Unit): Modifier {
+fun Modifier.tap(onClick: () -> Unit): Modifier = tap(onClick, onClickLabel = null)
+
+/** [tap] with an accessibility action label, given as UI text and localized. */
+@Composable
+fun Modifier.tap(onClick: () -> Unit, onClickLabel: String?): Modifier {
     val source = remember { MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
     val scale by animateFloatAsState(
@@ -117,9 +127,10 @@ fun Modifier.tap(onClick: () -> Unit): Modifier {
         animationSpec = CodaMotion.settle(stiffness = 700f),
         label = "tap",
     )
+    val label = onClickLabel?.let { localizedText(it) }
     return this
         .graphicsLayer { scaleX = scale; scaleY = scale }
-        .clickable(interactionSource = source, indication = null, enabled = true, onClick = onClick)
+        .clickable(interactionSource = source, indication = null, enabled = true, onClickLabel = label, role = Role.Button, onClick = onClick)
 }
 
 /** Round icon button on a tinted circle. */
@@ -132,12 +143,13 @@ fun CircleButton(
     background: Color = CodaTheme.colors.background,
     tint: Color = CodaTheme.colors.text,
     iconSize: Dp = 19.dp,
+    contentDescription: String? = null,
 ) {
     Box(
         modifier = modifier.size(size).clip(CircleShape).background(background).tap(onClick),
         contentAlignment = Alignment.Center,
     ) {
-        CodaIcon(icon, tint, size = iconSize)
+        CodaIcon(icon, tint, size = iconSize, contentDescription = contentDescription)
     }
 }
 
@@ -303,7 +315,7 @@ fun SearchField(
             }
             if (value.isNotEmpty()) {
                 Box(Modifier.size(22.dp).clip(CircleShape).tap { onValueChange("") }, contentAlignment = Alignment.Center) {
-                    CodaIcon(CodaIcons.Close, CodaTheme.colors.textSecondary, size = 15.dp)
+                    CodaIcon(CodaIcons.Close, CodaTheme.colors.textSecondary, size = 15.dp, contentDescription = "Clear")
                 }
             }
         }

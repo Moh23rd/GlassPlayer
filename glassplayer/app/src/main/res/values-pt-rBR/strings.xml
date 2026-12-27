@@ -266,6 +266,16 @@
     <string name="ui_0264">por artista</string>
     <string name="ui_0265">por duração</string>
     <string name="ui_0266">por data de adição</string>
+    <string name="ui_0267">Voltar</string>
+    <string name="ui_0268">Pausar</string>
+    <string name="ui_0269">Música anterior</string>
+    <string name="ui_0270">Próxima música</string>
+    <string name="ui_0271">Mais opções</string>
+    <string name="ui_0272">Repetir</string>
+    <string name="ui_0273">Remover da lista de reprodução</string>
+    <string name="ui_0274">Mover para cima</string>
+    <string name="ui_0275">Mover para baixo</string>
+    <string name="ui_0276">Abrir o reprodutor</string>
     <string name="ui_t_songs">%d músicas</string>
     <string name="ui_t_albums">%d álbuns</string>
     <string name="ui_t_folders">%d pastas</string>

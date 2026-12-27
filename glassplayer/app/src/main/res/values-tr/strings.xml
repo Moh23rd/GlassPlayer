@@ -266,6 +266,16 @@
     <string name="ui_0264">sanatçıya göre</string>
     <string name="ui_0265">süreye göre</string>
     <string name="ui_0266">eklenme tarihine göre</string>
+    <string name="ui_0267">Geri</string>
+    <string name="ui_0268">Duraklat</string>
+    <string name="ui_0269">Önceki şarkı</string>
+    <string name="ui_0270">Sonraki şarkı</string>
+    <string name="ui_0271">Diğer seçenekler</string>
+    <string name="ui_0272">Tekrarla</string>
+    <string name="ui_0273">Çalma listesinden kaldır</string>
+    <string name="ui_0274">Yukarı taşı</string>
+    <string name="ui_0275">Aşağı taşı</string>
+    <string name="ui_0276">Oynatıcıyı aç</string>
     <string name="ui_t_songs">%d şarkı</string>
     <string name="ui_t_albums">%d albüm</string>
     <string name="ui_t_folders">%d klasör</string>

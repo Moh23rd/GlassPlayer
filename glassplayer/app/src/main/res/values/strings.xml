@@ -277,6 +277,16 @@
     <string name="ui_0264">by Artist</string>
     <string name="ui_0265">by Longest</string>
     <string name="ui_0266">by Recently added</string>
+    <string name="ui_0267">Back</string>
+    <string name="ui_0268">Pause</string>
+    <string name="ui_0269">Previous song</string>
+    <string name="ui_0270">Next song</string>
+    <string name="ui_0271">More options</string>
+    <string name="ui_0272">Repeat</string>
+    <string name="ui_0273">Remove from playlist</string>
+    <string name="ui_0274">Move up</string>
+    <string name="ui_0275">Move down</string>
+    <string name="ui_0276">Open player</string>
     <string name="ui_t_songs">%d songs</string>
     <string name="ui_t_albums">%d albums</string>
     <string name="ui_t_folders">%d folders</string>

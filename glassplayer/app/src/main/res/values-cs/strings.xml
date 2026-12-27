@@ -266,6 +266,16 @@
     <string name="ui_0264">podle interpreta</string>
     <string name="ui_0265">podle délky</string>
     <string name="ui_0266">podle data přidání</string>
+    <string name="ui_0267">Zpět</string>
+    <string name="ui_0268">Pozastavit</string>
+    <string name="ui_0269">Předchozí skladba</string>
+    <string name="ui_0270">Další skladba</string>
+    <string name="ui_0271">Další možnosti</string>
+    <string name="ui_0272">Opakovat</string>
+    <string name="ui_0273">Odebrat ze seznamu skladeb</string>
+    <string name="ui_0274">Přesunout nahoru</string>
+    <string name="ui_0275">Přesunout dolů</string>
+    <string name="ui_0276">Otevřít přehrávač</string>
     <string name="ui_t_songs">%d písní</string>
     <string name="ui_t_albums">%d alb</string>
     <string name="ui_t_folders">%d složek</string>

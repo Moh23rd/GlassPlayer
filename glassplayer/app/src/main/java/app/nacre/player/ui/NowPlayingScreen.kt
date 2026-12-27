@@ -369,11 +369,11 @@ private fun DragHandle(controller: CodaController, onDragDown: (() -> Unit)? = n
 }
 
 @Composable
-private fun IconTap(icon: ImageVector, onClick: () -> Unit, tint: Color, size: Dp = 24.dp) {
+private fun IconTap(icon: ImageVector, contentDescription: String, onClick: () -> Unit, tint: Color, size: Dp = 24.dp) {
     Box(Modifier.size(38.dp).clip(CircleShape).tap(onClick), contentAlignment = Alignment.Center) {
         Image(
             imageVector = icon,
-            contentDescription = null,
+            contentDescription = localizedText(contentDescription),
             modifier = Modifier.size(size),
             colorFilter = ColorFilter.tint(tint),
         )
@@ -422,13 +422,14 @@ private fun PlayerBody(
                     )
                 }
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                    IconTap(CodaIcons.AddToQueue, onClick = { player.addToQueue(track) }, tint = Color.White)
+                    IconTap(CodaIcons.AddToQueue, contentDescription = "Add to queue", onClick = { player.addToQueue(track) }, tint = Color.White)
                     IconTap(
                         icon = if (liked) CodaFilledIcons.Heart else CodaIcons.Heart,
+                        contentDescription = if (liked) "Remove from Liked Songs" else "Add to Liked Songs",
                         onClick = { controller.toggleLike(track) },
                         tint = if (liked) colors.accent else Color.White,
                     )
-                    IconTap(CodaIcons.More, onClick = { controller.sheet = CodaSheetState.NowPlayingMore(track) }, tint = Color.White)
+                    IconTap(CodaIcons.More, contentDescription = "More options", onClick = { controller.sheet = CodaSheetState.NowPlayingMore(track) }, tint = Color.White)
                 }
             }
             Spacer(Modifier.height(12.dp))
@@ -494,9 +495,9 @@ private fun PlayerBody(
                 CodaIcon(CodaIcons.ChevronRight, Color.White.copy(alpha = 0.7f), size = 15.dp)
             }
             Spacer(Modifier.weight(1f))
-            IconTap(CodaIcons.Queue, onClick = onOpenQueue, tint = Color.White)
+            IconTap(CodaIcons.Queue, contentDescription = "Queue", onClick = onOpenQueue, tint = Color.White)
             Spacer(Modifier.width(4.dp))
-            IconTap(CodaIcons.Lyrics, onClick = onOpenLyrics, tint = Color.White)
+            IconTap(CodaIcons.Lyrics, contentDescription = "Lyrics", onClick = onOpenLyrics, tint = Color.White)
         }
     }
 }
@@ -529,21 +530,22 @@ private fun TransportRow(player: PlayerController) {
     val shuffleOn = player.queue.shuffled
     val repeat = player.repeatMode
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-        TransportToggle(CodaIcons.Shuffle, active = shuffleOn, onClick = { player.setShuffle(!shuffleOn) })
-        TransportButton(CodaFilledIcons.Previous, onClick = { player.previous() }, size = 36.dp)
+        TransportToggle(CodaIcons.Shuffle, contentDescription = "Shuffle", active = shuffleOn, onClick = { player.setShuffle(!shuffleOn) })
+        TransportButton(CodaFilledIcons.Previous, contentDescription = "Previous song", onClick = { player.previous() }, size = 36.dp)
         Box(Modifier.size(64.dp).clip(CircleShape).tap { player.togglePlayPause() }, contentAlignment = Alignment.Center) {
             Crossfade(targetState = player.isPlaying, animationSpec = tween(180, easing = CodaMotion.Ease), label = "playPause") { playing ->
                 Image(
                     imageVector = if (playing) CodaFilledIcons.Pause else CodaFilledIcons.Play,
-                    contentDescription = null,
+                    contentDescription = localizedText(if (playing) "Pause" else "Play"),
                     modifier = Modifier.size(46.dp),
                     colorFilter = ColorFilter.tint(Color.White),
                 )
             }
         }
-        TransportButton(CodaFilledIcons.Next, onClick = { player.next() }, size = 36.dp)
+        TransportButton(CodaFilledIcons.Next, contentDescription = "Next song", onClick = { player.next() }, size = 36.dp)
         TransportToggle(
             icon = if (repeat == RepeatMode.One) CodaIcons.RepeatOne else CodaIcons.Repeat,
+            contentDescription = "Repeat",
             active = repeat != RepeatMode.Off,
             onClick = { player.cycleRepeat() },
         )
@@ -551,14 +553,14 @@ private fun TransportRow(player: PlayerController) {
 }
 
 @Composable
-private fun TransportButton(icon: ImageVector, onClick: () -> Unit, size: Dp) {
+private fun TransportButton(icon: ImageVector, contentDescription: String, onClick: () -> Unit, size: Dp) {
     Box(Modifier.size(54.dp).clip(CircleShape).tap(onClick), contentAlignment = Alignment.Center) {
-        Image(imageVector = icon, contentDescription = null, modifier = Modifier.size(size), colorFilter = ColorFilter.tint(Color.White))
+        Image(imageVector = icon, contentDescription = localizedText(contentDescription), modifier = Modifier.size(size), colorFilter = ColorFilter.tint(Color.White))
     }
 }
 
 @Composable
-private fun TransportToggle(icon: ImageVector, active: Boolean, onClick: () -> Unit) {
+private fun TransportToggle(icon: ImageVector, contentDescription: String, active: Boolean, onClick: () -> Unit) {
     val fill by animateColorAsState(
         targetValue = if (active) Color.White.copy(alpha = 0.18f) else Color.Transparent,
         animationSpec = tween(200, easing = CodaMotion.Ease),
@@ -579,7 +581,7 @@ private fun TransportToggle(icon: ImageVector, active: Boolean, onClick: () -> U
     ) {
         Image(
             imageVector = icon,
-            contentDescription = null,
+            contentDescription = localizedText(contentDescription),
             modifier = Modifier.size(22.dp),
             colorFilter = ColorFilter.tint(tint),
         )
@@ -691,13 +693,14 @@ private fun LyricsBody(controller: CodaController, track: Track, coverArt: Image
                     )
                 }
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                    IconTap(CodaIcons.AddToQueue, onClick = { player.addToQueue(track) }, tint = Color.White)
+                    IconTap(CodaIcons.AddToQueue, contentDescription = "Add to queue", onClick = { player.addToQueue(track) }, tint = Color.White)
                     IconTap(
                         icon = if (liked) CodaFilledIcons.Heart else CodaIcons.Heart,
+                        contentDescription = if (liked) "Remove from Liked Songs" else "Add to Liked Songs",
                         onClick = { controller.toggleLike(track) },
                         tint = if (liked) colors.accent else Color.White,
                     )
-                    IconTap(CodaIcons.More, onClick = { controller.sheet = CodaSheetState.NowPlayingMore(track) }, tint = Color.White)
+                    IconTap(CodaIcons.More, contentDescription = "More options", onClick = { controller.sheet = CodaSheetState.NowPlayingMore(track) }, tint = Color.White)
                 }
             }
         }
@@ -821,7 +824,7 @@ private fun QueueBody(controller: CodaController, onClose: () -> Unit, onAtTop: 
             DragHandle(controller, onDragDown = onClose)
             Row(Modifier.fillMaxWidth().padding(start = 22.dp, end = 14.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 CodaText("Queue", style = CodaType.SectionTitle, color = Color.White, modifier = Modifier.weight(1f))
-                CircleButton(CodaIcons.Close, onClick = onClose, background = Color.White.copy(alpha = 0.16f), tint = Color.White, size = 36.dp, iconSize = 18.dp)
+                CircleButton(CodaIcons.Close, onClick = onClose, contentDescription = "Back", background = Color.White.copy(alpha = 0.16f), tint = Color.White, size = 36.dp, iconSize = 18.dp)
             }
         }
     }

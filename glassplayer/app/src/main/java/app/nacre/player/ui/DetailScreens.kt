@@ -133,7 +133,7 @@ private fun ArtistPhotoButton(name: String) {
                 .tap { if (hasPhoto) menuOpen = true else pickPhoto() },
             contentAlignment = Alignment.Center,
         ) {
-            CodaIcon(CodaIcons.Pencil, colors.accent, size = 21.dp)
+            CodaIcon(CodaIcons.Pencil, colors.accent, size = 21.dp, contentDescription = "Change photo")
         }
         if (menuOpen) {
             Popup(
@@ -263,6 +263,7 @@ fun AlbumScreen(controller: CodaController, key: String) {
                 CircleButton(
                     icon = if (allLiked) CodaFilledIcons.Star else CodaIcons.Star,
                     onClick = { album.tracks.forEach { LikedStore.setLiked(context, it.id, !allLiked) } },
+                    contentDescription = if (allLiked) "Remove from Liked Songs" else "Add to Liked Songs",
                     background = colors.background.copy(alpha = 0.72f),
                     tint = if (allLiked) colors.accent else colors.text,
                     size = 46.dp,
@@ -280,6 +281,7 @@ fun AlbumScreen(controller: CodaController, key: String) {
                 CircleButton(
                     icon = CodaIcons.More,
                     onClick = { controller.sheet = CodaSheetState.AlbumMenu(album.key) },
+                    contentDescription = "More options",
                     background = colors.background.copy(alpha = 0.72f),
                     size = 46.dp,
                     iconSize = 21.dp,
@@ -365,6 +367,7 @@ fun ArtistScreen(controller: CodaController, name: String) {
                 CircleButton(
                     icon = CodaIcons.Shuffle,
                     onClick = { controller.shuffle(artist.tracks) },
+                    contentDescription = "Shuffle",
                     background = colors.background.copy(alpha = 0.72f),
                     size = 46.dp,
                     iconSize = 20.dp,
@@ -449,6 +452,7 @@ fun PlaylistScreen(controller: CodaController, id: String) {
                 CircleButton(
                     icon = if (allLiked) CodaFilledIcons.Heart else CodaIcons.Heart,
                     onClick = { tracks.forEach { LikedStore.setLiked(context, it.id, !allLiked) } },
+                    contentDescription = if (allLiked) "Remove from Liked Songs" else "Add to Liked Songs",
                     background = colors.background.copy(alpha = 0.72f),
                     tint = if (allLiked) colors.accent else colors.text,
                     size = 46.dp,
@@ -466,6 +470,7 @@ fun PlaylistScreen(controller: CodaController, id: String) {
                 CircleButton(
                     icon = CodaIcons.More,
                     onClick = { controller.sheet = CodaSheetState.PlaylistMenu(playlist) },
+                    contentDescription = "More options",
                     background = colors.background.copy(alpha = 0.72f),
                     size = 46.dp,
                     iconSize = 21.dp,
@@ -530,11 +535,11 @@ fun SmartPlaylistScreen(controller: CodaController, id: String) {
             CodaText(songsLabel(tracks.size), style = CodaType.Secondary, color = colors.textSecondary, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
             Spacer(Modifier.height(14.dp))
             Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-                CircleButton(CodaIcons.Shuffle, onClick = { controller.shuffle(tracks) }, background = colors.surface, size = 46.dp, iconSize = 20.dp)
+                CircleButton(CodaIcons.Shuffle, onClick = { controller.shuffle(tracks) }, contentDescription = "Shuffle", background = colors.surface, size = 46.dp, iconSize = 20.dp)
                 Spacer(Modifier.width(12.dp))
                 PlayPill("Play", onClick = { controller.playAll(tracks) }, icon = CodaFilledIcons.Play, background = colors.text, foreground = colors.background)
                 Spacer(Modifier.width(12.dp))
-                CircleButton(CodaIcons.Pencil, onClick = { controller.sheet = CodaSheetState.SmartPlaylist(smart.id) }, background = colors.surface, size = 46.dp, iconSize = 20.dp)
+                CircleButton(CodaIcons.Pencil, onClick = { controller.sheet = CodaSheetState.SmartPlaylist(smart.id) }, contentDescription = "Edit smart playlist", background = colors.surface, size = 46.dp, iconSize = 20.dp)
             }
             Spacer(Modifier.height(16.dp))
             if (tracks.isEmpty()) EmptyState(CodaIcons.Shuffle, "No songs match the rules", "Edit the smart playlist to widen its rules.")
@@ -573,7 +578,7 @@ fun GenreScreen(controller: CodaController, name: String) {
             CodaText(songsLabel(tracks.size), style = CodaType.Secondary, color = colors.textSecondary, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
             Spacer(Modifier.height(14.dp))
             Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-                CircleButton(CodaIcons.Shuffle, onClick = { controller.shuffle(tracks) }, background = colors.background.copy(alpha = 0.72f), size = 46.dp, iconSize = 20.dp)
+                CircleButton(CodaIcons.Shuffle, onClick = { controller.shuffle(tracks) }, contentDescription = "Shuffle", background = colors.background.copy(alpha = 0.72f), size = 46.dp, iconSize = 20.dp)
                 Spacer(Modifier.width(12.dp))
                 PlayPill("Play", onClick = { controller.playAll(tracks) }, icon = CodaFilledIcons.Play, background = colors.text, foreground = colors.background)
             }
@@ -620,7 +625,7 @@ fun MixScreen(controller: CodaController, kind: MixKind) {
             CodaText(songsLabel(tracks.size), style = CodaType.Secondary, color = colors.textSecondary, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
             Spacer(Modifier.height(14.dp))
             Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-                CircleButton(CodaIcons.Shuffle, onClick = { controller.shuffle(tracks) }, background = colors.background.copy(alpha = 0.72f), size = 46.dp, iconSize = 20.dp)
+                CircleButton(CodaIcons.Shuffle, onClick = { controller.shuffle(tracks) }, contentDescription = "Shuffle", background = colors.background.copy(alpha = 0.72f), size = 46.dp, iconSize = 20.dp)
                 Spacer(Modifier.width(12.dp))
                 PlayPill("Play", onClick = { controller.playAll(tracks) }, icon = CodaFilledIcons.Play, background = colors.text, foreground = colors.background)
             }
@@ -755,10 +760,10 @@ fun CollectionScreen(controller: CodaController, kind: CollectionKind) {
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(14.dp),
                     ) {
-                        CircleButton(CodaIcons.Plus, onClick = { controller.sheet = CodaSheetState.NewPlaylist(null) }, background = colors.surface, size = 34.dp, iconSize = 18.dp)
+                        CircleButton(CodaIcons.Plus, onClick = { controller.sheet = CodaSheetState.NewPlaylist(null) }, contentDescription = "New playlist", background = colors.surface, size = 34.dp, iconSize = 18.dp)
                         CodaText("New playlist", style = CodaType.TrackTitle, color = colors.accent, modifier = Modifier.tap { controller.sheet = CodaSheetState.NewPlaylist(null) })
                         Spacer(Modifier.width(6.dp))
-                        CircleButton(CodaIcons.UploadSimple, onClick = { importLauncher.launch(arrayOf("*/*")) }, background = colors.surface, size = 34.dp, iconSize = 18.dp)
+                        CircleButton(CodaIcons.UploadSimple, onClick = { importLauncher.launch(arrayOf("*/*")) }, contentDescription = "Import playlist", background = colors.surface, size = 34.dp, iconSize = 18.dp)
                         CodaText("Import playlist", style = CodaType.TrackTitle, color = colors.accent, modifier = Modifier.tap { importLauncher.launch(arrayOf("*/*")) })
                     }
                     val importNote = importMessage
@@ -834,7 +839,7 @@ fun CollectionScreen(controller: CodaController, kind: CollectionKind) {
             CodaText(subtitle, style = CodaType.Secondary, color = colors.textSecondary, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp))
             Spacer(Modifier.height(14.dp))
             Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-                CircleButton(CodaIcons.Shuffle, onClick = { controller.shuffle(list) }, background = colors.background.copy(alpha = 0.72f), size = 46.dp, iconSize = 20.dp)
+                CircleButton(CodaIcons.Shuffle, onClick = { controller.shuffle(list) }, contentDescription = "Shuffle", background = colors.background.copy(alpha = 0.72f), size = 46.dp, iconSize = 20.dp)
                 Spacer(Modifier.width(12.dp))
                 PlayPill("Play", onClick = { controller.playAll(list) }, icon = CodaFilledIcons.Play, background = colors.text, foreground = colors.background)
             }

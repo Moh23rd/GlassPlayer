@@ -266,6 +266,16 @@
     <string name="ui_0264">menurut artis</string>
     <string name="ui_0265">menurut durasi</string>
     <string name="ui_0266">menurut tanggal ditambahkan</string>
+    <string name="ui_0267">Kembali</string>
+    <string name="ui_0268">Jeda</string>
+    <string name="ui_0269">Lagu sebelumnya</string>
+    <string name="ui_0270">Lagu berikutnya</string>
+    <string name="ui_0271">Opsi lainnya</string>
+    <string name="ui_0272">Ulangi</string>
+    <string name="ui_0273">Hapus dari daftar putar</string>
+    <string name="ui_0274">Pindahkan ke atas</string>
+    <string name="ui_0275">Pindahkan ke bawah</string>
+    <string name="ui_0276">Buka pemutar</string>
     <string name="ui_t_songs">%d lagu</string>
     <string name="ui_t_albums">%d album</string>
     <string name="ui_t_folders">%d folder</string>

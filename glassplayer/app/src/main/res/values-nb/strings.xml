@@ -266,6 +266,16 @@
     <string name="ui_0264">etter artist</string>
     <string name="ui_0265">etter lengde</string>
     <string name="ui_0266">nyligst lagt til først</string>
+    <string name="ui_0267">Tilbake</string>
+    <string name="ui_0268">Pause</string>
+    <string name="ui_0269">Forrige sang</string>
+    <string name="ui_0270">Neste sang</string>
+    <string name="ui_0271">Flere alternativer</string>
+    <string name="ui_0272">Gjenta</string>
+    <string name="ui_0273">Fjern fra spilleliste</string>
+    <string name="ui_0274">Flytt opp</string>
+    <string name="ui_0275">Flytt ned</string>
+    <string name="ui_0276">Åpne spilleren</string>
     <string name="ui_t_songs">%d sanger</string>
     <string name="ui_t_albums">%d album</string>
     <string name="ui_t_folders">%d mapper</string>

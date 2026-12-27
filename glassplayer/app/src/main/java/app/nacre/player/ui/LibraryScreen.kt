@@ -59,7 +59,7 @@ fun LibraryScreen(controller: CodaController) {
         LargeTitle(
             title = "Library",
             trailing = {
-                CircleButton(CodaIcons.Settings, onClick = { controller.showSettings = true }, background = colors.surface)
+                CircleButton(CodaIcons.Settings, onClick = { controller.showSettings = true }, contentDescription = "Settings", background = colors.surface)
             },
         )
         Row(
@@ -78,9 +78,9 @@ fun LibraryScreen(controller: CodaController) {
                 )
             }
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                CircleButton(CodaIcons.Clock, onClick = { controller.open(CodaDetail.Collection(CollectionKind.Recent)) }, background = colors.surface, size = 36.dp, iconSize = 17.dp)
-                CircleButton(CodaIcons.Heart, onClick = { controller.open(CodaDetail.Collection(CollectionKind.Liked)) }, background = colors.surface, size = 36.dp, iconSize = 17.dp)
-                CircleButton(CodaIcons.List, onClick = { controller.open(CodaDetail.Collection(CollectionKind.AllSongs)) }, background = colors.surface, size = 36.dp, iconSize = 17.dp)
+                CircleButton(CodaIcons.Clock, onClick = { controller.open(CodaDetail.Collection(CollectionKind.Recent)) }, contentDescription = "Recently Played", background = colors.surface, size = 36.dp, iconSize = 17.dp)
+                CircleButton(CodaIcons.Heart, onClick = { controller.open(CodaDetail.Collection(CollectionKind.Liked)) }, contentDescription = "Liked Songs", background = colors.surface, size = 36.dp, iconSize = 17.dp)
+                CircleButton(CodaIcons.List, onClick = { controller.open(CodaDetail.Collection(CollectionKind.AllSongs)) }, contentDescription = "Songs", background = colors.surface, size = 36.dp, iconSize = 17.dp)
             }
         }
 
@@ -152,6 +152,7 @@ fun LibraryScreen(controller: CodaController) {
                 CircleButton(
                     CodaIcons.Plus,
                     onClick = { controller.sheet = CodaSheetState.NewPlaylist(null) },
+                    contentDescription = "New playlist",
                     background = colors.surface,
                     size = 32.dp,
                     iconSize = 17.dp,
@@ -187,6 +188,7 @@ fun LibraryScreen(controller: CodaController) {
                 CircleButton(
                     CodaIcons.Plus,
                     onClick = { controller.sheet = CodaSheetState.SmartPlaylist(null) },
+                    contentDescription = "New smart playlist",
                     background = colors.surface,
                     size = 32.dp,
                     iconSize = 17.dp,

@@ -560,6 +560,26 @@ class BackupFlowTest {
     }
 
     @Test
+    fun everyAccessibilityLabelIsTranslatedInEveryLocale() {
+        val defaultStrings = stringsByKey(File(resDir(), "values/strings.xml"))
+        val labelIds = (267..276).map { "ui_%04d".format(it) }
+        labelIds.forEach { id -> assertTrue("$id missing in default strings", !defaultStrings[id].isNullOrBlank()) }
+        val locales = resDir().listFiles { file ->
+            file.isDirectory && file.name.startsWith("values-") && File(file, "strings.xml").isFile
+        }!!
+        assertEquals(15, locales.size)
+        locales.forEach { dir ->
+            val strings = stringsByKey(File(dir, "strings.xml"))
+            val missing = labelIds.filter { strings[it].isNullOrBlank() }
+            assertTrue("${dir.name} is missing: $missing", missing.isEmpty())
+            // A short word may be spelled as in English (for example "Pause" in German);
+            // more than one English copy in a locale would be an untranslated label.
+            val sameAsEnglish = labelIds.count { strings[it] == defaultStrings[it] }
+            assertTrue("${dir.name} copies $sameAsEnglish accessibility labels from English", sameAsEnglish <= 1)
+        }
+    }
+
+    @Test
     fun sectionHeadingsAreTranslatedBeforeTheyBecomeUpperCase() {
         val sheet = sourceFile("ui/SettingsSheets.kt").readText()
         assertTrue(sheet.contains("localizedText(text).uppercase()"))

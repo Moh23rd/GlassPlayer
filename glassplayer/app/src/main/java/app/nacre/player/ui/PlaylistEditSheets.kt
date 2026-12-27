@@ -138,10 +138,10 @@ fun EditPlaylistSheet(controller: CodaController, playlistId: String) {
                         CodaText(track.artist, style = CodaType.Caption, color = colors.textSecondary, maxLines = 1)
                     }
                 }
-                MoveButton(CodaIcons.ArrowUp, enabled = index > 0, rotated = false) {
+                MoveButton(CodaIcons.ArrowUp, contentDescription = "Move up", enabled = index > 0, rotated = false) {
                     PlaylistStore.moveTrack(context, playlistId, index, index - 1)
                 }
-                MoveButton(CodaIcons.ArrowUp, enabled = index < last, rotated = true) {
+                MoveButton(CodaIcons.ArrowUp, contentDescription = "Move down", enabled = index < last, rotated = true) {
                     PlaylistStore.moveTrack(context, playlistId, index, index + 1)
                 }
                 CircleButton(
@@ -151,6 +151,7 @@ fun EditPlaylistSheet(controller: CodaController, playlistId: String) {
                     iconSize = 15.dp,
                     background = colors.surface,
                     tint = colors.accent,
+                    contentDescription = "Remove from playlist",
                 )
             }
         }
@@ -159,7 +160,7 @@ fun EditPlaylistSheet(controller: CodaController, playlistId: String) {
 
 /** Small round arrow for the song order; [rotated] turns the up arrow into a down arrow. */
 @Composable
-private fun MoveButton(icon: ImageVector, enabled: Boolean, rotated: Boolean, onClick: () -> Unit) {
+private fun MoveButton(icon: ImageVector, contentDescription: String, enabled: Boolean, rotated: Boolean, onClick: () -> Unit) {
     val colors = CodaTheme.colors
     Box(
         modifier = Modifier
@@ -174,6 +175,7 @@ private fun MoveButton(icon: ImageVector, enabled: Boolean, rotated: Boolean, on
             tint = if (enabled) colors.text else colors.textTertiary,
             modifier = if (rotated) Modifier.rotate(180f) else Modifier,
             size = 15.dp,
+            contentDescription = contentDescription,
         )
     }
 }

@@ -266,6 +266,16 @@
     <string name="ui_0264">按艺术家</string>
     <string name="ui_0265">按时长</string>
     <string name="ui_0266">按添加时间</string>
+    <string name="ui_0267">返回</string>
+    <string name="ui_0268">暂停</string>
+    <string name="ui_0269">上一首</string>
+    <string name="ui_0270">下一首</string>
+    <string name="ui_0271">更多选项</string>
+    <string name="ui_0272">循环播放</string>
+    <string name="ui_0273">从播放列表中移除</string>
+    <string name="ui_0274">上移</string>
+    <string name="ui_0275">下移</string>
+    <string name="ui_0276">打开播放器</string>
     <string name="ui_t_songs">%d首歌曲</string>
     <string name="ui_t_albums">%d 张专辑</string>
     <string name="ui_t_folders">%d 个文件夹</string>

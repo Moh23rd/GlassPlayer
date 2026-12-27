@@ -14,9 +14,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -33,6 +35,11 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChanged
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role as SemanticsRole
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.nacre.player.ui.CodaIcon
 import app.nacre.player.ui.CodaText
@@ -65,6 +72,8 @@ fun GlassTabBar(
     val density = LocalDensity.current
     val motion = remember { TabBarMotion() }
     val frame = remember { mutableStateOf(motion.frame) }
+    // Bumped whenever the motion starts: restarts the frame loop, which stops once everything settles.
+    var wake by remember { mutableIntStateOf(0) }
     // The gesture handler outlives recompositions, so it reads the latest inputs.
     val currentItems by rememberUpdatedState(items)
     val currentSelected by rememberUpdatedState(selectedIndex)
@@ -72,11 +81,12 @@ fun GlassTabBar(
 
     LaunchedEffect(selectedIndex) {
         motion.select(selectedIndex.coerceIn(0, items.lastIndex.coerceAtLeast(0)))
+        wake++
     }
-    // Step the motion on the frame clock; the state is written back only while it moves.
-    LaunchedEffect(motion) {
+    // Step the motion on the frame clock only while it moves, so an idle bar holds no frames.
+    LaunchedEffect(motion, wake) {
         var last = 0L
-        while (true) {
+        while (motion.busy) {
             androidx.compose.runtime.withFrameNanos { now ->
                 val dt = if (last == 0L) 0f else (now - last) / 1_000_000_000f
                 last = now
@@ -99,6 +109,7 @@ fun GlassTabBar(
                 val n = items.size.coerceAtLeast(1)
                 val col = (w - 2f * ROW_IN) / n
                 motion.layout(w, h, List(n) { i -> TabBarMotion.Slot(ROW_IN + col * (i + 0.5f), col) })
+                wake++
             }
             .pointerInput(items.size) {
                 val n = items.size
@@ -108,6 +119,7 @@ fun GlassTabBar(
                     if (!motion.press(down.position.x / density.density, down.position.y / density.density)) {
                         return@awaitEachGesture
                     }
+                    wake++
                     down.consume()
                     val id = down.id
                     while (true) {
@@ -123,6 +135,7 @@ fun GlassTabBar(
                         }
                     }
                     val landed = motion.release(choose = true)
+                    wake++
                     if (landed in currentItems.indices && landed != currentSelected) currentOnSelect(landed)
                 }
             }
@@ -160,14 +173,24 @@ fun GlassTabBar(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     items.forEachIndexed { i, item ->
-                        val selected = i == selectedIndex
-                        val tint = if (selected) colors.accent else colors.floatingInactive
+                        val isSelected = i == selectedIndex
+                        val tint = if (isSelected) colors.accent else colors.floatingInactive
                         Column(
                             modifier = Modifier
                                 .weight(1f)
                                 .fillMaxHeight()
+                                // One tab node per section for screen readers and UI tests; the
+                                // bar's drag gesture stays on the parent pointer input.
+                                .semantics(mergeDescendants = true) {
+                                    role = SemanticsRole.Tab
+                                    this.selected = isSelected
+                                    onClick {
+                                        if (i != currentSelected) currentOnSelect(i)
+                                        true
+                                    }
+                                }
                                 .graphicsLayer {
-                                    val s = 1f + (if (selected) TabBarSpec.magnify * frame.value.size else 0f)
+                                    val s = 1f + (if (isSelected) TabBarSpec.magnify * frame.value.size else 0f)
                                     scaleX = s
                                     scaleY = s
                                 },

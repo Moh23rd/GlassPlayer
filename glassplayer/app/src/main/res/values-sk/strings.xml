@@ -266,6 +266,16 @@
     <string name="ui_0264">podľa interpreta</string>
     <string name="ui_0265">podľa dĺžky</string>
     <string name="ui_0266">podľa dátumu pridania</string>
+    <string name="ui_0267">Späť</string>
+    <string name="ui_0268">Pozastaviť</string>
+    <string name="ui_0269">Predchádzajúca skladba</string>
+    <string name="ui_0270">Nasledujúca skladba</string>
+    <string name="ui_0271">Ďalšie možnosti</string>
+    <string name="ui_0272">Opakovať</string>
+    <string name="ui_0273">Odstrániť zo zoznamu skladieb</string>
+    <string name="ui_0274">Presunúť nahor</string>
+    <string name="ui_0275">Presunúť nadol</string>
+    <string name="ui_0276">Otvoriť prehrávač</string>
     <string name="ui_t_songs">%d skladieb</string>
     <string name="ui_t_albums">%d albumov</string>
     <string name="ui_t_folders">%d priečinkov</string>
