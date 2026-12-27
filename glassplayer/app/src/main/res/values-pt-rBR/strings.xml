@@ -278,6 +278,9 @@
     <string name="ui_0283">Repetir uma</string>
     <string name="ui_0284">Frase secreta do backup</string>
     <string name="ui_0285">Pesquisar</string>
+    <string name="ui_0286">Editar perfil</string>
+    <string name="ui_0287">Nome</string>
+    <string name="ui_0288">Seu nome</string>
     <string name="ui_t_songs">%d músicas</string>
     <string name="ui_t_albums">%d álbuns</string>
     <string name="ui_t_artists">%d artistas</string>

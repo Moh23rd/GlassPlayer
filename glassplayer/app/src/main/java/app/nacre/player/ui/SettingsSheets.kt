@@ -1,6 +1,7 @@
 package app.nacre.player.ui
 
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -56,6 +57,7 @@ import app.nacre.player.playback.playPauseFadeLabel
 import app.nacre.player.playback.playbackSpeedLabel
 import app.nacre.player.playback.sanitizePlaybackSpeed
 import app.nacre.player.settings.AppSettings
+import app.nacre.player.settings.ProfileStore
 import app.nacre.player.sleep.SleepTimerSession
 import app.nacre.player.system.AudioOutputSession
 import app.nacre.player.ui.theme.CodaAccent
@@ -176,6 +178,65 @@ fun AccentSheet(controller: CodaController) {
             }
         }
     }
+}
+
+/** Edit profile: the profile photo (pick or remove) and the name, saved together. */
+@Composable
+fun ProfileSheet(controller: CodaController) {
+    val context = controller.context
+    val colors = CodaTheme.colors
+    val scope = rememberCoroutineScope()
+    var name by remember { mutableStateOf(ProfileStore.name) }
+    val version = ProfileStore.version
+    val hasPhoto = remember(version) { ProfileStore.hasPhoto(context) }
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) scope.launch { ProfileStore.savePhoto(context, uri) }
+    }
+    val pickPhoto: () -> Unit = {
+        runCatching { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
+    }
+    SheetTitle("Edit profile")
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Box(Modifier.size(96.dp)) {
+            ProfileAvatar(96.dp)
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(start = 22.dp, end = 22.dp, top = 14.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            PillButton(text = "Change photo", onClick = pickPhoto, icon = CodaIcons.Pencil)
+            if (hasPhoto) {
+                PillButton(
+                    text = "Remove photo",
+                    onClick = { ProfileStore.removePhoto(context) },
+                    icon = CodaIcons.Trash,
+                    background = colors.surface,
+                    foreground = colors.text,
+                )
+            }
+        }
+    }
+    SheetSection("Name")
+    CodaInput(
+        value = name,
+        onValueChange = { name = it.take(40) },
+        placeholder = "Your name",
+        modifier = Modifier.fillMaxWidth().padding(start = 22.dp, end = 22.dp, top = 4.dp),
+        label = "Name",
+    )
+    PlayPill(
+        text = "Save",
+        onClick = {
+            ProfileStore.setName(context, name)
+            controller.sheet = null
+        },
+        icon = CodaIcons.Check,
+        modifier = Modifier.fillMaxWidth().padding(start = 22.dp, end = 22.dp, top = 16.dp, bottom = 6.dp),
+    )
 }
 
 /** Language list: System default plus the fifteen translated languages. Android applies the choice at once. */

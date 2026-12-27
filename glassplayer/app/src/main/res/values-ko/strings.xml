@@ -278,6 +278,9 @@
     <string name="ui_0283">한 곡 반복</string>
     <string name="ui_0284">백업 암호 문구</string>
     <string name="ui_0285">검색</string>
+    <string name="ui_0286">프로필 편집</string>
+    <string name="ui_0287">이름</string>
+    <string name="ui_0288">이름</string>
     <string name="ui_t_songs">%d곡</string>
     <string name="ui_t_albums">앨범 %d개</string>
     <string name="ui_t_artists">아티스트 %d명</string>

@@ -81,6 +81,7 @@ import kotlinx.coroutines.withContext
 sealed interface CodaDetail {
     data class Album(val key: String) : CodaDetail
     data class Artist(val name: String) : CodaDetail
+    data class ArtistAlbums(val name: String) : CodaDetail
     data class Playlist(val id: String) : CodaDetail
     data class Smart(val id: String) : CodaDetail
     data class Genre(val name: String) : CodaDetail
@@ -114,6 +115,7 @@ sealed interface CodaSheetState {
     data class AlbumMenu(val key: String) : CodaSheetState
     data object AccentColor : CodaSheetState
     data object Language : CodaSheetState
+    data object EditProfile : CodaSheetState
     data object PlaybackTools : CodaSheetState
     data object HiddenFolders : CodaSheetState
     data object AudioOutput : CodaSheetState
@@ -135,7 +137,10 @@ class CodaController(
     private val scope: CoroutineScope,
 ) {
     var tab by mutableStateOf(CodaTab.Home)
-    var detail by mutableStateOf<CodaDetail?>(null)
+    /** Pushed pages, oldest first; the last one is on screen. Back pops one page at a time. */
+    var detailStack by mutableStateOf<List<CodaDetail>>(emptyList())
+    /** The page on screen, or null when a tab is showing. */
+    val detail: CodaDetail? get() = detailStack.lastOrNull()
     var showSearch by mutableStateOf(false)
     var showSettings by mutableStateOf(false)
     var showNowPlaying by mutableStateOf(false)
@@ -238,7 +243,17 @@ class CodaController(
     fun open(route: CodaDetail) {
         showSearch = false
         showSettings = false
-        detail = route
+        if (detailStack.lastOrNull() != route) detailStack = detailStack + route
+    }
+
+    /** Leaves the top page and returns to the one below it, or to the tab when it was the last. */
+    fun backDetail() {
+        if (detailStack.isNotEmpty()) detailStack = detailStack.dropLast(1)
+    }
+
+    /** Leaves every pushed page and returns to the tab. */
+    fun clearDetail() {
+        if (detailStack.isNotEmpty()) detailStack = emptyList()
     }
 
     fun openAlbum(track: Track) {
@@ -252,11 +267,11 @@ class CodaController(
     fun startSearch(query: String = "") {
         searchQuery = query
         showSearch = true
-        detail = null
+        clearDetail()
     }
 
     fun canGoBack(): Boolean =
-        sheet != null || showNowPlaying || showSettings || showSearch || detail != null || tab != CodaTab.Home
+        sheet != null || showNowPlaying || showSettings || showSearch || detailStack.isNotEmpty() || tab != CodaTab.Home
 
     fun back() {
         when {
@@ -264,7 +279,7 @@ class CodaController(
             showNowPlaying -> showNowPlaying = false
             showSettings -> showSettings = false
             showSearch -> showSearch = false
-            detail != null -> detail = null
+            detailStack.isNotEmpty() -> backDetail()
             tab != CodaTab.Home -> tab = CodaTab.Home
         }
     }
@@ -366,11 +381,14 @@ fun CodaApp(player: PlayerController) {
         // Pages: tabs cross-fade calmly; pushed pages drift in from the side.
         Box(Modifier.fillMaxSize().runeSource(backdrop).then(coveredModifier)) {
             AnimatedContent(
-                targetState = controller.detail,
+                targetState = controller.detailStack,
                 modifier = Modifier.fillMaxSize(),
-                transitionSpec = { CodaMotion.pageTransform(forward = targetState != null) },
+                // The stack's last page is the one on screen; a longer stack moves forward.
+                contentKey = { it.lastOrNull() },
+                transitionSpec = { CodaMotion.pageTransform(forward = targetState.size >= initialState.size) },
                 label = "page",
-            ) { detail ->
+            ) { stack ->
+                val detail = stack.lastOrNull()
                 if (detail == null) {
                     AnimatedContent(
                         targetState = controller.tab,
@@ -388,6 +406,7 @@ fun CodaApp(player: PlayerController) {
                     when (detail) {
                         is CodaDetail.Album -> AlbumScreen(controller, detail.key)
                         is CodaDetail.Artist -> ArtistScreen(controller, detail.name)
+                        is CodaDetail.ArtistAlbums -> ArtistAlbumsScreen(controller, detail.name)
                         is CodaDetail.Playlist -> PlaylistScreen(controller, detail.id)
                         is CodaDetail.Smart -> SmartPlaylistScreen(controller, detail.id)
                         is CodaDetail.Genre -> GenreScreen(controller, detail.name)
@@ -410,7 +429,7 @@ fun CodaApp(player: PlayerController) {
                     player = player,
                     currentTab = controller.tab,
                     onSelectTab = {
-                        controller.detail = null
+                        controller.clearDetail()
                         controller.tab = it
                     },
                     onOpenPlayer = { controller.showNowPlaying = true },
@@ -579,6 +598,7 @@ private fun SheetBody(controller: CodaController, state: CodaSheetState) {
         }
         CodaSheetState.AccentColor -> AccentSheet(controller)
         CodaSheetState.Language -> LanguageSheet(controller)
+        CodaSheetState.EditProfile -> ProfileSheet(controller)
         CodaSheetState.PlaybackTools -> PlaybackToolsSheet(controller)
         CodaSheetState.HiddenFolders -> HiddenFoldersSheet(controller)
         CodaSheetState.AudioOutput -> AudioOutputSheet(controller)
@@ -633,7 +653,7 @@ private fun SheetBody(controller: CodaController, state: CodaSheetState) {
             SheetAction(CodaIcons.Trash, "Delete playlist", destructive = true) {
                 PlaylistStore.delete(context, playlist.id)
                 controller.sheet = null
-                if ((controller.detail as? CodaDetail.Playlist)?.id == playlist.id) controller.detail = null
+                if ((controller.detail as? CodaDetail.Playlist)?.id == playlist.id) controller.backDetail()
             }
         }
     }

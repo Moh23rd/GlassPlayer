@@ -6,7 +6,9 @@ import android.app.PendingIntent
 import android.content.Intent
 import android.os.Bundle
 import androidx.annotation.OptIn
+import androidx.compose.runtime.snapshotFlow
 import androidx.media3.common.MediaItem
+import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
@@ -15,10 +17,12 @@ import androidx.media3.session.SessionError
 import androidx.media3.session.SessionResult
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
+import app.nacre.player.player.PlaybackSync
 import app.nacre.player.player.TrackMediaItem
 import app.nacre.player.player.effectiveRepeatMode
 import app.nacre.player.player.toPlayerRepeatMode
 import app.nacre.player.settings.AppSettings
+import app.nacre.player.settings.LikedStore
 import app.nacre.player.settings.LoudnessStore
 import app.nacre.player.sleep.SleepTimerCommands
 import app.nacre.player.sleep.SleepTimerController
@@ -29,6 +33,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
 
 /**
  * Holds the playback engine and its MediaSession, so playback keeps going
@@ -84,6 +89,7 @@ class PlaybackService : MediaSessionService() {
     private var equalizer: EqualizerController? = null
     private var systemIntegration: SystemIntegrationController? = null
     private var lastQueueKeeper: LastQueueKeeper? = null
+    private var notificationSync: (() -> Unit)? = null
 
     @OptIn(UnstableApi::class)
     override fun onCreate() {
@@ -111,6 +117,10 @@ class PlaybackService : MediaSessionService() {
         )
         playbackTools = tools
         LoudnessStore.load(this)
+        // The notification's Like button reads and changes the same liked songs as the app.
+        LikedStore.load(this)
+        // The notification uses the app's own small icon and adds Like and Repeat.
+        setMediaNotificationProvider(NacreNotificationProvider(this))
         val eq = EqualizerController(
             context = this,
             sessionIdA = crossfadePlayer.deckAAudioSessionId,
@@ -157,9 +167,35 @@ class PlaybackService : MediaSessionService() {
             setPauseAtEnd = { crossfadePlayer.holdAtEndOfMediaItems = it },
         )
         sleepTimer = timer
+        val notificationSync: () -> Unit = { refreshNotificationButtons() }
+        this.notificationSync = notificationSync
+        val callback = PlaybackSessionCallback(
+            sleepTimer = timer,
+            playbackTools = tools,
+            equalizer = eq,
+            system = system,
+            onToggleLike = {
+                val id = currentNotificationTrackId()
+                if (id != null) {
+                    LikedStore.toggle(this, id)
+                    refreshNotificationButtons()
+                }
+            },
+            onCycleRepeat = {
+                val next = AppSettings.repeatMode(this).next()
+                AppSettings.setRepeatMode(this, next)
+                val effective = effectiveRepeatMode(next, AppSettings.circularQueue(this)).toPlayerRepeatMode()
+                if (fadePlayer.repeatMode != effective) fadePlayer.repeatMode = effective
+                // The app's repeat button follows the saved choice even when the
+                // player's effective mode did not change (circular queue on).
+                PlaybackSync.notifyChanged()
+                refreshNotificationButtons()
+            },
+            onSettingsReloaded = { refreshNotificationButtons() },
+        )
         val sessionBuilder = MediaSession.Builder(this, fadePlayer)
             .setBitmapLoader(loader)
-            .setCallback(PlaybackSessionCallback(timer, tools, eq, system))
+            .setCallback(callback)
         // The notification and lock screen open the app through its launcher
         // activity when the app has one.
         packageManager.getLaunchIntentForPackage(packageName)?.let { launch ->
@@ -173,6 +209,34 @@ class PlaybackService : MediaSessionService() {
             )
         }
         mediaSession = sessionBuilder.build()
+        // Follow every way the liked state, the playing song or the repeat mode
+        // can change, so the notification buttons never show stale icons.
+        fadePlayer.addListener(object : Player.Listener {
+            override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+                refreshNotificationButtons()
+            }
+
+            override fun onRepeatModeChanged(repeatMode: Int) {
+                refreshNotificationButtons()
+            }
+        })
+        PlaybackSync.addListener(notificationSync)
+        serviceScope.launch {
+            snapshotFlow { LikedStore.ids }.collect { refreshNotificationButtons() }
+        }
+        refreshNotificationButtons()
+    }
+
+    /** Id of the song now playing, or null when the queue is empty. */
+    private fun currentNotificationTrackId(): Long? {
+        val item = mediaSession?.player?.currentMediaItem ?: return null
+        return runCatching { TrackMediaItem.toTrack(item)?.id }.getOrNull()
+    }
+
+    /** Rebuilds the Like and Repeat buttons of the notification for the current state. */
+    private fun refreshNotificationButtons() {
+        val session = mediaSession ?: return
+        session.setMediaButtonPreferences(notificationButtons(this, currentNotificationTrackId(), AppSettings.repeatMode(this)))
     }
 
     /** The ReplayGain volume for [item]'s song, from its tags or its saved local loudness result. */
@@ -195,6 +259,8 @@ class PlaybackService : MediaSessionService() {
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? = mediaSession
 
     override fun onDestroy() {
+        notificationSync?.let { PlaybackSync.removeListener(it) }
+        notificationSync = null
         lastQueueKeeper?.release()
         lastQueueKeeper = null
         systemIntegration?.release()
@@ -218,17 +284,21 @@ class PlaybackService : MediaSessionService() {
 }
 
 /**
- * Advertises the sleep timer, playback tools, equaliser and system commands
- * and passes them to [SleepTimerController], [PlaybackToolsController],
- * [EqualizerController] and [SystemIntegrationController]. Also answers Media3
- * playback resumption (the system media resume card and the headset Play
- * button) with the last saved queue.
+ * Advertises the sleep timer, playback tools, equaliser, system commands and
+ * the notification's Like and Repeat commands, and passes them to
+ * [SleepTimerController], [PlaybackToolsController],
+ * [EqualizerController], [SystemIntegrationController] and the service.
+ * Also answers Media3 playback resumption (the system media resume card and
+ * the headset Play button) with the last saved queue.
  */
 private class PlaybackSessionCallback(
     private val sleepTimer: SleepTimerController,
     private val playbackTools: PlaybackToolsController,
     private val equalizer: EqualizerController,
     private val system: SystemIntegrationController,
+    private val onToggleLike: () -> Unit,
+    private val onCycleRepeat: () -> Unit,
+    private val onSettingsReloaded: () -> Unit,
 ) : MediaSession.Callback {
     override fun onConnect(
         session: MediaSession,
@@ -240,6 +310,7 @@ private class PlaybackSessionCallback(
             .addSessionCommands(PlaybackToolsCommands.all)
             .addSessionCommands(EqualizerCommands.all)
             .addSessionCommands(SystemCommands.all)
+            .addSessionCommands(NotificationCommands.all)
             .build()
         return MediaSession.ConnectionResult.AcceptedResultBuilder(session, controller)
             .setAvailableSessionCommands(sessionCommands)
@@ -260,6 +331,12 @@ private class PlaybackSessionCallback(
                 playbackTools.reloadFromSettings()
                 equalizer.reloadFromSettings()
                 system.reloadFromSettings()
+                onSettingsReloaded()
+            }
+            NotificationCommands.isNotificationCommand(customCommand) -> when (customCommand.customAction) {
+                NotificationCommands.ACTION_TOGGLE_LIKE -> onToggleLike()
+                NotificationCommands.ACTION_CYCLE_REPEAT -> onCycleRepeat()
+                else -> return Futures.immediateFuture(SessionResult(SessionError.ERROR_NOT_SUPPORTED))
             }
             SleepTimerCommands.isSleepCommand(customCommand) ->
                 sleepTimer.handleCommand(customCommand.customAction, args)

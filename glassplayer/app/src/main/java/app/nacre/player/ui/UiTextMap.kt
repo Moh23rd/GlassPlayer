@@ -80,6 +80,7 @@ internal val uiTextIds: Map<String, Int> = mapOf(
     "Delete playlist" to R.string.ui_0041,
     "Delete smart playlist" to R.string.ui_0210,
     "Edit playlist" to R.string.ui_0211,
+    "Edit profile" to R.string.ui_0286,
     "Edit smart playlist" to R.string.ui_0212,
     "Edit tags" to R.string.ui_0213,
     "Edit the smart playlist to widen its rules." to R.string.ui_0042,
@@ -136,6 +137,7 @@ internal val uiTextIds: Map<String, Int> = mapOf(
     "More options" to R.string.ui_0271,
     "Move down" to R.string.ui_0275,
     "Move up" to R.string.ui_0274,
+    "Name" to R.string.ui_0287,
     "New playlist" to R.string.ui_0079,
     "New smart playlist" to R.string.ui_0226,
     "Next song" to R.string.ui_0270,
@@ -286,6 +288,7 @@ internal val uiTextIds: Map<String, Int> = mapOf(
     "Your Mix" to R.string.ui_0158,
     "Your most played" to R.string.ui_0159,
     "Your music, offline" to R.string.ui_0160,
+    "Your name" to R.string.ui_0288,
     "Your Station" to R.string.ui_0161,
 )
 

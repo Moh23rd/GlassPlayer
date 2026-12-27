@@ -7,13 +7,20 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
@@ -27,15 +34,19 @@ import app.nacre.player.playlist.PlaylistStore
 import app.nacre.player.settings.AppSettings
 import app.nacre.player.settings.LikedStore
 import app.nacre.player.settings.LoudnessStore
+import app.nacre.player.settings.ProfileStore
 import app.nacre.player.stats.StatsStore
 import app.nacre.player.ui.CodaApp
-import app.nacre.player.ui.CodaIcon
-import app.nacre.player.ui.CodaIcons
+import app.nacre.player.ui.CodaMotion
+import app.nacre.player.ui.CodaSplash
 import app.nacre.player.ui.theme.CodaTheme
+import kotlinx.coroutines.delay
 
 /**
  * The one screen of the app. It connects to the playback service, loads the
  * saved feature data, and shows [CodaApp] on top of the local media library.
+ * A short splash screen holds the app mark while the service connects, then
+ * fades into the app.
  */
 class MainActivity : ComponentActivity() {
     private var controller: PlayerController? = null
@@ -56,6 +67,7 @@ class MainActivity : ComponentActivity() {
 
         // Load the saved feature data the pages read.
         AppSettings.load(applicationContext)
+        ProfileStore.load(applicationContext)
         ArtCache.configure(applicationContext)
         LikedStore.load(applicationContext)
         PlaylistStore.load(applicationContext)
@@ -84,15 +96,24 @@ class MainActivity : ComponentActivity() {
         setContent {
             CodaTheme {
                 val player = playerState.value
-                if (player == null) {
-                    Box(
-                        modifier = Modifier.fillMaxSize().background(CodaTheme.colors.background),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        CodaIcon(CodaIcons.MusicNote, CodaTheme.colors.textTertiary, size = 56.dp)
+                var splash by remember { mutableStateOf(true) }
+                // Hold the splash for a short breath after the service connects,
+                // so the mark's entrance is seen and the hand-over stays calm.
+                LaunchedEffect(player != null) {
+                    if (player != null) {
+                        delay(520)
+                        splash = false
                     }
-                } else {
-                    CodaApp(player)
+                }
+                Box(Modifier.fillMaxSize().background(CodaTheme.colors.background)) {
+                    if (player != null) CodaApp(player)
+                    AnimatedVisibility(
+                        visible = splash,
+                        exit = fadeOut(tween(CodaMotion.SLOW, easing = CodaMotion.Leave)) +
+                            scaleOut(tween(CodaMotion.SLOW, easing = CodaMotion.Leave), targetScale = 1.06f),
+                    ) {
+                        CodaSplash()
+                    }
                 }
             }
         }

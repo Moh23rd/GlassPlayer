@@ -278,6 +278,9 @@
     <string name="ui_0283">Bir parçayı tekrarla</string>
     <string name="ui_0284">Yedek parola ifadesi</string>
     <string name="ui_0285">Ara</string>
+    <string name="ui_0286">Profili düzenle</string>
+    <string name="ui_0287">Ad</string>
+    <string name="ui_0288">Adınız</string>
     <string name="ui_t_songs">%d şarkı</string>
     <string name="ui_t_albums">%d albüm</string>
     <string name="ui_t_artists">%d sanatçı</string>

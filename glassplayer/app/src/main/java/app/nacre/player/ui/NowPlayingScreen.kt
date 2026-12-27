@@ -3,8 +3,14 @@ package app.nacre.player.ui
 import android.media.AudioManager
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.Spring
@@ -17,6 +23,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -97,6 +104,7 @@ import app.nacre.player.player.PlayerController
 import app.nacre.player.player.RepeatMode
 import app.nacre.player.system.AudioOutputSession
 import app.nacre.player.ui.theme.AlloRound
+import app.nacre.player.ui.theme.CodaLikeRed
 import app.nacre.player.ui.theme.CodaTheme
 import app.nacre.player.ui.theme.CodaType
 import app.nacre.player.ui.theme.alloStyle
@@ -277,7 +285,6 @@ fun NowPlayingOverlay(controller: CodaController) {
                     NowPlayingMode.Player -> PlayerBody(
                         controller = controller,
                         track = track,
-                        coverArt = coverArt,
                         onOpenLyrics = { mode = NowPlayingMode.Lyrics },
                         onOpenQueue = { mode = NowPlayingMode.Queue },
                     )
@@ -421,7 +428,7 @@ private fun DragHandle() {
 
 @Composable
 private fun IconTap(icon: ImageVector, contentDescription: String, onClick: () -> Unit, tint: Color, size: Dp = 24.dp) {
-    Box(Modifier.size(38.dp).clip(CircleShape).tap(onClick), contentAlignment = Alignment.Center) {
+    Box(Modifier.size(40.dp).clip(CircleShape).tap(onClick, pressedScale = 0.82f), contentAlignment = Alignment.Center) {
         Image(
             imageVector = icon,
             contentDescription = localizedText(contentDescription),
@@ -431,17 +438,140 @@ private fun IconTap(icon: ImageVector, contentDescription: String, onClick: () -
     }
 }
 
+/** The heart button: like red, with a short pop each time it is tapped. */
+@Composable
+private fun LikeTap(liked: Boolean, onClick: () -> Unit, iconSize: Dp = 24.dp) {
+    val pop = remember { Animatable(1f) }
+    val scope = rememberCoroutineScope()
+    val tint by animateColorAsState(
+        targetValue = if (liked) CodaLikeRed else Color.White,
+        animationSpec = tween(220, easing = CodaMotion.Ease),
+        label = "likeTint",
+    )
+    Box(
+        modifier = Modifier.size(40.dp).clip(CircleShape).tap(
+            onClick = {
+                onClick()
+                scope.launch {
+                    pop.snapTo(0.76f)
+                    pop.animateTo(1f, spring(dampingRatio = 0.38f, stiffness = 540f))
+                }
+            },
+            pressedScale = 0.86f,
+        ),
+        contentAlignment = Alignment.Center,
+    ) {
+        Image(
+            imageVector = if (liked) CodaFilledIcons.Heart else CodaIcons.Heart,
+            contentDescription = localizedText(if (liked) "Remove from Liked Songs" else "Add to Liked Songs"),
+            modifier = Modifier.size(iconSize).graphicsLayer { scaleX = pop.value; scaleY = pop.value },
+            colorFilter = ColorFilter.tint(tint),
+        )
+    }
+}
+
+/**
+ * Cover with the swipe song gesture: drag left for the next song, right for the
+ * previous one. The cover follows the finger with a small tilt, then either
+ * springs back or glides out while the new cover slides in from that side.
+ */
+@Composable
+private fun ArtworkCarousel(player: PlayerController, track: Track, modifier: Modifier = Modifier) {
+    val scope = rememberCoroutineScope()
+    val density = LocalDensity.current
+    var widthPx by remember { mutableIntStateOf(1) }
+    val offset = remember { Animatable(0f) }
+    var direction by remember { mutableIntStateOf(1) }
+    val commitAt = with(density) { 64.dp.toPx() }
+    val flingAt = with(density) { 520.dp.toPx() }
+    val settle = spring<Float>(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow, visibilityThreshold = 0.5f)
+    val shape = RoundedCornerShape(22.dp)
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .aspectRatio(1f)
+            .onSizeChanged { widthPx = it.width.coerceAtLeast(1) }
+            .pointerInput(track.id) {
+                val tracker = VelocityTracker()
+                detectHorizontalDragGestures(
+                    onDragStart = { tracker.resetTracking() },
+                    onHorizontalDrag = { change, dragAmount ->
+                        change.consume()
+                        tracker.addPosition(change.uptimeMillis, change.position)
+                        scope.launch {
+                            val limit = widthPx * 0.36f
+                            offset.snapTo((offset.value + dragAmount).coerceIn(-limit, limit))
+                        }
+                    },
+                    onDragEnd = {
+                        val velocity = tracker.calculateVelocity().x
+                        val dir = if (offset.value < 0f) 1 else -1
+                        if (abs(offset.value) > commitAt || abs(velocity) > flingAt) {
+                            direction = dir
+                            scope.launch {
+                                offset.animateTo(dir * widthPx * 0.5f, tween(CodaMotion.QUICK, easing = CodaMotion.Leave))
+                                if (dir > 0) player.next() else player.previousTrack()
+                                offset.snapTo(-dir * widthPx * 0.14f)
+                                offset.animateTo(0f, spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessLow))
+                            }
+                        } else {
+                            scope.launch { offset.animateTo(0f, settle) }
+                        }
+                    },
+                    onDragCancel = { scope.launch { offset.animateTo(0f, settle) } },
+                )
+            },
+    ) {
+        Box(
+            Modifier
+                .fillMaxSize()
+                .graphicsLayer {
+                    translationX = offset.value
+                    rotationZ = (offset.value / widthPx) * 3f
+                    val fraction = abs(offset.value) / widthPx
+                    val s = 1f - fraction * 0.08f
+                    scaleX = s
+                    scaleY = s
+                    alpha = (1f - fraction * 1.2f).coerceIn(0.35f, 1f)
+                }
+                .shadow(24.dp, shape, clip = false, ambientColor = Color.Black.copy(alpha = 0.5f), spotColor = Color.Black.copy(alpha = 0.5f))
+                .clip(shape),
+        ) {
+            AnimatedContent(
+                targetState = track,
+                contentKey = { it.id },
+                modifier = Modifier.fillMaxSize(),
+                transitionSpec = {
+                    val forward = direction > 0
+                    (slideInHorizontally(tween(CodaMotion.SLOW, easing = CodaMotion.Ease)) { w -> if (forward) w / 3 else -w / 3 } +
+                        fadeIn(tween(CodaMotion.NORMAL, easing = CodaMotion.Ease))) togetherWith
+                        (slideOutHorizontally(tween(CodaMotion.NORMAL, easing = CodaMotion.Leave)) { w -> if (forward) -w / 3 else w / 3 } +
+                            fadeOut(tween(CodaMotion.QUICK, easing = CodaMotion.Leave)))
+                },
+                label = "artwork",
+            ) { shown ->
+                ArtworkImage(
+                    art = rememberTrackArt(shown, 800),
+                    modifier = Modifier.fillMaxSize(),
+                    corner = 22.dp,
+                    seed = shown.album.ifBlank { shown.title },
+                    glyph = CodaIcons.MusicNote,
+                    glyphSize = 72.dp,
+                )
+            }
+        }
+    }
+}
+
 /** The main Now Playing page: cover, title row, progress, transport, volume and the bottom links. */
 @Composable
 private fun PlayerBody(
     controller: CodaController,
     track: Track,
-    coverArt: ImageBitmap?,
     onOpenLyrics: () -> Unit,
     onOpenQueue: () -> Unit,
 ) {
     val player = controller.player
-    val colors = CodaTheme.colors
     val liked = track.id in controller.liked
 
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
@@ -460,20 +590,11 @@ private fun PlayerBody(
                 iconSize = 18.dp,
             )
         }
-        Column(Modifier.fillMaxWidth().weight(1f).padding(horizontal = 26.dp)) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 8.dp)
-                    .aspectRatio(1f)
-                    .shadow(24.dp, RoundedCornerShape(22.dp), clip = false, ambientColor = Color.Black.copy(alpha = 0.5f), spotColor = Color.Black.copy(alpha = 0.5f))
-                    .clip(RoundedCornerShape(22.dp)),
-            ) {
-                ArtworkImage(coverArt, Modifier.fillMaxSize(), corner = 22.dp, seed = track.album.ifBlank { track.title }, glyph = CodaIcons.MusicNote, glyphSize = 72.dp)
-            }
-            Spacer(Modifier.height(20.dp))
+        Column(Modifier.fillMaxWidth().weight(1f).padding(horizontal = 24.dp)) {
+            ArtworkCarousel(player, track, Modifier.padding(top = 4.dp))
+            Spacer(Modifier.height(16.dp))
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
+                Column(Modifier.weight(1f).padding(end = 4.dp)) {
                     CodaText(track.title, style = CodaType.SectionTitle, color = Color.White, maxLines = 1)
                     ArtistLinks(
                         controller = controller,
@@ -482,24 +603,18 @@ private fun PlayerBody(
                         style = ArtistLineStyle,
                     )
                 }
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                    IconTap(CodaIcons.AddToQueue, contentDescription = "Add to queue", onClick = { player.addToQueue(track) }, tint = Color.White)
-                    IconTap(
-                        icon = if (liked) CodaFilledIcons.Heart else CodaIcons.Heart,
-                        contentDescription = if (liked) "Remove from Liked Songs" else "Add to Liked Songs",
-                        onClick = { controller.toggleLike(track) },
-                        tint = if (liked) colors.accent else Color.White,
-                    )
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(0.dp)) {
+                    LikeTap(liked = liked, onClick = { controller.toggleLike(track) })
                     IconTap(CodaIcons.More, contentDescription = "More options", onClick = { controller.sheet = CodaSheetState.NowPlayingMore(track) }, tint = Color.White)
                 }
             }
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(10.dp))
             ProgressSection(player, track, qualityLabel(track))
             Spacer(Modifier.weight(1f))
             TransportRow(player)
             Spacer(Modifier.weight(1f))
             VolumeRow()
-            Spacer(Modifier.height(18.dp))
+            Spacer(Modifier.height(12.dp))
         }
         // Output pill: the active audio output; tap it to pick another one.
         val output by AudioOutputSession.state.collectAsState()
@@ -509,7 +624,7 @@ private fun PlayerBody(
                 .fillMaxWidth()
                 .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.38f))))
                 .navigationBarsPadding()
-                .padding(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 8.dp),
+                .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Row(
@@ -610,18 +725,9 @@ private fun TransportRow(player: PlayerController) {
     val repeat = player.repeatMode
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
         TransportToggle(CodaIcons.Shuffle, contentDescription = "Shuffle", active = shuffleOn, onClick = { player.setShuffle(!shuffleOn) })
-        TransportButton(CodaFilledIcons.Previous, contentDescription = "Previous song", onClick = { player.previous() }, size = 36.dp)
-        Box(Modifier.size(64.dp).clip(CircleShape).tap { player.togglePlayPause() }, contentAlignment = Alignment.Center) {
-            Crossfade(targetState = player.isPlaying, animationSpec = tween(180, easing = CodaMotion.Ease), label = "playPause") { playing ->
-                Image(
-                    imageVector = if (playing) CodaFilledIcons.Pause else CodaFilledIcons.Play,
-                    contentDescription = localizedText(if (playing) "Pause" else "Play"),
-                    modifier = Modifier.size(46.dp),
-                    colorFilter = ColorFilter.tint(Color.White),
-                )
-            }
-        }
-        TransportButton(CodaFilledIcons.Next, contentDescription = "Next song", onClick = { player.next() }, size = 36.dp)
+        TransportButton(CodaFilledIcons.Previous, contentDescription = "Previous song", onClick = { player.previous() }, size = 34.dp)
+        PlayPauseButton(player)
+        TransportButton(CodaFilledIcons.Next, contentDescription = "Next song", onClick = { player.next() }, size = 34.dp)
         TransportToggle(
             icon = if (repeat == RepeatMode.One) CodaIcons.RepeatOne else CodaIcons.Repeat,
             contentDescription = if (repeat == RepeatMode.One) "Repeat one" else "Repeat",
@@ -631,9 +737,33 @@ private fun TransportRow(player: PlayerController) {
     }
 }
 
+/** Play/pause: the icon swaps with a short spring so the button never looks frozen. */
+@Composable
+private fun PlayPauseButton(player: PlayerController) {
+    Box(Modifier.size(66.dp).clip(CircleShape).tap({ player.togglePlayPause() }, pressedScale = 0.86f), contentAlignment = Alignment.Center) {
+        AnimatedContent(
+            targetState = player.isPlaying,
+            transitionSpec = {
+                (fadeIn(tween(CodaMotion.QUICK, easing = CodaMotion.Ease)) +
+                    scaleIn(spring(dampingRatio = 0.5f, stiffness = 520f), initialScale = 0.55f)) togetherWith
+                    (fadeOut(tween(110, easing = CodaMotion.Leave)) +
+                        scaleOut(tween(CodaMotion.QUICK, easing = CodaMotion.Leave), targetScale = 0.55f))
+            },
+            label = "playPause",
+        ) { playing ->
+            Image(
+                imageVector = if (playing) CodaFilledIcons.Pause else CodaFilledIcons.Play,
+                contentDescription = localizedText(if (playing) "Pause" else "Play"),
+                modifier = Modifier.size(46.dp),
+                colorFilter = ColorFilter.tint(Color.White),
+            )
+        }
+    }
+}
+
 @Composable
 private fun TransportButton(icon: ImageVector, contentDescription: String, onClick: () -> Unit, size: Dp) {
-    Box(Modifier.size(54.dp).clip(CircleShape).tap(onClick), contentAlignment = Alignment.Center) {
+    Box(Modifier.size(54.dp).clip(CircleShape).tap(onClick, pressedScale = 0.8f), contentAlignment = Alignment.Center) {
         Image(imageVector = icon, contentDescription = localizedText(contentDescription), modifier = Modifier.size(size), colorFilter = ColorFilter.tint(Color.White))
     }
 }
@@ -655,7 +785,7 @@ private fun TransportToggle(icon: ImageVector, contentDescription: String, activ
             .size(40.dp)
             .clip(RoundedCornerShape(12.dp))
             .background(fill)
-            .tap(onClick)
+            .tap(onClick, pressedScale = 0.84f)
             // Screen readers announce whether the toggle is on.
             .semantics { toggleableState = if (active) ToggleableState.On else ToggleableState.Off },
         contentAlignment = Alignment.Center,
@@ -789,14 +919,8 @@ private fun LyricsBody(controller: CodaController, track: Track, coverArt: Image
                         style = CodaType.Secondary.copy(fontSize = 15.sp),
                     )
                 }
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                    IconTap(CodaIcons.AddToQueue, contentDescription = "Add to queue", onClick = { player.addToQueue(track) }, tint = Color.White)
-                    IconTap(
-                        icon = if (liked) CodaFilledIcons.Heart else CodaIcons.Heart,
-                        contentDescription = if (liked) "Remove from Liked Songs" else "Add to Liked Songs",
-                        onClick = { controller.toggleLike(track) },
-                        tint = if (liked) colors.accent else Color.White,
-                    )
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(0.dp)) {
+                    LikeTap(liked = liked, onClick = { controller.toggleLike(track) }, iconSize = 22.dp)
                     IconTap(CodaIcons.More, contentDescription = "More options", onClick = { controller.sheet = CodaSheetState.NowPlayingMore(track) }, tint = Color.White)
                 }
             }

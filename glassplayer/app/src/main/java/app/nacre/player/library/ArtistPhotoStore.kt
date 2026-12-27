@@ -1,9 +1,6 @@
 package app.nacre.player.library
 
-import android.content.ContentResolver
 import android.content.Context
-import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import android.net.Uri
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -11,7 +8,6 @@ import androidx.compose.runtime.setValue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
-import java.io.FileOutputStream
 import java.security.MessageDigest
 import java.util.Locale
 
@@ -45,7 +41,7 @@ object ArtistPhotoStore {
         val app = context.applicationContext
         val dir = File(app.filesDir, DIR).apply { mkdirs() }
         val ok = withContext(Dispatchers.IO) {
-            runCatching { writeSquare(app.contentResolver, uri, File(dir, "$name.jpg")) }.getOrDefault(false)
+            runCatching { writeSquarePhoto(app.contentResolver, uri, File(dir, "$name.jpg"), MAX_SIDE) }.getOrDefault(false)
         }
         if (ok) version++
         return ok
@@ -56,27 +52,6 @@ object ArtistPhotoStore {
         val name = key(artist) ?: return
         val file = File(File(context.filesDir, DIR), "$name.jpg")
         if (file.exists() && file.delete()) version++
-    }
-
-    private fun writeSquare(resolver: ContentResolver, uri: Uri, target: File): Boolean {
-        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
-        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return false
-        var sample = 1
-        while (maxOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= MAX_SIDE) sample *= 2
-        val options = BitmapFactory.Options().apply { inSampleSize = sample }
-        val decoded = resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, options) } ?: return false
-        val side = minOf(decoded.width, decoded.height)
-        if (side <= 0) return false
-        // The page shows the photo in a circle, so keep the centre square.
-        val square = Bitmap.createBitmap(decoded, (decoded.width - side) / 2, (decoded.height - side) / 2, side, side)
-        val saved = runCatching {
-            FileOutputStream(target).use { out -> square.compress(Bitmap.CompressFormat.JPEG, 90, out) }
-        }.getOrDefault(false)
-        if (square !== decoded) square.recycle()
-        decoded.recycle()
-        if (!saved) target.delete()
-        return saved
     }
 
     private fun key(artist: String): String? {

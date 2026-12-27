@@ -278,6 +278,9 @@
     <string name="ui_0283">Повторять одну</string>
     <string name="ui_0284">Кодовая фраза резервной копии</string>
     <string name="ui_0285">Поиск</string>
+    <string name="ui_0286">Изменить профиль</string>
+    <string name="ui_0287">Имя</string>
+    <string name="ui_0288">Ваше имя</string>
     <string name="ui_t_songs">%d песен</string>
     <string name="ui_t_albums">%d альбомов</string>
     <string name="ui_t_artists">%d художников</string>

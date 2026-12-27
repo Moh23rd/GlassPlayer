@@ -2,7 +2,9 @@ package app.nacre.player.ui
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -119,21 +121,22 @@ fun CodaIcon(
 }
 
 /**
- * Clickable with a small press-down scale, like the iOS buttons. Every tap is a
- * button to screen readers. The overload with [onClickLabel] also names the
- * action when the visible text alone or the icon does not say it.
+ * Clickable with a small press-down scale and a soft pop on release, like the
+ * iOS buttons. Every tap is a button to screen readers. [onClickLabel] names
+ * the action when the visible text alone or the icon does not say it, and
+ * [pressedScale] sets how small a finger shrinks the control while it is held.
  */
 @Composable
-fun Modifier.tap(onClick: () -> Unit): Modifier = tap(onClick, onClickLabel = null)
+fun Modifier.tap(onClick: () -> Unit): Modifier = tap(onClick, onClickLabel = null, pressedScale = 0.96f)
 
-/** [tap] with an accessibility action label, given as UI text and localized. */
+/** [tap] with an accessibility action label and a press-down scale. */
 @Composable
-fun Modifier.tap(onClick: () -> Unit, onClickLabel: String?): Modifier {
+fun Modifier.tap(onClick: () -> Unit, onClickLabel: String? = null, pressedScale: Float = 0.96f): Modifier {
     val source = remember { MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
     val scale by animateFloatAsState(
-        targetValue = if (pressed) 0.96f else 1f,
-        animationSpec = CodaMotion.settle(stiffness = 700f),
+        targetValue = if (pressed) pressedScale else 1f,
+        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = 700f),
         label = "tap",
     )
     val label = onClickLabel?.let { localizedText(it) }

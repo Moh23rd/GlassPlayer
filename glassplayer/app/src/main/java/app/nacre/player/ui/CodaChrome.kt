@@ -2,10 +2,19 @@ package app.nacre.player.ui
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.Crossfade
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -26,6 +35,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -34,6 +44,8 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
@@ -48,6 +60,8 @@ import app.nacre.player.ui.glass.GlassTabBar
 import app.nacre.player.ui.glass.GlassTabItem
 import app.nacre.player.ui.theme.CodaTheme
 import app.nacre.player.ui.theme.CodaType
+import kotlinx.coroutines.launch
+import kotlin.math.abs
 
 /** The three bottom tabs. */
 enum class CodaTab(val label: String, val icon: ImageVector) {
@@ -135,50 +149,122 @@ fun TrackRow(
 /**
  * Floating mini player: a pill of clear glass that bends the page behind it,
  * with the cover, title and the three main controls. Tap to open Now Playing.
+ * Swipe left for the next song or right for the previous one: the pill follows
+ * the finger and either springs back or slides out while the new song slides in.
  */
 @Composable
 fun MiniPlayer(player: PlayerController, track: Track, onOpen: () -> Unit, modifier: Modifier = Modifier) {
-    val colors = CodaTheme.colors
-    val art = rememberTrackArt(track, 128)
     val shape = RoundedCornerShape(50)
+    val scope = rememberCoroutineScope()
+    val density = LocalDensity.current
+    var widthPx by remember { mutableIntStateOf(1) }
+    val offset = remember { Animatable(0f) }
+    var direction by remember { mutableIntStateOf(1) }
+    val commitAt = with(density) { 56.dp.toPx() }
+    val flingAt = with(density) { 480.dp.toPx() }
+    val settle = spring<Float>(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow, visibilityThreshold = 0.5f)
     // Same height as the tab bar, with the cover inset equally from the top and bottom
     // and clear of the pill's curve: a 46 dp cover in a 62 dp pill, 8 dp from each edge.
     Glass(
         modifier = modifier
             .fillMaxWidth()
             .height(62.dp)
+            .onSizeChanged { widthPx = it.width.coerceAtLeast(1) }
             .shadow(16.dp, shape, clip = false, ambientColor = Color.Black.copy(alpha = 0.22f), spotColor = Color.Black.copy(alpha = 0.22f))
+            .pointerInput(track.id) {
+                val tracker = VelocityTracker()
+                detectHorizontalDragGestures(
+                    onDragStart = { tracker.resetTracking() },
+                    onHorizontalDrag = { change, dragAmount ->
+                        change.consume()
+                        tracker.addPosition(change.uptimeMillis, change.position)
+                        scope.launch {
+                            val limit = widthPx * 0.42f
+                            offset.snapTo((offset.value + dragAmount).coerceIn(-limit, limit))
+                        }
+                    },
+                    onDragEnd = {
+                        val velocity = tracker.calculateVelocity().x
+                        val dir = if (offset.value < 0f) 1 else -1
+                        if (abs(offset.value) > commitAt || abs(velocity) > flingAt) {
+                            direction = dir
+                            scope.launch {
+                                offset.animateTo(dir * widthPx * 0.5f, tween(CodaMotion.QUICK, easing = CodaMotion.Leave))
+                                if (dir > 0) player.next() else player.previousTrack()
+                                offset.snapTo(-dir * widthPx * 0.14f)
+                                offset.animateTo(0f, spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessLow))
+                            }
+                        } else {
+                            scope.launch { offset.animateTo(0f, settle) }
+                        }
+                    },
+                    onDragCancel = { scope.launch { offset.animateTo(0f, settle) } },
+                )
+            }
+            .graphicsLayer {
+                translationX = offset.value
+                val fraction = abs(offset.value) / widthPx
+                alpha = (1f - fraction * 1.2f).coerceIn(0.3f, 1f)
+            }
             .tap(onOpen, onClickLabel = "Open player"),
     ) {
-        Row(
-            modifier = Modifier.fillMaxSize().padding(start = 8.dp, end = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            ArtworkImage(art, Modifier.size(46.dp), corner = 14.dp, seed = track.album.ifBlank { track.title }, glyph = CodaIcons.MusicNote, glyphSize = 19.dp)
-            Column(Modifier.weight(1f)) {
-                CodaText(track.title, style = CodaType.CardTitle.copy(fontSize = 15.sp), color = colors.text, maxLines = 1)
-                CodaText(track.artist.ifBlank { "Unknown artist" }, style = CodaType.Secondary, color = colors.textSecondary, maxLines = 1)
-            }
-            MiniPlayerButton(CodaIcons.Previous, contentDescription = "Previous song", onClick = { player.previous() })
-            Box(Modifier.size(34.dp).clip(CircleShape).tap { player.togglePlayPause() }, contentAlignment = Alignment.Center) {
-                Crossfade(targetState = player.isPlaying, animationSpec = tween(160, easing = CodaMotion.Ease), label = "miniPlay") { playing ->
-                    CodaIcon(
-                        if (playing) CodaFilledIcons.Pause else CodaFilledIcons.Play,
-                        colors.text,
-                        size = 24.dp,
-                        contentDescription = if (playing) "Pause" else "Play",
-                    )
-                }
-            }
-            MiniPlayerButton(CodaIcons.Next, contentDescription = "Next song", onClick = { player.next() })
+        AnimatedContent(
+            targetState = track,
+            contentKey = { it.id },
+            modifier = Modifier.fillMaxSize(),
+            transitionSpec = {
+                val forward = direction > 0
+                (slideInHorizontally(tween(CodaMotion.NORMAL, easing = CodaMotion.Ease)) { w -> if (forward) w / 2 else -w / 2 } +
+                    fadeIn(tween(CodaMotion.NORMAL, easing = CodaMotion.Ease))) togetherWith
+                    (slideOutHorizontally(tween(CodaMotion.QUICK, easing = CodaMotion.Leave)) { w -> if (forward) -w / 2 else w / 2 } +
+                        fadeOut(tween(CodaMotion.QUICK, easing = CodaMotion.Leave)))
+            },
+            label = "miniTrack",
+        ) { shown ->
+            MiniPlayerContent(player, shown)
         }
     }
 }
 
 @Composable
+private fun MiniPlayerContent(player: PlayerController, track: Track) {
+    val colors = CodaTheme.colors
+    val art = rememberTrackArt(track, 128)
+    Row(
+        modifier = Modifier.fillMaxSize().padding(start = 8.dp, end = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        ArtworkImage(art, Modifier.size(46.dp), corner = 14.dp, seed = track.album.ifBlank { track.title }, glyph = CodaIcons.MusicNote, glyphSize = 19.dp)
+        Column(Modifier.weight(1f)) {
+            CodaText(track.title, style = CodaType.CardTitle.copy(fontSize = 15.sp), color = colors.text, maxLines = 1)
+            CodaText(track.artist.ifBlank { "Unknown artist" }, style = CodaType.Secondary, color = colors.textSecondary, maxLines = 1)
+        }
+        MiniPlayerButton(CodaIcons.Previous, contentDescription = "Previous song", onClick = { player.previous() })
+        Box(Modifier.size(34.dp).clip(CircleShape).tap({ player.togglePlayPause() }, pressedScale = 0.84f), contentAlignment = Alignment.Center) {
+            AnimatedContent(
+                targetState = player.isPlaying,
+                transitionSpec = {
+                    (fadeIn(tween(CodaMotion.QUICK, easing = CodaMotion.Ease)) + scaleIn(tween(CodaMotion.NORMAL, easing = CodaMotion.Ease), initialScale = 0.55f)) togetherWith
+                        (fadeOut(tween(100, easing = CodaMotion.Leave)) + scaleOut(tween(CodaMotion.QUICK, easing = CodaMotion.Leave), targetScale = 0.55f))
+                },
+                label = "miniPlay",
+            ) { playing ->
+                CodaIcon(
+                    if (playing) CodaFilledIcons.Pause else CodaFilledIcons.Play,
+                    colors.text,
+                    size = 24.dp,
+                    contentDescription = if (playing) "Pause" else "Play",
+                )
+            }
+        }
+        MiniPlayerButton(CodaIcons.Next, contentDescription = "Next song", onClick = { player.next() })
+    }
+}
+
+@Composable
 private fun MiniPlayerButton(icon: ImageVector, contentDescription: String, onClick: () -> Unit) {
-    Box(Modifier.size(34.dp).clip(CircleShape).tap(onClick), contentAlignment = Alignment.Center) {
+    Box(Modifier.size(34.dp).clip(CircleShape).tap(onClick, pressedScale = 0.8f), contentAlignment = Alignment.Center) {
         CodaIcon(icon, CodaTheme.colors.text, size = 19.dp, contentDescription = contentDescription)
     }
 }

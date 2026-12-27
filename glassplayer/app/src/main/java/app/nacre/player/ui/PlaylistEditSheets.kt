@@ -307,7 +307,7 @@ fun SmartPlaylistSheet(controller: CodaController, smartId: String?) {
             SheetAction(CodaIcons.Trash, "Delete smart playlist", destructive = true) {
                 PlaylistStore.deleteSmart(context, existing.id)
                 controller.sheet = null
-                if ((controller.detail as? CodaDetail.Smart)?.id == existing.id) controller.detail = null
+                if ((controller.detail as? CodaDetail.Smart)?.id == existing.id) controller.backDetail()
             }
         }
     }

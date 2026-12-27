@@ -278,6 +278,9 @@
     <string name="ui_0283">Opakovat jednu</string>
     <string name="ui_0284">Přístupová fráze zálohy</string>
     <string name="ui_0285">Hledat</string>
+    <string name="ui_0286">Upravit profil</string>
+    <string name="ui_0287">Jméno</string>
+    <string name="ui_0288">Vaše jméno</string>
     <string name="ui_t_songs">%d písní</string>
     <string name="ui_t_albums">%d alb</string>
     <string name="ui_t_artists">%d umělců</string>

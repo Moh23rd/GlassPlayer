@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import app.nacre.player.artwork.ArtworkLoader
 import app.nacre.player.data.Track
 import app.nacre.player.library.ArtistPhotoStore
+import app.nacre.player.settings.ProfileStore
 import app.nacre.player.ui.theme.CodaTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -111,6 +112,33 @@ fun rememberArtistArt(name: String, track: Track?, maxSizePx: Int = 512): ImageB
     val photo = rememberArtistPhoto(name, maxSizePx)
     if (photo != null) return photo
     return rememberTrackArt(track, maxSizePx)
+}
+
+/** Loads the listener's profile photo, off the main thread; null when none is set. */
+@Composable
+fun rememberProfilePhoto(maxSizePx: Int = 512): ImageBitmap? {
+    val context = LocalContext.current
+    val version = ProfileStore.version
+    val path = remember(version) { ProfileStore.photoFile(context)?.absolutePath }
+    var art by remember(path, maxSizePx) { mutableStateOf<ImageBitmap?>(null) }
+    // [version] is a key too: a changed photo keeps the same file path, so only
+    // the version bump tells this page to read the new picture.
+    LaunchedEffect(path, maxSizePx, version) {
+        art = if (path == null) {
+            null
+        } else {
+            withContext(Dispatchers.IO) {
+                runCatching {
+                    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                    BitmapFactory.decodeFile(path, bounds)
+                    var sample = 1
+                    while (bounds.outWidth / (sample * 2) >= maxSizePx && bounds.outHeight / (sample * 2) >= maxSizePx) sample *= 2
+                    BitmapFactory.decodeFile(path, BitmapFactory.Options().apply { inSampleSize = sample })
+                }.getOrNull()?.asImageBitmap()
+            }
+        }
+    }
+    return art
 }
 
 /** The palette of [track]'s cover, or null while loading or without a cover. */

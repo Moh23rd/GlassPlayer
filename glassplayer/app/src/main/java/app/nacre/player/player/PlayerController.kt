@@ -658,6 +658,28 @@ class PlayerController(private val player: MediaController, context: Context) {
         extendQueueIfNeeded()
     }
 
+    /**
+     * Goes straight to the previous song, without the Previous button's
+     * restart-first behaviour. Used by the swipe gestures that change songs.
+     */
+    fun previousTrack() {
+        if (queue.isEmpty) return
+        val shouldPlay = shouldPlayAfterSkip(AppSettings.autoPlayOnSkip(appContext), player.playWhenReady)
+        val target = previousIndex(queue, repeatMode, circular = circularQueue)
+        finishListening(auto = false)
+        if (target == null || target == queue.currentIndex) {
+            player.seekTo(0L)
+        } else {
+            recordLeavingCurrent()
+            queue = moveTo(queue, target)
+            player.seekTo(target, 0L)
+        }
+        if (shouldPlay) player.play()
+        restartListeningClock()
+        refreshProgress()
+        extendQueueIfNeeded()
+    }
+
     fun seekToFraction(fraction: Float) {
         val duration = durationMs.takeIf { it > 0L } ?: return
         seekTo((fraction.coerceIn(0f, 1f) * duration).toLong())
@@ -768,6 +790,9 @@ class PlayerController(private val player: MediaController, context: Context) {
         repeatMode = mode
         AppSettings.setRepeatMode(appContext, mode)
         applyRepeatMode()
+        // Keeps the service's notification Repeat icon in step even when the
+        // player's effective repeat mode did not change (circular queue on).
+        PlaybackSync.notifyChanged()
     }
 
     fun cycleRepeat() {

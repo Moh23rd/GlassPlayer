@@ -167,6 +167,18 @@ fun GlassTabBar(
                         )
                     }
                 )
+                // The travelling lens sits behind the labels, so the magnified tab keeps full contrast.
+                Box(
+                    Modifier.matchParentSize().drawBehind {
+                        drawTabLens(
+                            f = frame.value,
+                            palette = palette,
+                            colors = colors,
+                            barH = size.height,
+                            rowInPx = ROW_IN * density.density,
+                        )
+                    }
+                )
                 // Icons and words. The chosen one magnifies with the lifted lens.
                 Row(
                     modifier = Modifier.matchParentSize().padding(horizontal = ROW_IN.dp),
@@ -174,7 +186,9 @@ fun GlassTabBar(
                 ) {
                     items.forEachIndexed { i, item ->
                         val isSelected = i == selectedIndex
-                        val tint = if (isSelected) colors.accent else colors.floatingInactive
+                        // The deep accent pair keeps the chosen word readable on the light glass.
+                        val selectedTint = if (colors.dark) colors.accent else colors.accentDeep
+                        val tint = if (isSelected) selectedTint else colors.floatingInactive
                         Column(
                             modifier = Modifier
                                 .weight(1f)
@@ -202,18 +216,6 @@ fun GlassTabBar(
                         }
                     }
                 }
-                // The travelling lens, drawn over the labels it magnifies.
-                Box(
-                    Modifier.matchParentSize().drawBehind {
-                        drawTabLens(
-                            f = frame.value,
-                            palette = palette,
-                            colors = colors,
-                            barH = size.height,
-                            rowInPx = ROW_IN * density.density,
-                        )
-                    }
-                )
             }
         }
     }

@@ -64,6 +64,7 @@ import app.nacre.player.settings.LikedStore
 import app.nacre.player.stats.playsLabel
 import app.nacre.player.stats.recentlyPlayed
 import app.nacre.player.stats.topSongs
+import app.nacre.player.ui.theme.CodaLikeRed
 import app.nacre.player.ui.theme.CodaTheme
 import app.nacre.player.ui.theme.CodaType
 import kotlinx.coroutines.launch
@@ -86,7 +87,7 @@ private fun DetailTopRow(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             BackButton(
-                onBack = { controller.detail = null },
+                onBack = { controller.backDetail() },
                 background = if (circleBack) colors.background.copy(alpha = 0.72f) else null,
             )
             if (trailing != null) {
@@ -269,7 +270,7 @@ fun AlbumScreen(controller: CodaController, key: String) {
                     onClick = { album.tracks.forEach { LikedStore.setLiked(context, it.id, !allLiked) } },
                     contentDescription = if (allLiked) "Remove from Liked Songs" else "Add to Liked Songs",
                     background = colors.background.copy(alpha = 0.72f),
-                    tint = if (allLiked) colors.accent else colors.text,
+                    tint = if (allLiked) CodaLikeRed else colors.text,
                     size = 46.dp,
                     iconSize = 21.dp,
                 )
@@ -397,10 +398,60 @@ fun ArtistScreen(controller: CodaController, name: String) {
             }
             if (albums.isNotEmpty()) {
                 Spacer(Modifier.height(4.dp))
-                SectionHeader(title = "Albums", onClick = { controller.open(CodaDetail.Collection(CollectionKind.Albums)) })
+                // Opens the albums of this artist only, not the whole library.
+                SectionHeader(title = "Albums", onClick = { controller.open(CodaDetail.ArtistAlbums(name)) })
                 ShelfRow {
                     items(albums, key = { it.key }) { album ->
                         AlbumShelfCard(album, onClick = { controller.open(CodaDetail.Album(album.key)) }, width = 148.dp)
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** Albums of one artist, opened from the Albums link on that artist's page. */
+@Composable
+fun ArtistAlbumsScreen(controller: CodaController, name: String) {
+    val colors = CodaTheme.colors
+    val tracks = controller.tracks
+    val parsing = controller.parsing
+    val albums = remember(tracks, parsing, name) {
+        val artist = artistGroupFor(tracks, name, parsing)
+        if (artist == null) emptyList() else groupAlbums(artist.tracks, parsing)
+    }
+    val hasMini = controller.player.currentTrack != null
+    PageScroll(bottomPad = chromeClearance(hasMini)) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(start = 8.dp, end = 16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            BackButton(onBack = { controller.backDetail() })
+            Column(Modifier.weight(1f).padding(start = 4.dp)) {
+                CodaText("Albums", style = CodaType.DetailTitle, maxLines = 1)
+                CodaText(
+                    "$name · ${albumsLabel(albums.size)}",
+                    style = CodaType.Secondary,
+                    color = colors.textSecondary,
+                    maxLines = 1,
+                )
+            }
+        }
+        if (albums.isEmpty()) {
+            EmptyState(CodaIcons.Album, "Album not found", "It may have been moved or removed from your library.")
+        } else {
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                albums.chunked(2).forEach { row ->
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        row.forEach { album ->
+                            Box(Modifier.weight(1f)) {
+                                AlbumGridCell(album, onClick = { controller.open(CodaDetail.Album(album.key)) })
+                            }
+                        }
+                        if (row.size == 1) Box(Modifier.weight(1f))
                     }
                 }
             }
@@ -458,7 +509,7 @@ fun PlaylistScreen(controller: CodaController, id: String) {
                     onClick = { tracks.forEach { LikedStore.setLiked(context, it.id, !allLiked) } },
                     contentDescription = if (allLiked) "Remove from Liked Songs" else "Add to Liked Songs",
                     background = colors.background.copy(alpha = 0.72f),
-                    tint = if (allLiked) colors.accent else colors.text,
+                    tint = if (allLiked) CodaLikeRed else colors.text,
                     size = 46.dp,
                     iconSize = 20.dp,
                 )
@@ -691,7 +742,7 @@ fun CollectionScreen(controller: CodaController, kind: CollectionKind) {
     if (kind == CollectionKind.Albums || kind == CollectionKind.Artists || kind == CollectionKind.Playlists) {
         PageScroll(bottomPad = chromeClearance(hasMini)) {
             Row(Modifier.fillMaxWidth().padding(start = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                BackButton(onBack = { controller.detail = null })
+                BackButton(onBack = { controller.backDetail() })
                 CodaText(kind.title, style = CodaType.DetailTitle, modifier = Modifier.weight(1f))
                 Spacer(Modifier.width(12.dp))
             }

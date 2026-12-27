@@ -278,6 +278,9 @@
     <string name="ui_0283">Repetir una</string>
     <string name="ui_0284">Frase de contraseña de la copia</string>
     <string name="ui_0285">Buscar</string>
+    <string name="ui_0286">Editar perfil</string>
+    <string name="ui_0287">Nombre</string>
+    <string name="ui_0288">Tu nombre</string>
     <string name="ui_t_songs">%d canciones</string>
     <string name="ui_t_albums">%d álbumes</string>
     <string name="ui_t_artists">%d artistas</string>

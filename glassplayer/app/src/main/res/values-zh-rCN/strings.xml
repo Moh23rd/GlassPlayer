@@ -278,6 +278,9 @@
     <string name="ui_0283">单曲循环</string>
     <string name="ui_0284">备份口令</string>
     <string name="ui_0285">搜索</string>
+    <string name="ui_0286">编辑个人资料</string>
+    <string name="ui_0287">名称</string>
+    <string name="ui_0288">你的名字</string>
     <string name="ui_t_songs">%d首歌曲</string>
     <string name="ui_t_albums">%d 张专辑</string>
     <string name="ui_t_artists">%d位艺术家</string>

@@ -14,8 +14,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -27,6 +29,7 @@ import app.nacre.player.playlist.playlistSubtitle
 import app.nacre.player.playlist.playlistTracks
 import app.nacre.player.playlist.smartPlaylistTracks
 import app.nacre.player.settings.AppSettings
+import app.nacre.player.settings.ProfileStore
 import app.nacre.player.ui.theme.CodaTheme
 import app.nacre.player.ui.theme.CodaType
 
@@ -66,22 +69,33 @@ fun LibraryScreen(controller: CodaController) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 16.dp, top = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            ProfileAvatar(56.dp)
-            Column(Modifier.weight(1f)) {
-                CodaText("Local Library", style = CodaType.CardTitle.copy(fontSize = 18.sp), maxLines = 1)
-                CodaText(
-                    "${songsLabel(tracks.size)} · ${albumsLabel(albums.size)}",
-                    style = CodaType.Secondary.copy(fontSize = 13.sp),
-                    color = colors.textSecondary,
-                    maxLines = 1,
-                )
+            // The profile block opens the profile editor: photo, name, or both.
+            Row(
+                modifier = Modifier
+                    .weight(1f)
+                    .clip(RoundedCornerShape(14.dp))
+                    .tap({ controller.sheet = CodaSheetState.EditProfile }, onClickLabel = "Edit profile")
+                    .padding(end = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                ProfileAvatar(56.dp)
+                Column(Modifier.weight(1f)) {
+                    CodaText(ProfileStore.name.ifBlank { "Local Library" }, style = CodaType.CardTitle.copy(fontSize = 18.sp), maxLines = 1)
+                    CodaText(
+                        "${songsLabel(tracks.size)} · ${albumsLabel(albums.size)}",
+                        style = CodaType.Secondary.copy(fontSize = 12.sp),
+                        color = colors.textSecondary,
+                        maxLines = 1,
+                    )
+                }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                CircleButton(CodaIcons.Clock, onClick = { controller.open(CodaDetail.Collection(CollectionKind.Recent)) }, contentDescription = "Recently Played", background = colors.surface, size = 36.dp, iconSize = 17.dp)
-                CircleButton(CodaIcons.Heart, onClick = { controller.open(CodaDetail.Collection(CollectionKind.Liked)) }, contentDescription = "Liked Songs", background = colors.surface, size = 36.dp, iconSize = 17.dp)
-                CircleButton(CodaIcons.List, onClick = { controller.open(CodaDetail.Collection(CollectionKind.AllSongs)) }, contentDescription = "Songs", background = colors.surface, size = 36.dp, iconSize = 17.dp)
+            Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                CircleButton(CodaIcons.Clock, onClick = { controller.open(CodaDetail.Collection(CollectionKind.Recent)) }, contentDescription = "Recently Played", background = colors.surface, size = 34.dp, iconSize = 17.dp)
+                CircleButton(CodaIcons.Heart, onClick = { controller.open(CodaDetail.Collection(CollectionKind.Liked)) }, contentDescription = "Liked Songs", background = colors.surface, size = 34.dp, iconSize = 17.dp)
+                CircleButton(CodaIcons.List, onClick = { controller.open(CodaDetail.Collection(CollectionKind.AllSongs)) }, contentDescription = "Songs", background = colors.surface, size = 34.dp, iconSize = 17.dp)
             }
         }
 

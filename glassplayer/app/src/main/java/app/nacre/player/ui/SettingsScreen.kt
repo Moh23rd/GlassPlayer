@@ -9,7 +9,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,15 +18,14 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -36,29 +34,33 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.nacre.player.R
 import app.nacre.player.i18n.AppLocaleStore
 import app.nacre.player.info.APP_CHANGELOG
 import app.nacre.player.info.APP_LICENCES
+import app.nacre.player.library.groupAlbums
 import app.nacre.player.playback.PlaybackToolsSession
 import app.nacre.player.settings.AppSettings
+import app.nacre.player.settings.ProfileStore
 import app.nacre.player.stats.StatsStore
 import app.nacre.player.system.RhythmHapticsSession
 import app.nacre.player.system.RhythmHapticsState
 import app.nacre.player.system.rhythmHapticsState
 import app.nacre.player.ui.theme.CodaTheme
-import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.semantics.semantics
 import app.nacre.player.ui.theme.CodaThemeMode
 import app.nacre.player.ui.theme.CodaType
 
-/** Settings page: theme and accent, playback switches, library actions and the about block. */
+/** Settings page: profile, appearance, playback, library actions and the about block, each in its own card. */
 @Composable
 fun SettingsScreen(controller: CodaController) {
     val colors = CodaTheme.colors
@@ -95,83 +97,106 @@ fun SettingsScreen(controller: CodaController) {
     Box(Modifier.fillMaxSize().background(colors.background)) {
         ScrollEdgeBlur(visible = scroll.value > 0, bandHeight = topPad + 16.dp, modifier = Modifier.fillMaxSize()) {
             Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(top = topPad, bottom = navigationBarHeight())) {
+                ProfileCard(controller)
+
                 SettingsSection("Appearance")
-            ThemePicker(selected = AppSettings.themeModeState, onPick = { AppSettings.setThemeMode(context, it) })
-            SettingsRow("Accent colour", detail = AppSettings.accentColorState.label, onClick = { controller.sheet = CodaSheetState.AccentColor })
-            SettingsRow("Language", detail = AppLocaleStore.current(context).nativeName, onClick = { controller.sheet = CodaSheetState.Language })
-
-            SettingsSection("Playback")
-            SettingsToggle("Keep screen awake", keepAwake, detail = "While music plays") { AppSettings.setKeepScreenAwake(context, it) }
-            SettingsToggle("Skip silence", skipSilence, detail = "Jump over quiet parts") { value ->
-                player.setSkipSilence(value)
-            }
-            SettingsToggle("Shuffle stays on after restart", shufflePersistent) { player.updateShufflePersistent(it) }
-            SettingsToggle("Keep the played songs in the queue", queueHistory) { value ->
-                player.updateHistoryEnabled(value)
-            }
-            SettingsToggle(
-                label = "Rhythm haptics",
-                checked = hapticsState == RhythmHapticsState.On,
-                detail = if (hapticsState == RhythmHapticsState.Unsupported) "Not supported on this phone" else "Vibrate with the music",
-                enabled = hapticsState != RhythmHapticsState.Unsupported,
-            ) { value -> player.setRhythmHaptics(value) }
-            SettingsRow("Playback tools", onClick = { controller.sheet = CodaSheetState.PlaybackTools })
-            SettingsRow("Sound", detail = "Equaliser, ReplayGain, loudness", onClick = { controller.sheet = CodaSheetState.Sound })
-
-            SettingsSection("Library")
-            SettingsToggle("Listening stats", listeningStats, detail = "Builds Top Songs and Recently Played") { value ->
-                StatsStore.setEnabled(context, value)
-            }
-            SettingsRow("Refresh library", detail = "${songsLabel(controller.tracks.size)}", onClick = { controller.requestLibrary() })
-            SettingsRow("Hidden folders", detail = if (hiddenFolders == 0) null else "$hiddenFolders hidden", onClick = { controller.sheet = CodaSheetState.HiddenFolders })
-            SettingsRow("Backup and restore", onClick = { controller.sheet = CodaSheetState.Backup })
-
-            SettingsSection("About")
-            CollapsibleRow(label = "About Nacre", detail = localizedTemplate(R.string.ui_t_version, versionName), expanded = aboutOpen, onToggle = { aboutOpen = !aboutOpen }) {
-                CodaText(
-                    "A local music player for the audio files on this phone. Playlists, likes, lyrics, stats and settings stay on the device.",
-                    style = CodaType.Secondary,
-                    color = colors.textSecondary,
-                    modifier = Modifier.padding(bottom = 6.dp),
-                )
-                Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    CodaText("Offline only", style = CodaType.Body, modifier = Modifier.weight(1f))
-                    CodaText("No network access", style = CodaType.Body.copy(fontSize = 15.sp), color = colors.textSecondary)
+                SettingsCard {
+                    ThemePicker(selected = AppSettings.themeModeState, onPick = { AppSettings.setThemeMode(context, it) })
+                    SettingsDivider()
+                    SettingsRow("Accent colour", detail = AppSettings.accentColorState.label, onClick = { controller.sheet = CodaSheetState.AccentColor })
+                    SettingsDivider()
+                    SettingsRow("Language", detail = AppLocaleStore.current(context).nativeName, onClick = { controller.sheet = CodaSheetState.Language })
                 }
-            }
-            CollapsibleRow(label = "Changelog", expanded = changelogOpen, onToggle = { changelogOpen = !changelogOpen }) {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    APP_CHANGELOG.forEach { entry ->
-                        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                CodaText(localizedTemplate(R.string.ui_t_version, entry.version), style = CodaType.CardTitle)
-                                CodaText(entry.date, style = CodaType.Caption, color = colors.textSecondary)
-                            }
-                            entry.highlights.forEach { line ->
-                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    CodaText("•", style = CodaType.Secondary, color = colors.textSecondary)
-                                    CodaText(line, style = CodaType.Secondary, color = colors.textSecondary, modifier = Modifier.weight(1f))
+
+                SettingsSection("Playback")
+                SettingsCard {
+                    SettingsToggle("Keep screen awake", keepAwake, detail = "While music plays") { AppSettings.setKeepScreenAwake(context, it) }
+                    SettingsDivider()
+                    SettingsToggle("Skip silence", skipSilence, detail = "Jump over quiet parts") { value ->
+                        player.setSkipSilence(value)
+                    }
+                    SettingsDivider()
+                    SettingsToggle("Shuffle stays on after restart", shufflePersistent) { player.updateShufflePersistent(it) }
+                    SettingsDivider()
+                    SettingsToggle("Keep the played songs in the queue", queueHistory) { value ->
+                        player.updateHistoryEnabled(value)
+                    }
+                    SettingsDivider()
+                    SettingsToggle(
+                        label = "Rhythm haptics",
+                        checked = hapticsState == RhythmHapticsState.On,
+                        detail = if (hapticsState == RhythmHapticsState.Unsupported) "Not supported on this phone" else "Vibrate with the music",
+                        enabled = hapticsState != RhythmHapticsState.Unsupported,
+                    ) { value -> player.setRhythmHaptics(value) }
+                    SettingsDivider()
+                    SettingsRow("Playback tools", onClick = { controller.sheet = CodaSheetState.PlaybackTools })
+                    SettingsDivider()
+                    SettingsRow("Sound", detail = "Equaliser, ReplayGain, loudness", onClick = { controller.sheet = CodaSheetState.Sound })
+                }
+
+                SettingsSection("Library")
+                SettingsCard {
+                    SettingsToggle("Listening stats", listeningStats, detail = "Builds Top Songs and Recently Played") { value ->
+                        StatsStore.setEnabled(context, value)
+                    }
+                    SettingsDivider()
+                    SettingsRow("Refresh library", detail = songsLabel(controller.tracks.size), onClick = { controller.requestLibrary() })
+                    SettingsDivider()
+                    SettingsRow("Hidden folders", detail = if (hiddenFolders == 0) null else "$hiddenFolders hidden", onClick = { controller.sheet = CodaSheetState.HiddenFolders })
+                    SettingsDivider()
+                    SettingsRow("Backup and restore", onClick = { controller.sheet = CodaSheetState.Backup })
+                }
+
+                SettingsSection("About")
+                SettingsCard {
+                    CollapsibleRow(label = "About Nacre", detail = localizedTemplate(R.string.ui_t_version, versionName), expanded = aboutOpen, onToggle = { aboutOpen = !aboutOpen }) {
+                        CodaText(
+                            "A local music player for the audio files on this phone. Playlists, likes, lyrics, stats and settings stay on the device.",
+                            style = CodaType.Secondary,
+                            color = colors.textSecondary,
+                            modifier = Modifier.padding(bottom = 6.dp),
+                        )
+                        Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                            CodaText("Offline only", style = CodaType.Body, modifier = Modifier.weight(1f))
+                            CodaText("No network access", style = CodaType.Body.copy(fontSize = 15.sp), color = colors.textSecondary)
+                        }
+                    }
+                    SettingsDivider()
+                    CollapsibleRow(label = "Changelog", expanded = changelogOpen, onToggle = { changelogOpen = !changelogOpen }) {
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            APP_CHANGELOG.forEach { entry ->
+                                Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        CodaText(localizedTemplate(R.string.ui_t_version, entry.version), style = CodaType.CardTitle)
+                                        CodaText(entry.date, style = CodaType.Caption, color = colors.textSecondary)
+                                    }
+                                    entry.highlights.forEach { line ->
+                                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                            CodaText("•", style = CodaType.Secondary, color = colors.textSecondary)
+                                            CodaText(line, style = CodaType.Secondary, color = colors.textSecondary, modifier = Modifier.weight(1f))
+                                        }
+                                    }
                                 }
                             }
                         }
                     }
-                }
-            }
-            CollapsibleRow(label = "Open-source licences", expanded = licencesOpen, onToggle = { licencesOpen = !licencesOpen }) {
-                APP_LICENCES.forEach { licence ->
-                    Row(Modifier.fillMaxWidth().padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        CodaText(licence.name, style = CodaType.TrackTitle, modifier = Modifier.weight(1f))
-                        CodaText(licence.licence.name, style = CodaType.Caption, color = colors.textSecondary)
+                    SettingsDivider()
+                    CollapsibleRow(label = "Open-source licences", expanded = licencesOpen, onToggle = { licencesOpen = !licencesOpen }) {
+                        APP_LICENCES.forEach { licence ->
+                            Row(Modifier.fillMaxWidth().padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                CodaText(licence.name, style = CodaType.TrackTitle, modifier = Modifier.weight(1f))
+                                CodaText(licence.licence.name, style = CodaType.Caption, color = colors.textSecondary)
+                            }
+                        }
+                        CodaText(
+                            "Icons from Phosphor Icons (MIT licence).",
+                            style = CodaType.Caption,
+                            color = colors.textSecondary,
+                            modifier = Modifier.padding(top = 6.dp),
+                        )
                     }
                 }
-                CodaText(
-                    "Icons from Phosphor Icons (MIT licence).",
-                    style = CodaType.Caption,
-                    color = colors.textSecondary,
-                    modifier = Modifier.padding(top = 6.dp),
-                )
-            }
-            Spacer(Modifier.height(28.dp))
+                Box(Modifier.height(28.dp))
             }
         }
         // Header keeps the page colour so scrolled rows never ghost behind the title.
@@ -190,15 +215,81 @@ fun SettingsScreen(controller: CodaController) {
     }
 }
 
+/** Profile card at the top of Settings: avatar, name and the edit button. */
+@Composable
+private fun ProfileCard(controller: CodaController) {
+    val colors = CodaTheme.colors
+    val name = ProfileStore.name
+    val albums = remember(controller.tracks, controller.parsing) { groupAlbums(controller.tracks, controller.parsing).size }
+    val edit = { controller.sheet = CodaSheetState.EditProfile }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 6.dp)
+            .clip(RoundedCornerShape(22.dp))
+            .background(colors.surface)
+            .padding(14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        Box(Modifier.clip(CircleShape).tap(edit, onClickLabel = "Edit profile")) {
+            ProfileAvatar(62.dp)
+        }
+        Column(Modifier.weight(1f)) {
+            CodaText(
+                name.ifBlank { "Your name" },
+                style = CodaType.SectionTitle.copy(fontSize = 20.sp),
+                color = if (name.isBlank()) colors.textSecondary else colors.text,
+                maxLines = 1,
+            )
+            CodaText(
+                "${songsLabel(controller.tracks.size)} · ${albumsLabel(albums)}",
+                style = CodaType.Secondary,
+                color = colors.textSecondary,
+                maxLines = 1,
+            )
+        }
+        CircleButton(
+            icon = CodaIcons.Pencil,
+            onClick = edit,
+            contentDescription = "Edit profile",
+            background = colors.background,
+            size = 36.dp,
+            iconSize = 17.dp,
+        )
+    }
+}
+
+/** Section caption above a card of rows. */
 @Composable
 private fun SettingsSection(title: String) {
     // Translate first: the map holds the normal-case text, not the upper-case heading.
     CodaText(
         localizedText(title).uppercase(),
-        style = CodaType.Caption.copy(fontWeight = FontWeight.SemiBold, letterSpacing = 0.6.sp),
+        style = CodaType.Caption.copy(fontWeight = FontWeight.SemiBold, letterSpacing = 0.7.sp),
         color = CodaTheme.colors.textSecondary,
-        modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 0.dp),
+        modifier = Modifier.padding(start = 30.dp, end = 20.dp, top = 20.dp, bottom = 6.dp),
     )
+}
+
+/** Rounded card that holds the rows of one section. */
+@Composable
+private fun SettingsCard(content: @Composable ColumnScope.() -> Unit) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp)
+            .clip(RoundedCornerShape(20.dp))
+            .background(CodaTheme.colors.surface)
+            .padding(vertical = 4.dp),
+        content = content,
+    )
+}
+
+/** Thin line between the rows of a card, inset to line up with the row text. */
+@Composable
+private fun SettingsDivider() {
+    Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(0.7.dp).background(CodaTheme.colors.separator))
 }
 
 /**
@@ -221,11 +312,11 @@ private fun CollapsibleRow(
     )
     Column(Modifier.fillMaxWidth()) {
         Row(
-            modifier = Modifier.fillMaxWidth().tap(onToggle).padding(horizontal = 20.dp, vertical = 7.dp),
+            modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp).tap(onToggle).padding(horizontal = 16.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            CodaText(label, style = CodaType.Body, modifier = Modifier.weight(1f))
-            if (detail != null) CodaText(detail, style = CodaType.Body.copy(fontSize = 15.sp), color = colors.textSecondary)
+            CodaText(label, style = CodaType.Body, modifier = Modifier.weight(1f), maxLines = 1)
+            if (detail != null) CodaText(detail, style = CodaType.Body.copy(fontSize = 15.sp), color = colors.textSecondary, maxLines = 1)
             Box(Modifier.padding(start = 6.dp).graphicsLayer { rotationZ = turn }) {
                 CodaIcon(CodaIcons.ChevronRight, colors.textTertiary, size = 18.dp)
             }
@@ -235,7 +326,7 @@ private fun CollapsibleRow(
             enter = expandVertically(tween(240, easing = CodaMotion.Ease)) + fadeIn(tween(200, easing = CodaMotion.Ease)),
             exit = shrinkVertically(tween(200, easing = CodaMotion.Ease)) + fadeOut(tween(140, easing = CodaMotion.Ease)),
         ) {
-            Column(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, bottom = 12.dp), content = content)
+            Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 12.dp), content = content)
         }
     }
 }
@@ -245,12 +336,12 @@ private fun CollapsibleRow(
 private fun ThemePicker(selected: CodaThemeMode, onPick: (CodaThemeMode) -> Unit) {
     val colors = CodaTheme.colors
     Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 4.dp),
+        modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp).padding(horizontal = 16.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        CodaText("Theme", style = CodaType.Body, modifier = Modifier.weight(1f))
+        CodaText("Theme", style = CodaType.Body, modifier = Modifier.weight(1f), maxLines = 1)
         Row(
-            modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(colors.surface).padding(2.dp),
+            modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(colors.background.copy(alpha = 0.55f)).padding(2.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             CodaThemeMode.entries.forEach { option ->
@@ -290,7 +381,7 @@ private fun ThemePicker(selected: CodaThemeMode, onPick: (CodaThemeMode) -> Unit
 private fun SettingsToggle(label: String, checked: Boolean, detail: String? = null, enabled: Boolean = true, onChange: (Boolean) -> Unit) {
     Row(
         // One node for screen readers: the label and the switch state read together.
-        modifier = Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}.padding(horizontal = 20.dp, vertical = 4.dp),
+        modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp).semantics(mergeDescendants = true) {}.padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -305,13 +396,30 @@ private fun SettingsToggle(label: String, checked: Boolean, detail: String? = nu
 @Composable
 private fun SettingsRow(label: String, detail: String? = null, onClick: (() -> Unit)? = null) {
     Row(
-        modifier = Modifier.fillMaxWidth().then(if (onClick != null) Modifier.tap(onClick) else Modifier).padding(horizontal = 20.dp, vertical = 6.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 50.dp)
+            .then(if (onClick != null) Modifier.tap(onClick) else Modifier)
+            .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        CodaText(label, style = CodaType.Body, modifier = Modifier.weight(1f))
-        if (detail != null) CodaText(detail, style = CodaType.Body.copy(fontSize = 15.sp), color = CodaTheme.colors.textSecondary)
+        CodaText(label, style = CodaType.Body, maxLines = 1)
+        if (detail != null) {
+            // The detail keeps its place at the right and gives way first when
+            // both do not fit, so the row label is never cut to "Sou…".
+            CodaText(
+                detail,
+                style = CodaType.Body.copy(fontSize = 15.sp),
+                color = CodaTheme.colors.textSecondary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.End,
+                modifier = Modifier.weight(1f).padding(start = 8.dp),
+            )
+        } else if (onClick != null) {
+            Spacer(Modifier.weight(1f))
+        }
         if (onClick != null) {
-            Spacer(Modifier.height(1.dp))
             Box(Modifier.padding(start = 6.dp)) { CodaIcon(CodaIcons.ChevronRight, CodaTheme.colors.textTertiary, size = 18.dp) }
         }
     }

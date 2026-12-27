@@ -52,7 +52,7 @@ val LightCodaColors = CodaColors(
     accentDeep = Color(0xFFC92929),
     accentSoft = Color(0xFFFCE7E7),
     floatingBar = Color(0xFFF6F6F6),
-    floatingInactive = Color(0xFF8A8A8E),
+    floatingInactive = Color(0xFF5E5E63),
 )
 
 val DarkCodaColors = CodaColors(
@@ -68,8 +68,11 @@ val DarkCodaColors = CodaColors(
     accentDeep = Color(0xFFE0433A),
     accentSoft = Color(0xFF3A1D1D),
     floatingBar = Color(0xFF1E1E20),
-    floatingInactive = Color(0xFF8E8E93),
+    floatingInactive = Color(0xFFB9B9C0),
 )
+
+/** The heart colour of likes: always red, whatever accent colour is picked in Settings. */
+val CodaLikeRed = Color(0xFFFF453A)
 
 /** The three accent shades of one colour: the bright tint, its deep pair and the soft tint behind highlights. */
 @Immutable
@@ -240,6 +243,6 @@ object CodaType {
     val Secondary = alloStyle(13f, 18f, FontWeight.Normal, tracking = 0.05f, roundness = AlloRound.Body)
     val Caption = alloStyle(12f, 15f, FontWeight.Normal, tracking = 0.15f, roundness = AlloRound.Body)
     val Badge = alloStyle(11f, 14f, FontWeight.Medium, tracking = 0.3f, roundness = AlloRound.Label)
-    val TabLabel = alloStyle(10f, 13f, FontWeight.Medium, tracking = 0.25f, roundness = AlloRound.Label)
+    val TabLabel = alloStyle(11f, 14f, FontWeight.SemiBold, tracking = 0.2f, roundness = AlloRound.Label)
     val Button = alloStyle(16f, 21f, FontWeight.SemiBold, tracking = 0.1f, roundness = AlloRound.Label)
 }
