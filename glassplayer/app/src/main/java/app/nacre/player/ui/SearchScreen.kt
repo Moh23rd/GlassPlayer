@@ -8,11 +8,13 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -81,8 +83,10 @@ fun SearchScreen(controller: CodaController) {
 
     Box(Modifier.fillMaxSize().background(colors.background)) {
         ScrollEdgeBlur(visible = scrolled, bandHeight = topPad + HEADER_EXTRA.dp, modifier = Modifier.fillMaxSize()) {
+            // Results keep a comfortable measure in the middle on tablets and wide screens.
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
             if (query.isBlank()) {
-                Column(Modifier.fillMaxSize().verticalScroll(emptyScroll).padding(top = topPad)) {
+                Column(Modifier.widthIn(max = 680.dp).fillMaxWidth().fillMaxHeight().verticalScroll(emptyScroll).padding(top = topPad)) {
                     if (history.isNotEmpty()) {
                         SectionHeader(
                             title = "Recent Searches",
@@ -127,7 +131,7 @@ fun SearchScreen(controller: CodaController) {
             } else {
                 LazyColumn(
                     state = resultsState,
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier.widthIn(max = 680.dp).fillMaxWidth().fillMaxHeight(),
                     contentPadding = PaddingValues(top = topPad, bottom = 56.dp),
                 ) {
                     if (results.isEmpty) {
@@ -223,10 +227,11 @@ fun SearchScreen(controller: CodaController) {
                     }
                 }
             }
+            }
         }
         // Pinned top bar: the results scroll under it and blur as they pass.
         Row(
-            modifier = Modifier.align(Alignment.TopCenter).fillMaxWidth().statusBarsPadding().padding(start = 6.dp, end = 16.dp, top = 6.dp, bottom = 4.dp),
+            modifier = Modifier.align(Alignment.TopCenter).widthIn(max = 680.dp).fillMaxWidth().statusBarsPadding().padding(start = 6.dp, end = 16.dp, top = 6.dp, bottom = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             BackButton(onBack = { controller.showSearch = false })

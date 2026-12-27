@@ -281,6 +281,9 @@
     <string name="ui_0286">Profil bearbeiten</string>
     <string name="ui_0287">Name</string>
     <string name="ui_0288">Dein Name</string>
+    <string name="ui_0289">Haptisches Feedback</string>
+    <string name="ui_0290">Sanfte Impulse bei Tippen und Gesten</string>
+    <string name="ui_0291">Zurück zum Player</string>
     <string name="ui_t_songs">%d Lieder</string>
     <string name="ui_t_albums">%d Alben</string>
     <string name="ui_t_artists">%d Künstler</string>

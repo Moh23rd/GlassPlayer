@@ -281,6 +281,9 @@
     <string name="ui_0286">Editar perfil</string>
     <string name="ui_0287">Nombre</string>
     <string name="ui_0288">Tu nombre</string>
+    <string name="ui_0289">Vibración al tocar</string>
+    <string name="ui_0290">Toques suaves al pulsar y deslizar</string>
+    <string name="ui_0291">Volver al reproductor</string>
     <string name="ui_t_songs">%d canciones</string>
     <string name="ui_t_albums">%d álbumes</string>
     <string name="ui_t_artists">%d artistas</string>

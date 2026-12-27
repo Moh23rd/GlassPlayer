@@ -34,7 +34,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
@@ -59,6 +62,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -140,9 +144,14 @@ fun Modifier.tap(onClick: () -> Unit, onClickLabel: String? = null, pressedScale
         label = "tap",
     )
     val label = onClickLabel?.let { localizedText(it) }
+    val view = LocalView.current
     return this
         .graphicsLayer { scaleX = scale; scaleY = scale }
-        .clickable(interactionSource = source, indication = null, enabled = true, onClickLabel = label, role = Role.Button, onClick = onClick)
+        .clickable(interactionSource = source, indication = null, enabled = true, onClickLabel = label, role = Role.Button, onClick = {
+            // Every button in the app gives the same soft tick when Haptic feedback is on.
+            CodaHaptics.tick(view)
+            onClick()
+        })
 }
 
 /** Round icon button on a tinted circle. */
@@ -231,6 +240,7 @@ fun CodaSlider(
     var widthPx by remember { mutableIntStateOf(1) }
     val set: (Float) -> Unit = { raw -> onValueChange(raw.coerceIn(0f, 1f)) }
     val spokenLabel = if (label != null) localizedText(label) else null
+    val view = LocalView.current
     Box(
         modifier = modifier
             .height(height)
@@ -249,6 +259,8 @@ fun CodaSlider(
             .pointerInput(widthPx) {
                 awaitEachGesture {
                     val down = awaitFirstDown()
+                    // One soft tick when the finger grabs the slider; no buzzing while it moves.
+                    CodaHaptics.tick(view)
                     set(down.position.x / widthPx)
                     drag(down.id) { change ->
                         set(change.position.x / widthPx)
@@ -382,12 +394,19 @@ fun OutlinedBadge(text: String, modifier: Modifier = Modifier, color: Color = Co
     }
 }
 
-/** Bottom sheet panel with rounded top corners. The sheet layer in the app root fades the scrim and slides it. */
+/**
+ * Bottom sheet panel with rounded top corners. The sheet layer in the app root fades
+ * the scrim and slides it. On wide screens the panel stays a comfortable reading
+ * width in the middle, and a sheet taller than the screen (landscape, small phones,
+ * large text) scrolls inside the panel, so no row is ever cut off.
+ */
 @Composable
 fun CodaSheet(content: @Composable ColumnScope.() -> Unit) {
     val colors = CodaTheme.colors
+    val scroll = rememberScrollState()
     Column(
         modifier = Modifier
+            .widthIn(max = 560.dp)
             .fillMaxWidth()
             .clip(RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp))
             .background(colors.background)
@@ -399,12 +418,16 @@ fun CodaSheet(content: @Composable ColumnScope.() -> Unit) {
             .windowInsetsPadding(WindowInsets.ime.union(WindowInsets.navigationBars).only(WindowInsetsSides.Bottom))
             .cutoutSidePadding()
             // When one sheet hands over to a shorter or taller body, the panel height glides.
-            .animateContentSize(animationSpec = CodaMotion.settle(stiffness = 420f))
-            .padding(top = 8.dp, bottom = 18.dp),
+            .animateContentSize(animationSpec = CodaMotion.settle(stiffness = 420f)),
     ) {
-        Box(Modifier.align(Alignment.CenterHorizontally).width(38.dp).height(5.dp).clip(RoundedCornerShape(50)).background(colors.textTertiary))
+        Box(Modifier.fillMaxWidth().padding(top = 8.dp), contentAlignment = Alignment.Center) {
+            Box(Modifier.width(38.dp).height(5.dp).clip(RoundedCornerShape(50)).background(colors.textTertiary))
+        }
         Box(Modifier.height(8.dp))
-        content()
+        Column(
+            modifier = Modifier.fillMaxWidth().verticalScroll(scroll).padding(top = 8.dp, bottom = 18.dp),
+            content = content,
+        )
     }
 }
 
@@ -430,10 +453,19 @@ fun SheetAction(
     }
 }
 
-/** On/off switch: the glass kit's GlassSwitch, so it matches the tab bar. */
+/** On/off switch: the glass kit's GlassSwitch, so it matches the tab bar. A switch flip gives a soft tick. */
 @Composable
 fun CodaSwitch(checked: Boolean, onCheckedChange: (Boolean) -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
-    GlassSwitch(checked = checked, onCheckedChange = onCheckedChange, modifier = modifier, enabled = enabled)
+    val view = LocalView.current
+    GlassSwitch(
+        checked = checked,
+        onCheckedChange = { value ->
+            CodaHaptics.tick(view)
+            onCheckedChange(value)
+        },
+        modifier = modifier,
+        enabled = enabled,
+    )
 }
 
 /**

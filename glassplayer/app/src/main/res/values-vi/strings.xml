@@ -281,6 +281,9 @@
     <string name="ui_0286">Chỉnh sửa hồ sơ</string>
     <string name="ui_0287">Tên</string>
     <string name="ui_0288">Tên của bạn</string>
+    <string name="ui_0289">Phản hồi rung khi chạm</string>
+    <string name="ui_0290">Rung nhẹ khi chạm và vuốt</string>
+    <string name="ui_0291">Quay lại trình phát</string>
     <string name="ui_t_songs">%d bài hát</string>
     <string name="ui_t_albums">%d album</string>
     <string name="ui_t_artists">%d nghệ sĩ</string>

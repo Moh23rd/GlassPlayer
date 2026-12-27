@@ -281,6 +281,9 @@
     <string name="ui_0286">Modifica profilo</string>
     <string name="ui_0287">Nome</string>
     <string name="ui_0288">Il tuo nome</string>
+    <string name="ui_0289">Feedback aptico</string>
+    <string name="ui_0290">Leggeri impulsi su tocchi e gesti</string>
+    <string name="ui_0291">Torna al lettore</string>
     <string name="ui_t_songs">%d canzoni</string>
     <string name="ui_t_albums">%d album</string>
     <string name="ui_t_artists">%d artisti</string>

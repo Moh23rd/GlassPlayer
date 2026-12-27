@@ -281,6 +281,9 @@
     <string name="ui_0286">Modifier le profil</string>
     <string name="ui_0287">Nom</string>
     <string name="ui_0288">Votre nom</string>
+    <string name="ui_0289">Retour haptique</string>
+    <string name="ui_0290">Légères vibrations au toucher et aux gestes</string>
+    <string name="ui_0291">Retour au lecteur</string>
     <string name="ui_t_songs">%d chansons</string>
     <string name="ui_t_albums">%d albums</string>
     <string name="ui_t_artists">%d artistes</string>

@@ -9,6 +9,8 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -521,12 +523,12 @@ fun CodaApp(player: PlayerController) {
             exit = CodaMotion.slideOutTo(fraction = 12f),
         ) { SettingsScreen(controller) }
 
+        // The player sheet runs its own enter and exit motion (slide, rounded top corners,
+        // soft shadow), so the visibility wrapper adds no fade or slide of its own.
         AnimatedVisibility(
             visible = controller.showNowPlaying,
-            enter = fadeIn(tween(CodaMotion.NORMAL, easing = CodaMotion.Ease)) +
-                slideInVertically(tween(420, easing = CodaMotion.Ease)) { it },
-            exit = fadeOut(tween(CodaMotion.NORMAL, delayMillis = 40, easing = CodaMotion.Leave)) +
-                slideOutVertically(tween(CodaMotion.SLOW, easing = CodaMotion.Leave)) { it },
+            enter = EnterTransition.None,
+            exit = ExitTransition.None,
         ) {
             NowPlayingOverlay(controller)
         }

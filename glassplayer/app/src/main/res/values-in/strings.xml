@@ -281,6 +281,9 @@
     <string name="ui_0286">Edit profil</string>
     <string name="ui_0287">Nama</string>
     <string name="ui_0288">Nama Anda</string>
+    <string name="ui_0289">Umpan balik haptik</string>
+    <string name="ui_0290">Getaran lembut saat mengetuk dan menggeser</string>
+    <string name="ui_0291">Kembali ke pemutar</string>
     <string name="ui_t_songs">%d lagu</string>
     <string name="ui_t_albums">%d album</string>
     <string name="ui_t_artists">%d artis</string>

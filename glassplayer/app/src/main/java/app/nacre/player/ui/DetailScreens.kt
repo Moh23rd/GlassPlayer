@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -33,10 +34,12 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -182,10 +185,12 @@ private fun PhotoMenuRow(icon: ImageVector, label: String, tint: Color, onClick:
 /** Big square cover art centred in a detail page. */
 @Composable
 private fun HeroCover(art: ImageBitmap?, seed: String, glyph: ImageVector?, sidePadding: Int, corner: Int = 18, glyphSize: Int = 64) {
+    val maxSide = heroCoverMaxSide()
     Box(Modifier.fillMaxWidth().padding(top = 6.dp), contentAlignment = Alignment.Center) {
         Box(
             Modifier
                 .padding(horizontal = sidePadding.dp)
+                .widthIn(max = maxSide)
                 .fillMaxWidth()
                 .aspectRatio(1f)
                 .shadow(22.dp, RoundedCornerShape(corner.dp), clip = false, ambientColor = Color.Black.copy(alpha = 0.30f), spotColor = Color.Black.copy(alpha = 0.30f))
@@ -194,6 +199,18 @@ private fun HeroCover(art: ImageBitmap?, seed: String, glyph: ImageVector?, side
             ArtworkImage(art, Modifier.fillMaxSize(), corner = corner.dp, seed = seed, glyph = glyph, glyphSize = glyphSize.dp)
         }
     }
+}
+
+/**
+ * Largest cover side on a detail page: 420dp on tall screens so big tablets do not
+get a wall of artwork, and a compact cover on short landscape screens so the facts
+ * and actions below stay in view.
+ */
+@Composable
+private fun heroCoverMaxSide(): Dp {
+    val cfg = LocalConfiguration.current
+    val shortLandscape = cfg.screenHeightDp < 480 && cfg.screenWidthDp > cfg.screenHeightDp
+    return if (shortLandscape) (cfg.screenHeightDp - 130).coerceIn(160, 300).dp else 420.dp
 }
 
 /** Album page: tinted backdrop, large cover, facts, actions and the numbered track list. */
@@ -871,10 +888,12 @@ fun CollectionScreen(controller: CodaController, kind: CollectionKind) {
             DetailTopRow(controller, null, {}, "", circleBack = true)
             if (accent) {
                 // The Liked cover uses the accent gradient tile.
+                val maxSide = heroCoverMaxSide()
                 Box(Modifier.fillMaxWidth().padding(top = 6.dp), contentAlignment = Alignment.Center) {
                     Box(
                         Modifier
                             .padding(horizontal = 84.dp)
+                            .widthIn(max = maxSide)
                             .fillMaxWidth()
                             .aspectRatio(1f)
                             .shadow(22.dp, RoundedCornerShape(26.dp), clip = false, ambientColor = Color.Black.copy(alpha = 0.30f), spotColor = Color.Black.copy(alpha = 0.30f))

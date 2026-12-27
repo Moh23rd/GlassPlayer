@@ -281,6 +281,9 @@
     <string name="ui_0286">Upravit profil</string>
     <string name="ui_0287">Jméno</string>
     <string name="ui_0288">Vaše jméno</string>
+    <string name="ui_0289">Haptická odezva</string>
+    <string name="ui_0290">Jemné chvění při klepnutí a gestech</string>
+    <string name="ui_0291">Zpět do přehrávače</string>
     <string name="ui_t_songs">%d písní</string>
     <string name="ui_t_albums">%d alb</string>
     <string name="ui_t_artists">%d umělců</string>

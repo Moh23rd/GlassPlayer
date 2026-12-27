@@ -281,6 +281,9 @@
     <string name="ui_0286">Изменить профиль</string>
     <string name="ui_0287">Имя</string>
     <string name="ui_0288">Ваше имя</string>
+    <string name="ui_0289">Тактильный отклик</string>
+    <string name="ui_0290">Мягкие отклики при касаниях и жестах</string>
+    <string name="ui_0291">Назад к проигрывателю</string>
     <string name="ui_t_songs">%d песен</string>
     <string name="ui_t_albums">%d альбомов</string>
     <string name="ui_t_artists">%d художников</string>

@@ -96,6 +96,7 @@ object AppSettings {
     private const val KEY_EQUALIZER_PRESET = "equalizer_preset"
     private const val KEY_EQUALIZER_BANDS = "equalizer_bands"
     private const val KEY_KEEP_SCREEN_AWAKE = "keep_screen_awake"
+    private const val KEY_HAPTIC_FEEDBACK = "haptic_feedback"
     private const val KEY_RHYTHM_HAPTICS = "rhythm_haptics"
     private const val KEY_HEADSET_RESUME = "headset_resume"
     private const val KEY_BLUETOOTH_AUTOPLAY = "bluetooth_autoplay"
@@ -184,10 +185,15 @@ object AppSettings {
     var themeModeState by mutableStateOf(CodaThemeMode.System)
         private set
 
+    /** True when taps and gestures give a soft haptic tick (the Haptic feedback switch). */
+    var hapticFeedbackState by mutableStateOf(true)
+        private set
+
     /** Reads the saved choices into memory. Missing values keep the defaults. */
     fun load(context: Context) {
         val prefs = prefs(context)
         keepScreenAwakeState = prefs.getBoolean(KEY_KEEP_SCREEN_AWAKE, false)
+        hapticFeedbackState = prefs.getBoolean(KEY_HAPTIC_FEEDBACK, true)
         excludedFoldersState = decodeFolderList(prefs.getString(KEY_EXCLUDED_FOLDERS, null))
         searchHistoryState = decodeSearchHistory(prefs.getString(KEY_SEARCH_HISTORY, null))
         m3uSyncState = prefs.getBoolean(KEY_M3U_SYNC, false)
@@ -551,6 +557,15 @@ object AppSettings {
     fun setKeepScreenAwake(context: Context, enabled: Boolean) {
         keepScreenAwakeState = enabled
         prefs(context).edit().putBoolean(KEY_KEEP_SCREEN_AWAKE, enabled).apply()
+    }
+
+    /** Whether taps and gestures give a soft haptic tick. On by default. */
+    fun hapticFeedback(context: Context): Boolean =
+        prefs(context).getBoolean(KEY_HAPTIC_FEEDBACK, true)
+
+    fun setHapticFeedback(context: Context, enabled: Boolean) {
+        hapticFeedbackState = enabled
+        prefs(context).edit().putBoolean(KEY_HAPTIC_FEEDBACK, enabled).apply()
     }
 
     /** Whether rhythm haptics follows the music through the phone's haptic motor. */

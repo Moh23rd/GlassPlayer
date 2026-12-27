@@ -15,12 +15,14 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -81,6 +83,7 @@ fun SettingsScreen(controller: CodaController) {
     var changelogOpen by remember { mutableStateOf(false) }
     var licencesOpen by remember { mutableStateOf(false) }
     val keepAwake = AppSettings.keepScreenAwakeState
+    val hapticFeedback = AppSettings.hapticFeedbackState
     val shufflePersistent = player.shufflePersistent
     val hiddenFolders = AppSettings.excludedFoldersState.size
     val versionName = remember {
@@ -96,7 +99,9 @@ fun SettingsScreen(controller: CodaController) {
     )
     Box(Modifier.fillMaxSize().background(colors.background)) {
         ScrollEdgeBlur(visible = scroll.value > 0, bandHeight = topPad + 16.dp, modifier = Modifier.fillMaxSize()) {
-            Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(top = topPad, bottom = navigationBarHeight())) {
+            // On tablets and wide screens the page keeps a comfortable reading width in the middle.
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+            Column(Modifier.widthIn(max = 640.dp).fillMaxWidth().fillMaxHeight().verticalScroll(scroll).padding(top = topPad, bottom = navigationBarHeight())) {
                 ProfileCard(controller)
 
                 SettingsSection("Appearance")
@@ -121,6 +126,12 @@ fun SettingsScreen(controller: CodaController) {
                     SettingsToggle("Keep the played songs in the queue", queueHistory) { value ->
                         player.updateHistoryEnabled(value)
                     }
+                    SettingsDivider()
+                    SettingsToggle(
+                        label = "Haptic feedback",
+                        checked = hapticFeedback,
+                        detail = "Soft ticks on taps and gestures",
+                    ) { AppSettings.setHapticFeedback(context, it) }
                     SettingsDivider()
                     SettingsToggle(
                         label = "Rhythm haptics",
@@ -198,11 +209,13 @@ fun SettingsScreen(controller: CodaController) {
                 }
                 Box(Modifier.height(28.dp))
             }
+            }
         }
         // Header keeps the page colour so scrolled rows never ghost behind the title.
         Row(
             Modifier
                 .align(Alignment.TopCenter)
+                .widthIn(max = 640.dp)
                 .fillMaxWidth()
                 .background(headerFade)
                 .statusBarsPadding()

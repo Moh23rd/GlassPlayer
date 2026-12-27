@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -48,6 +49,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -148,15 +150,17 @@ fun TrackRow(
 
 /**
  * Floating mini player: a pill of clear glass that bends the page behind it,
- * with the cover, title and the three main controls. Tap to open Now Playing.
- * Swipe left for the next song or right for the previous one: the pill follows
- * the finger and either springs back or slides out while the new song slides in.
+ * with the cover, title and the two controls (play/pause and next). Tap to open
+ * Now Playing. Swipe left for the next song or right for the previous one: the
+ * pill follows the finger and either springs back or slides out while the new
+ * song slides in.
  */
 @Composable
 fun MiniPlayer(player: PlayerController, track: Track, onOpen: () -> Unit, modifier: Modifier = Modifier) {
     val shape = RoundedCornerShape(50)
     val scope = rememberCoroutineScope()
     val density = LocalDensity.current
+    val view = LocalView.current
     var widthPx by remember { mutableIntStateOf(1) }
     val offset = remember { Animatable(0f) }
     var direction by remember { mutableIntStateOf(1) }
@@ -188,6 +192,7 @@ fun MiniPlayer(player: PlayerController, track: Track, onOpen: () -> Unit, modif
                         val dir = if (offset.value < 0f) 1 else -1
                         if (abs(offset.value) > commitAt || abs(velocity) > flingAt) {
                             direction = dir
+                            CodaHaptics.gesture(view)
                             scope.launch {
                                 offset.animateTo(dir * widthPx * 0.5f, tween(CodaMotion.QUICK, easing = CodaMotion.Leave))
                                 if (dir > 0) player.next() else player.previousTrack()
@@ -240,7 +245,6 @@ private fun MiniPlayerContent(player: PlayerController, track: Track) {
             CodaText(track.title, style = CodaType.CardTitle.copy(fontSize = 15.sp), color = colors.text, maxLines = 1)
             CodaText(track.artist.ifBlank { "Unknown artist" }, style = CodaType.Secondary, color = colors.textSecondary, maxLines = 1)
         }
-        MiniPlayerButton(CodaIcons.Previous, contentDescription = "Previous song", onClick = { player.previous() })
         Box(Modifier.size(34.dp).clip(CircleShape).tap({ player.togglePlayPause() }, pressedScale = 0.84f), contentAlignment = Alignment.Center) {
             AnimatedContent(
                 targetState = player.isPlaying,
@@ -277,10 +281,16 @@ private fun MiniPlayerButton(icon: ImageVector, contentDescription: String, onCl
 @Composable
 fun CodaTabBar(current: CodaTab, onSelect: (CodaTab) -> Unit, modifier: Modifier = Modifier) {
     val tabs = CodaTab.entries
+    val view = LocalView.current
     GlassTabBar(
         items = tabs.map { GlassTabItem(it.label, it.icon) },
         selectedIndex = tabs.indexOf(current).coerceAtLeast(0),
-        onSelect = { index -> tabs.getOrNull(index)?.let(onSelect) },
+        onSelect = { index ->
+            tabs.getOrNull(index)?.let { tab ->
+                CodaHaptics.tick(view)
+                onSelect(tab)
+            }
+        },
         modifier = modifier,
     )
 }
@@ -294,8 +304,9 @@ fun BottomChrome(
     onOpenPlayer: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    // On wide screens the floating chrome stays a comfortable width in the middle of the display.
     Column(
-        modifier = modifier.fillMaxWidth().navigationBarsPadding().cutoutSidePadding().padding(start = 12.dp, end = 12.dp, bottom = 8.dp),
+        modifier = modifier.widthIn(max = 560.dp).fillMaxWidth().navigationBarsPadding().cutoutSidePadding().padding(start = 12.dp, end = 12.dp, bottom = 8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         // The mini player rises in on the first song; the old track rides down if the queue is cleared.
