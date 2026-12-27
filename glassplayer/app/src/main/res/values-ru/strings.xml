@@ -309,4 +309,6 @@
     <string name="ui_t_rule_added_days">Добавлены за последние %1$s дней</string>
     <string name="ui_t_rule_up_to_songs">До %1$s песен</string>
     <string name="ui_t_version">Версия %1$s</string>
+    <string name="ui_t_decrease">Уменьшить %1$s</string>
+    <string name="ui_t_increase">Увеличить %1$s</string>
 </resources>

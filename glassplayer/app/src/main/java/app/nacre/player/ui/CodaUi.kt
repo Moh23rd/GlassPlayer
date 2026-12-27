@@ -315,7 +315,6 @@ fun SearchField(
     onSearch: (() -> Unit)? = null,
     label: String? = null,
 ) {
-    val spokenLabel = localizedText(label ?: placeholder)
     Row(
         modifier = modifier
             .height(height)
@@ -330,6 +329,7 @@ fun SearchField(
         if (onTap != null) {
             CodaText(placeholder, style = CodaType.Body.copy(fontSize = 16.sp), color = placeholderColor, maxLines = 1, modifier = Modifier.weight(1f))
         } else {
+            val spokenLabel = localizedText(label ?: placeholder)
             Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
                 // The placeholder shows only while the field is empty; the label names the field.
                 if (value.isEmpty()) {

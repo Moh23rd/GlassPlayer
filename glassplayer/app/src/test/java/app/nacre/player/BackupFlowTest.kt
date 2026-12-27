@@ -604,7 +604,16 @@ class BackupFlowTest {
             sharedWordIds.forEach { id -> assertTrue("${dir.name} is missing $id", !strings[id].isNullOrBlank()) }
             val version = strings["ui_t_version"]
             assertTrue("${dir.name} should hold ui_t_version with %1\$s", !version.isNullOrBlank() && version.contains("%1\$s"))
+            listOf("ui_t_decrease", "ui_t_increase").forEach { id ->
+                val step = strings[id]
+                assertTrue("${dir.name} should hold $id with %1\$s", !step.isNullOrBlank() && step.contains("%1\$s"))
+            }
         }
+        // The equaliser step buttons are named by their spoken action and frequency.
+        val sound = sourceFile("ui/SoundSheet.kt").readText()
+        assertTrue(sound.contains("localizedTemplate(R.string.ui_t_decrease, label)"))
+        assertTrue(sound.contains("localizedTemplate(R.string.ui_t_increase, label)"))
+        assertTrue(sound.contains("localizedTemplate(R.string.ui_t_decrease, localizedText(\"Pre-amp\"))"))
         // The version line is filled from its template at the two call sites, not by a
         // phrase pattern: a song called "Version 2" must keep its name.
         assertTrue(uiPhrasePatterns.none { (pattern, _) -> pattern.matches("Version 2") })

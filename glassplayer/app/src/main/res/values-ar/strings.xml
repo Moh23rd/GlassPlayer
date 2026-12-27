@@ -309,4 +309,6 @@
     <string name="ui_t_rule_added_days">أضيفت خلال آخر %1$s يوم</string>
     <string name="ui_t_rule_up_to_songs">حتى %1$s أغنية</string>
     <string name="ui_t_version">الإصدار %1$s</string>
+    <string name="ui_t_decrease">خفض %1$s</string>
+    <string name="ui_t_increase">رفع %1$s</string>
 </resources>

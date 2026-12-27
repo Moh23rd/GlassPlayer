@@ -234,3 +234,6 @@ fun interleave(groups: List<List<Track>>, limit: Int, excluding: Set<Long> = emp
 
 /** "N songs" label. */
 fun songsLabel(count: Int): String = if (count == 1) "1 song" else "$count songs"
+
+/** "N albums" label. */
+fun albumsLabel(count: Int): String = if (count == 1) "1 album" else "$count albums"

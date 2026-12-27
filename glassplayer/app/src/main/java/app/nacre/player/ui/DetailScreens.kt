@@ -35,6 +35,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -78,6 +79,7 @@ private fun DetailTopRow(
     trailing: (@Composable () -> Unit)? = null,
 ) {
     val colors = CodaTheme.colors
+    val focus = LocalFocusManager.current
     Column(Modifier.fillMaxWidth().padding(top = 2.dp)) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp),
@@ -100,6 +102,7 @@ private fun DetailTopRow(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 6.dp),
                 background = if (colors.dark) colors.surface else Color.White.copy(alpha = 0.62f),
                 label = "Search",
+                onSearch = { focus.clearFocus() },
             )
         }
     }
@@ -353,7 +356,7 @@ fun ArtistScreen(controller: CodaController, name: String) {
             CodaText(name, style = CodaType.DetailTitle, textAlign = TextAlign.Center, maxLines = 2, modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp))
             Spacer(Modifier.height(6.dp))
             CodaText(
-                "${songsLabel(artist.tracks.size)} · ${if (artist.albumCount == 1) "1 album" else "${artist.albumCount} albums"}",
+                "${songsLabel(artist.tracks.size)} · ${albumsLabel(artist.albumCount)}",
                 style = CodaType.Secondary,
                 color = colors.textSecondary,
                 textAlign = TextAlign.Center,
@@ -717,7 +720,7 @@ fun CollectionScreen(controller: CodaController, kind: CollectionKind) {
                             ArtworkImage(rememberArtistArt(artist.name, artist.tracks.firstOrNull(), 160), Modifier.size(56.dp), shape = CircleShape, seed = artist.name, glyph = CodaIcons.User, glyphSize = 22.dp)
                             Column(Modifier.weight(1f)) {
                                 CodaText(artist.name, style = CodaType.CardTitle, maxLines = 1)
-                                CodaText("${songsLabel(artist.tracks.size)} · ${if (artist.albumCount == 1) "1 album" else "${artist.albumCount} albums"}", style = CodaType.Secondary.copy(fontSize = 13.sp), color = colors.textSecondary, maxLines = 1)
+                                CodaText("${songsLabel(artist.tracks.size)} · ${albumsLabel(artist.albumCount)}", style = CodaType.Secondary.copy(fontSize = 13.sp), color = colors.textSecondary, maxLines = 1)
                             }
                             CodaIcon(CodaIcons.ChevronRight, colors.textTertiary, size = 18.dp)
                         }

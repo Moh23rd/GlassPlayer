@@ -5,8 +5,11 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -47,6 +50,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -60,6 +64,8 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.util.VelocityTracker
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.semantics
@@ -94,6 +100,8 @@ import app.nacre.player.ui.theme.AlloRound
 import app.nacre.player.ui.theme.CodaTheme
 import app.nacre.player.ui.theme.CodaType
 import app.nacre.player.ui.theme.alloStyle
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
@@ -119,35 +127,93 @@ fun NowPlayingOverlay(controller: CodaController) {
     val palette = rememberPalette(track)
     // Swipe down anywhere (clear of scrolling lists and sliders) closes Now Playing,
     // or leaves Lyrics or Queue for the player. The layer follows the finger, then
-    // either falls away or settles back.
+    // falls away with the release speed or springs back to rest.
     var pulled by remember { mutableFloatStateOf(0f) }
     // True while the lyrics or queue list sits at its top, so a downward drag there
     // pulls the page instead of scrolling.
     var contentTop by remember { mutableStateOf(true) }
-    val closeAt = with(LocalDensity.current) { 110.dp.toPx() }
-    val swipeAway: () -> Unit = {
-        if (mode == NowPlayingMode.Player) controller.showNowPlaying = false else mode = NowPlayingMode.Player
+    var pageHeight by remember { mutableIntStateOf(0) }
+    val scope = rememberCoroutineScope()
+    var motion by remember { mutableStateOf<Job?>(null) }
+    val density = LocalDensity.current
+    val closeAt = with(density) { 110.dp.toPx() }
+    val flingAt = with(density) { 700.dp.toPx() }
+    // Below the distance: glide back up and rest. Fast flicks close even when short.
+    val settleBack: (Float) -> Unit = { velocity ->
+        motion?.cancel()
+        motion = scope.launch {
+            animate(
+                initialValue = pulled,
+                targetValue = 0f,
+                initialVelocity = velocity,
+                animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow, visibilityThreshold = 0.5f),
+            ) { value, _ -> pulled = value }
+        }
+    }
+    // Past the distance or flung: run off the bottom edge, then close the layer or
+    // bring the player back up from that edge.
+    val fallAway: (Float) -> Unit = { velocity ->
+        motion?.cancel()
+        motion = scope.launch {
+            val target = if (pageHeight > 0) pageHeight.toFloat() else pulled + closeAt * 4f
+            animate(
+                initialValue = pulled,
+                targetValue = target,
+                initialVelocity = maxOf(velocity, 0f),
+                animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow, visibilityThreshold = 1f),
+            ) { value, _ -> pulled = value }
+            if (mode == NowPlayingMode.Player) {
+                controller.showNowPlaying = false
+            } else {
+                // The layer rests just off screen; the player rises back from the bottom edge.
+                mode = NowPlayingMode.Player
+                pulled = target
+                animate(
+                    initialValue = target,
+                    targetValue = 0f,
+                    animationSpec = tween(CodaMotion.SLOW, easing = CodaMotion.Ease),
+                ) { value, _ -> pulled = value }
+            }
+        }
+    }
+    val releaseDrag: (Float) -> Unit = { velocity ->
+        if (pulled > closeAt || velocity > flingAt) fallAway(velocity) else settleBack(velocity)
     }
     LaunchedEffect(mode) { contentTop = true }
+    // Reopened during the close animation: the layer comes back at once.
+    LaunchedEffect(controller.showNowPlaying) {
+        if (controller.showNowPlaying) {
+            motion?.cancel()
+            pulled = 0f
+        }
+    }
     Box(
         modifier = Modifier
             .fillMaxSize()
+            .onSizeChanged { pageHeight = it.height }
             .pointerInput(mode) {
+                val tracker = VelocityTracker()
                 if (mode == NowPlayingMode.Player) {
                     detectVerticalDragGestures(
-                        onDragStart = { pulled = 0f },
+                        onDragStart = {
+                            // A new touch takes over from a settle or close animation.
+                            motion?.cancel()
+                            tracker.resetTracking()
+                        },
                         onVerticalDrag = { change, dragAmount ->
                             // Only a downward pull moves the layer; upward drags belong to the content.
                             if (dragAmount > 0f || pulled > 0f) {
                                 change.consume()
+                                tracker.addPosition(change.uptimeMillis, change.position)
                                 pulled = (pulled + dragAmount).coerceAtLeast(0f)
                             }
                         },
                         onDragEnd = {
-                            if (pulled > closeAt) swipeAway()
-                            pulled = 0f
+                            if (pulled > 0f) releaseDrag(tracker.calculateVelocity().y)
                         },
-                        onDragCancel = { pulled = 0f },
+                        onDragCancel = {
+                            if (pulled > 0f) releaseDrag(0f)
+                        },
                     )
                 } else {
                     awaitEachGesture {
@@ -155,6 +221,8 @@ fun NowPlayingOverlay(controller: CodaController) {
                         var pulling = false
                         var lastY = down.position.y
                         var total = 0f
+                        var released = true
+                        tracker.resetTracking()
                         while (true) {
                             val event = awaitPointerEvent(PointerEventPass.Initial)
                             val change = event.changes.firstOrNull { it.id == down.id } ?: break
@@ -169,7 +237,10 @@ fun NowPlayingOverlay(controller: CodaController) {
                             val dy = change.position.y - lastY
                             val dx = change.position.x - down.position.x
                             if (!pulling) {
-                                if (abs(dx) > viewConfiguration.touchSlop) break
+                                if (abs(dx) > viewConfiguration.touchSlop) {
+                                    released = false
+                                    break
+                                }
                                 val moved = change.position.y - down.position.y
                                 if (abs(moved) > viewConfiguration.touchSlop) {
                                     if (moved > 0f && contentTop) {
@@ -177,23 +248,28 @@ fun NowPlayingOverlay(controller: CodaController) {
                                         total = moved
                                         lastY = change.position.y
                                         pulled = moved
+                                        motion?.cancel()
+                                        tracker.resetTracking()
+                                        tracker.addPosition(change.uptimeMillis, change.position)
                                         change.consume()
                                     } else {
+                                        released = false
                                         break
                                     }
                                 }
                                 continue
                             }
-                            if (dy < 0f && total <= 0f) break
+                            if (dy < 0f && total <= 0f) {
+                                released = false
+                                break
+                            }
                             total += dy
                             lastY = change.position.y
+                            tracker.addPosition(change.uptimeMillis, change.position)
                             pulled = (pulled + dy).coerceAtLeast(0f)
                             change.consume()
                         }
-                        if (pulling) {
-                            if (pulled > closeAt) swipeAway()
-                            pulled = 0f
-                        }
+                        if (pulling) releaseDrag(if (released) tracker.calculateVelocity().y else 0f)
                     }
                 }
             },
@@ -342,29 +418,11 @@ private class ArtistPopupPosition(private val gap: Int) : PopupPositionProvider 
     }
 }
 
-/** The grabber at the top: drag it down to close the Now Playing layer. */
+/** The grabber at the top of Now Playing, Lyrics and Queue; the layer's drag gesture follows the finger from here. */
 @Composable
-private fun DragHandle(controller: CodaController, onDragDown: (() -> Unit)? = null) {
-    var pulled by remember { mutableFloatStateOf(0f) }
+private fun DragHandle() {
     Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .pointerInput(Unit) {
-                detectVerticalDragGestures(
-                    onDragStart = { pulled = 0f },
-                    onVerticalDrag = { change, dragAmount ->
-                        change.consume()
-                        pulled += dragAmount
-                        if (pulled > 80.dp.toPx()) {
-                            pulled = 0f
-                            if (onDragDown != null) onDragDown() else controller.showNowPlaying = false
-                        }
-                    },
-                    onDragEnd = { pulled = 0f },
-                    onDragCancel = { pulled = 0f },
-                )
-            }
-            .padding(vertical = 10.dp),
+        modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp),
         contentAlignment = Alignment.Center,
     ) {
         Box(Modifier.width(38.dp).height(5.dp).clip(RoundedCornerShape(50)).background(Color.White.copy(alpha = 0.5f)))
@@ -395,16 +453,12 @@ private fun PlayerBody(
     val player = controller.player
     val colors = CodaTheme.colors
     val liked = track.id in controller.liked
-    val duration = player.durationMs
-    val position = player.positionMs
-    var scrub by remember(track.id) { mutableStateOf<Float?>(null) }
-    val fraction = scrub ?: if (duration > 0L) (position.toFloat() / duration).coerceIn(0f, 1f) else 0f
 
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
         // The drag handle is no control for screen readers, so the page has a
         // labelled Close button in the same top band.
         Box(Modifier.fillMaxWidth()) {
-            DragHandle(controller)
+            DragHandle()
             CircleButton(
                 icon = CodaIcons.Close,
                 onClick = { controller.showNowPlaying = false },
@@ -450,31 +504,7 @@ private fun PlayerBody(
                 }
             }
             Spacer(Modifier.height(12.dp))
-            ProgressSlider(
-                fraction = fraction,
-                scrubbing = scrub != null,
-                valueText = "${formatTime(scrub?.let { (it * duration).toLong() } ?: position)} / ${formatTime(duration)}",
-                onValueChange = { scrub = it },
-                onValueChangeFinished = {
-                    scrub?.let { player.seekToFraction(it) }
-                    scrub = null
-                },
-            )
-            Row(Modifier.fillMaxWidth().padding(horizontal = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-                CodaText(
-                    formatTime(scrub?.let { (it * duration).toLong() } ?: position),
-                    style = CodaType.Secondary,
-                    color = Color.White.copy(alpha = 0.8f),
-                )
-                Spacer(Modifier.weight(1f))
-                OutlinedBadge(qualityLabel(track))
-                Spacer(Modifier.weight(1f))
-                CodaText(
-                    "-" + formatTime((duration - position).coerceAtLeast(0L)),
-                    style = CodaType.Secondary,
-                    color = Color.White.copy(alpha = 0.8f),
-                )
-            }
+            ProgressSection(player, track, qualityLabel(track))
             Spacer(Modifier.weight(1f))
             TransportRow(player)
             Spacer(Modifier.weight(1f))
@@ -516,6 +546,45 @@ private fun PlayerBody(
             IconTap(CodaIcons.Queue, contentDescription = "Queue", onClick = onOpenQueue, tint = Color.White)
             Spacer(Modifier.width(4.dp))
             IconTap(CodaIcons.Lyrics, contentDescription = "Lyrics", onClick = onOpenLyrics, tint = Color.White)
+        }
+    }
+}
+
+/**
+ * Progress bar, elapsed and remaining time and the quality badge. Only this small
+ * part reads the position tick, so the rest of the player does not redraw every 250 ms.
+ */
+@Composable
+private fun ProgressSection(player: PlayerController, track: Track, quality: String) {
+    val duration = player.durationMs
+    val position = player.positionMs
+    var scrub by remember(track.id) { mutableStateOf<Float?>(null) }
+    val fraction = scrub ?: if (duration > 0L) (position.toFloat() / duration).coerceIn(0f, 1f) else 0f
+    Column(Modifier.fillMaxWidth()) {
+        ProgressSlider(
+            fraction = fraction,
+            scrubbing = scrub != null,
+            valueText = "${formatTime(scrub?.let { (it * duration).toLong() } ?: position)} / ${formatTime(duration)}",
+            onValueChange = { scrub = it },
+            onValueChangeFinished = {
+                scrub?.let { player.seekToFraction(it) }
+                scrub = null
+            },
+        )
+        Row(Modifier.fillMaxWidth().padding(horizontal = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+            CodaText(
+                formatTime(scrub?.let { (it * duration).toLong() } ?: position),
+                style = CodaType.Secondary,
+                color = Color.White.copy(alpha = 0.8f),
+            )
+            Spacer(Modifier.weight(1f))
+            OutlinedBadge(quality)
+            Spacer(Modifier.weight(1f))
+            CodaText(
+                "-" + formatTime((duration - position).coerceAtLeast(0L)),
+                style = CodaType.Secondary,
+                color = Color.White.copy(alpha = 0.8f),
+            )
         }
     }
 }
@@ -672,7 +741,7 @@ private fun LyricsBody(controller: CodaController, track: Track, coverArt: Image
             current.synced -> {
                 val scrolled = syncedState.firstVisibleItemIndex > 0 || syncedState.firstVisibleItemScrollOffset > 0
                 ScrollEdgeBlur(visible = scrolled, bandHeight = topPad + 16.dp, modifier = Modifier.fillMaxSize(), tint = Color.Transparent) {
-                    SyncedLyrics(current, player.positionMs, syncedState, topPad, 240.dp + nav, onSeek = { player.seekTo(it) })
+                    SyncedLyrics(current, player, syncedState, topPad, 240.dp + nav, onSeek = { player.seekTo(it) })
                 }
             }
             else -> ScrollEdgeBlur(visible = plainScroll.value > 0, bandHeight = topPad + 16.dp, modifier = Modifier.fillMaxSize(), tint = Color.Transparent) {
@@ -703,7 +772,7 @@ private fun LyricsBody(controller: CodaController, track: Track, coverArt: Image
             // The drag handle is no control for screen readers, so the header has
             // a labelled Back button in the same top band, like the Queue page.
             Box(Modifier.fillMaxWidth()) {
-                DragHandle(controller, onDragDown = onBack)
+                DragHandle()
                 CircleButton(
                     icon = CodaIcons.Close,
                     onClick = onBack,
@@ -746,9 +815,11 @@ private fun LyricsBody(controller: CodaController, track: Track, coverArt: Image
 }
 
 @Composable
-private fun SyncedLyrics(lyrics: Lyrics, positionMs: Long, state: LazyListState, topPad: Dp, bottomPad: Dp, onSeek: (Long) -> Unit) {
+private fun SyncedLyrics(lyrics: Lyrics, player: PlayerController, state: LazyListState, topPad: Dp, bottomPad: Dp, onSeek: (Long) -> Unit) {
     val lines = lyrics.lines
-    val active = LyricsParser.activeLineIndex(lines, positionMs)
+    // Only the active line index is state here, so the page redraws when the line changes, not on every tick.
+    val activeState = remember(lines, player) { derivedStateOf { LyricsParser.activeLineIndex(lines, player.positionMs) } }
+    val active = activeState.value
     LaunchedEffect(active) {
         if (active != null && lines.isNotEmpty()) {
             val target = (active - 2).coerceIn(0, lines.size - 1)
@@ -859,7 +930,7 @@ private fun QueueBody(controller: CodaController, onClose: () -> Unit, onAtTop: 
                 .statusBarsPadding()
                 .padding(bottom = 20.dp),
         ) {
-            DragHandle(controller, onDragDown = onClose)
+            DragHandle()
             Row(Modifier.fillMaxWidth().padding(start = 22.dp, end = 14.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 CodaText("Queue", style = CodaType.SectionTitle, color = Color.White, modifier = Modifier.weight(1f))
                 CircleButton(CodaIcons.Close, onClick = onClose, contentDescription = "Back", background = Color.White.copy(alpha = 0.16f), tint = Color.White, size = 36.dp, iconSize = 18.dp)

@@ -309,4 +309,6 @@
     <string name="ui_t_rule_added_days">Aggiunte negli ultimi %1$s giorni</string>
     <string name="ui_t_rule_up_to_songs">Fino a %1$s canzoni</string>
     <string name="ui_t_version">Versione %1$s</string>
+    <string name="ui_t_decrease">Abbassa %1$s</string>
+    <string name="ui_t_increase">Alza %1$s</string>
 </resources>

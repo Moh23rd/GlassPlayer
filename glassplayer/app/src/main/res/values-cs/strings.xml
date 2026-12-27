@@ -309,4 +309,6 @@
     <string name="ui_t_rule_added_days">Přidáno za posledních %1$s dní</string>
     <string name="ui_t_rule_up_to_songs">Až %1$s písní</string>
     <string name="ui_t_version">Verze %1$s</string>
+    <string name="ui_t_decrease">Snížit %1$s</string>
+    <string name="ui_t_increase">Zvýšit %1$s</string>
 </resources>

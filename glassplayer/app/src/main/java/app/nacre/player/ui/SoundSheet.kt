@@ -25,11 +25,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import app.nacre.player.R
 import app.nacre.player.playback.EqualizerSession
 import app.nacre.player.playback.LoudnessAnalysis
 import app.nacre.player.playback.ReplayGainMode
@@ -121,7 +124,7 @@ fun SoundSheet(controller: CodaController) {
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             CodaText("Pre-amp", style = CodaType.Body, modifier = Modifier.weight(1f))
-            StepButton("−") {
+            StepButton("−", localizedTemplate(R.string.ui_t_decrease, localizedText("Pre-amp"))) {
                 preamp = steppedPreampDb(preamp, -1)
                 AppSettings.setReplayGainPreampDb(context, preamp)
             }
@@ -132,7 +135,7 @@ fun SoundSheet(controller: CodaController) {
                 textAlign = TextAlign.Center,
                 maxLines = 1,
             )
-            StepButton("+") {
+            StepButton("+", localizedTemplate(R.string.ui_t_increase, localizedText("Pre-amp"))) {
                 preamp = steppedPreampDb(preamp, 1)
                 AppSettings.setReplayGainPreampDb(context, preamp)
             }
@@ -230,7 +233,7 @@ private fun BandRow(label: String, value: String, onMinus: () -> Unit, onPlus: (
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         CodaText(label, style = CodaType.Secondary, color = colors.textSecondary, modifier = Modifier.weight(1f), maxLines = 1)
-        StepButton("−", onMinus)
+        StepButton("−", localizedTemplate(R.string.ui_t_decrease, label), onMinus)
         CodaText(
             value,
             style = CodaType.Secondary.copy(fontWeight = FontWeight.SemiBold),
@@ -238,22 +241,28 @@ private fun BandRow(label: String, value: String, onMinus: () -> Unit, onPlus: (
             textAlign = TextAlign.Center,
             maxLines = 1,
         )
-        StepButton("+", onPlus)
+        StepButton("+", localizedTemplate(R.string.ui_t_increase, label), onPlus)
     }
 }
 
-/** A small round tappable button with a symbol ("−" or "+"). */
+/** A small round step button with a symbol ("−" or "+") and a spoken name such as "Decrease 60 Hz". */
 @Composable
-private fun StepButton(symbol: String, onClick: () -> Unit) {
+private fun StepButton(symbol: String, description: String, onClick: () -> Unit) {
     val colors = CodaTheme.colors
     Box(
         modifier = Modifier
             .size(34.dp)
             .clip(RoundedCornerShape(50))
             .background(colors.surface)
+            .semantics { contentDescription = description }
             .tap(onClick),
         contentAlignment = Alignment.Center,
     ) {
-        CodaText(symbol, style = CodaType.Body.copy(fontWeight = FontWeight.SemiBold), color = colors.text)
+        CodaText(
+            symbol,
+            style = CodaType.Body.copy(fontWeight = FontWeight.SemiBold),
+            color = colors.text,
+            modifier = Modifier.semantics { hideFromAccessibility() },
+        )
     }
 }

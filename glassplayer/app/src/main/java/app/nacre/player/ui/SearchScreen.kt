@@ -177,7 +177,7 @@ fun SearchScreen(controller: CodaController) {
                                 ArtworkImage(rememberArtistArt(artist.name, artist.tracks.firstOrNull(), 160), Modifier.size(52.dp), shape = CircleShape, seed = artist.name, glyph = CodaIcons.User, glyphSize = 20.dp)
                                 Column(Modifier.weight(1f)) {
                                     CodaText(artist.name, style = CodaType.CardTitle, maxLines = 1)
-                                    CodaText("${songsLabel(artist.tracks.size)} · ${if (artist.albumCount == 1) "1 album" else "${artist.albumCount} albums"}", style = CodaType.Secondary.copy(fontSize = 13.sp), color = colors.textSecondary, maxLines = 1)
+                                    CodaText("${songsLabel(artist.tracks.size)} · ${albumsLabel(artist.albumCount)}", style = CodaType.Secondary.copy(fontSize = 13.sp), color = colors.textSecondary, maxLines = 1)
                                 }
                                 CodaIcon(CodaIcons.ChevronRight, colors.textTertiary, size = 18.dp)
                             }

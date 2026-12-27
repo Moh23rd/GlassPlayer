@@ -26,6 +26,7 @@ import app.nacre.player.library.groupArtists
 import app.nacre.player.playlist.playlistSubtitle
 import app.nacre.player.playlist.playlistTracks
 import app.nacre.player.playlist.smartPlaylistTracks
+import app.nacre.player.settings.AppSettings
 import app.nacre.player.ui.theme.CodaTheme
 import app.nacre.player.ui.theme.CodaType
 
@@ -71,7 +72,7 @@ fun LibraryScreen(controller: CodaController) {
             Column(Modifier.weight(1f)) {
                 CodaText("Local Library", style = CodaType.CardTitle.copy(fontSize = 18.sp), maxLines = 1)
                 CodaText(
-                    "${songsLabel(tracks.size)} · ${albums.size} albums",
+                    "${songsLabel(tracks.size)} · ${albumsLabel(albums.size)}",
                     style = CodaType.Secondary.copy(fontSize = 13.sp),
                     color = colors.textSecondary,
                     maxLines = 1,
@@ -89,8 +90,9 @@ fun LibraryScreen(controller: CodaController) {
             return@PageScroll
         }
 
-        val daily = remember(tracks, liked, stats) { controller.dailyMixTracks() }
-        val yours = remember(tracks, liked, stats) { controller.yourMixTracks() }
+        val exclusions = AppSettings.mixExclusionsState
+        val daily = remember(tracks, liked, stats, exclusions) { controller.dailyMixTracks() }
+        val yours = remember(tracks, liked, stats, exclusions) { controller.yourMixTracks() }
         val cells = buildList {
             add(
                 LibraryCell(
