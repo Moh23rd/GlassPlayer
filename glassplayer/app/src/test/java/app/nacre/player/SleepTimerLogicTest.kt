@@ -11,9 +11,11 @@ import app.nacre.player.sleep.pauseSleepCountdown
 import app.nacre.player.sleep.resumeSleepCountdown
 import app.nacre.player.sleep.sleepCountdownRemainingMs
 import app.nacre.player.sleep.sleepFadeVolume
+import app.nacre.player.sleep.sleepTimerBanner
 import app.nacre.player.sleep.sleepTimerDurationMs
 import app.nacre.player.sleep.startSleepCountdown
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -194,5 +196,63 @@ class SleepTimerLogicTest {
     fun zeroLengthFadeIsSilentAtOnce() {
         assertEquals(0f, sleepFadeVolume(0L, durationMs = 0L), 0.0001f)
         assertEquals(0f, sleepFadeVolume(5_000L, durationMs = -1L), 0.0001f)
+    }
+
+    // --- player bar -----------------------------------------------------------
+
+    @Test
+    fun bannerIsHiddenWhenNoTimerIsSet() {
+        assertNull(sleepTimerBanner(SleepTimerState.Off, 1_000L))
+    }
+
+    @Test
+    fun runningBannerCountsDownAndOffersPauseAndAddTime() {
+        val start = startSleepCountdown(5, 10_000L)
+        val banner = sleepTimerBanner(start, 10_000L)!!
+        assertEquals("05:00", banner.title)
+        assertEquals("Sleep timer", banner.subtitle)
+        assertFalse(banner.paused)
+        assertFalse(banner.fading)
+        assertTrue(banner.canPause)
+        assertTrue(banner.canAddTime)
+        // Seconds round up, so the bar shows 03:59 while 238.1 seconds are left.
+        assertEquals("03:59", sleepTimerBanner(start, 71_900L)!!.title)
+        assertEquals("00:00", sleepTimerBanner(start, 400_000L)!!.title)
+    }
+
+    @Test
+    fun pausedBannerNamesTheStateAndKeepsTheTimeLeft() {
+        val paused = pauseSleepCountdown(startSleepCountdown(5, 0L), 61_000L)
+        val banner = sleepTimerBanner(paused, 999_000L)!!
+        assertEquals("03:59", banner.title)
+        assertEquals("Sleep timer · Paused", banner.subtitle)
+        assertTrue(banner.paused)
+        assertFalse(banner.fading)
+        assertTrue(banner.canPause)
+        assertTrue(banner.canAddTime)
+    }
+
+    @Test
+    fun endOfTrackBannerNamesTheStopAndOffersOnlyTurnOff() {
+        val banner = sleepTimerBanner(SleepTimerState.EndOfTrack("t1"), 5_000L)!!
+        assertEquals("End of current song", banner.title)
+        assertEquals("Sleep timer", banner.subtitle)
+        assertFalse(banner.paused)
+        assertFalse(banner.fading)
+        assertFalse(banner.canPause)
+        assertFalse(banner.canAddTime)
+    }
+
+    @Test
+    fun fadingBannerShowsTheTimeLeftOfTheFadeAndOffersOnlyTurnOff() {
+        val fading = SleepTimerState.Fading(endsAtElapsedMs = 20_000L)
+        val banner = sleepTimerBanner(fading, 10_500L)!!
+        assertEquals("00:10", banner.title)
+        assertEquals("Sleep timer · Fading out", banner.subtitle)
+        assertTrue(banner.fading)
+        assertFalse(banner.paused)
+        assertFalse(banner.canPause)
+        assertFalse(banner.canAddTime)
+        assertEquals("00:00", sleepTimerBanner(fading, 25_000L)!!.title)
     }
 }

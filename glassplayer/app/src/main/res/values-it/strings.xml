@@ -392,4 +392,9 @@
     <string name="ui_t_best_day">Giorno migliore: %1$s</string>
     <string name="ui_t_hours_min">%1$s h %2$s min</string>
     <string name="ui_t_percent">%1$s%%</string>
+    <string name="ui_0363">In pausa</string>
+    <string name="ui_0364">Dissolvenza in uscita</string>
+    <string name="ui_0365">Metti in pausa il temporizzatore di sonno</string>
+    <string name="ui_0366">Riprendi il temporizzatore di sonno</string>
+    <string name="ui_0367">+5 min</string>
 </resources>

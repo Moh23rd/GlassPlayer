@@ -1,6 +1,7 @@
 package app.nacre.player.ui
 
 import android.media.AudioManager
+import android.os.SystemClock
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibilityScope
@@ -59,6 +60,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -114,12 +116,16 @@ import app.nacre.player.lyrics.LyricsSource
 import app.nacre.player.player.PlayerController
 import app.nacre.player.player.RepeatMode
 import app.nacre.player.player.SongSlidePart
+import app.nacre.player.sleep.SleepTimerSession
+import app.nacre.player.sleep.SleepTimerState
+import app.nacre.player.sleep.sleepTimerBanner
 import app.nacre.player.system.AudioOutputSession
 import app.nacre.player.ui.theme.AlloRound
 import app.nacre.player.ui.theme.CodaLikeRed
 import app.nacre.player.ui.theme.CodaTheme
 import app.nacre.player.ui.theme.CodaType
 import app.nacre.player.ui.theme.alloStyle
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -574,6 +580,9 @@ private fun PlayerBody(
 ) {
     // One swipe drives the cover and the title line together.
     val swipe = rememberSongSwipe(controller.player, track.id, SongSlidePart.NowPlaying)
+    // The sleep timer bar adds a row under the progress bar, so the cover gives it room.
+    val sleepTimer by SleepTimerSession.state.collectAsState()
+    val sleepBarSpace = if (sleepTimer.timer == SleepTimerState.Off) 0.dp else 56.dp
     BoxWithConstraints(Modifier.fillMaxSize().statusBarsPadding()) {
         val twoPane = maxWidth > maxHeight * 1.05f || maxWidth >= 720.dp
         if (twoPane) {
@@ -582,7 +591,7 @@ private fun PlayerBody(
             PlayerWide(controller, track, swipe, onOpenLyrics, onOpenQueue, paneWidth, paneHeight)
         } else {
             // The cover takes what is left above and below the fixed controls.
-            val artMax = (maxHeight - 320.dp - navigationBarHeight()).coerceIn(140.dp, (maxWidth - 48.dp).coerceAtLeast(140.dp))
+            val artMax = (maxHeight - 320.dp - navigationBarHeight() - sleepBarSpace).coerceIn(140.dp, (maxWidth - 48.dp).coerceAtLeast(140.dp))
             PlayerTall(controller, track, swipe, onOpenLyrics, onOpenQueue, artMax)
         }
     }
@@ -622,6 +631,7 @@ private fun PlayerTall(
             PlayerTitleRow(controller, track, swipe)
             Spacer(Modifier.height(10.dp))
             ProgressSection(player, track, qualityLabel(track))
+            SleepTimerBar(controller, Modifier.padding(top = 10.dp))
             Spacer(Modifier.weight(1f))
             TransportRow(player)
             Spacer(Modifier.weight(1f))
@@ -669,6 +679,7 @@ private fun PlayerWide(
                     PlayerTitleRow(controller, track, swipe, showClose = true)
                     Spacer(Modifier.height(10.dp))
                     ProgressSection(player, track, qualityLabel(track))
+                    SleepTimerBar(controller, Modifier.padding(top = 10.dp))
                     Spacer(Modifier.weight(1f))
                     TransportRow(player)
                     Spacer(Modifier.weight(1f))
@@ -770,6 +781,96 @@ private fun OutputRow(controller: CodaController, onOpenQueue: () -> Unit, onOpe
         IconTap(CodaIcons.Queue, contentDescription = "Queue", onClick = onOpenQueue, tint = Color.White)
         Spacer(Modifier.width(4.dp))
         IconTap(CodaIcons.Lyrics, contentDescription = "Lyrics", onClick = onOpenLyrics, tint = Color.White)
+    }
+}
+
+/**
+ * Sleep timer bar: the time left, or the end-of-song note, with pause or resume,
+ * +5 minutes and turn off. Shown in the player only while a timer is set: counting
+ * down, paused, stopping at the end of the current song, or fading out.
+ */
+@Composable
+private fun SleepTimerBar(controller: CodaController, modifier: Modifier = Modifier) {
+    val snapshot by SleepTimerSession.state.collectAsState()
+    val timer = snapshot.timer
+    if (timer is SleepTimerState.Off) return
+    // The countdown and the fade change every second; read the clock only while they run.
+    val ticking = timer is SleepTimerState.Running || timer is SleepTimerState.Fading
+    var now by remember { mutableLongStateOf(SystemClock.elapsedRealtime()) }
+    LaunchedEffect(ticking) {
+        now = SystemClock.elapsedRealtime()
+        while (ticking) {
+            delay(200)
+            now = SystemClock.elapsedRealtime()
+        }
+    }
+    val banner = sleepTimerBanner(timer, now) ?: return
+    val player = controller.player
+    val controlFill = Color.White.copy(alpha = 0.14f)
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(22.dp))
+            .background(Color.White.copy(alpha = 0.12f))
+            .padding(start = 12.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        CodaIcon(if (banner.fading) CodaIcons.VolumeLow else CodaIcons.Moon, Color.White.copy(alpha = 0.9f), size = 17.dp)
+        Spacer(Modifier.width(8.dp))
+        Column(Modifier.weight(1f)) {
+            CodaText(
+                banner.title,
+                style = CodaType.Secondary.copy(fontSize = 15.sp, fontWeight = FontWeight.SemiBold),
+                color = Color.White,
+                maxLines = 1,
+            )
+            CodaText(
+                banner.subtitle,
+                style = CodaType.Caption.copy(fontSize = 11.sp),
+                color = Color.White.copy(alpha = 0.75f),
+                maxLines = 1,
+            )
+        }
+        if (banner.canPause) {
+            CircleButton(
+                icon = if (banner.paused) CodaFilledIcons.Play else CodaFilledIcons.Pause,
+                onClick = { if (banner.paused) player.resumeSleepTimer() else player.pauseSleepTimer() },
+                contentDescription = if (banner.paused) "Resume sleep timer" else "Pause sleep timer",
+                background = controlFill,
+                tint = Color.White,
+                size = 34.dp,
+                iconSize = 15.dp,
+            )
+        }
+        if (banner.canAddTime) {
+            Spacer(Modifier.width(6.dp))
+            Box(
+                modifier = Modifier
+                    .height(34.dp)
+                    .clip(RoundedCornerShape(50))
+                    .background(controlFill)
+                    .tap({ player.addFiveMinutesToSleepTimer() })
+                    .padding(horizontal = 11.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                CodaText(
+                    "+5 min",
+                    style = CodaType.Caption.copy(fontSize = 13.sp, fontWeight = FontWeight.SemiBold),
+                    color = Color.White,
+                    maxLines = 1,
+                )
+            }
+        }
+        Spacer(Modifier.width(6.dp))
+        CircleButton(
+            icon = CodaIcons.Close,
+            onClick = { player.cancelSleepTimer() },
+            contentDescription = "Turn off timer",
+            background = controlFill,
+            tint = Color.White,
+            size = 34.dp,
+            iconSize = 14.dp,
+        )
     }
 }
 

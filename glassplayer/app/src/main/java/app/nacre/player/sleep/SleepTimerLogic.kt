@@ -138,4 +138,55 @@ fun sleepFadeVolume(elapsedMs: Long, durationMs: Long = SLEEP_FADE_DURATION_MS):
     return 1f - progress
 }
 
+/**
+ * What the player's sleep timer bar shows for [state] at [nowElapsedMs]. Null when no
+ * timer is set. [title] is the time left, or the end-of-song note when the timer stops
+ * with the current song; [subtitle] names the timer and its state.
+ */
+data class SleepTimerBanner(
+    val title: String,
+    val subtitle: String,
+    val paused: Boolean,
+    val fading: Boolean,
+    val canPause: Boolean,
+    val canAddTime: Boolean,
+)
+
+/** The bar text for [state] at [nowElapsedMs]; null when the timer is off. */
+fun sleepTimerBanner(state: SleepTimerState, nowElapsedMs: Long): SleepTimerBanner? = when (state) {
+    SleepTimerState.Off -> null
+    is SleepTimerState.Running -> SleepTimerBanner(
+        title = formatSleepRemaining((state.endsAtElapsedMs - nowElapsedMs).coerceAtLeast(0L)),
+        subtitle = "Sleep timer",
+        paused = false,
+        fading = false,
+        canPause = true,
+        canAddTime = true,
+    )
+    is SleepTimerState.Paused -> SleepTimerBanner(
+        title = formatSleepRemaining(state.remainingMs),
+        subtitle = "Sleep timer · Paused",
+        paused = true,
+        fading = false,
+        canPause = true,
+        canAddTime = true,
+    )
+    is SleepTimerState.EndOfTrack -> SleepTimerBanner(
+        title = "End of current song",
+        subtitle = "Sleep timer",
+        paused = false,
+        fading = false,
+        canPause = false,
+        canAddTime = false,
+    )
+    is SleepTimerState.Fading -> SleepTimerBanner(
+        title = formatSleepRemaining((state.endsAtElapsedMs - nowElapsedMs).coerceAtLeast(0L)),
+        subtitle = "Sleep timer · Fading out",
+        paused = false,
+        fading = true,
+        canPause = false,
+        canAddTime = false,
+    )
+}
+
 private fun Long.twoDigits(): String = toString().padStart(2, '0')

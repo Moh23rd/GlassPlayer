@@ -19,6 +19,7 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasAnySibling
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
@@ -48,6 +49,8 @@ import app.nacre.player.library.trackArtistLinks
 import app.nacre.player.playback.PreviousButtonMode
 import app.nacre.player.playlist.PlaylistStore
 import app.nacre.player.settings.AppSettings
+import app.nacre.player.sleep.SleepTimerSession
+import app.nacre.player.sleep.SleepTimerState
 import app.nacre.player.stats.ListeningStats
 import app.nacre.player.stats.StatsStore
 import app.nacre.player.stats.recordListen
@@ -1232,6 +1235,131 @@ class CodaUiFlowTest {
             waitFor(onLibraryPage)
         } finally {
             StatsStore.replaceAll(context, before)
+        }
+    }
+
+    @Test
+    fun sleepTimerBarShowsCountdownWithPauseAddTimeFadeAndTurnOff() {
+        // Music plays and the countdown ticks, so the test clock runs by hand.
+        rule.mainClock.autoAdvance = false
+        // The bar's countdown reads "MM:SS". Song time is "00:SS" in this test and the
+        // song's time left has a minus sign, so only the bar title matches this.
+        val timerText = SemanticsMatcher("sleep timer countdown") { node ->
+            node.config.getOrNull(SemanticsProperties.Text)?.any { Regex("^(0[1-9]|10):\\d\\d$").matches(it.text) } == true
+        }
+        // The song list under the player has More options buttons too; the player's one sits
+        // next to its Like button.
+        val playerMore = descIs("More options") and
+            (hasAnySibling(descIs("Add to Liked Songs")) or hasAnySibling(descIs("Remove from Liked Songs")))
+        fun countdownMs(): Long? = rule.onAllNodes(timerText).fetchSemanticsNodes().firstOrNull()?.let { node ->
+            val parts = node.config.getOrNull(SemanticsProperties.Text)!!.first().text.split(":")
+            (parts[0].toLong() * 60 + parts[1].toLong()) * 1000
+        }
+        // Opens the player menu with More options; the tap is sent again if the menu did not open.
+        fun pumpOpenPlayerMenu() {
+            repeat(4) {
+                pumpClick(playerMore)
+                pump(30)
+                if (count(textIs("Sleep timer") and hasClickAction()) > 0) return
+            }
+            pumpWaitFor(textIs("Sleep timer") and hasClickAction())
+        }
+        fun waitForCountdown(timeoutMs: Long, accept: (Long) -> Boolean): Long {
+            var found = -1L
+            pumpUntil(timeoutMs) {
+                val ms = countdownMs()
+                if (ms != null && accept(ms)) {
+                    found = ms
+                    true
+                } else {
+                    false
+                }
+            }
+            return found
+        }
+        try {
+            pumpPlayLibrarySongs()
+            pumpOpenThePlayer()
+
+            // More options > Sleep timer > 5 minutes puts the bar in the player.
+            pumpOpenPlayerMenu()
+            pumpClick(textIs("Sleep timer") and hasClickAction())
+            pumpWaitFor(textIs("5 minutes") and hasClickAction())
+            pump(20)
+            pumpClick(textIs("5 minutes") and hasClickAction())
+            pumpWaitUntilGone(textIs("5 minutes") and hasClickAction())
+            pump(20)
+            pumpWaitFor(descIs("Pause sleep timer"))
+            pumpWaitFor(textIs("Sleep timer"))
+
+            // The bar shows the countdown and it runs down.
+            val startedMs = waitForCountdown(3_000) { it in 280_000L..300_000L }
+            val tickedMs = waitForCountdown(5_000) { it < startedMs }
+            assertTrue("The countdown should run down ($startedMs -> $tickedMs)", tickedMs < startedMs)
+
+            // Pause freezes the countdown and the button turns into Resume.
+            pumpClick(descIs("Pause sleep timer"))
+            pumpWaitFor(textIs("Sleep timer · Paused"))
+            pumpWaitFor(descIs("Resume sleep timer"))
+            val pausedMs = waitForCountdown(2_000) { true }
+            Thread.sleep(1_000)
+            pump(4)
+            assertEquals("A paused countdown must not move", pausedMs, countdownMs())
+
+            // Resume runs the countdown again; +5 min adds five minutes.
+            pumpClick(descIs("Resume sleep timer"))
+            pumpWaitUntilGone(textIs("Sleep timer · Paused"))
+            pumpWaitFor(descIs("Pause sleep timer"))
+            waitForCountdown(4_000) { it < pausedMs }
+            val beforeAddMs = waitForCountdown(2_000) { true }
+            pumpClick(textIs("+5 min"))
+            waitForCountdown(3_000) { it > beforeAddMs + 290_000L }
+
+            // Turn off removes the bar.
+            pumpClick(descIs("Turn off timer"))
+            pumpWaitUntilGone(textIs("Sleep timer"))
+            pump(10)
+            assertEquals(0, count(descIs("Pause sleep timer")))
+
+            // End of current song: the bar names the stop and offers only Turn off.
+            pumpOpenPlayerMenu()
+            pumpClick(textIs("Sleep timer") and hasClickAction())
+            pumpWaitFor(textIs("End of current song") and hasClickAction())
+            pump(20)
+            pumpClick(textIs("End of current song") and hasClickAction())
+            pumpWaitUntilGone(textIs("End of current song") and hasClickAction())
+            pumpWaitFor(textIs("End of current song"))
+            pumpWaitFor(textIs("Sleep timer"))
+            pumpWaitFor(descIs("Turn off timer"))
+            assertEquals(0, count(descIs("Pause sleep timer")))
+            assertEquals(0, count(textIs("+5 min")))
+            // Turn off cancels the end-of-song timer in the service, which publishes Off.
+            pumpClick(descIs("Turn off timer"))
+            pumpWaitUntilGone(textIs("End of current song"))
+            pumpWaitUntilGone(textIs("Sleep timer"))
+            pump(10)
+
+            // Fade-out: the bar shows the seconds left of the fade and only Turn off.
+            // The service starts a fade when a countdown ends; the test puts the same
+            // state on the session, so the fade look is checked without a five minute wait.
+            SleepTimerSession.publish(SleepTimerState.Fading(SystemClock.elapsedRealtime() + 90_000L), fadeOut = true)
+            pump(4)
+            pumpWaitFor(textIs("Sleep timer · Fading out"))
+            waitForCountdown(2_000) { it in 80_000L..90_000L }
+            assertEquals(0, count(descIs("Pause sleep timer")))
+            assertEquals(0, count(textIs("+5 min")))
+            // Turn off sends the cancel command to the service, which publishes Off.
+            pumpClick(descIs("Turn off timer"))
+            pumpWaitUntilGone(textIs("Sleep timer · Fading out"))
+            pumpWaitUntilGone(textIs("Sleep timer"))
+            pump(20)
+
+            pumpCloseThePlayer()
+            // The end-of-song timer may have paused the music when the song ended.
+            if (count(descIs("Pause")) > 0) pumpPauseFromThePill()
+        } finally {
+            SleepTimerSession.reset()
+            rule.mainClock.autoAdvance = true
         }
     }
 

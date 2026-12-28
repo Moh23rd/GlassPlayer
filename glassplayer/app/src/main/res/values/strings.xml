@@ -403,5 +403,10 @@
     <string name="ui_t_best_day">Best day: %1$s</string>
     <string name="ui_t_hours_min">%1$s h %2$s min</string>
     <string name="ui_t_percent">%1$s%%</string>
+    <string name="ui_0363">Paused</string>
+    <string name="ui_0364">Fading out</string>
+    <string name="ui_0365">Pause sleep timer</string>
+    <string name="ui_0366">Resume sleep timer</string>
+    <string name="ui_0367">+5 min</string>
     <!-- ui text end -->
 </resources>

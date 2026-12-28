@@ -392,4 +392,9 @@
     <string name="ui_t_best_day">Meilleur jour : %1$s</string>
     <string name="ui_t_hours_min">%1$s h et %2$s min</string>
     <string name="ui_t_percent">%1$s%%</string>
+    <string name="ui_0363">En pause</string>
+    <string name="ui_0364">Extinction progressive</string>
+    <string name="ui_0365">Mettre la minuterie en pause</string>
+    <string name="ui_0366">Reprendre la minuterie</string>
+    <string name="ui_0367">+5 min</string>
 </resources>

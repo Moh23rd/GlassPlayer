@@ -821,6 +821,41 @@ class BackupFlowTest {
         }
     }
 
+    @Test
+    fun sleepTimerBarStringsAreInTheMapAndTranslatedInEveryLocale() {
+        val defaultStrings = stringsByKey(File(resDir(), "values/strings.xml"))
+        val ids = (363..367).map { "ui_%04d".format(it) }
+        ids.forEach { id -> assertTrue("$id missing in default strings", !defaultStrings[id].isNullOrBlank()) }
+        assertEquals("Paused", defaultStrings["ui_0363"])
+        assertEquals("Fading out", defaultStrings["ui_0364"])
+        assertEquals("Pause sleep timer", defaultStrings["ui_0365"])
+        assertEquals("Resume sleep timer", defaultStrings["ui_0366"])
+        assertEquals("+5 min", defaultStrings["ui_0367"])
+
+        // The player's sleep timer bar reads its text through the map. A state with a dot
+        // splits into two phrases, and each one must be in the map.
+        val map = textMapKeys()
+        listOf("Sleep timer", "Paused", "Fading out", "End of current song", "Pause sleep timer", "Resume sleep timer", "+5 min").forEach { text ->
+            assertTrue("UiTextMap should hold \"$text\"", text in map)
+        }
+        listOf("Sleep timer · Paused", "Sleep timer · Fading out").forEach { line ->
+            line.split(" · ").forEach { part -> assertTrue("UiTextMap should hold \"$part\" from \"$line\"", part in map) }
+        }
+
+        // Every locale translates the new text; "+5 min" keeps its short form in several languages.
+        val locales = resDir().listFiles { file ->
+            file.isDirectory && file.name.startsWith("values-") && File(file, "strings.xml").isFile
+        }!!
+        assertEquals(15, locales.size)
+        locales.forEach { dir ->
+            val strings = stringsByKey(File(dir, "strings.xml"))
+            val missing = ids.filter { strings[it].isNullOrBlank() }
+            assertTrue("${dir.name} is missing: $missing", missing.isEmpty())
+            val copied = ids.filter { strings[it] == defaultStrings[it] }
+            assertTrue("${dir.name} copies new strings from English: $copied", copied.all { it == "ui_0367" })
+        }
+    }
+
     // --- Helpers ------------------------------------------------------------------------
 
     private fun resDir(): File {

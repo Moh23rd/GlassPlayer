@@ -9,6 +9,7 @@ import app.nacre.player.R
 
 /** English UI text to the string resource that holds its translation. Generated from the UI text; do not edit by hand. */
 internal val uiTextIds: Map<String, Int> = mapOf(
+    "+5 min" to R.string.ui_0367,
     "1 album" to R.string.ui_0001,
     "1 day" to R.string.ui_0359,
     "1 hour" to R.string.ui_0003,
@@ -102,6 +103,7 @@ internal val uiTextIds: Map<String, Int> = mapOf(
     "Evening" to R.string.ui_0346,
     "Explore" to R.string.ui_0044,
     "Fade the volume out before the timer pauses" to R.string.ui_0045,
+    "Fading out" to R.string.ui_0364,
     "Favorite Artists" to R.string.ui_0046,
     "File size" to R.string.ui_0216,
     "Find your music" to R.string.ui_0047,
@@ -214,6 +216,8 @@ internal val uiTextIds: Map<String, Int> = mapOf(
     "Passphrase (optional)" to R.string.ui_0173,
     "Path" to R.string.ui_0230,
     "Pause" to R.string.ui_0268,
+    "Pause sleep timer" to R.string.ui_0365,
+    "Paused" to R.string.ui_0363,
     "Pick where the music plays." to R.string.ui_0100,
     "Picked from your listening habits" to R.string.ui_0303,
     "Pink" to R.string.ui_0101,
@@ -263,6 +267,7 @@ internal val uiTextIds: Map<String, Int> = mapOf(
     "Restore backup" to R.string.ui_0178,
     "Restore from a file" to R.string.ui_0179,
     "Restore history" to R.string.ui_0180,
+    "Resume sleep timer" to R.string.ui_0366,
     "Rhythm haptics" to R.string.ui_0278,
     "Rules" to R.string.ui_0238,
     "Sample rate" to R.string.ui_0239,
