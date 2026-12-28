@@ -3,6 +3,7 @@ package app.nacre.player
 import android.Manifest
 import android.content.Context
 import android.os.SystemClock
+import android.view.KeyEvent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
@@ -37,6 +38,7 @@ import app.nacre.player.data.Track
 import app.nacre.player.library.LibraryCache
 import app.nacre.player.library.SortOrder
 import app.nacre.player.library.sortTracks
+import app.nacre.player.playback.PreviousButtonMode
 import app.nacre.player.playlist.PlaylistStore
 import app.nacre.player.settings.AppSettings
 import app.nacre.player.ui.theme.CodaThemeMode
@@ -439,6 +441,79 @@ class CodaUiFlowTest {
     }
 
     @Test
+    fun previousButtonSlidesTheSongInFromTheLeftSide() {
+        // Playing music keeps the progress loop running, which keeps Compose busy
+        // under the automatic test clock. Drive the frames by hand in this test.
+        rule.mainClock.autoAdvance = false
+        val (first, second) = firstSongs(2)
+        val minShift = with(rule.density) { MIN_SLIDE_SHIFT.toPx() }
+
+        // Previous goes back at once in Previous track mode; in Restart track mode a press
+        // past the first seconds only restarts the song. Put the saved mode back at the end.
+        val savedPreviousMode = AppSettings.previousButtonMode(context)
+        AppSettings.setPreviousButtonMode(context, PreviousButtonMode.PreviousTrack)
+        try {
+            // Play the whole library from Library > Songs and open the player from the pill.
+            pumpPlayLibrarySongs()
+            pumpOpenThePlayer()
+            val savedShuffle = transportToggle(shuffleToggle)
+            val savedRepeat = transportToggle(repeatToggle)
+            pumpSetTransport(SHUFFLE_OFF, REPEAT_OFF)
+
+            // Next moves to the second song; wait for its slide-in from the right to finish.
+            pumpClick(descIs("Next song"))
+            pumpWaitForSong(second)
+            pump(SLIDE_FRAMES)
+            assertNowPlayingSong(second, first)
+
+            // The song before waits on the left, so the Previous button slides it in from the
+            // left: its title starts a title window left of the resting place, moves right
+            // frame by frame, and lands where the second title was. The cover rides the same
+            // slide offset as the title.
+            val restLeft = nowPlayingTitle(second.title).positionInRoot.x
+            pumpClick(descIs("Previous song"))
+            val startLeft = nowPlayingTitle(first.title).positionInRoot.x
+            assertTrue("The title should start left of its resting place, but moved ${startLeft - restLeft} px", restLeft - startLeft > minShift)
+            pump(4)
+            val midLeft = nowPlayingTitle(first.title).positionInRoot.x
+            pump(SLIDE_FRAMES) // the entrance slide takes 260 ms
+            val endLeft = nowPlayingTitle(first.title).positionInRoot.x
+            assertTrue("The title should move right in steps ($startLeft, $midLeft, $endLeft)", midLeft >= startLeft && midLeft <= endLeft)
+            assertEquals("The title should land at the resting place", restLeft, endLeft, 0.5f)
+            assertNowPlayingSong(first, second)
+
+            // The pill has no Previous button: a change to the previous song while the pill
+            // shows comes from the notification or the headphones. Move to the second song
+            // from the pill, send that Previous key, and sample the pill title.
+            pumpCloseThePlayer()
+            assertPillShows(first, second)
+            pumpClick(descIs("Next song"))
+            pumpWaitForPillSong(second)
+            pump(SLIDE_FRAMES)
+            assertPillShows(second, first)
+            val pillRestLeft = pillTitle(second.title).positionInRoot.x
+            InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(KeyEvent.KEYCODE_MEDIA_PREVIOUS)
+            val pillStartLeft = pumpWaitForPillTitle(first.title)
+            assertTrue("The pill title should start left of its resting place, but moved ${pillStartLeft - pillRestLeft} px", pillRestLeft - pillStartLeft > minShift)
+            pump(4)
+            val pillMidLeft = pillTitle(first.title).positionInRoot.x
+            pump(SLIDE_FRAMES)
+            val pillEndLeft = pillTitle(first.title).positionInRoot.x
+            assertTrue("The pill title should move right in steps ($pillStartLeft, $pillMidLeft, $pillEndLeft)", pillMidLeft >= pillStartLeft && pillMidLeft <= pillEndLeft)
+            assertEquals("The pill title should land at the resting place", pillRestLeft, pillEndLeft, 0.5f)
+            assertPillShows(first, second)
+
+            // Put the toggles back through the open player, then pause from the pill.
+            pumpOpenThePlayer()
+            pumpSetTransport(savedShuffle, savedRepeat)
+            pumpCloseThePlayer()
+            pumpPauseFromThePill()
+        } finally {
+            AppSettings.setPreviousButtonMode(context, savedPreviousMode)
+        }
+    }
+
+    @Test
     fun aPlaylistCanBeCreatedAndDeleted() {
         val name = "UI Test ${System.currentTimeMillis() % 100000}"
         try {
@@ -719,6 +794,17 @@ class CodaUiFlowTest {
     /** Pumps frames until the mini player pill shows [track]'s title. */
     private fun pumpWaitForPillSong(track: Track) {
         pumpUntil(WAIT) { pillTexts().contains(track.title) }
+    }
+
+    /** Pumps frames until the pill shows [title], and returns where the title sits on that first frame. */
+    private fun pumpWaitForPillTitle(title: String): Float {
+        var x = Float.NaN
+        pumpUntil(WAIT) {
+            val nodes = rule.onAllNodes(textIs(title) and hasAnyAncestor(opensThePlayer), useUnmergedTree = true).fetchSemanticsNodes()
+            if (nodes.size == 1) x = nodes.single().positionInRoot.x
+            nodes.size == 1
+        }
+        return x
     }
 
     /** Drags the Now Playing cover from one fraction of the screen width to another. */
