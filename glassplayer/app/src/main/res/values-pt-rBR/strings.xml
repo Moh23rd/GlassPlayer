@@ -397,4 +397,26 @@
     <string name="ui_0365">Pausar temporizador</string>
     <string name="ui_0366">Retomar temporizador</string>
     <string name="ui_0367">+5 min</string>
+    <string name="ui_0368">Boas-vindas ao Nacre</string>
+    <string name="ui_0369">Sua música continua sua</string>
+    <string name="ui_0370">Deixe do seu jeito</string>
+    <string name="ui_0371">Traga sua música</string>
+    <string name="ui_0372">Um player de música calmo e offline para as músicas do seu celular.</string>
+    <string name="ui_0373">Sem contas, sem anúncios e sem internet. Playlists, curtidas, letras e estatísticas ficam neste aparelho.</string>
+    <string name="ui_0374">Escolha um tema e uma cor de destaque. Você pode mudá-los a qualquer momento nas Configurações.</string>
+    <string name="ui_0375">Pular</string>
+    <string name="ui_0376">Próximo</string>
+    <string name="ui_0377">Começar</string>
+    <string name="ui_0378">Agora não</string>
+    <string name="ui_0379">O acesso à música está ativado</string>
+    <string name="ui_0380">Tocando agora</string>
+    <string name="ui_0381">Nada tocando</string>
+    <string name="ui_0382">Toque para escolher uma música</string>
+    <string name="ui_0383">Reproduza, pause e pule músicas direto da tela inicial.</string>
+    <string name="ui_0384">Tocar tudo aleatório</string>
+    <string name="ui_0385">Uma nova apresentação com escolha de tema e cor de destaque no primeiro acesso.</string>
+    <string name="ui_0386">Um widget na tela inicial com capas ao vivo, controles e progresso.</string>
+    <string name="ui_0387">Uma nova barra de abas fosca com granulado fino e toques simples.</string>
+    <string name="ui_0388">Títulos e artistas que deslizam suavemente quando são longos demais.</string>
+    <string name="ui_0389">Atalhos na tela inicial para Busca, Tocar tudo aleatório e o player.</string>
 </resources>

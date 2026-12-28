@@ -198,6 +198,10 @@ class Segment17Test {
 
     @Test
     fun releaseForMatchesExactPrefixedAndBuildVersions() {
+        assertEquals("1.2", releaseFor("1.2").version)
+        assertEquals("1.2", releaseFor("v1.2").version)
+        assertEquals("1.2", releaseFor("1.2-beta").version)
+        assertEquals("1.2", releaseFor("1.2+3").version)
         assertEquals("1.1", releaseFor("1.1").version)
         assertEquals("1.1", releaseFor("v1.1").version)
         assertEquals("1.1", releaseFor(" 1.1 ").version)
@@ -207,18 +211,20 @@ class Segment17Test {
         assertEquals("1.0", releaseFor("v1.0").version)
         assertEquals("1.0", releaseFor("1.0-alpha").version)
         assertEquals("1.0", releaseFor("1.0+2").version)
-        assertEquals("1.1", releaseFor("").version)
-        assertEquals("1.1", releaseFor("   ").version)
-        assertEquals("1.1", releaseFor("9.9").version)
-        assertEquals("1.1", releaseFor("1.0.0").version)
+        assertEquals("1.2", releaseFor("").version)
+        assertEquals("1.2", releaseFor("   ").version)
+        assertEquals("1.2", releaseFor("9.9").version)
+        // A full three-part build version has no entry of its own, so it gets the newest notes.
+        assertEquals("1.2", releaseFor("1.0.0").version)
     }
 
     @Test
     fun changelogHasNewestFirstWithNonEmptyHighlights() {
-        assertEquals(listOf("1.1", "1.0"), APP_CHANGELOG.map { it.version })
-        assertEquals(listOf("2026-12-24", "2026-12-23"), APP_CHANGELOG.map { it.date })
+        assertEquals(listOf("1.2", "1.1", "1.0"), APP_CHANGELOG.map { it.version })
+        assertEquals(listOf("2026-12-28", "2026-12-24", "2026-12-23"), APP_CHANGELOG.map { it.date })
         assertEquals(5, APP_CHANGELOG[0].highlights.size)
-        assertEquals(4, APP_CHANGELOG[1].highlights.size)
+        assertEquals(5, APP_CHANGELOG[1].highlights.size)
+        assertEquals(4, APP_CHANGELOG[2].highlights.size)
         assertTrue(APP_CHANGELOG.all { entry -> entry.highlights.all { it.isNotBlank() } })
     }
 

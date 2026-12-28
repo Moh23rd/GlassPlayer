@@ -397,4 +397,26 @@
     <string name="ui_0365">취침 타이머 일시정지</string>
     <string name="ui_0366">취침 타이머 다시 시작</string>
     <string name="ui_0367">+5분</string>
+    <string name="ui_0368">Nacre에 오신 것을 환영합니다</string>
+    <string name="ui_0369">당신의 음악은 당신의 것입니다</string>
+    <string name="ui_0370">내 취향대로</string>
+    <string name="ui_0371">음악 가져오기</string>
+    <string name="ui_0372">휴대폰에 있는 노래를 위한 조용한 오프라인 음악 플레이어.</string>
+    <string name="ui_0373">계정도, 광고도, 인터넷도 없습니다. 재생목록, 좋아요, 가사, 통계는 이 기기에 남습니다.</string>
+    <string name="ui_0374">테마와 강조 색상을 골라 보세요. 설정에서 언제든 바꿀 수 있습니다.</string>
+    <string name="ui_0375">건너뛰기</string>
+    <string name="ui_0376">다음</string>
+    <string name="ui_0377">시작하기</string>
+    <string name="ui_0378">나중에</string>
+    <string name="ui_0379">음악 접근이 켜져 있습니다</string>
+    <string name="ui_0380">지금 재생 중</string>
+    <string name="ui_0381">재생 중인 곡 없음</string>
+    <string name="ui_0382">탭하여 노래 선택</string>
+    <string name="ui_0383">홈 화면에서 바로 노래를 재생, 일시정지, 건너뛰세요.</string>
+    <string name="ui_0384">전체 무작위 재생</string>
+    <string name="ui_0385">첫 실행 시 테마와 강조 색상을 고르는 새로운 환영 투어.</string>
+    <string name="ui_0386">실시간 표지와 컨트롤, 진행 표시가 있는 홈 화면 위젯.</string>
+    <string name="ui_0387">고운 입자와 간단한 탭이 있는 새로운 반투명 탭 바.</string>
+    <string name="ui_0388">긴 제목과 아티스트가 부드럽게 흐르는 효과.</string>
+    <string name="ui_0389">검색, 전체 무작위 재생, 플레이어를 위한 홈 화면 바로가기.</string>
 </resources>

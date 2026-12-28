@@ -87,7 +87,7 @@ fun SettingsScreen(controller: CodaController) {
     val shufflePersistent = player.shufflePersistent
     val hiddenFolders = AppSettings.excludedFoldersState.size
     val versionName = remember {
-        runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull() ?: "1.1"
+        runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull() ?: "1.2"
     }
 
     val top = statusBarHeight()

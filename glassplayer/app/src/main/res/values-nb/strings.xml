@@ -397,4 +397,26 @@
     <string name="ui_0365">Sett sleep-timeren på pause</string>
     <string name="ui_0366">Fortsett sleep-timeren</string>
     <string name="ui_0367">+5 min</string>
+    <string name="ui_0368">Velkommen til Nacre</string>
+    <string name="ui_0369">Musikken din forblir din</string>
+    <string name="ui_0370">Gjør det til ditt</string>
+    <string name="ui_0371">Legg til musikken din</string>
+    <string name="ui_0372">En rolig musikkavspiller uten nett for sangene på telefonen din.</string>
+    <string name="ui_0373">Ingen kontoer, ingen reklame og ikke noe internett. Spillelister, liker, tekster og statistikk blir på denne enheten.</string>
+    <string name="ui_0374">Velg et tema og en aksentfarge. Du kan endre dem når som helst i Innstillinger.</string>
+    <string name="ui_0375">Hopp over</string>
+    <string name="ui_0376">Neste</string>
+    <string name="ui_0377">Kom i gang</string>
+    <string name="ui_0378">Ikke nå</string>
+    <string name="ui_0379">Musikktilgang er på</string>
+    <string name="ui_0380">Spiller nå</string>
+    <string name="ui_0381">Ingenting spilles</string>
+    <string name="ui_0382">Trykk for å velge en sang</string>
+    <string name="ui_0383">Spill av, sett på pause og hopp over sanger rett fra startskjermen.</string>
+    <string name="ui_0384">Tilfeldig alle</string>
+    <string name="ui_0385">En ny velkomsttur med valg av tema og aksentfarge ved første oppstart.</string>
+    <string name="ui_0386">En startskjerm-widget med levende omslag, kontroller og fremdrift.</string>
+    <string name="ui_0387">En ny frostet faneleiste med fin korn og enkle trykk.</string>
+    <string name="ui_0388">Sangtitler og artister glir mykt når de er for lange.</string>
+    <string name="ui_0389">Startskjermsnarveier for Søk, Tilfeldig alle og spilleren.</string>
 </resources>

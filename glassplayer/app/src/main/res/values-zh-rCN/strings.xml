@@ -397,4 +397,26 @@
     <string name="ui_0365">暂停睡眠定时器</string>
     <string name="ui_0366">继续睡眠定时器</string>
     <string name="ui_0367">+5 分钟</string>
+    <string name="ui_0368">欢迎使用 Nacre</string>
+    <string name="ui_0369">你的音乐只属于你</string>
+    <string name="ui_0370">打造你的风格</string>
+    <string name="ui_0371">导入你的音乐</string>
+    <string name="ui_0372">为手机里的歌曲打造的安静离线音乐播放器。</string>
+    <string name="ui_0373">没有账号、广告和网络。歌单、喜欢、歌词和统计都留在这台设备上。</string>
+    <string name="ui_0374">选择主题和强调色。你可以随时在设置中更改。</string>
+    <string name="ui_0375">跳过</string>
+    <string name="ui_0376">下一步</string>
+    <string name="ui_0377">开始使用</string>
+    <string name="ui_0378">暂不</string>
+    <string name="ui_0379">已开启音乐访问权限</string>
+    <string name="ui_0380">正在播放</string>
+    <string name="ui_0381">当前没有播放</string>
+    <string name="ui_0382">点按选择歌曲</string>
+    <string name="ui_0383">直接从主屏幕播放、暂停和切换歌曲。</string>
+    <string name="ui_0384">全部随机播放</string>
+    <string name="ui_0385">首次启动时的全新欢迎引导，可选择主题和强调色。</string>
+    <string name="ui_0386">主屏幕小组件，实时显示封面、控制按钮和播放进度。</string>
+    <string name="ui_0387">全新的磨砂标签栏，带有细腻颗粒和简单点按操作。</string>
+    <string name="ui_0388">歌名和歌手名过长时平滑滚动。</string>
+    <string name="ui_0389">搜索、全部随机播放和播放器的主屏幕快捷方式。</string>
 </resources>

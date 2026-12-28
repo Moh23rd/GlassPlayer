@@ -53,6 +53,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
+import app.nacre.player.LaunchActions
 import app.nacre.player.data.Track
 import app.nacre.player.library.ArtistParsing
 import app.nacre.player.library.LibraryCache
@@ -324,6 +325,10 @@ class CodaController(
 
     fun startSearch(query: String = "") {
         searchQuery = query
+        // Search is a full page: close whatever covered the tabs so it is never hidden behind a page.
+        showSettings = false
+        showNowPlaying = false
+        sheet = null
         showSearch = true
         clearDetail()
     }
@@ -408,9 +413,17 @@ private fun decodeDetail(encoded: String): CodaDetail? {
     }
 }
 
-/** The whole rebuilt app: tabs, pushed pages, overlays and bottom chrome. */
+/**
+ * The whole rebuilt app: tabs, pushed pages, overlays and bottom chrome.
+ * [launchAction] is a launcher shortcut or widget action to carry out
+ * (open the player, search, shuffle all); [onLaunchActionHandled] clears it.
+ */
 @Composable
-fun CodaApp(player: PlayerController) {
+fun CodaApp(
+    player: PlayerController,
+    launchAction: String? = null,
+    onLaunchActionHandled: () -> Unit = {},
+) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var nav by rememberSaveable(stateSaver = CodaNavSaver) { mutableStateOf(CodaNav()) }
@@ -433,6 +446,12 @@ fun CodaApp(player: PlayerController) {
     }
     val colors = CodaTheme.colors
 
+    // --- First launch: the welcome tour, before the tabs -------------------------
+    var onboardingDone by remember { mutableStateOf(AppSettings.onboardingComplete(context)) }
+    // Someone who just walked through the tour already had their chance to allow
+    // access on its library page, so the permission prompt is not raised again at once.
+    val cameFromOnboarding = remember { !onboardingDone }
+
     // --- Library loading and audio permission ------------------------------------
     val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         controller.hasPermission = granted
@@ -440,11 +459,46 @@ fun CodaApp(player: PlayerController) {
         if (granted) controller.requestLibrary()
     }
     controller.requestPermission = { permissionLauncher.launch(Manifest.permission.READ_MEDIA_AUDIO) }
+    if (!onboardingDone) {
+        OnboardingScreen(
+            hasPermission = controller.hasPermission,
+            requestPermission = { controller.requestPermission() },
+            onDone = {
+                AppSettings.setOnboardingComplete(context, true)
+                onboardingDone = true
+            },
+        )
+        return
+    }
     LaunchedEffect(Unit) {
-        if (!MediaStoreSource.hasPermission(context)) {
+        if (!MediaStoreSource.hasPermission(context) && !cameFromOnboarding) {
             controller.requestPermission()
         }
         controller.requestLibrary()
+    }
+    // Launcher shortcuts and the home screen widget hand an action to the app.
+    var pendingShuffleAll by remember { mutableStateOf(false) }
+    LaunchedEffect(launchAction) {
+        when (launchAction) {
+            LaunchActions.OPEN_PLAYER -> if (player.currentTrack != null) {
+                controller.showSettings = false
+                controller.showSearch = false
+                controller.sheet = null
+                controller.showNowPlaying = true
+            }
+            LaunchActions.SEARCH -> controller.startSearch()
+            LaunchActions.SHUFFLE_ALL -> pendingShuffleAll = true
+        }
+        if (launchAction != null) onLaunchActionHandled()
+    }
+    LaunchedEffect(pendingShuffleAll, controller.tracks, controller.hasPermission, controller.loading) {
+        if (!pendingShuffleAll) return@LaunchedEffect
+        if (controller.tracks.isNotEmpty()) {
+            pendingShuffleAll = false
+            controller.shuffle(controller.tracks)
+        } else if (!controller.loading && !controller.hasPermission) {
+            pendingShuffleAll = false
+        }
     }
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {

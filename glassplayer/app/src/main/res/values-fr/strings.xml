@@ -397,4 +397,26 @@
     <string name="ui_0365">Mettre la minuterie en pause</string>
     <string name="ui_0366">Reprendre la minuterie</string>
     <string name="ui_0367">+5 min</string>
+    <string name="ui_0368">Bienvenue dans Nacre</string>
+    <string name="ui_0369">Votre musique reste à vous</string>
+    <string name="ui_0370">À votre image</string>
+    <string name="ui_0371">Ajoutez votre musique</string>
+    <string name="ui_0372">Un lecteur de musique sobre et hors ligne pour les morceaux de votre téléphone.</string>
+    <string name="ui_0373">Pas de compte, pas de publicité et pas d\'internet. Playlists, favoris, paroles et statistiques restent sur cet appareil.</string>
+    <string name="ui_0374">Choisissez un thème et une couleur d\'accent. Vous pouvez les changer à tout moment dans Paramètres.</string>
+    <string name="ui_0375">Passer</string>
+    <string name="ui_0376">Suivant</string>
+    <string name="ui_0377">C\'est parti</string>
+    <string name="ui_0378">Pas maintenant</string>
+    <string name="ui_0379">L\'accès à la musique est activé</string>
+    <string name="ui_0380">Lecture en cours</string>
+    <string name="ui_0381">Aucune lecture en cours</string>
+    <string name="ui_0382">Touchez pour choisir un morceau</string>
+    <string name="ui_0383">Lisez, mettez en pause et passez des morceaux directement depuis l\'écran d\'accueil.</string>
+    <string name="ui_0384">Tout lire en aléatoire</string>
+    <string name="ui_0385">Une nouvelle visite de bienvenue avec choix du thème et de la couleur au premier lancement.</string>
+    <string name="ui_0386">Un widget d\'écran d\'accueil avec pochettes en direct, commandes et progression.</string>
+    <string name="ui_0387">Une nouvelle barre d\'onglets givrée avec un grain fin et des appuis simples.</string>
+    <string name="ui_0388">Les titres et artistes défilent en douceur lorsqu\'ils sont trop longs.</string>
+    <string name="ui_0389">Des raccourcis d\'accueil pour Rechercher, Tout lire en aléatoire et le lecteur.</string>
 </resources>

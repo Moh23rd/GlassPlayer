@@ -3,13 +3,18 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 
-// Optional release signing. Set these environment variables (for example from
-// GitHub Actions secrets) to sign release builds with your own key:
+// Signing. Debug and release builds share the project's own key
+// (keystore/nacre-release.jks) unless the optional environment variables below
+// are set (for example from GitHub Actions secrets), which sign release builds
+// with your own key instead:
 //   GLASS_PLAYER_KEYSTORE          path to the .jks / .keystore file
 //   GLASS_PLAYER_KEYSTORE_PASSWORD store password
 //   GLASS_PLAYER_KEY_ALIAS         key alias
 //   GLASS_PLAYER_KEY_PASSWORD      key password
-// Without them, release builds are signed with the debug key.
+//
+// The project key is public and is kept in the repository on purpose: every
+// build has the same signature, so a new build installs over the old one as an
+// update. Debug and release builds use the same key for that reason.
 val releaseKeystore: String? = System.getenv("GLASS_PLAYER_KEYSTORE")?.takeIf { it.isNotBlank() }
 
 android {
@@ -25,12 +30,18 @@ android {
         applicationId = "app.nacre.player"
         minSdk = 34
         targetSdk = 37
-        versionCode = 2
-        versionName = "1.1"
+        versionCode = 3
+        versionName = "1.2"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     signingConfigs {
+        create("nacre") {
+            storeFile = rootProject.file("keystore/nacre-release.jks")
+            storePassword = "nacre-release"
+            keyAlias = "nacre"
+            keyPassword = "nacre-release"
+        }
         if (releaseKeystore != null) {
             create("release") {
                 storeFile = file(releaseKeystore)
@@ -42,13 +53,18 @@ android {
     }
 
     buildTypes {
+        debug {
+            // The same project key as release, so a debug build can replace a release
+            // build (and the other way round) without uninstalling first.
+            signingConfig = signingConfigs.getByName("nacre")
+        }
         release {
             isMinifyEnabled = true
             isShrinkResources = true
             signingConfig = if (releaseKeystore != null) {
                 signingConfigs.getByName("release")
             } else {
-                signingConfigs.getByName("debug")
+                signingConfigs.getByName("nacre")
             }
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),

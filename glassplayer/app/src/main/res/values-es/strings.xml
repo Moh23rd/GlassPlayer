@@ -397,4 +397,26 @@
     <string name="ui_0365">Pausar temporizador de sueño</string>
     <string name="ui_0366">Reanudar temporizador de sueño</string>
     <string name="ui_0367">+5 min</string>
+    <string name="ui_0368">Te damos la bienvenida a Nacre</string>
+    <string name="ui_0369">Tu música se queda contigo</string>
+    <string name="ui_0370">Hazlo tuyo</string>
+    <string name="ui_0371">Trae tu música</string>
+    <string name="ui_0372">Un reproductor de música tranquilo y sin conexión para las canciones de tu teléfono.</string>
+    <string name="ui_0373">Sin cuentas, sin anuncios y sin internet. Las listas, los me gusta, las letras y las estadísticas se quedan en este dispositivo.</string>
+    <string name="ui_0374">Elige un tema y un color de acento. Puedes cambiarlos en cualquier momento en Ajustes.</string>
+    <string name="ui_0375">Omitir</string>
+    <string name="ui_0376">Siguiente</string>
+    <string name="ui_0377">Empezar</string>
+    <string name="ui_0378">Ahora no</string>
+    <string name="ui_0379">El acceso a la música está activado</string>
+    <string name="ui_0380">Reproduciendo ahora</string>
+    <string name="ui_0381">No se está reproduciendo nada</string>
+    <string name="ui_0382">Toca para elegir una canción</string>
+    <string name="ui_0383">Reproduce, pausa y salta canciones directamente desde la pantalla de inicio.</string>
+    <string name="ui_0384">Reproducir todo al azar</string>
+    <string name="ui_0385">Un nuevo recorrido de bienvenida con selección de tema y color en el primer inicio.</string>
+    <string name="ui_0386">Un widget de pantalla de inicio con portadas en vivo, controles y progreso.</string>
+    <string name="ui_0387">Una nueva barra de pestañas esmerilada con grano fino y toques simples.</string>
+    <string name="ui_0388">Títulos y artistas que se deslizan suavemente cuando son demasiado largos.</string>
+    <string name="ui_0389">Atajos de inicio para Buscar, Reproducir todo al azar y el reproductor.</string>
 </resources>

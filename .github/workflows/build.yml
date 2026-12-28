@@ -22,7 +22,9 @@ jobs:
     env:
       # Optional release signing secrets. When RELEASE_KEYSTORE_BASE64 is set,
       # the release APK is signed with this key; otherwise only the debug APK
-      # is built (release falls back to the debug key locally).
+      # is built (both debug and release use the project key in
+      # glassplayer/keystore/nacre-release.jks by default, so every build
+      # updates over the last one without uninstalling).
       RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
       RELEASE_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
       RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}

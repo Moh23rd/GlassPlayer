@@ -125,6 +125,7 @@ object AppSettings {
     private const val KEY_ARTWORK_FOLDER_URI = "artwork_folder_uri"
     private const val KEY_ACCENT_COLOR = "accent_color"
     private const val KEY_THEME_MODE = "theme_mode"
+    private const val KEY_ONBOARDING_DONE = "onboarding_done"
 
     /** In-process copy of the Keep screen awake switch, so the player screen reacts at once. */
     var keepScreenAwakeState by mutableStateOf(false)
@@ -798,6 +799,15 @@ object AppSettings {
         KEY_IMPORTED_LYRICS,
         KEY_CROSSFADE_RULES,
     )
+
+    /** True once the welcome tour was finished or skipped on this device. */
+    fun onboardingComplete(context: Context): Boolean =
+        prefs(context).getBoolean(KEY_ONBOARDING_DONE, false)
+
+    /** Remembers that the welcome tour is done, so it does not show again. */
+    fun setOnboardingComplete(context: Context, complete: Boolean) {
+        prefs(context).edit().putBoolean(KEY_ONBOARDING_DONE, complete).apply()
+    }
 
     private fun prefs(context: Context) =
         context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)

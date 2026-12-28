@@ -174,7 +174,11 @@ internal class GlassSample(width: Float, height: Float, radius: Float) {
     fun invalidate() { lastOffset = Offset.Unspecified }
 }
 
-/** Frost a bounded portion of [backdrop]. The foreground remains sharp and receives normal input. */
+/**
+ * Frost a bounded portion of [backdrop]. The foreground remains sharp and receives normal input.
+ * With [refract] off the glass is a plain frosted blur: the sample is blurred and tinted
+ * but the rim is not bent and the image is not magnified, which suits a calm static bar.
+ */
 @Composable
 public fun Modifier.runeGlass(
     backdrop: RuneBackdrop?,
@@ -182,13 +186,14 @@ public fun Modifier.runeGlass(
     tint: Color,
     fallback: Color,
     blur: Dp = 18.dp,
+    refract: Boolean = true,
 ): Modifier {
     val source = backdrop?.layer
     // Read tint during drawing, so animating it keeps the sample, shader and blur intact.
     val currentTint = rememberUpdatedState(tint)
     val position = if (source != null) remember { mutableStateOf<Offset?>(null) } else null
     // Keep shader compilation independent of changing panel height during typing and IME motion.
-    val optics = if (source != null && Build.VERSION.SDK_INT >= 33) remember { Lens() } else null
+    val optics = if (refract && source != null && Build.VERSION.SDK_INT >= 33) remember { Lens() } else null
     val tracked = if (position == null) this else onGloballyPositioned { position.value = it.positionInWindow() }
     return tracked.clip(shape).drawWithCache {
         val outline = shape.createOutline(size, layoutDirection, this)
@@ -240,7 +245,7 @@ public fun Modifier.runeGlass(
                     }
                 }
                 // Android 12 uses mild optical magnification in place of the runtime shader.
-                scale(if (lens == null) 1.025f else 1f) {
+                scale(if (refract && lens == null) 1.025f else 1f) {
                     scale(step, step, pivot = Offset.Zero) {
                         translate(-pad, -pad) { drawLayer(sample) }
                     }

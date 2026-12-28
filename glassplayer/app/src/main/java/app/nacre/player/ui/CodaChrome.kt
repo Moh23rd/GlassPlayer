@@ -46,8 +46,8 @@ import app.nacre.player.data.Track
 import app.nacre.player.library.formatTime
 import app.nacre.player.player.PlayerController
 import app.nacre.player.player.SongSlidePart
+import app.nacre.player.ui.glass.FrostedTabBar
 import app.nacre.player.ui.glass.Glass
-import app.nacre.player.ui.glass.GlassTabBar
 import app.nacre.player.ui.glass.GlassTabItem
 import app.nacre.player.ui.theme.CodaTheme
 import app.nacre.player.ui.theme.CodaType
@@ -197,8 +197,8 @@ private fun MiniPlayerSlide(track: Track, offsetX: () -> Float, hidden: Boolean 
     ) {
         ArtworkImage(art, Modifier.size(46.dp), corner = 14.dp, seed = track.album.ifBlank { track.title }, glyph = CodaIcons.MusicNote, glyphSize = 19.dp)
         Column(Modifier.weight(1f)) {
-            CodaText(track.title, style = CodaType.CardTitle.copy(fontSize = 15.sp), color = colors.text, maxLines = 1)
-            CodaText(track.artist.ifBlank { "Unknown artist" }, style = CodaType.Secondary, color = colors.textSecondary, maxLines = 1)
+            MarqueeText(track.title, modifier = Modifier.fillMaxWidth(), style = CodaType.CardTitle.copy(fontSize = 15.sp), color = colors.text, fadeEdge = 10.dp, gap = 36.dp)
+            MarqueeText(track.artist.ifBlank { "Unknown artist" }, modifier = Modifier.fillMaxWidth(), style = CodaType.Secondary, color = colors.textSecondary, fadeEdge = 10.dp, gap = 36.dp)
         }
     }
 }
@@ -234,15 +234,14 @@ private fun MiniPlayerButton(icon: ImageVector, contentDescription: String, onCl
 }
 
 /**
- * Floating tab bar, the glass kit's GlassTabBar: the selection lifts into a
- * lens that follows a press and a drag, lands on a tab, and magnifies the
- * icon and word under it.
+ * Floating tab bar: a static frosted blur with fine grain. A tap switches
+ * tabs; the accent pill slides to the chosen tab.
  */
 @Composable
 fun CodaTabBar(current: CodaTab, onSelect: (CodaTab) -> Unit, modifier: Modifier = Modifier) {
     val tabs = CodaTab.entries
     val view = LocalView.current
-    GlassTabBar(
+    FrostedTabBar(
         items = tabs.map { GlassTabItem(it.label, it.icon) },
         selectedIndex = tabs.indexOf(current).coerceAtLeast(0),
         onSelect = { index ->

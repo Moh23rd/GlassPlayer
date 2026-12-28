@@ -397,4 +397,26 @@
     <string name="ui_0365">Pozastaviť časovač spánku</string>
     <string name="ui_0366">Obnoviť časovač spánku</string>
     <string name="ui_0367">+5 min</string>
+    <string name="ui_0368">Vitajte v Nacre</string>
+    <string name="ui_0369">Vaša hudba zostáva vaša</string>
+    <string name="ui_0370">Prispôsobte si to</string>
+    <string name="ui_0371">Pridajte svoju hudbu</string>
+    <string name="ui_0372">Pokojný offline prehrávač hudby pre skladby vo vašom telefóne.</string>
+    <string name="ui_0373">Žiadne účty, reklamy ani internet. Playlisty, obľúbené, texty a štatistiky zostávajú v tomto zariadení.</string>
+    <string name="ui_0374">Vyberte si motív a farbu zvýraznenia. Môžete ich kedykoľvek zmeniť v Nastaveniach.</string>
+    <string name="ui_0375">Preskočiť</string>
+    <string name="ui_0376">Ďalej</string>
+    <string name="ui_0377">Začať</string>
+    <string name="ui_0378">Teraz nie</string>
+    <string name="ui_0379">Prístup k hudbe je zapnutý</string>
+    <string name="ui_0380">Práve hrá</string>
+    <string name="ui_0381">Nič nehrá</string>
+    <string name="ui_0382">Ťuknutím vyberte skladbu</string>
+    <string name="ui_0383">Prehrávajte, pozastavujte a preskakujte skladby priamo z domovskej obrazovky.</string>
+    <string name="ui_0384">Náhodne všetko</string>
+    <string name="ui_0385">Nová uvítacia prehliadka s výberom motívu a farby pri prvom spustení.</string>
+    <string name="ui_0386">Widget na domovskej obrazovke so živými obalmi, ovládaním a priebehom.</string>
+    <string name="ui_0387">Nový matný panel kariet s jemným zrnom a jednoduchým ťuknutím.</string>
+    <string name="ui_0388">Názvy skladieb a interpreti plynulo kĺžu, keď sú príliš dlhé.</string>
+    <string name="ui_0389">Odkazy na domovskej obrazovke pre hľadanie, náhodné prehrávanie a prehrávač.</string>
 </resources>

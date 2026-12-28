@@ -69,11 +69,12 @@ fun HomeScreen(controller: CodaController) {
         LargeTitle(
             title = "Home",
             trailing = {
-                // The Library profile header's avatar: the profile photo (or the note on the
-                // accent gradient). A tap opens the profile editor, as on the Library tab.
+                // The profile photo (or the note on the accent gradient). A tap goes
+                // straight to Settings, where the photo, the name and everything else
+                // are one tap away.
                 ProfileAvatar(
                     size = 36.dp,
-                    modifier = Modifier.tap({ controller.sheet = CodaSheetState.EditProfile }, onClickLabel = "Edit profile"),
+                    modifier = Modifier.tap({ controller.showSettings = true }, onClickLabel = "Settings"),
                 )
             },
         )

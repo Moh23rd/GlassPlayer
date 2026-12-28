@@ -59,6 +59,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.BeforeClass
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -1677,7 +1678,26 @@ class CodaUiFlowTest {
         }
     }
 
-    private companion object {
+    companion object {
+        /** Test playlists that a killed run can leave behind, by name prefix. */
+        private val TEST_PLAYLIST_PREFIXES = listOf("Order Test ", "Long Test ", "UI Test ")
+
+        /**
+         * Runs before the activity rule launches the app, so the app comes up past the
+         * first-launch welcome tour. Test playlists left by a killed run are removed, so
+         * the playlists page starts the same on every run.
+         */
+        @JvmStatic
+        @BeforeClass
+        fun prepareTheApp() {
+            val context = InstrumentationRegistry.getInstrumentation().targetContext
+            AppSettings.setOnboardingComplete(context, true)
+            PlaylistStore.load(context)
+            PlaylistStore.playlists
+                .filter { playlist -> TEST_PLAYLIST_PREFIXES.any { playlist.name.startsWith(it) } }
+                .forEach { playlist -> PlaylistStore.delete(context, playlist.id) }
+        }
+
         const val WAIT = 20_000L
 
         /** Frames to pump after a short or an empty-side drag: 480 ms, enough to settle the spring back. */

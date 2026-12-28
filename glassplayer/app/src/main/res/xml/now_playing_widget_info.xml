@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The single home screen widget: a live Now Playing card (4 x 2 cells). -->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:description="@string/ui_0383"
+    android:initialLayout="@layout/widget_now_playing"
+    android:maxResizeHeight="280dp"
+    android:maxResizeWidth="520dp"
+    android:minHeight="110dp"
+    android:minResizeHeight="100dp"
+    android:minResizeWidth="220dp"
+    android:minWidth="250dp"
+    android:previewLayout="@layout/widget_now_playing"
+    android:resizeMode="horizontal|vertical"
+    android:targetCellHeight="2"
+    android:targetCellWidth="4"
+    android:updatePeriodMillis="0"
+    android:widgetCategory="home_screen" />

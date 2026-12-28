@@ -16,6 +16,17 @@ data class ChangelogVersion(
 /** The changelog shown in the app. The UI uses translated resources for the bullets. */
 val APP_CHANGELOG: List<ChangelogVersion> = listOf(
     ChangelogVersion(
+        version = "1.2",
+        date = "2026-12-28",
+        highlights = listOf(
+            "A new welcome tour with theme and accent picks on the first launch.",
+            "A home screen widget with live covers, controls and progress.",
+            "A new frosted tab bar with fine grain and simple taps.",
+            "Song titles and artists that glide smoothly when they are too long.",
+            "Launcher shortcuts for Search, Shuffle all and the player.",
+        ),
+    ),
+    ChangelogVersion(
         version = "1.1",
         date = "2026-12-24",
         highlights = listOf(

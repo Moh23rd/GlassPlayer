@@ -408,5 +408,27 @@
     <string name="ui_0365">Pause sleep timer</string>
     <string name="ui_0366">Resume sleep timer</string>
     <string name="ui_0367">+5 min</string>
+    <string name="ui_0368">Welcome to Nacre</string>
+    <string name="ui_0369">Your music stays yours</string>
+    <string name="ui_0370">Make it yours</string>
+    <string name="ui_0371">Bring in your music</string>
+    <string name="ui_0372">A calm, offline music player for the songs on your phone.</string>
+    <string name="ui_0373">No accounts, no ads and no internet. Playlists, likes, lyrics and stats stay on this device.</string>
+    <string name="ui_0374">Pick a theme and an accent colour. You can change them any time in Settings.</string>
+    <string name="ui_0375">Skip</string>
+    <string name="ui_0376">Next</string>
+    <string name="ui_0377">Get started</string>
+    <string name="ui_0378">Not now</string>
+    <string name="ui_0379">Music access is on</string>
+    <string name="ui_0380">Now Playing</string>
+    <string name="ui_0381">Nothing playing</string>
+    <string name="ui_0382">Tap to choose a song</string>
+    <string name="ui_0383">Play, pause and skip songs right from your home screen.</string>
+    <string name="ui_0384">Shuffle all</string>
+    <string name="ui_0385">A new welcome tour with theme and accent picks on the first launch.</string>
+    <string name="ui_0386">A home screen widget with live covers, controls and progress.</string>
+    <string name="ui_0387">A new frosted tab bar with fine grain and simple taps.</string>
+    <string name="ui_0388">Song titles and artists that glide smoothly when they are too long.</string>
+    <string name="ui_0389">Launcher shortcuts for Search, Shuffle all and the player.</string>
     <!-- ui text end -->
 </resources>

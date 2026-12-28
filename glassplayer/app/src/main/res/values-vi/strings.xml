@@ -397,4 +397,26 @@
     <string name="ui_0365">Tạm dừng hẹn giờ ngủ</string>
     <string name="ui_0366">Tiếp tục hẹn giờ ngủ</string>
     <string name="ui_0367">+5 phút</string>
+    <string name="ui_0368">Chào mừng đến với Nacre</string>
+    <string name="ui_0369">Nhạc của bạn vẫn là của bạn</string>
+    <string name="ui_0370">Tùy chỉnh theo ý bạn</string>
+    <string name="ui_0371">Thêm nhạc của bạn</string>
+    <string name="ui_0372">Trình nghe nhạc ngoại tuyến nhẹ nhàng cho các bài hát trên điện thoại của bạn.</string>
+    <string name="ui_0373">Không tài khoản, không quảng cáo và không cần internet. Danh sách phát, lượt thích, lời bài hát và thống kê luôn ở trên thiết bị này.</string>
+    <string name="ui_0374">Chọn giao diện và màu nhấn. Bạn có thể đổi bất cứ lúc nào trong Cài đặt.</string>
+    <string name="ui_0375">Bỏ qua</string>
+    <string name="ui_0376">Tiếp</string>
+    <string name="ui_0377">Bắt đầu</string>
+    <string name="ui_0378">Để sau</string>
+    <string name="ui_0379">Quyền truy cập nhạc đã bật</string>
+    <string name="ui_0380">Đang phát</string>
+    <string name="ui_0381">Không có bài nào đang phát</string>
+    <string name="ui_0382">Chạm để chọn bài hát</string>
+    <string name="ui_0383">Phát, tạm dừng và chuyển bài ngay từ màn hình chính.</string>
+    <string name="ui_0384">Trộn tất cả</string>
+    <string name="ui_0385">Chuyến tham quan chào mừng mới với lựa chọn giao diện và màu nhấn khi mở lần đầu.</string>
+    <string name="ui_0386">Tiện ích màn hình chính với bìa trực tiếp, nút điều khiển và thanh tiến trình.</string>
+    <string name="ui_0387">Thanh thẻ mờ mới với hạt mịn và thao tác chạm đơn giản.</string>
+    <string name="ui_0388">Tên bài hát và ca sĩ trượt mượt mà khi quá dài.</string>
+    <string name="ui_0389">Lối tắt màn hình chính cho Tìm kiếm, Trộn tất cả và trình phát.</string>
 </resources>

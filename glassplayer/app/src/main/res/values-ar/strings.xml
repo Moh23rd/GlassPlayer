@@ -397,4 +397,26 @@
     <string name="ui_0365">إيقاف مؤقت لمؤقت النوم</string>
     <string name="ui_0366">استئناف مؤقت النوم</string>
     <string name="ui_0367">+5 د</string>
+    <string name="ui_0368">مرحبًا بك في Nacre</string>
+    <string name="ui_0369">موسيقاك تبقى لك</string>
+    <string name="ui_0370">اجعله على ذوقك</string>
+    <string name="ui_0371">أضف موسيقاك</string>
+    <string name="ui_0372">مشغّل موسيقى هادئ يعمل دون اتصال لأغاني هاتفك.</string>
+    <string name="ui_0373">بلا حسابات ولا إعلانات ولا إنترنت. قوائم التشغيل والإعجابات والكلمات والإحصاءات تبقى على هذا الجهاز.</string>
+    <string name="ui_0374">اختر المظهر ولون التمييز. يمكنك تغييرهما في أي وقت من الإعدادات.</string>
+    <string name="ui_0375">تخطي</string>
+    <string name="ui_0376">التالي</string>
+    <string name="ui_0377">لنبدأ</string>
+    <string name="ui_0378">ليس الآن</string>
+    <string name="ui_0379">إذن الوصول إلى الموسيقى مفعّل</string>
+    <string name="ui_0380">التشغيل الآن</string>
+    <string name="ui_0381">لا شيء قيد التشغيل</string>
+    <string name="ui_0382">اضغط لاختيار أغنية</string>
+    <string name="ui_0383">شغّل الأغاني وأوقفها وتخطَّها مباشرة من الشاشة الرئيسية.</string>
+    <string name="ui_0384">تشغيل الكل عشوائيًا</string>
+    <string name="ui_0385">جولة ترحيب جديدة مع اختيار المظهر ولون التمييز عند أول تشغيل.</string>
+    <string name="ui_0386">أداة جديدة على الشاشة الرئيسية بأغلفة حية وأزرار وتحكم في التقدم.</string>
+    <string name="ui_0387">شريط تنقل جديد بضباب ناعم وحبيبات دقيقة ونقر بسيط.</string>
+    <string name="ui_0388">عناوين الأغاني وأسماء الفنانين تتحرك بنعومة عندما تكون طويلة.</string>
+    <string name="ui_0389">اختصارات على الشاشة الرئيسية للبحث والتشغيل العشوائي والمشغّل.</string>
 </resources>

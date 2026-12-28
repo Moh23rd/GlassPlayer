@@ -1,6 +1,7 @@
 package app.nacre.player
 
 import android.content.ComponentName
+import android.content.Intent
 import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
@@ -54,6 +55,9 @@ class MainActivity : ComponentActivity() {
     private val playerState = mutableStateOf<PlayerController?>(null)
     private var connect: ListenableFuture<MediaController>? = null
 
+    /** A launcher shortcut or widget tap waiting for the app to open its page. */
+    private val launchAction = mutableStateOf<String?>(null)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge(
@@ -65,6 +69,9 @@ class MainActivity : ComponentActivity() {
         window.attributes = window.attributes.apply {
             layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
         }
+
+        // A widget tap or launcher shortcut asks for a page (player, search, shuffle all).
+        launchAction.value = intent?.action?.takeIf { it in LaunchActions.all }
 
         // Load the saved feature data the pages read.
         AppSettings.load(applicationContext)
@@ -109,7 +116,13 @@ class MainActivity : ComponentActivity() {
                     }
                 }
                 Box(Modifier.fillMaxSize().background(CodaTheme.colors.background)) {
-                    if (player != null) CodaApp(player)
+                    if (player != null) {
+                        CodaApp(
+                            player = player,
+                            launchAction = launchAction.value,
+                            onLaunchActionHandled = { launchAction.value = null },
+                        )
+                    }
                     AnimatedVisibility(
                         visible = splash,
                         exit = fadeOut(tween(CodaMotion.SLOW, easing = CodaMotion.Leave)) +
@@ -120,6 +133,14 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    /** A shortcut or widget tap while the app is already open (singleTop launch). */
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        val action = intent.action?.takeIf { it in LaunchActions.all }
+        if (action != null) launchAction.value = action
     }
 
     override fun onDestroy() {

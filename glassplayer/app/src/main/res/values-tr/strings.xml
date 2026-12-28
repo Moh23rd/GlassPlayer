@@ -397,4 +397,26 @@
     <string name="ui_0365">Uyku zamanlayıcısını duraklat</string>
     <string name="ui_0366">Uyku zamanlayıcısını sürdür</string>
     <string name="ui_0367">+5 dk</string>
+    <string name="ui_0368">Nacre\'ye hoş geldiniz</string>
+    <string name="ui_0369">Müziğiniz sizde kalır</string>
+    <string name="ui_0370">Kendinize göre yapın</string>
+    <string name="ui_0371">Müziğinizi ekleyin</string>
+    <string name="ui_0372">Telefonunuzdaki şarkılar için sakin, çevrimdışı bir müzik çalar.</string>
+    <string name="ui_0373">Hesap, reklam ve internet yok. Çalma listeleri, beğeniler, şarkı sözleri ve istatistikler bu cihazda kalır.</string>
+    <string name="ui_0374">Bir tema ve vurgu rengi seçin. Bunları istediğiniz zaman Ayarlar\'dan değiştirebilirsiniz.</string>
+    <string name="ui_0375">Atla</string>
+    <string name="ui_0376">İleri</string>
+    <string name="ui_0377">Başla</string>
+    <string name="ui_0378">Şimdi değil</string>
+    <string name="ui_0379">Müzik erişimi açık</string>
+    <string name="ui_0380">Şimdi çalıyor</string>
+    <string name="ui_0381">Çalan bir şey yok</string>
+    <string name="ui_0382">Şarkı seçmek için dokunun</string>
+    <string name="ui_0383">Ana ekrandan doğrudan şarkı çalın, duraklatın ve atlayın.</string>
+    <string name="ui_0384">Tümünü karıştır</string>
+    <string name="ui_0385">İlk açılışta tema ve vurgu rengi seçimi sunan yeni bir karşılama turu.</string>
+    <string name="ui_0386">Canlı kapaklar, kontroller ve ilerleme çubuğu olan bir ana ekran widget\'ı.</string>
+    <string name="ui_0387">İnce dokulu yeni buzlu sekme çubuğu ve basit dokunuşlar.</string>
+    <string name="ui_0388">Çok uzun olduğunda yumuşakça kayan şarkı adları ve sanatçılar.</string>
+    <string name="ui_0389">Arama, Tümünü karıştır ve çalar için ana ekran kısayolları.</string>
 </resources>

@@ -17,6 +17,7 @@ import androidx.media3.session.SessionError
 import androidx.media3.session.SessionResult
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
+import app.nacre.player.artwork.ArtworkLoader
 import app.nacre.player.player.PlaybackSync
 import app.nacre.player.player.TrackMediaItem
 import app.nacre.player.player.effectiveRepeatMode
@@ -29,6 +30,7 @@ import app.nacre.player.sleep.SleepTimerController
 import app.nacre.player.system.LastQueueKeeper
 import app.nacre.player.system.SystemCommands
 import app.nacre.player.system.SystemIntegrationController
+import app.nacre.player.widget.WidgetSync
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -89,6 +91,7 @@ class PlaybackService : MediaSessionService() {
     private var equalizer: EqualizerController? = null
     private var systemIntegration: SystemIntegrationController? = null
     private var lastQueueKeeper: LastQueueKeeper? = null
+    private var widgetSync: WidgetSync? = null
     private var notificationSync: (() -> Unit)? = null
 
     @OptIn(UnstableApi::class)
@@ -156,6 +159,10 @@ class PlaybackService : MediaSessionService() {
         systemIntegration = system
         // Saves the last queue for the system resume card and the tiles.
         lastQueueKeeper = LastQueueKeeper(this, fadePlayer, serviceScope)
+        // Keeps the home screen widget in step with playback, all in this one process.
+        widgetSync = WidgetSync(this, fadePlayer, serviceScope) { uri ->
+            ArtworkLoader.loadBitmapForUri(this, uri, 360)
+        }
         // The sleep timer fades the same logical volume the play/pause fader
         // rests at, and routes its pause-at-end hold through the crossfade
         // player so both agree on which deck is playing.
@@ -261,6 +268,8 @@ class PlaybackService : MediaSessionService() {
     override fun onDestroy() {
         notificationSync?.let { PlaybackSync.removeListener(it) }
         notificationSync = null
+        widgetSync?.release()
+        widgetSync = null
         lastQueueKeeper?.release()
         lastQueueKeeper = null
         systemIntegration?.release()

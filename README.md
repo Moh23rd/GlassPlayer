@@ -7,7 +7,9 @@ The app is written in Kotlin with Jetpack Compose and AndroidX Media3. The Andro
 ## Features
 
 - Local library from the phone's audio files: songs, albums, artists, genres, playlists and smart playlists.
+- A short welcome tour on first launch, with theme and accent picks, and a home screen widget with live covers, controls and progress.
 - Home, Explore and Library tabs with Daily Mix, Your Mix, Top Songs, Recently Played, likes and search.
+- Launcher shortcuts (long-press the app icon): Search, Shuffle all and Now Playing.
 - Now Playing with cover art, synced and plain lyrics, the queue, swipe down to close and a Close button.
 - Sleep timer, playback tools (skip silence, playback speed, play/pause fade), equaliser and system equaliser, ReplayGain loudness analysis, crossfade with per-pair rules, and a sound output picker.
 - Backup and restore to a plain or passphrase-protected JSON file, with a preview, warnings and restore history.
@@ -33,7 +35,13 @@ cd glassplayer
 ./gradlew :app:connectedDebugAndroidTest   # Compose UI tests on a device or emulator (English app language)
 ```
 
-Release builds are signed with your key when `GLASS_PLAYER_KEYSTORE`, `GLASS_PLAYER_KEYSTORE_PASSWORD`, `GLASS_PLAYER_KEY_ALIAS` and `GLASS_PLAYER_KEY_PASSWORD` are set; otherwise they use the debug key.
+### Signing and updates
+
+Debug and release builds are both signed with the project's own key, `glassplayer/keystore/nacre-release.jks` (alias `nacre`, password `nacre-release`). The key is public and is kept in the repository on purpose: every build has the same signature, so a new build installs over the old one as an update — no uninstall needed, and installed data stays.
+
+Release builds are signed with your own key instead when `GLASS_PLAYER_KEYSTORE`, `GLASS_PLAYER_KEYSTORE_PASSWORD`, `GLASS_PLAYER_KEY_ALIAS` and `GLASS_PLAYER_KEY_PASSWORD` are set. A build signed with a different key cannot install over the project-key build; uninstall once before switching keys.
+
+Builds made before 1.2 (version code 3) were signed with a throwaway debug key, so 1.2 is the last time an uninstall is needed. After that, each new version updates in place.
 
 The GitHub Actions workflow in [`.github/workflows/build.yml`](.github/workflows/build.yml) runs the unit tests, builds the debug APK and uploads it as an artifact.
 
@@ -49,6 +57,7 @@ glassplayer/
     playlist/    Playlists, smart playlists and playlist import
     mixes/       Daily Mix and Your Mix
     stats/       Listening stats
+    widget/      Home screen Now Playing widget and its sync
     lyrics/      Lyrics loading and editing
     backup/      Backup, restore and the backup sheet flow
     system/      Audio outputs, rhythm haptics, tiles and system rules

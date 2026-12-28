@@ -397,4 +397,26 @@
     <string name="ui_0365">Sleep-Timer pausieren</string>
     <string name="ui_0366">Sleep-Timer fortsetzen</string>
     <string name="ui_0367">+5 Min</string>
+    <string name="ui_0368">Willkommen bei Nacre</string>
+    <string name="ui_0369">Deine Musik bleibt bei dir</string>
+    <string name="ui_0370">Mach es zu deinem</string>
+    <string name="ui_0371">Hol deine Musik herein</string>
+    <string name="ui_0372">Ein ruhiger Offline-Musikplayer für die Songs auf deinem Handy.</string>
+    <string name="ui_0373">Keine Konten, keine Werbung und kein Internet. Playlists, Likes, Songtexte und Statistiken bleiben auf diesem Gerät.</string>
+    <string name="ui_0374">Wähle ein Design und eine Akzentfarbe. Du kannst sie jederzeit in den Einstellungen ändern.</string>
+    <string name="ui_0375">Überspringen</string>
+    <string name="ui_0376">Weiter</string>
+    <string name="ui_0377">Los geht\'s</string>
+    <string name="ui_0378">Nicht jetzt</string>
+    <string name="ui_0379">Musikzugriff ist aktiv</string>
+    <string name="ui_0380">Aktuelle Wiedergabe</string>
+    <string name="ui_0381">Nichts läuft gerade</string>
+    <string name="ui_0382">Tippe, um einen Song zu wählen</string>
+    <string name="ui_0383">Songs direkt vom Startbildschirm abspielen, pausieren und überspringen.</string>
+    <string name="ui_0384">Alle zufällig abspielen</string>
+    <string name="ui_0385">Eine neue Begrüßungstour mit Design- und Akzentauswahl beim ersten Start.</string>
+    <string name="ui_0386">Ein Startbildschirm-Widget mit Live-Covern, Steuerung und Fortschritt.</string>
+    <string name="ui_0387">Eine neue matte Tab-Leiste mit feiner Körnung und einfachem Tippen.</string>
+    <string name="ui_0388">Songtitel und Interpreten, die sanft gleiten, wenn sie zu lang sind.</string>
+    <string name="ui_0389">Startverknüpfungen für Suche, Zufallswiedergabe und den Player.</string>
 </resources>

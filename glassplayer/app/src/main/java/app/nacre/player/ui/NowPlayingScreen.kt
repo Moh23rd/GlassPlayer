@@ -382,13 +382,12 @@ private fun ArtistLinks(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(2.dp),
         ) {
-            CodaText(
+            MarqueeText(
                 text = names.joinToString(" · "),
                 style = style.copy(fontWeight = FontWeight.Medium),
                 color = color,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f, fill = false),
+                fadeEdge = 16.dp,
             )
             if (names.size > 1) {
                 CodaIcon(CodaIcons.ChevronRight, color.copy(alpha = 0.75f), size = 16.dp)
@@ -741,7 +740,7 @@ private fun PlayerTitleRow(controller: CodaController, track: Track, swipe: Song
 @Composable
 private fun TitleSlide(controller: CodaController, track: Track, offsetX: () -> Float, hidden: Boolean = false) {
     Column(modifier = Modifier.fillMaxWidth().songSlide(offsetX, hidden)) {
-        CodaText(track.title, style = CodaType.SectionTitle, color = Color.White, maxLines = 1)
+        MarqueeText(track.title, modifier = Modifier.fillMaxWidth(), style = CodaType.SectionTitle, color = Color.White, fadeEdge = 20.dp)
         ArtistLinks(
             controller = controller,
             track = track,
