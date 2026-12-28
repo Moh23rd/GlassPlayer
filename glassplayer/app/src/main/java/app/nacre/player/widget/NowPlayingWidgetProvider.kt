@@ -34,7 +34,7 @@ class NowPlayingWidgetProvider : AppWidgetProvider() {
     }
 
     override fun onAppWidgetOptionsChanged(context: Context, appWidgetManager: AppWidgetManager, appWidgetId: Int, newOptions: Bundle) {
-        // A new size can mean a new layout (compact, wide or tall), so build it again.
+        // A new size can mean a new layout (compact, wide, pillar or tall), so build it again.
         NowPlayingWidget.refreshFromSaved(context, intArrayOf(appWidgetId))
     }
 
@@ -45,8 +45,6 @@ class NowPlayingWidgetProvider : AppWidgetProvider() {
             NowPlayingWidget.ACTION_NEXT,
             NowPlayingWidget.ACTION_PREVIOUS,
             -> WidgetControls.send(context, intent.action!!)
-            NowPlayingWidget.ACTION_PLAY_INDEX ->
-                WidgetControls.send(context, intent.action!!, intent.getIntExtra(NowPlayingWidget.EXTRA_INDEX, -1))
         }
     }
 }
@@ -56,22 +54,48 @@ internal object WidgetControls {
     /** How long the controller stays bound after a command, so it is delivered. */
     private const val HOLD_MS = 1_500L
 
-    fun send(context: Context, action: String, index: Int = -1) {
+    /** Longest wait for the session's queue and play state to reach a fresh controller. */
+    private const val STATE_WAIT_MS = 800L
+
+    fun send(context: Context, action: String) {
         val app = context.applicationContext
         val token = SessionToken(app, ComponentName(app, PlaybackService::class.java))
         val future = MediaController.Builder(app, token).buildAsync()
         future.addListener(
             {
                 val controller = runCatching { future.get() }.getOrNull() ?: return@addListener
-                runCatching {
-                    when (action) {
-                        NowPlayingWidget.ACTION_TOGGLE -> toggle(controller)
-                        NowPlayingWidget.ACTION_NEXT -> skip(controller, forward = true)
-                        NowPlayingWidget.ACTION_PREVIOUS -> skip(controller, forward = false)
-                        NowPlayingWidget.ACTION_PLAY_INDEX -> playAt(controller, index)
+                val main = Handler(Looper.getMainLooper())
+                var sent = false
+                lateinit var listener: Player.Listener
+                // The controller connects a moment before the session's queue and play state
+                // reach it, so a command sent right away would see an empty queue. Wait for
+                // the first state update, with a short timeout so a command is never lost.
+                val run: () -> Unit = {
+                    if (!sent) {
+                        sent = true
+                        main.removeCallbacksAndMessages(null)
+                        runCatching { controller.removeListener(listener) }
+                        runCatching {
+                            when (action) {
+                                NowPlayingWidget.ACTION_TOGGLE -> toggle(controller)
+                                NowPlayingWidget.ACTION_NEXT -> skip(controller, forward = true)
+                                NowPlayingWidget.ACTION_PREVIOUS -> skip(controller, forward = false)
+                            }
+                        }
+                        main.postDelayed({ runCatching { controller.release() } }, HOLD_MS)
                     }
                 }
-                Handler(Looper.getMainLooper()).postDelayed({ runCatching { controller.release() } }, HOLD_MS)
+                listener = object : Player.Listener {
+                    override fun onEvents(player: Player, events: Player.Events) {
+                        run()
+                    }
+                }
+                if (controller.mediaItemCount > 0) {
+                    run()
+                } else {
+                    controller.addListener(listener)
+                    main.postDelayed({ run() }, STATE_WAIT_MS)
+                }
             },
             ContextCompat.getMainExecutor(app),
         )
@@ -99,13 +123,5 @@ internal object WidgetControls {
             return
         }
         if (forward) controller.seekToNext() else controller.seekToPrevious()
-    }
-
-    /** Plays the song at timeline position [index], from an "Up next" row. */
-    private fun playAt(controller: MediaController, index: Int) {
-        if (index in 0 until controller.mediaItemCount) {
-            controller.seekTo(index, 0L)
-            controller.play()
-        }
     }
 }

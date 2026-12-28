@@ -61,6 +61,7 @@ import app.nacre.player.system.rhythmHapticsState
 import app.nacre.player.ui.theme.CodaTheme
 import app.nacre.player.ui.theme.CodaThemeMode
 import app.nacre.player.ui.theme.CodaType
+import app.nacre.player.update.UpdateManager
 
 /** Settings page: profile, appearance, playback, library actions and the about block, each in its own card. */
 @Composable
@@ -87,8 +88,10 @@ fun SettingsScreen(controller: CodaController) {
     val shufflePersistent = player.shufflePersistent
     val hiddenFolders = AppSettings.excludedFoldersState.size
     val versionName = remember {
-        runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull() ?: "1.2"
+        runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull() ?: "1.3"
     }
+    // Live update state: the Settings row follows the check, download and install as they happen.
+    val updatePhase by UpdateManager.phase.collectAsState()
 
     val top = statusBarHeight()
     val topPad = top + 56.dp
@@ -162,6 +165,8 @@ fun SettingsScreen(controller: CodaController) {
 
                     SettingsSection("About")
                     SettingsCard {
+                        SettingsRow(label = "Software update", detail = UpdateManager.rowDetail(context, updatePhase), onClick = { controller.sheet = CodaSheetState.SoftwareUpdate })
+                        SettingsDivider()
                         CollapsibleRow(label = "About Nacre", detail = localizedTemplate(R.string.ui_t_version, versionName), expanded = aboutOpen, onToggle = { aboutOpen = !aboutOpen }) {
                             CodaText(
                                 "A local music player for the audio files on this phone. Playlists, likes, lyrics, stats and settings stay on the device.",
@@ -170,8 +175,12 @@ fun SettingsScreen(controller: CodaController) {
                                 modifier = Modifier.padding(bottom = 6.dp),
                             )
                             Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                                CodaText("Offline only", style = CodaType.Body, modifier = Modifier.weight(1f))
-                                CodaText("No network access", style = CodaType.Body.copy(fontSize = 15.sp), color = colors.textSecondary)
+                                CodaText("No accounts, no ads", style = CodaType.Body, modifier = Modifier.weight(1f))
+                                CodaText("No tracking", style = CodaType.Body.copy(fontSize = 15.sp), color = colors.textSecondary)
+                            }
+                            Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                                CodaText("Network use", style = CodaType.Body, modifier = Modifier.weight(1f))
+                                CodaText("App updates only", style = CodaType.Body.copy(fontSize = 15.sp), color = colors.textSecondary)
                             }
                         }
                         SettingsDivider()

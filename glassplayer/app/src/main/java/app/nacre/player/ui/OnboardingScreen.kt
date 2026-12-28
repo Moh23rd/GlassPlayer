@@ -1,6 +1,8 @@
 package app.nacre.player.ui
 
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
@@ -8,6 +10,7 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -58,7 +61,7 @@ import kotlinx.coroutines.launch
 /** Pages of the welcome tour, in order. */
 private enum class OnboardingPage(val title: String, val body: String) {
     Welcome("Welcome to Nacre", "A calm, offline music player for the songs on your phone."),
-    Private("Your music stays yours", "No accounts, no ads and no internet. Playlists, likes, lyrics and stats stay on this device."),
+    Private("Your music stays yours", "No accounts, no ads and no tracking. Playlists, likes, lyrics and stats stay on this device."),
     Style("Make it yours", "Pick a theme and an accent colour. You can change them any time in Settings."),
     Library("Bring in your music", "Allow access to audio files so Nacre can build your library on this phone."),
 }
@@ -160,12 +163,23 @@ fun OnboardingScreen(
                 }
             }
             Spacer(Modifier.height(18.dp))
-            PlayPill(
-                text = if (onLast) "Get started" else "Next",
-                onClick = next,
-                icon = null,
-                modifier = Modifier.fillMaxWidth(),
-            )
+            // The label fades over as the tour reaches its last page, so the button
+            // never swaps between "Next" and "Get started" in a single frame.
+            AnimatedContent(
+                targetState = onLast,
+                transitionSpec = {
+                    fadeIn(tween(CodaMotion.NORMAL, easing = CodaMotion.Ease)) togetherWith
+                        fadeOut(tween(CodaMotion.QUICK, easing = CodaMotion.Leave))
+                },
+                label = "tourAction",
+            ) { last ->
+                PlayPill(
+                    text = if (last) "Get started" else "Next",
+                    onClick = next,
+                    icon = null,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
         }
     }
 }
@@ -219,36 +233,37 @@ private fun OnboardingPageBody(
             )
             if (page == OnboardingPage.Library) {
                 Spacer(Modifier.height(18.dp))
-                AnimatedVisibility(
-                    visible = !hasPermission,
-                    enter = fadeIn(tween(CodaMotion.NORMAL)),
-                    exit = fadeOut(tween(CodaMotion.QUICK)),
-                ) {
-                    PillButton(
-                        text = "Allow access",
-                        onClick = requestPermission,
-                        icon = CodaIcons.Check,
-                        background = colors.accentSoft,
-                        foreground = colors.accent,
-                        height = 44.dp,
-                        modifier = Modifier.padding(horizontal = 10.dp),
-                    )
-                }
-                AnimatedVisibility(
-                    visible = hasPermission,
-                    enter = fadeIn(tween(CodaMotion.NORMAL)),
-                    exit = fadeOut(tween(CodaMotion.QUICK)),
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .clip(CircleShape)
-                            .background(colors.accentSoft)
-                            .padding(horizontal = 14.dp, vertical = 9.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    ) {
-                        CodaIcon(CodaIcons.Check, colors.accent, size = 16.dp, strokeScale = 1.1f)
-                        CodaText("Music access is on", style = CodaType.Secondary.copy(fontWeight = FontWeight.SemiBold), color = colors.accent, maxLines = 1)
+                // One fixed slot holds the button and the chip, so the hero and the copy
+                // above never shift while they cross-fade as music access turns on.
+                Box(Modifier.height(46.dp), contentAlignment = Alignment.Center) {
+                    Crossfade(
+                        targetState = hasPermission,
+                        animationSpec = tween(CodaMotion.NORMAL, easing = CodaMotion.Ease),
+                        label = "tourAccess",
+                    ) { granted ->
+                        if (granted) {
+                            Row(
+                                modifier = Modifier
+                                    .clip(CircleShape)
+                                    .background(colors.accentSoft)
+                                    .padding(horizontal = 14.dp, vertical = 9.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            ) {
+                                CodaIcon(CodaIcons.Check, colors.accent, size = 16.dp, strokeScale = 1.1f)
+                                CodaText("Music access is on", style = CodaType.Secondary.copy(fontWeight = FontWeight.SemiBold), color = colors.accent, maxLines = 1)
+                            }
+                        } else {
+                            PillButton(
+                                text = "Allow access",
+                                onClick = requestPermission,
+                                icon = CodaIcons.Check,
+                                background = colors.accentSoft,
+                                foreground = colors.accent,
+                                height = 44.dp,
+                                modifier = Modifier.padding(horizontal = 10.dp),
+                            )
+                        }
                     }
                 }
             }

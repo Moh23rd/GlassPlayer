@@ -2,6 +2,8 @@ name: Build
 
 on:
   push:
+    branches: ['**']
+    tags: ['v*']
   workflow_dispatch:
 
 concurrency:
@@ -88,3 +90,106 @@ jobs:
           name: nacre-release-apk
           path: glassplayer/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
+
+  # Publishing an update: push an annotated tag such as v1.3. This job builds the
+  # signed release APK, writes update.json next to it and publishes both as a
+  # GitHub Release; the in-app updater reads the latest release from there.
+  # The tag body becomes the changelog shown in the app before users update:
+  #   git tag -a v1.3 -m "Nacre 1.3" -m "- First change" -m "- Second change"
+  #   git push origin v1.3
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+      RELEASE_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
+      RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+      RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Android SDK
+        run: |
+          set -e
+          if ! command -v sdkmanager >/dev/null 2>&1; then
+            for d in "$ANDROID_HOME/cmdline-tools"/*/bin; do
+              if [ -x "$d/sdkmanager" ]; then export PATH="$d:$PATH"; fi
+            done
+          fi
+          sdkmanager --version
+          yes | sdkmanager --licenses >/dev/null || true
+          sdkmanager "platforms;android-37.1" "build-tools;37.0.0" "platform-tools"
+
+      - name: Make gradlew executable
+        run: chmod +x gradlew
+
+      - name: Build release APK
+        run: |
+          set -e
+          if [ -n "$RELEASE_KEYSTORE_BASE64" ]; then
+            printf '%s' "$RELEASE_KEYSTORE_BASE64" | base64 --decode > "$GITHUB_WORKSPACE/release.keystore"
+            echo "GLASS_PLAYER_KEYSTORE=$GITHUB_WORKSPACE/release.keystore" >> "$GITHUB_ENV"
+            echo "GLASS_PLAYER_KEYSTORE_PASSWORD=$RELEASE_KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
+            echo "GLASS_PLAYER_KEY_ALIAS=$RELEASE_KEY_ALIAS" >> "$GITHUB_ENV"
+            echo "GLASS_PLAYER_KEY_PASSWORD=$RELEASE_KEY_PASSWORD" >> "$GITHUB_ENV"
+          fi
+          ./gradlew :app:assembleRelease --no-daemon -Dorg.gradle.jvmargs="-Xmx3g -XX:MaxMetaspaceSize=1024m"
+
+      - name: Write update.json and release notes
+        run: |
+          set -e
+          version_name=$(sed -n 's/^[[:space:]]*versionName = "\(.*\)"/\1/p' app/build.gradle.kts | head -n 1)
+          version_code=$(sed -n 's/^[[:space:]]*versionCode = \([0-9][0-9]*\).*/\1/p' app/build.gradle.kts | head -n 1)
+          mkdir -p dist
+          cp app/build/outputs/apk/release/app-release.apk "dist/nacre-${version_name}.apk"
+          sha256=$(sha256sum "dist/nacre-${version_name}.apk" | cut -d' ' -f1)
+          size=$(stat -c%s "dist/nacre-${version_name}.apk")
+          # The annotated tag body is the changelog: one bullet per line.
+          git tag -l --format='%(contents:body)' "$GITHUB_REF_NAME" \
+            | sed -e 's/^[[:space:]]*[-*•][[:space:]]*//' -e '/^[[:space:]]*$/d' > dist/notes.txt
+          if [ ! -s dist/notes.txt ]; then
+            git tag -l --format='%(contents:subject)' "$GITHUB_REF_NAME" | sed -e '/^[[:space:]]*$/d' > dist/notes.txt
+          fi
+          python3 - "$version_code" "$version_name" "nacre-${version_name}.apk" "$size" "$sha256" dist/notes.txt <<'PY'
+          import datetime, json, sys
+          code, name, apk, size, sha, notes_file = sys.argv[1:7]
+          notes = [line.strip() for line in open(notes_file, encoding="utf-8") if line.strip()]
+          if not notes:
+              notes = ["Bug fixes and improvements."]
+          manifest = {
+              "versionCode": int(code),
+              "versionName": name,
+              "date": datetime.date.today().isoformat(),
+              "apk": apk,
+              "size": int(size),
+              "sha256": sha,
+              "notes": notes,
+          }
+          with open("dist/update.json", "w", encoding="utf-8") as f:
+              json.dump(manifest, f, ensure_ascii=False, indent=2)
+          with open("dist/release-notes.md", "w", encoding="utf-8") as f:
+              f.write("What's new in Nacre %s\n\n" % name)
+              for line in notes:
+                  f.write("- %s\n" % line)
+          PY
+
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          version_name=$(sed -n 's/^[[:space:]]*versionName = "\(.*\)"/\1/p' app/build.gradle.kts | head -n 1)
+          gh release create "$GITHUB_REF_NAME" "dist/nacre-${version_name}.apk" dist/update.json \
+            --title "Nacre ${version_name}" --notes-file dist/release-notes.md --latest

@@ -1,13 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Now Playing widget, compact (2 x 2): the cover with the play badge on its
-  bottom corner, the song and the artist, centred on the frosted card.
+  Now Playing widget, compact (2 x 2): the song's artwork fills the card,
+  blurred and darkened, with the header at the top, the song and artist at the
+  bottom left and the white flower play / pause badge at the bottom right.
 -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widget_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/widget_card_fallback">
+    android:background="@drawable/widget_card_fallback"
+    android:clipToOutline="true">
 
     <ImageView
         android:id="@+id/widget_backdrop"
@@ -19,61 +21,104 @@
 
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_gravity="center"
-        android:gravity="center_horizontal"
+        android:layout_height="match_parent"
         android:orientation="vertical"
-        android:padding="8dp">
+        android:padding="12dp">
 
-        <FrameLayout
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content">
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
 
             <ImageView
-                android:id="@+id/widget_cover"
-                android:layout_width="60dp"
-                android:layout_height="60dp"
-                android:background="@drawable/widget_cover_fallback"
+                android:id="@+id/widget_bars"
+                android:layout_width="12dp"
+                android:layout_height="12dp"
                 android:importantForAccessibility="no"
-                android:scaleType="centerCrop" />
+                android:src="@drawable/ic_widget_bars" />
+
+            <TextView
+                android:id="@+id/widget_header"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="4dp"
+                android:fontFamily="@font/allo_variable"
+                android:letterSpacing="0.05"
+                android:maxLines="1"
+                android:text="@string/ui_0380"
+                android:textAllCaps="true"
+                android:textColor="#F5FFFFFF"
+                android:textFontWeight="680"
+                android:textSize="9.5sp" />
+
+            <FrameLayout
+                android:layout_width="0dp"
+                android:layout_height="1dp"
+                android:layout_weight="1" />
+
+            <ImageView
+                android:id="@+id/widget_brand"
+                android:layout_width="13dp"
+                android:layout_height="13dp"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_notification" />
+        </LinearLayout>
+
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="bottom"
+            android:orientation="horizontal">
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/widget_title"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:fontFamily="@font/allo_variable"
+                    android:letterSpacing="-0.01"
+                    android:maxLines="1"
+                    android:text="@string/ui_0381"
+                    android:textColor="#FFFFFFFF"
+                    android:textFontWeight="680"
+                    android:textSize="15sp" />
+
+                <TextView
+                    android:id="@+id/widget_artist"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="1dp"
+                    android:ellipsize="end"
+                    android:fontFamily="@font/allo_variable"
+                    android:maxLines="1"
+                    android:text="@string/ui_0382"
+                    android:textColor="#D9FFFFFF"
+                    android:textFontWeight="480"
+                    android:textSize="11.5sp" />
+            </LinearLayout>
 
             <ImageView
                 android:id="@+id/widget_toggle"
-                android:layout_width="26dp"
-                android:layout_height="26dp"
-                android:layout_gravity="bottom|end"
+                android:layout_width="34dp"
+                android:layout_height="34dp"
+                android:layout_marginStart="4dp"
                 android:background="@drawable/widget_button_touch"
                 android:contentDescription="@string/ui_0102"
                 android:padding="0dp"
-                android:scaleType="fitCenter" />
-        </FrameLayout>
-
-        <TextView
-            android:id="@+id/widget_title"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
-            android:ellipsize="end"
-            android:fontFamily="@font/allo_variable"
-            android:gravity="center"
-            android:maxLines="1"
-            android:text="@string/ui_0380"
-            android:textColor="#FFFFFFFF"
-            android:textFontWeight="640"
-            android:textSize="14sp" />
-
-        <TextView
-            android:id="@+id/widget_artist"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="1dp"
-            android:ellipsize="end"
-            android:fontFamily="@font/allo_variable"
-            android:gravity="center"
-            android:maxLines="1"
-            android:text="@string/ui_0382"
-            android:textColor="#B8FFFFFF"
-            android:textFontWeight="470"
-            android:textSize="11sp" />
+                android:scaleType="fitCenter"
+                android:src="@drawable/widget_toggle_fallback" />
+        </LinearLayout>
     </LinearLayout>
 </FrameLayout>

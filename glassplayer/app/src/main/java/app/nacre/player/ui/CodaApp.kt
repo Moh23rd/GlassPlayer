@@ -91,6 +91,7 @@ import app.nacre.player.ui.glass.rememberRuneBackdrop
 import app.nacre.player.ui.glass.runeSource
 import app.nacre.player.ui.theme.CodaTheme
 import app.nacre.player.ui.theme.CodaType
+import app.nacre.player.update.UpdateManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
@@ -153,6 +154,10 @@ sealed interface CodaSheetState {
     data class SmartPlaylist(val id: String?) : CodaSheetState
     data class SongInfo(val track: Track) : CodaSheetState
     data class TagEditor(val track: Track) : CodaSheetState
+    /** The in-app updater: check, changelog of the new version, download and install. */
+    data object SoftwareUpdate : CodaSheetState
+    /** "What's new" for the installed [version], shown once after an update. */
+    data class WhatsNew(val version: String) : CodaSheetState
 }
 
 /**
@@ -459,22 +464,27 @@ fun CodaApp(
         if (granted) controller.requestLibrary()
     }
     controller.requestPermission = { permissionLauncher.launch(Manifest.permission.READ_MEDIA_AUDIO) }
-    if (!onboardingDone) {
-        OnboardingScreen(
-            hasPermission = controller.hasPermission,
-            requestPermission = { controller.requestPermission() },
-            onDone = {
-                AppSettings.setOnboardingComplete(context, true)
-                onboardingDone = true
-            },
-        )
-        return
-    }
+    // Start reading the library as soon as the app has access, so the pages are
+    // already full when the welcome tour ends: no empty "No music yet" frame.
     LaunchedEffect(Unit) {
+        if (MediaStoreSource.hasPermission(context) && controller.tracks.isEmpty() && !controller.loading) {
+            controller.requestLibrary()
+        }
+    }
+    // Once the tour is behind us: ask for missing access (only when the app was
+    // opened past the tour), read the library, and run the update check. "What's new"
+    // shows once after an update; the check runs quietly at most once a day, and an
+    // update the user set aside stays visible in Settings only.
+    LaunchedEffect(onboardingDone) {
+        if (!onboardingDone) return@LaunchedEffect
         if (!MediaStoreSource.hasPermission(context) && !cameFromOnboarding) {
             controller.requestPermission()
         }
         controller.requestLibrary()
+        UpdateManager.whatsNewOnLaunch(context)?.let { entry -> controller.sheet = CodaSheetState.WhatsNew(entry.version) }
+        UpdateManager.checkOnLaunch(context) {
+            if (controller.sheet == null) controller.sheet = CodaSheetState.SoftwareUpdate
+        }
     }
     // Launcher shortcuts and the home screen widget hand an action to the app.
     var pendingShuffleAll by remember { mutableStateOf(false) }
@@ -504,6 +514,8 @@ fun CodaApp(
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
+                // An update that waited for the install permission carries on once it is granted.
+                UpdateManager.onResume(context)
                 val granted = MediaStoreSource.hasPermission(context)
                 if (granted) {
                     controller.denied = false
@@ -522,6 +534,44 @@ fun CodaApp(
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
+    // Root: the welcome tour, or the app pages. The tour drifts up and fades away
+    // while the pages settle in beneath it, so the hand-over is one calm move.
+    AnimatedContent(
+        targetState = onboardingDone,
+        modifier = Modifier.fillMaxSize(),
+        transitionSpec = {
+            (fadeIn(tween(CodaMotion.SLOW, delayMillis = 80, easing = CodaMotion.Ease)) +
+                slideInVertically(tween(CodaMotion.SLOW + 80, delayMillis = 40, easing = CodaMotion.Ease)) { it / 48 })
+                .togetherWith(
+                    fadeOut(tween(CodaMotion.NORMAL + 40, easing = CodaMotion.Leave)) +
+                        slideOutVertically(tween(CodaMotion.SLOW, easing = CodaMotion.Leave)) { -it / 36 },
+                )
+        },
+        label = "root",
+    ) { done ->
+        if (!done) {
+            OnboardingScreen(
+                hasPermission = controller.hasPermission,
+                requestPermission = { controller.requestPermission() },
+                onDone = {
+                    AppSettings.setOnboardingComplete(context, true)
+                    onboardingDone = true
+                },
+            )
+        } else {
+            CodaPages(controller, player)
+        }
+    }
+}
+
+/**
+ * The app pages and their layers: tabs, pushed pages, bottom chrome, overlays and
+ * sheets, with the motion of the progress line, the awake screen, the bar icons
+ * and Back that belong to them.
+ */
+@Composable
+private fun CodaPages(controller: CodaController, player: PlayerController) {
+    val colors = CodaTheme.colors
     // --- Keep the progress moving and the screen awake while music plays ---------
     val playing = player.isPlaying
     LaunchedEffect(playing) {
@@ -536,8 +586,16 @@ fun CodaApp(
         view.keepScreenOn = keepAwake
         onDispose { view.keepScreenOn = false }
     }
-    // Light status bar and gesture-bar icons on dark pages and in dark theme.
-    val darkStage = controller.showNowPlaying || colors.dark
+    // Light status bar and gesture-bar icons on dark pages and in dark theme. The Now
+    // Playing sheet reaches the status bar only late in its rise and leaves it early in
+    // its fall, so the icons wait for it instead of flipping over the wrong background.
+    val wantDarkStage = controller.showNowPlaying || colors.dark
+    var darkStage by remember { mutableStateOf(wantDarkStage) }
+    LaunchedEffect(wantDarkStage) {
+        if (wantDarkStage == darkStage) return@LaunchedEffect
+        if (!colors.dark) delay(if (wantDarkStage) 280 else 60)
+        darkStage = wantDarkStage
+    }
     DisposableEffect(darkStage) {
         val window = (view.context as? Activity)?.window
         if (window != null) {
@@ -792,6 +850,8 @@ private fun SheetBody(controller: CodaController, state: CodaSheetState) {
         is CodaSheetState.SmartPlaylist -> SmartPlaylistSheet(controller, state.id)
         is CodaSheetState.SongInfo -> SongInfoSheet(controller, state.track)
         is CodaSheetState.TagEditor -> TagEditorSheet(controller, state.track)
+        CodaSheetState.SoftwareUpdate -> SoftwareUpdateSheet(controller)
+        is CodaSheetState.WhatsNew -> WhatsNewSheet(controller, state.version)
         is CodaSheetState.AlbumMenu -> {
             val album = remember(state.key, controller.tracks, controller.parsing) {
                 groupAlbums(controller.tracks, controller.parsing).firstOrNull { it.key == state.key }

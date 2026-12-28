@@ -198,6 +198,10 @@ class Segment17Test {
 
     @Test
     fun releaseForMatchesExactPrefixedAndBuildVersions() {
+        assertEquals("1.3", releaseFor("1.3").version)
+        assertEquals("1.3", releaseFor("v1.3").version)
+        assertEquals("1.3", releaseFor("1.3-beta").version)
+        assertEquals("1.3", releaseFor("1.3+4").version)
         assertEquals("1.2", releaseFor("1.2").version)
         assertEquals("1.2", releaseFor("v1.2").version)
         assertEquals("1.2", releaseFor("1.2-beta").version)
@@ -211,20 +215,21 @@ class Segment17Test {
         assertEquals("1.0", releaseFor("v1.0").version)
         assertEquals("1.0", releaseFor("1.0-alpha").version)
         assertEquals("1.0", releaseFor("1.0+2").version)
-        assertEquals("1.2", releaseFor("").version)
-        assertEquals("1.2", releaseFor("   ").version)
-        assertEquals("1.2", releaseFor("9.9").version)
+        assertEquals("1.3", releaseFor("").version)
+        assertEquals("1.3", releaseFor("   ").version)
+        assertEquals("1.3", releaseFor("9.9").version)
         // A full three-part build version has no entry of its own, so it gets the newest notes.
-        assertEquals("1.2", releaseFor("1.0.0").version)
+        assertEquals("1.3", releaseFor("1.0.0").version)
     }
 
     @Test
     fun changelogHasNewestFirstWithNonEmptyHighlights() {
-        assertEquals(listOf("1.2", "1.1", "1.0"), APP_CHANGELOG.map { it.version })
-        assertEquals(listOf("2026-12-28", "2026-12-24", "2026-12-23"), APP_CHANGELOG.map { it.date })
+        assertEquals(listOf("1.3", "1.2", "1.1", "1.0"), APP_CHANGELOG.map { it.version })
+        assertEquals(listOf("2026-12-28", "2026-12-28", "2026-12-24", "2026-12-23"), APP_CHANGELOG.map { it.date })
         assertEquals(5, APP_CHANGELOG[0].highlights.size)
         assertEquals(5, APP_CHANGELOG[1].highlights.size)
-        assertEquals(4, APP_CHANGELOG[2].highlights.size)
+        assertEquals(5, APP_CHANGELOG[2].highlights.size)
+        assertEquals(4, APP_CHANGELOG[3].highlights.size)
         assertTrue(APP_CHANGELOG.all { entry -> entry.highlights.all { it.isNotBlank() } })
     }
 
@@ -258,10 +263,13 @@ class Segment17Test {
     }
 
     @Test
-    fun manifestStaysOfflineAndDeclaresLocaleConfig() {
+    fun manifestDeclaresUpdaterPermissionsAndLocaleConfig() {
         val manifest = manifestFile().readText()
-        assertFalse(manifest.contains("android.permission.INTERNET"))
-        assertFalse(manifest.contains("android.permission.ACCESS_NETWORK_STATE"))
+        // Network access exists only for the in-app updater, and installing needs the install permission.
+        assertTrue(manifest.contains("android.permission.INTERNET"))
+        assertTrue(manifest.contains("android.permission.ACCESS_NETWORK_STATE"))
+        assertTrue(manifest.contains("android.permission.REQUEST_INSTALL_PACKAGES"))
+        assertTrue(manifest.contains(".update.UpdateInstallReceiver"))
         assertTrue(manifest.contains("android:localeConfig=\"@xml/locales_config\""))
         assertTrue(manifest.contains("android:supportsRtl=\"true\""))
         assertTrue(manifest.contains("android.permission.READ_MEDIA_AUDIO"))

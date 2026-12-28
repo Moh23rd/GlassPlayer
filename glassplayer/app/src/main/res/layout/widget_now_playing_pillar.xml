@@ -1,14 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Now Playing widget, pillar (2 x 4 and other narrow, tall shapes): the cover,
-  the song, the artist, the progress line with its times and one round
-  play / pause button, stacked and centred on the frosted card.
+  Now Playing widget, pillar (narrow and tall, about 2 x 4): the song's artwork
+  fills the card, blurred and darkened. Header at the top; song, artist, the
+  thin progress line and previous / flower play-pause / next at the bottom.
 -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widget_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/widget_card_fallback">
+    android:background="@drawable/widget_card_fallback"
+    android:clipToOutline="true">
 
     <ImageView
         android:id="@+id/widget_backdrop"
@@ -21,45 +22,79 @@
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:gravity="center_horizontal|center_vertical"
         android:orientation="vertical"
         android:padding="12dp">
 
-        <ImageView
-            android:id="@+id/widget_cover"
-            android:layout_width="96dp"
-            android:layout_height="96dp"
-            android:background="@drawable/widget_cover_fallback"
-            android:importantForAccessibility="no"
-            android:scaleType="centerCrop" />
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <ImageView
+                android:id="@+id/widget_bars"
+                android:layout_width="12dp"
+                android:layout_height="12dp"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_widget_bars" />
+
+            <TextView
+                android:id="@+id/widget_header"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="5dp"
+                android:fontFamily="@font/allo_variable"
+                android:letterSpacing="0.05"
+                android:maxLines="1"
+                android:text="@string/ui_0380"
+                android:textAllCaps="true"
+                android:textColor="#F5FFFFFF"
+                android:textFontWeight="680"
+                android:textSize="9.5sp" />
+
+            <FrameLayout
+                android:layout_width="0dp"
+                android:layout_height="1dp"
+                android:layout_weight="1" />
+
+            <ImageView
+                android:id="@+id/widget_brand"
+                android:layout_width="13dp"
+                android:layout_height="13dp"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_notification" />
+        </LinearLayout>
+
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1" />
 
         <TextView
             android:id="@+id/widget_title"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
             android:ellipsize="end"
             android:fontFamily="@font/allo_variable"
-            android:gravity="center"
+            android:letterSpacing="-0.015"
             android:maxLines="1"
-            android:text="@string/ui_0380"
+            android:text="@string/ui_0381"
             android:textColor="#FFFFFFFF"
-            android:textFontWeight="640"
-            android:textSize="14sp" />
+            android:textFontWeight="690"
+            android:textSize="18sp" />
 
         <TextView
             android:id="@+id/widget_artist"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="1dp"
+            android:layout_marginTop="2dp"
             android:ellipsize="end"
             android:fontFamily="@font/allo_variable"
-            android:gravity="center"
             android:maxLines="1"
             android:text="@string/ui_0382"
-            android:textColor="#B8FFFFFF"
-            android:textFontWeight="470"
-            android:textSize="11sp" />
+            android:textColor="#D9FFFFFF"
+            android:textFontWeight="480"
+            android:textSize="12.5sp" />
 
         <FrameLayout
             android:layout_width="match_parent"
@@ -69,51 +104,63 @@
             android:id="@+id/widget_progress"
             style="?android:attr/progressBarStyleHorizontal"
             android:layout_width="match_parent"
-            android:layout_height="4dp"
+            android:layout_height="3dp"
             android:importantForAccessibility="no"
             android:max="1000"
             android:progress="380"
             android:progressDrawable="@drawable/widget_progress" />
 
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="6dp" />
+
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
+            android:gravity="center_vertical"
             android:orientation="horizontal">
 
-            <TextView
-                android:id="@+id/widget_elapsed"
+            <FrameLayout
                 android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:fontFamily="@font/allo_variable"
-                android:maxLines="1"
-                android:text="1:10"
-                android:textColor="#99FFFFFF"
-                android:textFontWeight="520"
-                android:textSize="11sp" />
+                android:layout_height="40dp"
+                android:layout_weight="1">
 
-            <TextView
-                android:id="@+id/widget_total"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:fontFamily="@font/allo_variable"
-                android:maxLines="1"
-                android:text="3:04"
-                android:textColor="#99FFFFFF"
-                android:textFontWeight="520"
-                android:textSize="11sp" />
+                <ImageView
+                    android:id="@+id/widget_previous"
+                    android:layout_width="36dp"
+                    android:layout_height="36dp"
+                    android:layout_gravity="center"
+                    android:background="@drawable/widget_button_touch"
+                    android:contentDescription="@string/ui_0269"
+                    android:padding="8dp"
+                    android:src="@drawable/ic_widget_previous" />
+            </FrameLayout>
+
+            <ImageView
+                android:id="@+id/widget_toggle"
+                android:layout_width="42dp"
+                android:layout_height="42dp"
+                android:background="@drawable/widget_button_touch"
+                android:contentDescription="@string/ui_0102"
+                android:padding="0dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/widget_toggle_fallback" />
+
+            <FrameLayout
+                android:layout_width="0dp"
+                android:layout_height="40dp"
+                android:layout_weight="1">
+
+                <ImageView
+                    android:id="@+id/widget_next"
+                    android:layout_width="36dp"
+                    android:layout_height="36dp"
+                    android:layout_gravity="center"
+                    android:background="@drawable/widget_button_touch"
+                    android:contentDescription="@string/ui_0270"
+                    android:padding="8dp"
+                    android:src="@drawable/ic_widget_next" />
+            </FrameLayout>
         </LinearLayout>
-
-        <ImageView
-            android:id="@+id/widget_toggle"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
-            android:layout_marginTop="10dp"
-            android:background="@drawable/widget_button_touch"
-            android:contentDescription="@string/ui_0102"
-            android:padding="0dp"
-            android:scaleType="fitCenter"
-            android:src="@drawable/widget_toggle_fallback" />
     </LinearLayout>
 </FrameLayout>

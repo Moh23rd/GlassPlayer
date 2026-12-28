@@ -1,6 +1,6 @@
 # Nacre
 
-Nacre is a local music player for Android. It plays the audio files on your phone and keeps playlists, likes, lyrics, stats and settings on the device. It has no accounts, no ads, no analytics and no network permission: it is fully offline.
+Nacre is a local music player for Android. It plays the audio files on your phone and keeps playlists, likes, lyrics, stats and settings on the device. It has no accounts, no ads, no analytics and no tracking. The only network use is the in-app updater.
 
 The app is written in Kotlin with Jetpack Compose and AndroidX Media3. The Android project lives in the [`glassplayer/`](glassplayer) folder (the folder keeps the repository's first name).
 
@@ -8,6 +8,7 @@ The app is written in Kotlin with Jetpack Compose and AndroidX Media3. The Andro
 
 - Local library from the phone's audio files: songs, albums, artists, genres, playlists and smart playlists.
 - A short welcome tour on first launch, with theme and accent picks, and a home screen widget with live covers, controls and progress.
+- In-app updates: the app checks GitHub Releases quietly (at most once a day), shows the changelog of a new version before you choose to update, downloads and verifies the APK, and shows a What's new sheet once after the update. A full changelog is also in Settings.
 - Home, Explore and Library tabs with Daily Mix, Your Mix, Top Songs, Recently Played, likes and search.
 - Launcher shortcuts (long-press the app icon): Search, Shuffle all and Now Playing.
 - Now Playing with cover art, synced and plain lyrics, the queue, swipe down to close and a Close button.
@@ -43,6 +44,18 @@ Release builds are signed with your own key instead when `GLASS_PLAYER_KEYSTORE`
 
 Builds made before 1.2 (version code 3) were signed with a throwaway debug key, so 1.2 is the last time an uninstall is needed. After that, each new version updates in place.
 
+### Publishing an update
+
+1. Bump `versionCode` and `versionName` in `glassplayer/app/build.gradle.kts` and add the same version at the top of `APP_CHANGELOG` in `glassplayer/app/src/main/java/app/nacre/player/info/InfoLogic.kt`.
+2. Commit the change, then tag it with the changelog in the tag body and push the tag:
+
+   ```sh
+   git tag -a v1.3 -m "Nacre 1.3" -m "- First change" -m "- Second change"
+   git push origin v1.3
+   ```
+
+The `release` job in the workflow builds the release APK, writes `update.json` (version code, version name, date, SHA-256, size and the notes) and publishes both files as a GitHub Release. Installed apps read the latest release from the public GitHub Releases API, show its notes in the update sheet, and install the APK only after its SHA-256 and signing certificate match the installed app. `UpdateFeed.baseUrl` is the one place that names the repository the updater reads.
+
 The GitHub Actions workflow in [`.github/workflows/build.yml`](.github/workflows/build.yml) runs the unit tests, builds the debug APK and uploads it as an artifact.
 
 ## Project layout
@@ -58,6 +71,7 @@ glassplayer/
     mixes/       Daily Mix and Your Mix
     stats/       Listening stats
     widget/      Home screen Now Playing widget and its sync
+    update/      In-app updater: release feed, download, install and changelog decisions
     lyrics/      Lyrics loading and editing
     backup/      Backup, restore and the backup sheet flow
     system/      Audio outputs, rhythm haptics, tiles and system rules

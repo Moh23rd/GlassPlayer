@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Flat fallback card colour under the generated backdrop of the Now Playing widget. -->
+<!-- Flat ink card behind the Now Playing widget while the provider builds the
+     full-bleed artwork. Also the picker preview background. -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-    <corners android:radius="26dp" />
-    <solid android:color="#201C25" />
+    <corners android:radius="24dp" />
+    <solid android:color="#FF14121A" />
 </shape>

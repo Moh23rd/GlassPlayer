@@ -2,6 +2,8 @@ package app.nacre.player.ui
 
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -236,6 +238,23 @@ fun paletteFromBitmap(bitmap: Bitmap): ArtPalette {
     return ArtPalette(primary, secondary, base)
 }
 
+/**
+ * Fades from 0 to 1 each time [key] changes to a non-null value, so a cover read from
+ * the phone eases in over its placeholder instead of popping in. Read it inside a
+ * graphicsLayer so the fade is drawn by the GPU without recomposing.
+ */
+@Composable
+private fun rememberArtFade(key: Any?, durationMs: Int = CodaMotion.NORMAL): () -> Float {
+    val fade = remember { Animatable(0f) }
+    LaunchedEffect(key) {
+        if (key != null) {
+            fade.snapTo(0f)
+            fade.animateTo(1f, tween(durationMs, easing = CodaMotion.Ease))
+        }
+    }
+    return { fade.value }
+}
+
 /** Square cover image with rounded corners; a soft gradient and glyph show while there is no art. */
 @Composable
 fun ArtworkImage(
@@ -249,15 +268,17 @@ fun ArtworkImage(
     glyphSize: Dp = 22.dp,
 ) {
     Box(modifier.clip(shape).background(placeholderBrush(seed)), contentAlignment = Alignment.Center) {
+        // The glyph sits under the cover: it shows while there is no art, and the cover
+        // fades in over it as soon as the phone has read the picture.
+        if (glyph != null) CodaIcon(glyph, glyphColor, size = glyphSize)
         if (art != null) {
+            val fade = rememberArtFade(art)
             Image(
                 bitmap = art,
                 contentDescription = null,
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier.fillMaxSize().graphicsLayer { alpha = fade() },
                 contentScale = ContentScale.Crop,
             )
-        } else if (glyph != null) {
-            CodaIcon(glyph, glyphColor, size = glyphSize)
         }
     }
 }
@@ -284,12 +305,18 @@ fun BlurBackdrop(
             ),
         )
         if (art != null) {
+            // The blurred picture eases in over the palette colours once the cover is read.
+            val fade = rememberArtFade(art, CodaMotion.SLOW + 80)
             Image(
                 bitmap = art,
                 contentDescription = null,
                 modifier = Modifier
                     .fillMaxSize()
-                    .graphicsLayer { scaleX = 1.45f; scaleY = 1.45f }
+                    .graphicsLayer {
+                        scaleX = 1.45f
+                        scaleY = 1.45f
+                        alpha = fade()
+                    }
                     .blur(64.dp, edgeTreatment = androidx.compose.ui.draw.BlurredEdgeTreatment.Unbounded),
                 contentScale = ContentScale.Crop,
             )
@@ -336,10 +363,15 @@ fun LightArtBackdrop(art: ImageBitmap?, palette: ArtPalette?, modifier: Modifier
             ),
         )
         if (art != null && !dark) {
+            val fade = rememberArtFade(art, CodaMotion.SLOW + 80)
             Image(
                 bitmap = art,
                 contentDescription = null,
-                modifier = Modifier.fillMaxSize().graphicsLayer { scaleX = 1.5f; scaleY = 1.5f; alpha = 0.55f }.blur(70.dp, edgeTreatment = androidx.compose.ui.draw.BlurredEdgeTreatment.Unbounded),
+                modifier = Modifier.fillMaxSize().graphicsLayer {
+                    scaleX = 1.5f
+                    scaleY = 1.5f
+                    alpha = 0.55f * fade()
+                }.blur(70.dp, edgeTreatment = androidx.compose.ui.draw.BlurredEdgeTreatment.Unbounded),
                 contentScale = ContentScale.Crop,
             )
             Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color.White.copy(alpha = 0.35f), 0.55f to Color.White.copy(alpha = 0.55f), 1f to Color.White.copy(alpha = 0.96f))))

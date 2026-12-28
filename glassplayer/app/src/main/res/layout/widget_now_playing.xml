@@ -1,15 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Now Playing widget, wide (4 x 2): a deep frosted card tinted by the song's
-  art, with the cover on the left, the song, artist, progress line with its
-  times, and previous / play-pause / next on the right. The provider fills it
-  with RemoteViews; the preview in the widget picker shows the same layout.
+  Now Playing widget, wide (4 x 2): the song's artwork fills the card, blurred
+  and darkened, with equaliser bars and NOW PLAYING at the top left, the app
+  note at the top right, the song and artist at the bottom left and the white
+  flower play / pause badge at the bottom right. The provider fills it with
+  RemoteViews; the preview in the widget picker shows the same layout.
 -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widget_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/widget_card_fallback">
+    android:background="@drawable/widget_card_fallback"
+    android:clipToOutline="true">
 
     <ImageView
         android:id="@+id/widget_backdrop"
@@ -22,132 +24,104 @@
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:padding="10dp">
-
-        <ImageView
-            android:id="@+id/widget_cover"
-            android:layout_width="84dp"
-            android:layout_height="84dp"
-            android:background="@drawable/widget_cover_fallback"
-            android:importantForAccessibility="no"
-            android:scaleType="centerCrop" />
+        android:orientation="vertical"
+        android:padding="14dp">
 
         <LinearLayout
-            android:layout_width="0dp"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginStart="12dp"
-            android:layout_weight="1"
-            android:orientation="vertical">
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
 
-            <TextView
-                android:id="@+id/widget_title"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:ellipsize="end"
-                android:fontFamily="@font/allo_variable"
-                android:maxLines="1"
-                android:text="@string/ui_0380"
-                android:textColor="#FFFFFFFF"
-                android:textFontWeight="640"
-                android:textSize="16sp" />
-
-            <TextView
-                android:id="@+id/widget_artist"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="1dp"
-                android:ellipsize="end"
-                android:fontFamily="@font/allo_variable"
-                android:maxLines="1"
-                android:text="@string/ui_0382"
-                android:textColor="#B8FFFFFF"
-                android:textFontWeight="470"
-                android:textSize="13sp" />
-
-            <!-- RemoteViews does not allow android.widget.Space; an empty FrameLayout holds the gap. -->
-            <FrameLayout
-                android:layout_width="match_parent"
-                android:layout_height="8dp" />
-
-            <ProgressBar
-                android:id="@+id/widget_progress"
-                style="?android:attr/progressBarStyleHorizontal"
-                android:layout_width="match_parent"
-                android:layout_height="4dp"
+            <ImageView
+                android:id="@+id/widget_bars"
+                android:layout_width="14dp"
+                android:layout_height="14dp"
                 android:importantForAccessibility="no"
-                android:max="1000"
-                android:progress="380"
-                android:progressDrawable="@drawable/widget_progress" />
+                android:src="@drawable/ic_widget_bars" />
 
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:orientation="horizontal">
-
-                <TextView
-                    android:id="@+id/widget_elapsed"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:fontFamily="@font/allo_variable"
-                    android:maxLines="1"
-                    android:text="1:10"
-                    android:textColor="#99FFFFFF"
-                    android:textFontWeight="520"
-                    android:textSize="11sp" />
-
-                <TextView
-                    android:id="@+id/widget_total"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:fontFamily="@font/allo_variable"
-                    android:maxLines="1"
-                    android:text="3:04"
-                    android:textColor="#99FFFFFF"
-                    android:textFontWeight="520"
-                    android:textSize="11sp" />
-            </LinearLayout>
-
-            <LinearLayout
+            <TextView
+                android:id="@+id/widget_header"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="6dp"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
+                android:layout_marginStart="6dp"
+                android:fontFamily="@font/allo_variable"
+                android:letterSpacing="0.09"
+                android:maxLines="1"
+                android:text="@string/ui_0380"
+                android:textAllCaps="true"
+                android:textColor="#F5FFFFFF"
+                android:textFontWeight="680"
+                android:textSize="11sp" />
 
-                <ImageView
-                    android:id="@+id/widget_previous"
-                    android:layout_width="40dp"
-                    android:layout_height="40dp"
-                    android:background="@drawable/widget_button_touch"
-                    android:contentDescription="@string/ui_0269"
-                    android:padding="9dp"
-                    android:src="@drawable/ic_widget_previous" />
+            <!-- RemoteViews does not allow android.widget.Space; an empty view holds the gap. -->
+            <FrameLayout
+                android:layout_width="0dp"
+                android:layout_height="1dp"
+                android:layout_weight="1" />
 
-                <ImageView
-                    android:id="@+id/widget_toggle"
-                    android:layout_width="44dp"
-                    android:layout_height="44dp"
-                    android:layout_marginStart="2dp"
-                    android:background="@drawable/widget_button_touch"
-                    android:contentDescription="@string/ui_0102"
-                    android:padding="0dp"
-                    android:scaleType="fitCenter"
-                    android:src="@drawable/widget_toggle_fallback" />
+            <ImageView
+                android:id="@+id/widget_brand"
+                android:layout_width="15dp"
+                android:layout_height="15dp"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_notification" />
+        </LinearLayout>
 
-                <ImageView
-                    android:id="@+id/widget_next"
-                    android:layout_width="40dp"
-                    android:layout_height="40dp"
-                    android:layout_marginStart="2dp"
-                    android:background="@drawable/widget_button_touch"
-                    android:contentDescription="@string/ui_0270"
-                    android:padding="9dp"
-                    android:src="@drawable/ic_widget_next" />
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/widget_title"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:fontFamily="@font/allo_variable"
+                    android:letterSpacing="-0.015"
+                    android:maxLines="1"
+                    android:text="@string/ui_0381"
+                    android:textColor="#FFFFFFFF"
+                    android:textFontWeight="690"
+                    android:textSize="20sp" />
+
+                <TextView
+                    android:id="@+id/widget_artist"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="1dp"
+                    android:ellipsize="end"
+                    android:fontFamily="@font/allo_variable"
+                    android:maxLines="1"
+                    android:text="@string/ui_0382"
+                    android:textColor="#D9FFFFFF"
+                    android:textFontWeight="480"
+                    android:textSize="13sp" />
             </LinearLayout>
+
+            <ImageView
+                android:id="@+id/widget_toggle"
+                android:layout_width="46dp"
+                android:layout_height="46dp"
+                android:layout_marginStart="10dp"
+                android:background="@drawable/widget_button_touch"
+                android:contentDescription="@string/ui_0102"
+                android:padding="0dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/widget_toggle_fallback" />
         </LinearLayout>
     </LinearLayout>
 </FrameLayout>

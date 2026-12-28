@@ -4,13 +4,16 @@ import android.media.AudioManager
 import android.os.SystemClock
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
@@ -70,6 +73,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
@@ -78,6 +82,8 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
@@ -86,6 +92,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.toggleableState
@@ -132,7 +139,12 @@ import kotlin.math.roundToInt
 
 private enum class NowPlayingMode { Player, Lyrics, Queue }
 
-/** Full-screen Now Playing layer with the lyrics and queue views on the same blurred backdrop. */
+/** While the lyrics or queue page rests on top, the player beneath sits back by this share of its size. */
+private const val UnderScale = 0.035f
+
+/** How far the player beneath darkens while a lyrics or queue page rests on top of it. */
+private const val UnderDim = 0.24f
+
 // Allo styles for the lines that change size or weight on their own; built once.
 private val ArtistLineStyle = alloStyle(19f, 24f, FontWeight.Normal, tracking = 0.05f, roundness = AlloRound.Body)
 // A sung line grows into the active style; the styles differ only in size, so one can blend into the other.
@@ -140,6 +152,11 @@ private val LyricActiveStyle = alloStyle(30f, 38f, FontWeight.Bold, tracking = -
 private val LyricIdleStyle = alloStyle(25f, 33f, FontWeight.Bold, tracking = -0.2f, roundness = AlloRound.Title)
 private val PlainLyricStyle = alloStyle(20f, 29f, FontWeight.SemiBold, tracking = -0.05f, roundness = AlloRound.Title)
 
+/**
+ * Full-screen Now Playing layer: the player page, with the lyrics and queue pages stacked
+ * on top of it. Both pages belong to the same layer, so the layer rises and falls as one
+ * sheet over the app.
+ */
 @Composable
 fun AnimatedVisibilityScope.NowPlayingOverlay(controller: CodaController) {
     val track = controller.player.currentTrack
@@ -163,11 +180,23 @@ fun AnimatedVisibilityScope.NowPlayingOverlay(controller: CodaController) {
     val backdropArt = rememberTrackArt(track, 256)
     val coverArt = rememberTrackArt(track, 800)
     val palette = rememberPalette(track)
-    // Swipe down anywhere (clear of scrolling lists and sliders) closes Now Playing,
-    // or leaves Lyrics or Queue for the player. The layer follows the finger, then
-    // falls away with the release speed or springs back to rest.
-    // Pull distance in px; the layer moves down by this much.
+    // Swipe down closes Now Playing from the player page, or slides a page on top
+    // (lyrics or queue) away to show the player page again. The moving part follows
+    // the finger, then falls away with the release speed or springs back to rest.
+    // Pull of the whole layer when the player page is on screen, in px.
     val pull = rememberDragMotion()
+    // Pull of the lyrics or queue page while it sits on top of the player, in px.
+    val pagePull = rememberDragMotion()
+    // How far the player beneath a page on top sits back: 1 while the page covers it,
+    // 0 at rest. Read only while drawing, so a drag never recomposes the page above.
+    val under = remember { Animatable(0f) }
+    // Last picture of the page on top (lyrics or queue). It is kept so the page can fade
+    // out over the player while the player underneath is already live again: a fading
+    // live page would hold on to taps and screen readers for a moment longer.
+    val pagePicture = rememberGraphicsLayer()
+    // True while the page on top leaves by a swipe: it is already off screen then, so
+    // there is nothing left to fade out.
+    var swipedAway by remember { mutableStateOf(false) }
     // True while the lyrics or queue list sits at its top, so a downward drag there
     // pulls the page instead of scrolling.
     var contentTop by remember { mutableStateOf(true) }
@@ -175,11 +204,23 @@ fun AnimatedVisibilityScope.NowPlayingOverlay(controller: CodaController) {
     val density = LocalDensity.current
     val closeAt = with(density) { 110.dp.toPx() }
     val flingAt = with(density) { 700.dp.toPx() }
-    // The layer moves at most one screen height, so a drag can never carry it further.
-    val dragBy: (Float) -> Unit = { delta -> pull.dragBy(delta, 0f..pageHeight.toFloat()) }
-    // Below the distance: glide back up and rest. Fast flicks close even when short.
+    // How far the player rests under a page on top: 1 while covered, 0 at rest. As the
+    // page slides away the player eases forward at the pace of the finger.
+    val covered: () -> Float = {
+        if (mode == NowPlayingMode.Player) {
+            under.value
+        } else {
+            val showing = 1f - pagePull.value / pageHeight.coerceAtLeast(1).toFloat()
+            minOf(under.value, showing.coerceIn(0f, 1f))
+        }
+    }
+    // The part that follows the finger: the whole layer on the player page, the page on top otherwise.
+    val moving: () -> DragMotion = { if (mode == NowPlayingMode.Player) pull else pagePull }
+    // The moving part travels at most one screen height, so a drag can never carry it further.
+    val dragBy: (Float) -> Unit = { delta -> moving().dragBy(delta, 0f..pageHeight.toFloat()) }
+    // Below the distance: glide back up and rest. Fast flicks finish the swipe even when short.
     val settleBack: (Float) -> Unit = { velocity ->
-        pull.launch {
+        moving().launch {
             animateTo(
                 target = 0f,
                 spec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow, visibilityThreshold = 0.5f),
@@ -187,30 +228,61 @@ fun AnimatedVisibilityScope.NowPlayingOverlay(controller: CodaController) {
             )
         }
     }
-    // Past the distance or flung: run off the bottom edge, then close the layer or
-    // bring the player back up from that edge.
+    // Past the distance or flung: run off the bottom edge. From the player page that
+    // closes the layer; from lyrics or queue the page leaves the screen and the player,
+    // already resting in place beneath it, is simply there.
     val fallAway: (Float) -> Unit = { velocity ->
         val fromPlayer = mode == NowPlayingMode.Player
         if (fromPlayer) CodaHaptics.gesture(hapticView) else CodaHaptics.tick(hapticView)
-        pull.launch {
-            animateTo(
-                target = pageHeight.toFloat(),
-                spec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow, visibilityThreshold = 1f),
-                initialVelocity = maxOf(velocity, 0f),
-            )
-            if (fromPlayer) {
+        if (fromPlayer) {
+            pull.launch {
+                animateTo(
+                    target = pageHeight.toFloat(),
+                    spec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow, visibilityThreshold = 1f),
+                    initialVelocity = maxOf(velocity, 0f),
+                )
                 controller.showNowPlaying = false
-            } else {
-                // The layer rests off screen; the player page rises back from the bottom edge.
+            }
+        } else {
+            pagePull.launch {
+                animateTo(
+                    target = pageHeight.toFloat(),
+                    spec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow, visibilityThreshold = 1f),
+                    initialVelocity = maxOf(velocity, 0f),
+                )
+                // The page is off screen and the player beneath is already at rest: hand over
+                // with nothing moving. The page's short exit fade has nothing left to show.
+                swipedAway = true
+                under.snapTo(0f)
                 mode = NowPlayingMode.Player
-                animateTo(0f, tween(CodaMotion.SLOW, easing = CodaMotion.Ease))
             }
         }
     }
     val releaseDrag: (Float) -> Unit = { velocity ->
-        if (pull.value > closeAt || velocity > flingAt) fallAway(velocity) else settleBack(velocity)
+        val active = moving()
+        if (active.value > closeAt || velocity > flingAt) fallAway(velocity) else settleBack(velocity)
     }
-    LaunchedEffect(mode) { contentTop = true }
+    // A page that comes on top pushes the player gently back; leaving it by Back or the
+    // close button eases the player back to rest. After a swipe the player is already at
+    // rest under the page (covered is 0), and the swiped page's pull is cleared once its
+    // short exit fade has ended, so the page never shows again.
+    LaunchedEffect(mode) {
+        contentTop = true
+        if (mode == NowPlayingMode.Player) {
+            if (under.value > 0f) under.animateTo(0f, tween(CodaMotion.SLOW, easing = CodaMotion.Ease))
+            if (pagePull.value > 0f) {
+                delay((CodaMotion.QUICK + 140).toLong())
+                pagePull.jumpTo(0f)
+            }
+        } else {
+            swipedAway = false
+            if (pagePull.value != 0f) {
+                pagePull.stop()
+                pagePull.jumpTo(0f)
+            }
+            under.animateTo(1f, tween(CodaMotion.SLOW, easing = CodaMotion.Ease))
+        }
+    }
     // System Back on the lyrics or queue page goes to the player page first, like
     // the Back button there. A sheet on top takes Back for itself.
     BackHandler(enabled = mode != NowPlayingMode.Player && controller.sheet == null) {
@@ -320,37 +392,126 @@ fun AnimatedVisibilityScope.NowPlayingOverlay(controller: CodaController) {
                 shadowElevation = 28.dp.toPx() * (1f - rise)
             },
         ) {
-            BlurBackdrop(backdropArt, palette, Modifier.matchParentSize())
-            // Player, lyrics and queue cross-fade with a small rise on the GPU.
+            // Flat dark base: the player rests slightly smaller under a page on top, and the
+            // app page below the sheet must never show through the thin border that leaves.
+            Box(Modifier.fillMaxSize().background(Color(0xFF0A0610)))
+            // The player page is always here, live. While lyrics or queue rests on top it
+            // sits back a little and darkens, and eases back to rest as that page slides away.
+            // Covered, it leaves the screen reader tree so only the page on top is read.
+            Box(
+                Modifier.fillMaxSize()
+                    .then(if (mode == NowPlayingMode.Player) Modifier else Modifier.clearAndSetSemantics {})
+                    .graphicsLayer {
+                        val scale = 1f - UnderScale * covered()
+                        scaleX = scale
+                        scaleY = scale
+                    },
+            ) {
+                BlurBackdrop(backdropArt, palette, Modifier.matchParentSize())
+                PlayerBody(
+                    controller = controller,
+                    track = track,
+                    onOpenLyrics = { mode = NowPlayingMode.Lyrics },
+                    onOpenQueue = { mode = NowPlayingMode.Queue },
+                )
+            }
+            // Shade over the resting player while a page covers it; it lifts as the page slides away.
+            Box(Modifier.fillMaxSize().graphicsLayer { alpha = UnderDim * covered() }.background(Color.Black))
+            // Lyrics and queue are stacked on the player: each is opaque over it with its own
+            // blurred backdrop, and only the page on top moves when pulled down, so the player
+            // page is what appears beneath the finger. Going to a page by a tap fades it in
+            // with a small rise. Coming back by Back or the close button fades out the last
+            // picture of the page over the player easing forward; the picture takes no input,
+            // so the player is live again at once.
             AnimatedContent(
                 targetState = mode,
                 modifier = Modifier.fillMaxSize(),
-                transitionSpec = { CodaMotion.modeTransform() },
-                label = "npMode",
+                transitionSpec = {
+                    (fadeIn(tween(CodaMotion.NORMAL, delayMillis = 40, easing = CodaMotion.Ease)) +
+                        slideInVertically(tween(CodaMotion.SLOW, easing = CodaMotion.Ease)) { it / 44 })
+                        .togetherWith(ExitTransition.None)
+                },
+                label = "npTopPage",
             ) { current ->
-                when (current) {
-                    NowPlayingMode.Player -> PlayerBody(
-                        controller = controller,
-                        track = track,
-                        onOpenLyrics = { mode = NowPlayingMode.Lyrics },
-                        onOpenQueue = { mode = NowPlayingMode.Queue },
-                    )
-                    NowPlayingMode.Lyrics -> LyricsBody(
-                        controller = controller,
-                        track = track,
-                        coverArt = coverArt,
-                        onBack = { mode = NowPlayingMode.Player },
-                        onAtTop = { contentTop = it },
-                    )
-                    NowPlayingMode.Queue -> QueueBody(
-                        controller = controller,
-                        onClose = { mode = NowPlayingMode.Player },
-                        onAtTop = { contentTop = it },
-                    )
+                val live = current == mode
+                if (current != NowPlayingMode.Player && (live || !swipedAway)) {
+                    // The page's own fade: 1 while it sits on top, 0 once it has faded out.
+                    val pictureAlpha = transition.animateFloat(
+                        transitionSpec = { tween(CodaMotion.QUICK, easing = CodaMotion.Leave) },
+                        label = "npPageFade",
+                    ) { state -> if (state == EnterExitState.Visible) 1f else 0f }
+                    if (live) {
+                        TopPage(
+                            pull = pagePull,
+                            closeAtPx = closeAt,
+                            modifier = Modifier.drawWithContent {
+                                // Keep the last picture of the page for its fade-out.
+                                pagePicture.record { this@drawWithContent.drawContent() }
+                                drawLayer(pagePicture)
+                            },
+                        ) {
+                            BlurBackdrop(backdropArt, palette, Modifier.matchParentSize())
+                            if (current == NowPlayingMode.Lyrics) {
+                                LyricsBody(
+                                    controller = controller,
+                                    track = track,
+                                    coverArt = coverArt,
+                                    onBack = { mode = NowPlayingMode.Player },
+                                    onAtTop = { contentTop = it },
+                                )
+                            } else {
+                                QueueBody(
+                                    controller = controller,
+                                    onClose = { mode = NowPlayingMode.Player },
+                                    onAtTop = { contentTop = it },
+                                )
+                            }
+                        }
+                    } else {
+                        // Leaving: the page no longer takes taps or screen readers; its last
+                        // picture fades out while the player beneath comes forward.
+                        Box(
+                            Modifier.fillMaxSize()
+                                .graphicsLayer { alpha = pictureAlpha.value }
+                                .drawWithContent { drawLayer(pagePicture) },
+                        )
+                    }
                 }
             }
         }
     }
+}
+
+/**
+ * A page stacked on top of the player page (lyrics or queue). It carries its own blurred
+ * backdrop so it is opaque over the player. Its [pull] moves it down over the player
+ * beneath: soft top corners and a soft shadow grow in as it leaves its rest place, and
+ * the page keeps taps and drags on its area from reaching the player controls underneath.
+ */
+@Composable
+private fun TopPage(pull: DragMotion, closeAtPx: Float, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    val density = LocalDensity.current
+    val cornerPx = with(density) { 28.dp.toPx() }
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .graphicsLayer {
+                val y = pull.value
+                translationY = y
+                val travel = (y / closeAtPx.coerceAtLeast(1f)).coerceIn(0f, 1f)
+                shape = RoundedCornerShape(cornerPx * travel)
+                clip = y > 0.5f
+                shadowElevation = cornerPx * 0.8f * travel
+            }
+            // The page on top keeps taps and drags from reaching the player controls beneath.
+            // It only watches the events; its own content handles them as usual.
+            .pointerInput(Unit) {
+                awaitPointerEventScope {
+                    while (true) awaitPointerEvent()
+                }
+            },
+        content = { content() },
+    )
 }
 
 /**
@@ -1052,10 +1213,20 @@ private fun LyricsBody(controller: CodaController, track: Track, coverArt: Image
     val liked = track.id in controller.liked
     var lyrics by remember(track.id) { mutableStateOf<Lyrics?>(null) }
     var loaded by remember(track.id) { mutableStateOf(false) }
+    // The loading line only shows when a slow read leaves the page empty for a moment:
+    // local lyrics load in a frame or two, so most opens go straight to the lines.
+    var slowLoad by remember(track.id) { mutableStateOf(false) }
     LaunchedEffect(track.id) {
         loaded = false
+        slowLoad = false
         lyrics = LyricsSource.load(controller.context, track)
         loaded = true
+    }
+    LaunchedEffect(track.id, loaded) {
+        if (!loaded) {
+            delay(160)
+            slowLoad = true
+        }
     }
     val current = lyrics
     val syncedState = rememberLazyListState()
@@ -1090,7 +1261,13 @@ private fun LyricsBody(controller: CodaController, track: Track, coverArt: Image
             ) {
                 when {
                     current == null && !loaded -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        CodaText("Loading lyrics…", style = CodaType.Body, color = Color.White.copy(alpha = 0.6f))
+                        AnimatedVisibility(
+                            visible = slowLoad,
+                            enter = fadeIn(tween(CodaMotion.NORMAL, easing = CodaMotion.Ease)),
+                            exit = fadeOut(tween(CodaMotion.QUICK, easing = CodaMotion.Leave)),
+                        ) {
+                            CodaText("Loading lyrics…", style = CodaType.Body, color = Color.White.copy(alpha = 0.6f))
+                        }
                     }
                     current == null || current.lines.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                         CodaText("No lyrics for this song", style = CodaType.CardTitle, color = Color.White.copy(alpha = 0.75f))
@@ -1223,11 +1400,20 @@ private fun SyncedLyrics(
     // Only the active line index is state here, so the page redraws when the line changes, not on every tick.
     val activeState = remember(lines, player) { derivedStateOf { LyricsParser.activeLineIndex(lines, player.positionMs) } }
     val active = activeState.value
+    // The first time the lines are placed, the list is put straight at the line being sung
+    // while the page is still fading in, so it never scrolls into view. Later line changes
+    // glide.
+    var firstPlace by remember(lines) { mutableStateOf(true) }
     LaunchedEffect(active) {
         if (active != null && lines.isNotEmpty()) {
             // Keep the line being sung in the upper part of the page, with the next lines in view below it.
             val target = (active - if (compact) 1 else 2).coerceIn(0, lines.size - 1)
-            state.animateScrollToItem(target)
+            if (firstPlace) {
+                firstPlace = false
+                state.scrollToItem(target)
+            } else {
+                state.animateScrollToItem(target)
+            }
         }
     }
     LazyColumn(

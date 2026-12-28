@@ -16,6 +16,17 @@ data class ChangelogVersion(
 /** The changelog shown in the app. The UI uses translated resources for the bullets. */
 val APP_CHANGELOG: List<ChangelogVersion> = listOf(
     ChangelogVersion(
+        version = "1.3",
+        date = "2026-12-28",
+        highlights = listOf(
+            "A new Now Playing widget in four sizes, filled with the song's cover and controls that change as you resize it.",
+            "In-app updates: read what a new version brings, then download and install it without opening GitHub.",
+            "A What's new sheet after each update shows what changed.",
+            "Smoother motion across the app, with fewer jumps and a calmer welcome tour.",
+            "Queue and lyrics now slide down to the Now Playing screen when you swipe down.",
+        ),
+    ),
+    ChangelogVersion(
         version = "1.2",
         date = "2026-12-28",
         highlights = listOf(
