@@ -6,12 +6,14 @@ import android.os.SystemClock
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
@@ -27,6 +29,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.printToString
 import androidx.compose.ui.test.swipe
 import androidx.compose.ui.test.swipeDown
+import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.rule.GrantPermissionRule
@@ -235,7 +238,7 @@ class CodaUiFlowTest {
         // Playing music keeps the progress loop running, which keeps Compose busy
         // under the automatic test clock. Drive the frames by hand in this test.
         rule.mainClock.autoAdvance = false
-        val (first, second) = firstTwoSongs()
+        val (first, second) = firstSongs(2)
 
         // Play the whole library from Library > Songs and open the player from the pill.
         pumpPlayLibrarySongs()
@@ -279,7 +282,7 @@ class CodaUiFlowTest {
         // Playing music keeps the progress loop running, which keeps Compose busy
         // under the automatic test clock. Drive the frames by hand in this test.
         rule.mainClock.autoAdvance = false
-        val (first, second) = firstTwoSongs()
+        val (first, second) = firstSongs(2)
 
         // Play the whole library from Library > Songs; the pill shows the playing song.
         pumpPlayLibrarySongs()
@@ -319,6 +322,120 @@ class CodaUiFlowTest {
         pumpOpenThePlayer()
         pumpSetTransport(savedShuffle, savedRepeat)
         pumpCloseThePlayer()
+    }
+
+    @Test
+    fun nowPlayingCoverFlingCommitsBySpeed() {
+        // Playing music keeps the progress loop running, which keeps Compose busy
+        // under the automatic test clock. Drive the frames by hand in this test.
+        rule.mainClock.autoAdvance = false
+        val (first, second) = firstSongs(2)
+
+        pumpPlayLibrarySongs()
+        pumpOpenThePlayer()
+        val savedShuffle = transportToggle(shuffleToggle)
+        val savedRepeat = transportToggle(repeatToggle)
+        pumpSetTransport(SHUFFLE_OFF, REPEAT_OFF)
+        assertNowPlayingSong(first, second)
+
+        // A quick, short fling left: the finger moves 0.17 of the screen width (about 61 dp
+        // on a 360 dp screen, under the 87 dp commit point) in 70 ms, about 870 dp/s. That
+        // is over the 480 dp/s fling speed, so only the speed carries the next song in.
+        dragCover(from = 0.50f, to = 0.33f, durationMillis = 70)
+        pumpWaitForSong(second)
+        assertNowPlayingSong(second, first)
+
+        // Put the toggles back, close the player, and pause from the mini player.
+        pumpSetTransport(savedShuffle, savedRepeat)
+        pumpCloseThePlayer()
+        pumpPauseFromThePill()
+    }
+
+    @Test
+    fun miniPlayerPillFlingCommitsBySpeed() {
+        // Playing music keeps the progress loop running, which keeps Compose busy
+        // under the automatic test clock. Drive the frames by hand in this test.
+        rule.mainClock.autoAdvance = false
+        val (first, second) = firstSongs(2)
+
+        // Play the whole library from Library > Songs, turn shuffle and repeat off in the
+        // open player, and close it again so the pill is back.
+        pumpPlayLibrarySongs()
+        pumpOpenThePlayer()
+        val savedShuffle = transportToggle(shuffleToggle)
+        val savedRepeat = transportToggle(repeatToggle)
+        pumpSetTransport(SHUFFLE_OFF, REPEAT_OFF)
+        pumpCloseThePlayer()
+        assertPillShows(first, second)
+
+        // A quick, short fling left on the pill: the finger moves 0.16 of the pill width
+        // (about 54 dp on a 360 dp screen, under the 67 dp commit point of the pill's
+        // content window) in 70 ms, about 770 dp/s. That is over the 480 dp/s fling speed,
+        // so only the speed carries the next song in.
+        dragPill(from = 0.42f, to = 0.26f, durationMillis = 70)
+        pumpWaitForPillSong(second)
+        assertPillShows(second, first)
+
+        // Pause from the pill, then put the toggles back through the open player.
+        pumpPauseFromThePill()
+        pumpOpenThePlayer()
+        pumpSetTransport(savedShuffle, savedRepeat)
+        pumpCloseThePlayer()
+    }
+
+    @Test
+    fun nextButtonSlidesTheSongInFromTheSideItComesFrom() {
+        // Playing music keeps the progress loop running, which keeps Compose busy
+        // under the automatic test clock. Drive the frames by hand in this test.
+        rule.mainClock.autoAdvance = false
+        val (first, second, third) = firstSongs(3)
+        val minShift = with(rule.density) { MIN_SLIDE_SHIFT.toPx() }
+
+        // Play the whole library from Library > Songs and open the player from the pill.
+        pumpPlayLibrarySongs()
+        pumpOpenThePlayer()
+        val savedShuffle = transportToggle(shuffleToggle)
+        val savedRepeat = transportToggle(repeatToggle)
+        pumpSetTransport(SHUFFLE_OFF, REPEAT_OFF)
+        assertNowPlayingSong(first, second)
+
+        // The next song waits on the right of the first song, so the Next button slides it
+        // in from the right: its title starts a title window to the right of the resting
+        // place, moves left frame by frame, and lands where the first title was. The cover
+        // rides the same slide offset as the title.
+        val restLeft = nowPlayingTitle(first.title).positionInRoot.x
+        pumpClick(descIs("Next song"))
+        val startLeft = nowPlayingTitle(second.title).positionInRoot.x
+        assertTrue("The title should start right of its resting place, but moved ${startLeft - restLeft} px", startLeft - restLeft > minShift)
+        pump(4)
+        val midLeft = nowPlayingTitle(second.title).positionInRoot.x
+        pump(SLIDE_FRAMES) // the entrance slide takes 260 ms
+        val endLeft = nowPlayingTitle(second.title).positionInRoot.x
+        assertTrue("The title should move left in steps ($startLeft, $midLeft, $endLeft)", midLeft <= startLeft && midLeft >= endLeft)
+        assertEquals("The title should land at the resting place", restLeft, endLeft, 0.5f)
+        assertNowPlayingSong(second, first)
+
+        // The same on the pill: the pill's buttons stay still and the song inside it slides
+        // in from the right when Next is tapped there.
+        pumpCloseThePlayer()
+        assertPillShows(second, first)
+        val pillRestLeft = pillTitle(second.title).positionInRoot.x
+        pumpClick(descIs("Next song"))
+        val pillStartLeft = pillTitle(third.title).positionInRoot.x
+        assertTrue("The pill title should start right of its resting place, but moved ${pillStartLeft - pillRestLeft} px", pillStartLeft - pillRestLeft > minShift)
+        pump(4)
+        val pillMidLeft = pillTitle(third.title).positionInRoot.x
+        pump(SLIDE_FRAMES)
+        val pillEndLeft = pillTitle(third.title).positionInRoot.x
+        assertTrue("The pill title should move left in steps ($pillStartLeft, $pillMidLeft, $pillEndLeft)", pillMidLeft <= pillStartLeft && pillMidLeft >= pillEndLeft)
+        assertEquals("The pill title should land at the resting place", pillRestLeft, pillEndLeft, 0.5f)
+        assertPillShows(third, second)
+
+        // Put the toggles back through the open player, then pause from the pill.
+        pumpOpenThePlayer()
+        pumpSetTransport(savedShuffle, savedRepeat)
+        pumpCloseThePlayer()
+        pumpPauseFromThePill()
     }
 
     @Test
@@ -487,13 +604,15 @@ class CodaUiFlowTest {
     // --- Helpers for the song swipe tests (manual clock) --------------------------
 
     /**
-     * The first two songs of the Library > Songs order (by title). They must have different
-     * titles, so a title check can tell them apart.
+     * The first [count] songs of the Library > Songs order (by title). They need different
+     * titles, so the title checks can tell them apart.
      */
-    private fun firstTwoSongs(): Pair<Track, Track> {
-        val songs = sortTracks(LibraryCache.tracks, SortOrder.Title)
-        assertTrue("This test needs two songs with different titles", songs.size >= 2 && songs[0].title != songs[1].title)
-        return songs[0] to songs[1]
+    private fun firstSongs(count: Int): List<Track> {
+        // The app shell loads the library again for each new activity: wait until it is in.
+        pumpUntil(WAIT) { LibraryCache.tracks.size >= count }
+        val songs = sortTracks(LibraryCache.tracks, SortOrder.Title).take(count)
+        assertTrue("This test needs $count songs with different titles", songs.size == count && songs.map { it.title }.distinct().size == count)
+        return songs
     }
 
     /** Opens Library > Songs, plays the whole list, and waits for the mini player pill to rest. */
@@ -584,6 +703,14 @@ class CodaUiFlowTest {
         assertFalse("The mini player should not show \"${other.title}\", but shows $texts", other.title in texts)
     }
 
+    /** The title on Now Playing. [SemanticsNode.positionInRoot] follows the slide; the bounds are clipped by its window. */
+    private fun nowPlayingTitle(title: String): SemanticsNode =
+        rule.onNode(textIs(title) and notClickable).fetchSemanticsNode()
+
+    /** The title inside the mini player pill: the pill stays still and the song inside it slides. */
+    private fun pillTitle(title: String): SemanticsNode =
+        rule.onNode(textIs(title) and hasAnyAncestor(opensThePlayer), useUnmergedTree = true).fetchSemanticsNode()
+
     /** Pumps frames until Now Playing shows [track]'s title. */
     private fun pumpWaitForSong(track: Track) {
         pumpUntil(WAIT) { count(textIs(track.title) and notClickable) == 1 }
@@ -616,6 +743,12 @@ class CodaUiFlowTest {
 
         /** Frames to pump after a short or an empty-side drag: 480 ms, enough to settle the spring back. */
         const val SETTLED = 30
+
+        /** Frames to pump for the 260 ms entrance slide to finish: 384 ms. */
+        const val SLIDE_FRAMES = 24
+
+        /** How far a sliding song must start beside its resting place, at least, to count as slid in from the side. */
+        val MIN_SLIDE_SHIFT = 24.dp
 
         /** Shuffle and repeat off: the first song of the queue has no song before it. */
         val SHUFFLE_OFF = "Shuffle" to ToggleableState.Off
