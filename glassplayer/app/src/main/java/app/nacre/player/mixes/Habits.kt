@@ -29,6 +29,8 @@ import kotlin.random.Random
  *   or a fresh pick from an artist you like.
  * - [onRepeatTracks], [backInRotationTracks], [lovedTracks],
  *   [freshPickTracks] and [recommendedMix] feed the other mixes.
+ * - [forgottenFavourites] picks the Home "Forgotten Favourites" shelf: old
+ *   favourites that have not been played for a long time, shown now and then.
  * - [tasteStation] shuffles the library with weights from the profile, so
  *   loved songs come up more often while every song can still play.
  * - [affinityBonus] adds the profile's small bonus to similar songs, Keep
@@ -490,6 +492,167 @@ fun freshPickTracks(
         if (used.add(track.id)) picked += track
     }
     return spreadByArtist(picked.take(limit))
+}
+
+// --- Forgotten Favourites -------------------------------------------------------
+
+/** Days without a play after which a favourite counts as forgotten. */
+const val FORGOTTEN_FAVOURITE_DAYS = 30
+
+/** The most songs Forgotten Favourites looks at before it groups them into cards. */
+const val FORGOTTEN_SONG_POOL = 32
+
+/** Forgotten Favourites shows on one day out of every this many days, not every day. */
+const val FORGOTTEN_FEATURE_PERIOD_DAYS = 3
+
+/** The fewest cards the Forgotten Favourites shelf needs before it shows up. */
+const val FORGOTTEN_MIN_CARDS = 3
+
+/** The most cards the Forgotten Favourites shelf holds. */
+const val FORGOTTEN_CARDS_LIMIT = 8
+
+/** Forgotten songs of one album that turn the album into a single album card. */
+const val FORGOTTEN_ALBUM_MIN_SONGS = 2
+
+/** The most songs one album card stands for. */
+const val FORGOTTEN_ALBUM_MAX_SONGS = 4
+
+/** One card of the Home "Forgotten Favourites" shelf: a song or an album old favourites come from. */
+sealed interface ForgottenPick {
+    /** Stable key for lists. */
+    val key: String
+
+    /** The songs the card stands for, best first. */
+    val tracks: List<Track>
+
+    data class Song(val track: Track, val score: Double) : ForgottenPick {
+        override val key: String get() = "forgotten-song-${track.id}"
+        override val tracks: List<Track> get() = listOf(track)
+    }
+
+    data class Album(val title: String, val artist: String, val cover: Track, val songs: List<Track>, val score: Double) : ForgottenPick {
+        override val key: String get() = "forgotten-album-${mixAlbumKey(title)}"
+        override val tracks: List<Track> get() = songs
+    }
+}
+
+/**
+ * True on the days the Forgotten Favourites shelf is due: one day out of every
+ * [FORGOTTEN_FEATURE_PERIOD_DAYS], so it turns up now and then instead of every
+ * day. [nowSec] is a Unix time in seconds.
+ */
+fun showsForgottenFavourites(nowSec: Long): Boolean =
+    Math.floorMod(nowSec, FORGOTTEN_FEATURE_PERIOD_DAYS * DAY_SEC) < DAY_SEC
+
+/**
+ * The songs the listener used to love and has not played for a long time, best
+ * first. A song counts when it has not been played for at least
+ * [FORGOTTEN_FAVOURITE_DAYS] days, was a favourite (liked, finished at least
+ * twice, or played four times or more), still has a positive affinity and has
+ * fewer skips than plays and completions together. Its score is how much it
+ * was loved (completions, plays and the like bonus, minus skips) times how
+ * long it has been away. Excluded songs and albums stay out; the order is
+ * spread by artist.
+ */
+fun forgottenFavouriteSongs(
+    tracks: List<Track>,
+    stats: ListeningStats,
+    likedIds: Set<Long> = emptySet(),
+    exclusions: MixExclusions = MixExclusions(),
+    nowSec: Long = System.currentTimeMillis() / 1000L,
+    limit: Int = FORGOTTEN_SONG_POOL,
+): List<Pair<Track, Double>> {
+    if (limit <= 0) return emptyList()
+    val pool = availableForMixes(tracks, exclusions)
+    if (pool.isEmpty()) return emptyList()
+    val profile = tasteProfile(tracks, stats, likedIds, nowSec)
+    val scored = ArrayList<Pair<Track, Double>>()
+    for (track in pool) {
+        val stat = stats.tracks[track.id] ?: continue
+        val taste = profile.tasteOf(track.id) ?: continue
+        val days = taste.daysSincePlay ?: continue
+        if (days < FORGOTTEN_FAVOURITE_DAYS) continue
+        if (taste.recentPlays > 0) continue
+        val plays = stat.plays.coerceAtLeast(0)
+        val completions = stat.completions.coerceAtLeast(0)
+        val skips = stat.skips.coerceAtLeast(0)
+        val favourite = taste.liked || completions >= 2 || plays >= 4
+        if (!favourite) continue
+        if (taste.affinity <= 0.0) continue
+        if (skips * 2 >= plays + completions) continue
+        val loved = completions * 1.0 + plays * 0.4 - skips * 0.5 + (if (taste.liked) LIKE_AFFINITY else 0.0)
+        if (loved <= 0.0) continue
+        val score = loved * (1.0 + days / 30.0)
+        scored += track to score
+    }
+    if (scored.isEmpty()) return emptyList()
+    val scoreById = scored.associate { (track, score) -> track.id to score }
+    val ranked = scored
+        .sortedWith(
+            compareByDescending<Pair<Track, Double>> { it.second }
+                .thenBy(String.CASE_INSENSITIVE_ORDER) { it.first.title }
+                .thenBy { it.first.id },
+        )
+        .map { it.first }
+    return spreadByArtist(ranked).take(limit).map { track -> track to scoreById.getValue(track.id) }
+}
+
+/**
+ * The Home "Forgotten Favourites" shelf, as cards: songs the listener used to
+ * love and has not played for a long time. When at least
+ * [FORGOTTEN_ALBUM_MIN_SONGS] picks come from the same album they turn into one
+ * album card (holding up to [FORGOTTEN_ALBUM_MAX_SONGS] of its songs), placed
+ * where its best song sits; the other picks stay song cards. Up to [limit]
+ * cards. The shelf is due only on the days of [showsForgottenFavourites], and
+ * it stays away when fewer than [FORGOTTEN_MIN_CARDS] cards come together.
+ */
+fun forgottenFavourites(
+    tracks: List<Track>,
+    stats: ListeningStats,
+    likedIds: Set<Long> = emptySet(),
+    exclusions: MixExclusions = MixExclusions(),
+    nowSec: Long = System.currentTimeMillis() / 1000L,
+    limit: Int = FORGOTTEN_CARDS_LIMIT,
+): List<ForgottenPick> {
+    if (limit <= 0 || !showsForgottenFavourites(nowSec)) return emptyList()
+    val songs = forgottenFavouriteSongs(
+        tracks = tracks,
+        stats = stats,
+        likedIds = likedIds,
+        exclusions = exclusions,
+        nowSec = nowSec,
+        limit = maxOf(FORGOTTEN_SONG_POOL, limit * FORGOTTEN_ALBUM_MAX_SONGS),
+    )
+    if (songs.isEmpty()) return emptyList()
+    // Albums with enough forgotten songs become one card each.
+    val groups = songs
+        .filter { mixAlbumKey(it.first.album).isNotEmpty() }
+        .groupBy { mixAlbumKey(it.first.album) }
+    val albumCards = HashMap<String, ForgottenPick.Album>()
+    for ((album, list) in groups) {
+        if (list.size < FORGOTTEN_ALBUM_MIN_SONGS) continue
+        val top = list.first()
+        albumCards[album] = ForgottenPick.Album(
+            title = top.first.album.trim(),
+            artist = top.first.artist.trim(),
+            cover = top.first,
+            songs = list.take(FORGOTTEN_ALBUM_MAX_SONGS).map { it.first },
+            score = top.second,
+        )
+    }
+    val cards = ArrayList<ForgottenPick>()
+    val placed = HashSet<String>()
+    for ((track, score) in songs) {
+        if (cards.size >= limit) break
+        val album = mixAlbumKey(track.album)
+        val card = albumCards[album]
+        if (card != null) {
+            if (placed.add(album)) cards += card
+        } else {
+            cards += ForgottenPick.Song(track, score)
+        }
+    }
+    return if (cards.size >= FORGOTTEN_MIN_CARDS) cards else emptyList()
 }
 
 /** The weight of one song in [tasteStation]: loved songs weigh more, skipped songs less, everything stays possible. */

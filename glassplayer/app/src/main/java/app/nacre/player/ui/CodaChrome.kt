@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -32,11 +33,13 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import app.nacre.player.artwork.ArtworkLoader
 import app.nacre.player.data.Track
 import app.nacre.player.library.formatTime
 import app.nacre.player.player.PlayerController
@@ -52,6 +55,8 @@ import app.nacre.player.ui.glass.grainOverlay
 import app.nacre.player.ui.glass.rememberGrain
 import app.nacre.player.ui.theme.CodaTheme
 import app.nacre.player.ui.theme.CodaType
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /** The three bottom tabs. */
 enum class CodaTab(val label: String, val icon: ImageVector) {
@@ -77,7 +82,9 @@ fun chromeClearance(hasMiniPlayer: Boolean): Dp = (if (hasMiniPlayer) 160.dp els
 
 /**
  * One song row: optional rank number or cover, title, "artist - album" line and
- * the duration. Used by the home lists, collection pages and search results.
+ * the duration. A press and hold on the row opens the song's options menu (the
+ * same one [onMore] opens), so no ellipsis button is needed. Used by the home
+ * lists, collection pages and search results.
  */
 @Composable
 fun TrackRow(
@@ -96,7 +103,7 @@ fun TrackRow(
     val artSize = if (dense) 44.dp else 48.dp
     val art = if (showArtwork) rememberTrackArt(track, 160) else null
     Row(
-        modifier = modifier.fillMaxWidth().height(rowHeight).tap(onClick).padding(horizontal = 12.dp),
+        modifier = modifier.fillMaxWidth().height(rowHeight).tap(onClick, onLongClick = onMore).padding(horizontal = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -125,14 +132,7 @@ fun TrackRow(
             val sub = subtitle ?: trackSubtitle(track)
             if (sub.isNotEmpty()) CodaText(sub, style = CodaType.Secondary, color = colors.textSecondary, maxLines = 1)
         }
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-            if (onMore != null) {
-                Box(Modifier.size(30.dp).clip(CircleShape).tap(onMore), contentAlignment = Alignment.Center) {
-                    CodaIcon(CodaIcons.More, colors.textSecondary, size = 18.dp, contentDescription = "More options")
-                }
-            }
-            CodaText(formatTime(track.durationMs), style = CodaType.Secondary, color = colors.textSecondary, maxLines = 1)
-        }
+        CodaText(formatTime(track.durationMs), style = CodaType.Secondary, color = colors.textSecondary, maxLines = 1)
     }
 }
 
@@ -156,6 +156,16 @@ fun MiniPlayer(player: PlayerController, track: Track, onOpen: () -> Unit, modif
     // The cover and text slide together inside the pill; the glass and the two
     // controls stay in place.
     val swipe = rememberSongSwipe(player, track.id, SongSlidePart.Pill)
+    // Warm the cover of this song and of the songs on either side, so a swipe or a skip
+    // shows the real cover at once instead of a placeholder.
+    val context = LocalContext.current
+    val nextTrack = swipe.next
+    val prevTrack = swipe.prev
+    LaunchedEffect(track.id, nextTrack?.id, prevTrack?.id, nextTrack?.fileModifiedSec, prevTrack?.fileModifiedSec) {
+        withContext(Dispatchers.IO) {
+            listOfNotNull(track, nextTrack, prevTrack).forEach { other -> ArtworkLoader.preloadBitmap(context, other, 128) }
+        }
+    }
     // Same height as the tab bar, with the cover inset equally from the top and bottom
     // and clear of the pill's curve: a 46 dp cover in a 62 dp pill, 8 dp from each edge.
     Box(

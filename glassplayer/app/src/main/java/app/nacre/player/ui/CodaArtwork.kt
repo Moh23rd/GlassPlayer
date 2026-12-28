@@ -63,19 +63,27 @@ fun placeholderBrush(seed: String): Brush {
     return Brush.linearGradient(listOf(a, b))
 }
 
-/** Loads the cover of [track] (embedded, folder or artist image) off the main thread. */
+/**
+ * Loads the cover of [track] (embedded, folder or artist image). A cover already
+ * decoded in memory is there on the first frame, so a song change never flashes
+ * the placeholder before the real picture; any other cover is read off the main
+ * thread.
+ */
 @Composable
 fun rememberTrackArt(track: Track?, maxSizePx: Int = 512): ImageBitmap? {
     val context = LocalContext.current
     val uri = track?.uri
     val modified = track?.fileModifiedSec ?: 0L
-    var art by remember(uri, modified, maxSizePx) { mutableStateOf<ImageBitmap?>(null) }
+    var art by remember(uri, modified, maxSizePx) {
+        mutableStateOf(track?.let { ArtworkLoader.peekBitmap(it, maxSizePx)?.asImageBitmap() })
+    }
     LaunchedEffect(uri, modified, maxSizePx) {
         val current = track
         if (current == null) {
             art = null
             return@LaunchedEffect
         }
+        if (art != null) return@LaunchedEffect
         val loaded = withContext(Dispatchers.IO) { ArtworkLoader.loadBitmap(context, current, maxSizePx) }
         art = loaded?.asImageBitmap()
     }
@@ -240,16 +248,21 @@ fun paletteFromBitmap(bitmap: Bitmap): ArtPalette {
 
 /**
  * Fades from 0 to 1 each time [key] changes to a non-null value, so a cover read from
- * the phone eases in over its placeholder instead of popping in. Read it inside a
- * graphicsLayer so the fade is drawn by the GPU without recomposing.
+ * the phone eases in over its placeholder instead of popping in. With [instant] the
+ * picture is already there and shows at once. Read it inside a graphicsLayer so the
+ * fade is drawn by the GPU without recomposing.
  */
 @Composable
-private fun rememberArtFade(key: Any?, durationMs: Int = CodaMotion.NORMAL): () -> Float {
-    val fade = remember { Animatable(0f) }
+private fun rememberArtFade(key: Any?, durationMs: Int = CodaMotion.NORMAL, instant: Boolean = false): () -> Float {
+    val fade = remember { Animatable(if (instant) 1f else 0f) }
     LaunchedEffect(key) {
         if (key != null) {
-            fade.snapTo(0f)
-            fade.animateTo(1f, tween(durationMs, easing = CodaMotion.Ease))
+            if (instant) {
+                fade.snapTo(1f)
+            } else {
+                fade.snapTo(0f)
+                fade.animateTo(1f, tween(durationMs, easing = CodaMotion.Ease))
+            }
         }
     }
     return { fade.value }
@@ -267,12 +280,15 @@ fun ArtworkImage(
     glyphColor: Color = Color.White.copy(alpha = 0.9f),
     glyphSize: Dp = 22.dp,
 ) {
+    // A cover that is already there for the first frame (one held in memory) shows at once;
+    // a cover that arrives later fades in over the placeholder.
+    val artAtStart = remember { art != null }
     Box(modifier.clip(shape).background(placeholderBrush(seed)), contentAlignment = Alignment.Center) {
         // The glyph sits under the cover: it shows while there is no art, and the cover
-        // fades in over it as soon as the phone has read the picture.
+        // eases in over it as soon as the phone has read the picture.
         if (glyph != null) CodaIcon(glyph, glyphColor, size = glyphSize)
         if (art != null) {
-            val fade = rememberArtFade(art)
+            val fade = rememberArtFade(art, instant = artAtStart)
             Image(
                 bitmap = art,
                 contentDescription = null,

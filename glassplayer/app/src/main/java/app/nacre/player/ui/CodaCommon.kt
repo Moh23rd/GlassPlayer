@@ -172,7 +172,12 @@ fun PlaylistCover(
     }
 }
 
-/** Round avatar: the listener's profile photo when one is set, else the accent gradient with a music note. */
+/**
+ * Round avatar: the listener's profile photo when one is set, else the default
+ * character profile (a white person silhouette on the accent gradient circle).
+ * The silhouette fills the circle and is clipped by it, so it reads as a profile
+ * picture at every size from the 24 dp playlist line up to the 96 dp profile sheet.
+ */
 @Composable
 fun ProfileAvatar(size: Dp = 56.dp, modifier: Modifier = Modifier) {
     val colors = CodaTheme.colors
@@ -191,7 +196,7 @@ fun ProfileAvatar(size: Dp = 56.dp, modifier: Modifier = Modifier) {
                 contentScale = ContentScale.Crop,
             )
         } else {
-            CodaIcon(CodaIcons.MusicNote, Color.White, size = size * 0.45f)
+            CodaIcon(CodaIcons.UserFill, Color.White.copy(alpha = 0.92f), size = size)
         }
     }
 }

@@ -43,6 +43,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.semantics
@@ -174,6 +175,8 @@ class CodaController(
     var detailStack by mutableStateOf<List<CodaDetail>>(emptyList())
     /** The page on screen, or null when a tab is showing. */
     val detail: CodaDetail? get() = detailStack.lastOrNull()
+    /** Layers (Search, Settings, Now Playing) that hid when a page opened from them: Back returns to them. */
+    private var returnLayers by mutableStateOf<List<ReturnLayer>>(emptyList())
     var showSearch by mutableStateOf(false)
     var showSettings by mutableStateOf(false)
     var showNowPlaying by mutableStateOf(false)
@@ -305,19 +308,50 @@ class CodaController(
     }
 
     fun open(route: CodaDetail) {
+        // A page opened from Search, Settings or Now Playing keeps that layer for Back,
+        // and remembers how deep the page stack was, so Back comes home to it.
+        val overlay = when {
+            showSettings -> CodaOverlay.Settings
+            showSearch -> CodaOverlay.Search
+            showNowPlaying -> CodaOverlay.NowPlaying
+            else -> null
+        }
+        if (overlay != null) {
+            returnLayers = returnLayers + ReturnLayer(overlay, detailStack.size)
+            showSearch = false
+            showSettings = false
+            showNowPlaying = false
+            detailStack = detailStack + route
+            return
+        }
         showSearch = false
         showSettings = false
         if (detailStack.lastOrNull() != route) detailStack = detailStack + route
     }
 
-    /** Leaves the top page and returns to the one below it, or to the tab when it was the last. */
+    /** Leaves the top page and returns to the one below it, the layer it was opened from, or the tab. */
     fun backDetail() {
-        if (detailStack.isNotEmpty()) detailStack = detailStack.dropLast(1)
+        if (detailStack.isEmpty()) return
+        val next = detailStack.dropLast(1)
+        detailStack = next
+        val top = returnLayers.lastOrNull()
+        if (top != null && top.depth == next.size) {
+            returnLayers = returnLayers.dropLast(1)
+            showOverlay(top.overlay)
+        }
+    }
+
+    /** Shows [overlay] and hides the other layers. */
+    private fun showOverlay(overlay: CodaOverlay) {
+        showSearch = overlay == CodaOverlay.Search
+        showSettings = overlay == CodaOverlay.Settings
+        showNowPlaying = overlay == CodaOverlay.NowPlaying
     }
 
     /** Leaves every pushed page and returns to the tab. */
     fun clearDetail() {
         if (detailStack.isNotEmpty()) detailStack = emptyList()
+        if (returnLayers.isNotEmpty()) returnLayers = emptyList()
     }
 
     fun openAlbum(track: Track) {
@@ -339,7 +373,7 @@ class CodaController(
     }
 
     fun canGoBack(): Boolean =
-        sheet != null || showNowPlaying || showSettings || showSearch || detailStack.isNotEmpty() || tab != CodaTab.Home
+        sheet != null || showNowPlaying || showSettings || showSearch || detailStack.isNotEmpty() || returnLayers.isNotEmpty() || tab != CodaTab.Home
 
     fun back() {
         when {
@@ -348,6 +382,11 @@ class CodaController(
             showSettings -> showSettings = false
             showSearch -> showSearch = false
             detailStack.isNotEmpty() -> backDetail()
+            returnLayers.isNotEmpty() -> {
+                val top = returnLayers.last()
+                returnLayers = returnLayers.dropLast(1)
+                showOverlay(top.overlay)
+            }
             tab != CodaTab.Home -> tab = CodaTab.Home
         }
     }
@@ -363,6 +402,12 @@ class CodaController(
         return created
     }
 }
+
+/** A full-screen layer over the pages that a pushed page can be opened from. */
+private enum class CodaOverlay { Search, Settings, NowPlaying }
+
+/** A layer that hid when a page opened from it; [depth] is the page stack size it returns at. */
+private data class ReturnLayer(val overlay: CodaOverlay, val depth: Int)
 
 /**
  * The visible page, kept across a screen recreation: a system theme switch, a
@@ -679,6 +724,22 @@ private fun CodaPages(controller: CodaController, player: PlayerController) {
             }
         }
 
+        // Bottom gradient scrim: a clean fade into the page colour under the floating chrome
+        // and the system navigation bar, so scrolled content never runs under the gesture bar.
+        Box(
+            Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .height(44.dp + navigationBarHeight())
+                .background(
+                    Brush.verticalGradient(
+                        0f to colors.background.copy(alpha = 0f),
+                        0.5f to colors.background.copy(alpha = 0.86f),
+                        1f to colors.background,
+                    ),
+                ),
+        )
+
         AnimatedVisibility(
             visible = controller.showSearch,
             enter = CodaMotion.riseEnter(fraction = 20f),
@@ -689,6 +750,22 @@ private fun CodaPages(controller: CodaController, player: PlayerController) {
             enter = CodaMotion.slideInFrom(fraction = 10f),
             exit = CodaMotion.slideOutTo(fraction = 12f),
         ) { SettingsScreen(controller) }
+        // The full-page layers carry the same bottom fade as the tabs.
+        if (controller.showSearch || controller.showSettings) {
+            Box(
+                Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .height(44.dp + navigationBarHeight())
+                    .background(
+                        Brush.verticalGradient(
+                            0f to colors.background.copy(alpha = 0f),
+                            0.5f to colors.background.copy(alpha = 0.86f),
+                            1f to colors.background,
+                        ),
+                    ),
+            )
+        }
 
         // The player sheet runs its own enter and exit motion (slide, rounded top corners,
         // soft shadow), so the visibility wrapper adds no fade or slide of its own.
@@ -725,6 +802,19 @@ private fun SheetLayer(controller: CodaController, modifier: Modifier = Modifier
                 .clickable(remember { MutableInteractionSource() }, indication = null, onClickLabel = closeLabel, onClick = { controller.sheet = null }),
         )
     }
+    // Pull of the grabber on the sheet panel, in px. A sheet closed by its handle is
+    // already below the screen; its pull offset stays until the exit has finished, then
+    // it is cleared for the next sheet.
+    val drag = rememberDragMotion()
+    LaunchedEffect(controller.sheet) {
+        if (controller.sheet == null) {
+            delay(340)
+            if (controller.sheet == null) drag.jumpTo(0f)
+        } else if (drag.value != 0f) {
+            drag.stop()
+            drag.jumpTo(0f)
+        }
+    }
     // Same contentKey: one sheet can hand over to another without a slide.
     // On close, the target is null and the old sheet stays composed for the exit.
     AnimatedContent(
@@ -737,14 +827,14 @@ private fun SheetLayer(controller: CodaController, modifier: Modifier = Modifier
         },
         label = "sheet",
     ) { state ->
-        if (state != null) CodaSheets(controller, state)
+        if (state != null) CodaSheets(controller, state, drag)
     }
 }
 
 /** All modal sheets: track menus, add-to-playlist, new playlist, sleep timer, playlist menu. */
 @Composable
-fun CodaSheets(controller: CodaController, state: CodaSheetState) {
-    CodaSheet {
+fun CodaSheets(controller: CodaController, state: CodaSheetState, drag: DragMotion = rememberDragMotion()) {
+    CodaSheet(drag = drag, onDismiss = { controller.sheet = null }) {
         // One sheet can hand over to another (track menu to add-to-playlist): cross-fade the bodies.
         Crossfade(targetState = state, animationSpec = tween(180, easing = CodaMotion.Ease), label = "sheetBody") { current ->
             Column(Modifier.fillMaxWidth()) { SheetBody(controller, current) }
@@ -793,8 +883,9 @@ private fun SheetBody(controller: CodaController, state: CodaSheetState) {
             }
             SheetAction(CodaIcons.Plus, "Add to playlist") { controller.sheet = CodaSheetState.AddToPlaylist(track) }
             SheetAction(CodaIcons.Moon, "Sleep timer") { controller.sheet = CodaSheetState.SleepTimer }
-            SheetAction(CodaIcons.Album, "Go to album") { controller.sheet = null; controller.showNowPlaying = false; controller.openAlbum(track) }
-            SheetAction(CodaIcons.Artist, "Go to artist") { controller.sheet = null; controller.showNowPlaying = false; controller.openArtist(track) }
+            // open() hides the player and remembers it, so Back from the page returns to the player.
+            SheetAction(CodaIcons.Album, "Go to album") { controller.sheet = null; controller.openAlbum(track) }
+            SheetAction(CodaIcons.Artist, "Go to artist") { controller.sheet = null; controller.openArtist(track) }
             SheetAction(CodaIcons.Pencil, "Edit tags") { controller.sheet = CodaSheetState.TagEditor(track) }
             SheetAction(CodaIcons.Stats, "Song info") { controller.sheet = CodaSheetState.SongInfo(track) }
         }

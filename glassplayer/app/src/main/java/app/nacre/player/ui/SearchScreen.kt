@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -33,6 +34,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.nacre.player.library.DEFAULT_SEARCH_KINDS
@@ -52,6 +54,8 @@ private const val HEADER_EXTRA = 18
 fun SearchScreen(controller: CodaController) {
     val colors = CodaTheme.colors
     val context = controller.context
+    // The typed query lives on the controller, so Back from a result (an album or an artist)
+    // returns to the same results, not to an empty search page.
     var query by remember { mutableStateOf(controller.searchQuery) }
     val fieldFocus = remember { FocusRequester() }
     LaunchedEffect(Unit) { runCatching { fieldFocus.requestFocus() } }
@@ -93,11 +97,12 @@ fun SearchScreen(controller: CodaController) {
                                 trailing = {
                                     CodaText(
                                         "Clear",
-                                        style = CodaType.Secondary,
+                                        style = CodaType.Secondary.copy(fontWeight = FontWeight.Medium),
                                         color = colors.accent,
+                                        // The padding sits inside the tap area, so the small label is easy to hit.
                                         modifier = Modifier.clip(RoundedCornerShape(8.dp)).tap {
                                             runCatching { AppSettings.clearSearchHistory(context) }
-                                        },
+                                        }.padding(horizontal = 6.dp, vertical = 4.dp),
                                     )
                                 },
                             )
@@ -140,29 +145,27 @@ fun SearchScreen(controller: CodaController) {
                             }
                         }
                         if (results.songs.isNotEmpty()) {
-                            item { SectionHeader(title = "Songs") }
-                            item {
-                                Column(Modifier.padding(horizontal = 8.dp)) {
-                                    results.songs.take(20).forEach { track ->
-                                        TrackRow(
-                                            track = track,
-                                            onClick = {
-                                                commit()
-                                                controller.play(track, results.songs)
-                                            },
-                                            isActive = controller.player.currentTrack?.id == track.id,
-                                            onMore = {
-                                                commit()
-                                                controller.sheet = CodaSheetState.TrackMenu(track)
-                                            },
-                                        )
-                                    }
-                                }
+                            item(key = "songs-header") { SectionHeader(title = "Songs") }
+                            // Each song is its own lazy row: a long result list only builds the rows on screen.
+                            items(results.songs.take(20), key = { "song-${it.id}" }) { track ->
+                                TrackRow(
+                                    track = track,
+                                    onClick = {
+                                        commit()
+                                        controller.play(track, results.songs)
+                                    },
+                                    isActive = controller.player.currentTrack?.id == track.id,
+                                    onMore = {
+                                        commit()
+                                        controller.sheet = CodaSheetState.TrackMenu(track)
+                                    },
+                                    modifier = Modifier.padding(horizontal = 8.dp),
+                                )
                             }
                         }
                         if (results.albums.isNotEmpty()) {
-                            item { SectionHeader(title = "Albums") }
-                            item {
+                            item(key = "albums-header") { SectionHeader(title = "Albums") }
+                            item(key = "albums-shelf") {
                                 ShelfRow {
                                     items(results.albums, key = { it.key }) { album ->
                                         AlbumShelfCard(album, onClick = { commit(); controller.open(CodaDetail.Album(album.key)) }, width = 140.dp)
@@ -171,8 +174,8 @@ fun SearchScreen(controller: CodaController) {
                             }
                         }
                         if (results.artists.isNotEmpty()) {
-                            item { SectionHeader(title = "Artists") }
-                            items(results.artists, key = { it.name }) { artist ->
+                            item(key = "artists-header") { SectionHeader(title = "Artists") }
+                            items(results.artists, key = { "artist-${it.name}" }) { artist ->
                                 Row(
                                     modifier = Modifier.fillMaxWidth().tap { commit(); controller.open(CodaDetail.Artist(artist.name)) }.padding(horizontal = 20.dp, vertical = 8.dp),
                                     verticalAlignment = Alignment.CenterVertically,
@@ -188,8 +191,8 @@ fun SearchScreen(controller: CodaController) {
                             }
                         }
                         if (results.genres.isNotEmpty()) {
-                            item { SectionHeader(title = "Genres") }
-                            item {
+                            item(key = "genres-header") { SectionHeader(title = "Genres") }
+                            item(key = "genres-chips") {
                                 FlowRow(
                                     modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
                                     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -202,8 +205,8 @@ fun SearchScreen(controller: CodaController) {
                             }
                         }
                         if (results.playlists.isNotEmpty()) {
-                            item { SectionHeader(title = "Playlists") }
-                            items(results.playlists) { name ->
+                            item(key = "playlists-header") { SectionHeader(title = "Playlists") }
+                            itemsIndexed(results.playlists, key = { index, name -> "playlist-$index-$name" }) { _, name ->
                                 val regular = playlists.firstOrNull { it.name == name }
                                 val smartOne = smart.firstOrNull { it.name == name }
                                 Row(
@@ -237,7 +240,10 @@ fun SearchScreen(controller: CodaController) {
             BackButton(onBack = { controller.showSearch = false })
             SearchField(
                 value = query,
-                onValueChange = { query = it },
+                onValueChange = {
+                    query = it
+                    controller.searchQuery = it
+                },
                 placeholder = "Songs, artists, albums, playlists",
                 modifier = Modifier.weight(1f).focusRequester(fieldFocus),
                 onSearch = commit,

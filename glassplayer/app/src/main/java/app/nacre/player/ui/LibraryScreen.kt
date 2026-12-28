@@ -1,5 +1,6 @@
 package app.nacre.player.ui
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,23 +12,29 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.nacre.player.data.Track
 import app.nacre.player.library.AlbumGroup
+import app.nacre.player.library.formatTotalDuration
 import app.nacre.player.library.groupAlbums
 import app.nacre.player.library.groupArtists
-import app.nacre.player.playlist.playlistSubtitle
 import app.nacre.player.playlist.playlistTracks
 import app.nacre.player.playlist.smartPlaylistTracks
+import app.nacre.player.playlist.smartRuleSummary
 import app.nacre.player.settings.AppSettings
 import app.nacre.player.settings.ProfileStore
 import app.nacre.player.ui.theme.CodaTheme
@@ -67,37 +74,36 @@ fun LibraryScreen(controller: CodaController) {
             },
         )
         Row(
-            modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 16.dp, top = 6.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 20.dp, end = 20.dp, top = 4.dp)
+                .clip(RoundedCornerShape(14.dp))
+                .tap({ controller.sheet = CodaSheetState.EditProfile }, onClickLabel = "Edit profile")
+                .padding(end = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            // The profile block opens the profile editor: photo, name, or both.
-            Row(
-                modifier = Modifier
-                    .weight(1f)
-                    .clip(RoundedCornerShape(14.dp))
-                    .tap({ controller.sheet = CodaSheetState.EditProfile }, onClickLabel = "Edit profile")
-                    .padding(end = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                ProfileAvatar(56.dp)
-                Column(Modifier.weight(1f)) {
-                    CodaText(ProfileStore.name.ifBlank { "Local Library" }, style = CodaType.CardTitle.copy(fontSize = 18.sp), maxLines = 1)
-                    CodaText(
-                        "${songsLabel(tracks.size)} · ${albumsLabel(albums.size)}",
-                        style = CodaType.Secondary.copy(fontSize = 12.sp),
-                        color = colors.textSecondary,
-                        maxLines = 1,
-                    )
-                }
+            ProfileAvatar(56.dp)
+            Column(Modifier.weight(1f)) {
+                CodaText(ProfileStore.name.ifBlank { "Local Library" }, style = CodaType.CardTitle.copy(fontSize = 19.sp), maxLines = 1)
+                CodaText(
+                    "${songsLabel(tracks.size)} · ${albumsLabel(albums.size)}",
+                    style = CodaType.Secondary,
+                    color = colors.textSecondary,
+                    maxLines = 1,
+                )
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                CircleButton(CodaIcons.Clock, onClick = { controller.open(CodaDetail.Collection(CollectionKind.Recent)) }, contentDescription = "Recently Played", background = colors.surface, size = 34.dp, iconSize = 17.dp)
-                CircleButton(CodaIcons.Heart, onClick = { controller.open(CodaDetail.Collection(CollectionKind.Liked)) }, contentDescription = "Liked Songs", background = colors.surface, size = 34.dp, iconSize = 17.dp)
-                CircleButton(CodaIcons.List, onClick = { controller.open(CodaDetail.Collection(CollectionKind.AllSongs)) }, contentDescription = "Songs", background = colors.surface, size = 34.dp, iconSize = 17.dp)
-                CircleButton(CodaIcons.Stats, onClick = { controller.open(CodaDetail.Stats) }, contentDescription = "Listening stats", background = colors.surface, size = 34.dp, iconSize = 17.dp)
-            }
+        }
+        // Quick links in their own row: each one is a labelled 44 dp target, so the
+        // profile name and the counts above keep the full width and never cut off.
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, top = 10.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            QuickLink(CodaIcons.Clock, "Recently Played", "Recent", Modifier.weight(1f)) { controller.open(CodaDetail.Collection(CollectionKind.Recent)) }
+            QuickLink(CodaIcons.Heart, "Liked Songs", "Liked", Modifier.weight(1f)) { controller.open(CodaDetail.Collection(CollectionKind.Liked)) }
+            QuickLink(CodaIcons.List, "Songs", "Songs", Modifier.weight(1f)) { controller.open(CodaDetail.Collection(CollectionKind.AllSongs)) }
+            QuickLink(CodaIcons.Stats, "Listening stats", "Stats", Modifier.weight(1f)) { controller.open(CodaDetail.Stats) }
         }
 
         if (tracks.isEmpty()) {
@@ -112,7 +118,7 @@ fun LibraryScreen(controller: CodaController) {
             add(
                 LibraryCell(
                     title = "Liked Songs",
-                    subtitle = songsLabel(likedCount),
+                    subtitle = "Your liked tracks",
                     glyph = CodaIcons.Heart,
                     badge = songsLabel(likedCount),
                     accent = true,
@@ -147,10 +153,12 @@ fun LibraryScreen(controller: CodaController) {
             )
             playlists.forEach { playlist ->
                 val list = playlistTracks(playlist, tracks)
+                // The count sits in the badge on the cover, so the line below gives the length.
+                val length = if (list.isEmpty()) "No songs yet" else formatTotalDuration(list.sumOf { it.durationMs })
                 add(
                     LibraryCell(
                         title = playlist.name,
-                        subtitle = playlistSubtitle(list),
+                        subtitle = length,
                         glyph = CodaIcons.List,
                         badge = songsLabel(list.size),
                         accent = false,
@@ -197,8 +205,8 @@ fun LibraryScreen(controller: CodaController) {
                 }
             }
         }
+        Spacer(Modifier.height(4.dp))
 
-        Spacer(Modifier.height(6.dp))
         SectionHeader(
             title = "Smart Playlists",
             trailing = {
@@ -228,7 +236,8 @@ fun LibraryScreen(controller: CodaController) {
                                     badge = songsLabel(list.size),
                                     onClick = { controller.open(CodaDetail.Smart(sp.id)) },
                                     title = sp.name,
-                                    subtitle = songsLabel(list.size),
+                                    // The count sits in the badge on the cover; the line below tells what the rules pick.
+                                    subtitle = smartRuleSummary(sp.rules),
                                 )
                             }
                         }
@@ -236,10 +245,10 @@ fun LibraryScreen(controller: CodaController) {
                     }
                 }
             }
+            Spacer(Modifier.height(4.dp))
         }
 
         if (albums.isNotEmpty()) {
-            Spacer(Modifier.height(6.dp))
             SectionHeader(title = "Albums", onClick = { controller.open(CodaDetail.Collection(CollectionKind.Albums)) })
             Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 albums.take(4).chunked(2).forEach { row ->
@@ -256,7 +265,6 @@ fun LibraryScreen(controller: CodaController) {
         }
 
         if (artists.isNotEmpty()) {
-            Spacer(Modifier.height(6.dp))
             SectionHeader(title = "Artists", onClick = { controller.open(CodaDetail.Collection(CollectionKind.Artists)) })
             ShelfRow(spacing = 4.dp, contentPadding = PaddingValues(horizontal = 14.dp)) {
                 items(artists, key = { it.name }) { artist ->
@@ -264,6 +272,30 @@ fun LibraryScreen(controller: CodaController) {
                 }
             }
         }
+    }
+}
+
+/**
+ * One quick link of the Library header: an accent icon in a soft circle over a short
+ * label. [description] is the full name of the destination for screen readers (the
+ * visible label stays short so four links fit on one line).
+ */
+@Composable
+private fun QuickLink(icon: ImageVector, description: String, label: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    val colors = CodaTheme.colors
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(16.dp))
+            .semantics { contentDescription = description }
+            .tap(onClick)
+            .padding(top = 6.dp, bottom = 4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Box(Modifier.size(44.dp).clip(CircleShape).background(colors.surface), contentAlignment = Alignment.Center) {
+            CodaIcon(icon, colors.accent, size = 20.dp)
+        }
+        CodaText(label, style = CodaType.Caption.copy(fontWeight = FontWeight.Medium), color = colors.text, maxLines = 1)
     }
 }
 

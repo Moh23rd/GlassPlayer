@@ -117,7 +117,8 @@ fun StatsScreen(controller: CodaController) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 20.dp, vertical = 4.dp)
+                    // The same 5 dp outer gap as the stat cards below, so all cards space evenly.
+                    .padding(horizontal = 20.dp, vertical = 5.dp)
                     .clip(RoundedCornerShape(22.dp))
                     .background(colors.surface)
                     .padding(horizontal = 18.dp, vertical = 16.dp),

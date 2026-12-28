@@ -1,6 +1,7 @@
 package app.nacre.player
 
 import app.nacre.player.data.Track
+import app.nacre.player.mixes.ForgottenPick
 import app.nacre.player.mixes.ForYouReason
 import app.nacre.player.mixes.MixExclusions
 import app.nacre.player.mixes.RadioSeed
@@ -9,6 +10,8 @@ import app.nacre.player.mixes.affinityBonus
 import app.nacre.player.mixes.backInRotationTracks
 import app.nacre.player.mixes.dailyMix
 import app.nacre.player.mixes.forYouTracks
+import app.nacre.player.mixes.forgottenFavouriteSongs
+import app.nacre.player.mixes.forgottenFavourites
 import app.nacre.player.mixes.freshPickTracks
 import app.nacre.player.mixes.habitScore
 import app.nacre.player.mixes.keepPlayingAdditions
@@ -16,6 +19,7 @@ import app.nacre.player.mixes.lovedTracks
 import app.nacre.player.mixes.onRepeatTracks
 import app.nacre.player.mixes.radioRankedPool
 import app.nacre.player.mixes.recommendedMix
+import app.nacre.player.mixes.showsForgottenFavourites
 import app.nacre.player.mixes.similarTracks
 import app.nacre.player.mixes.tasteProfile
 import app.nacre.player.mixes.tasteStation
@@ -502,5 +506,150 @@ class HabitsTest {
         val library = listOf(seed) + candidates + (5L..14L).map { track(it, title = "Extra $it", artist = "Extra $it", genre = "Folk") }
         val added = keepPlayingAdditions(listOf(seed), 0, library, stats, limit = 5, taste = profile)
         assertTrue(added.any { it.id == 3L })
+    }
+
+    // --- Forgotten Favourites -----------------------------------------------------------
+
+    @Test
+    fun showsForgottenFavourites_oneDayInThree() {
+        // The cycle starts at the epoch: day 0, 3, 6 and so on are due days.
+        val cycleStart = (now / (3 * day)) * (3 * day)
+        assertTrue(showsForgottenFavourites(cycleStart))
+        assertTrue(showsForgottenFavourites(cycleStart + 12 * 3600))
+        assertFalse(showsForgottenFavourites(cycleStart + day))
+        assertFalse(showsForgottenFavourites(cycleStart + 2 * day - 1))
+        assertTrue(showsForgottenFavourites(cycleStart + 3 * day))
+        // The shelf is due on ten days out of thirty, never two days in a row.
+        var due = 0
+        var previous = false
+        for (d in 0 until 30) {
+            val shows = showsForgottenFavourites(cycleStart + d * day)
+            if (shows) due++
+            assertFalse(shows && previous)
+            previous = shows
+        }
+        assertEquals(10, due)
+    }
+
+    /** Old favourites on songs 1, 2, 3 and 5 of [sampleTracks], plus songs that must stay out. */
+    private fun forgottenLibrary(): List<Track> = sampleTracks() + listOf(
+        track(6, "Three Plays Old", artist = "Six"),
+        track(7, "Skipped Often", artist = "Seven"),
+        track(8, "Liked Never Played", artist = "Eight"),
+        track(9, "Young Favourite", artist = "Nine"),
+    )
+
+    private fun forgottenStats(): ListeningStats {
+        var stats = ListeningStats()
+        // 1: liked and finished twice, 60 days ago.
+        stats = stats.complete(1, now - 60 * day)
+        stats = stats.complete(1, now - 61 * day)
+        // 2: finished twice, 35 days ago (last play 35 days back).
+        stats = stats.complete(2, now - 35 * day)
+        stats = stats.complete(2, now - 36 * day)
+        // 3: liked, finished once, 45 days ago: the like makes it a favourite.
+        stats = stats.complete(3, now - 45 * day)
+        // 4: played three times, not liked: never a real favourite.
+        repeat(3) { stats = stats.partial(4, now - (50 - it) * day) }
+        // 5: finished four times, 40 days ago (last play 40 days back).
+        repeat(4) { stats = stats.complete(5, now - (40 + it) * day) }
+        // 6: played three times: not enough without a like.
+        repeat(3) { stats = stats.partial(6, now - (31 + it) * day) }
+        // 7: liked and finished twice, but skipped as often as played.
+        stats = stats.complete(7, now - 40 * day)
+        stats = stats.complete(7, now - 41 * day)
+        stats = stats.skip(7, now - 20 * day)
+        stats = stats.skip(7, now - 21 * day)
+        // 8: liked but never played: nothing to be away from. 9: finished twice, 10 days ago.
+        stats = stats.complete(9, now - 10 * day)
+        stats = stats.complete(9, now - 11 * day)
+        return stats
+    }
+
+    private val forgottenLikes = setOf(1L, 3L, 7L, 8L)
+
+    @Test
+    fun forgottenFavouriteSongs_keepsOldFavouritesAndDropsTheRest() {
+        val tracks = forgottenLibrary()
+        val stats = forgottenStats()
+        val songs = forgottenFavouriteSongs(tracks, stats, forgottenLikes, nowSec = now)
+        // 5 was finished most and 1 was loved for longer: both lead. Then 3 (liked) and 2.
+        assertEquals(listOf(5L, 1L, 3L, 2L), songs.map { it.first.id })
+        // The score weighs how much it was loved by how long it has been away (43 days since the last listen).
+        assertEquals((4.0 + 4 * 0.4) * (1.0 + 43.0 / 30.0), songs.first().second, 1e-6)
+        assertTrue(songs.zipWithNext().all { (a, b) -> a.second >= b.second })
+        // 4, 6, 7, 8 and 9 stay out: weak signal, too many skips, never played or still young.
+        assertTrue(songs.none { it.first.id in setOf(4L, 6L, 7L, 8L, 9L) })
+        // Excluded songs and albums stay out too.
+        val excluded = forgottenFavouriteSongs(tracks, stats, forgottenLikes, MixExclusions(trackIds = setOf(5L), albums = setOf("album 2")), now)
+        assertEquals(listOf(1L, 3L), excluded.map { it.first.id })
+        // No history, a zero limit or an empty library give nothing.
+        assertTrue(forgottenFavouriteSongs(tracks, ListeningStats(), forgottenLikes, nowSec = now).isEmpty())
+        assertTrue(forgottenFavouriteSongs(tracks, stats, forgottenLikes, nowSec = now, limit = 0).isEmpty())
+        assertTrue(forgottenFavouriteSongs(emptyList(), stats, forgottenLikes, nowSec = now).isEmpty())
+    }
+
+    @Test
+    fun forgottenFavourites_groupsAnAlbumsSongsIntoOneAlbumCard() {
+        // Songs 1 and 2 are two forgotten songs of the band Old Band's "Old Album".
+        val tracks = listOf(
+            track(1, "Ten Years", artist = "Old Band", album = "Old Album"),
+            track(2, "Nine Years", artist = "Old Band", album = "Old Album"),
+            track(3, "Longest Away", artist = "Artist 3", album = "Album 3"),
+            track(4, "Forgotten", artist = "Artist 4", album = "Album 4"),
+            track(5, "Almost Out", artist = "Artist 5", album = "Album 5"),
+            track(6, "New Song", artist = "Artist 6", album = "Album 6"),
+        )
+        var stats = ListeningStats()
+        // 1 and 2: liked and finished twice, 60 days ago, so they form one album card.
+        listOf(1L, 2L).forEach { id ->
+            stats = stats.complete(id, now - 60 * day)
+            stats = stats.complete(id, now - 61 * day)
+        }
+        // 3 was loved the longest ago, so it leads the shelf; 4 and 5 are older favourites too.
+        stats = stats.complete(3, now - 90 * day)
+        stats = stats.complete(3, now - 91 * day)
+        stats = stats.complete(4, now - 45 * day)
+        stats = stats.complete(4, now - 46 * day)
+        stats = stats.complete(5, now - 31 * day)
+        stats = stats.complete(5, now - 32 * day)
+        stats = stats.complete(6, now - 2 * day)
+        val due = (now / (3 * day)) * (3 * day) + 100
+        val cards = forgottenFavourites(tracks, stats, emptySet(), nowSec = due)
+        assertEquals(4, cards.size)
+        assertEquals(3L, (cards[0] as ForgottenPick.Song).track.id)
+        val album = cards[1] as ForgottenPick.Album
+        assertEquals("Old Album", album.title)
+        assertEquals("Old Band", album.artist)
+        // The album card takes the cover of its best ranked song and lists the songs best first.
+        assertEquals(2L, album.cover.id)
+        assertEquals(listOf(2L, 1L), album.songs.map { it.id })
+        assertEquals(listOf(2L, 1L), album.tracks.map { it.id })
+        assertEquals("forgotten-album-old album", album.key)
+        assertEquals("forgotten-song-3", cards[0].key)
+        assertEquals(4L, (cards[2] as ForgottenPick.Song).track.id)
+        assertEquals(5L, (cards[3] as ForgottenPick.Song).track.id)
+        // The shelf is due only on its days: the next day it stays away.
+        assertTrue(forgottenFavourites(tracks, stats, emptySet(), nowSec = due + day).isEmpty())
+        // With the album excluded its two songs drop out and the rest stay as song cards.
+        val withoutAlbum = forgottenFavourites(tracks, stats, emptySet(), MixExclusions(albums = setOf("old album")), due)
+        assertEquals(listOf(3L, 4L, 5L), withoutAlbum.map { (it as ForgottenPick.Song).track.id })
+    }
+
+    @Test
+    fun forgottenFavourites_staysAwayWithTooFewCards() {
+        val tracks = forgottenLibrary()
+        val stats = forgottenStats()
+        val due = (now / (3 * day)) * (3 * day) + 100
+        // Only songs 1 and 2 are left: two cards are not enough for a shelf.
+        val few = forgottenFavouriteSongs(tracks, stats, forgottenLikes, nowSec = due).filter { it.first.id == 1L || it.first.id == 2L }.map { it.first }
+        val smallLibrary = few.distinctBy { it.album }
+        assertTrue(forgottenFavourites(smallLibrary, stats, forgottenLikes, nowSec = due).isEmpty())
+        // No history or no library: nothing.
+        assertTrue(forgottenFavourites(tracks, ListeningStats(), forgottenLikes, nowSec = due).isEmpty())
+        assertTrue(forgottenFavourites(emptyList(), stats, forgottenLikes, nowSec = due).isEmpty())
+        // A limit below the smallest shelf keeps it away; a full limit fills the shelf.
+        assertTrue(forgottenFavourites(tracks, stats, forgottenLikes, nowSec = due, limit = 2).isEmpty())
+        assertEquals(4, forgottenFavourites(tracks, stats, forgottenLikes, nowSec = due, limit = 10).size)
     }
 }

@@ -14,10 +14,12 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.gestures.drag
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -27,6 +29,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
@@ -153,13 +156,15 @@ fun CodaIcon(
  * iOS buttons. Every tap is a button to screen readers. [onClickLabel] names
  * the action when the visible text alone or the icon does not say it, and
  * [pressedScale] sets how small a finger shrinks the control while it is held.
+ * With [onLongClick] the same control also answers a press and hold (the
+ * screen reader offers it as a long click action).
  */
 @Composable
 fun Modifier.tap(onClick: () -> Unit): Modifier = tap(onClick, onClickLabel = null, pressedScale = 0.96f)
 
-/** [tap] with an accessibility action label and a press-down scale. */
+/** [tap] with an accessibility action label, a press-down scale and an optional press-and-hold action. */
 @Composable
-fun Modifier.tap(onClick: () -> Unit, onClickLabel: String? = null, pressedScale: Float = 0.96f): Modifier {
+fun Modifier.tap(onClick: () -> Unit, onClickLabel: String? = null, pressedScale: Float = 0.96f, onLongClick: (() -> Unit)? = null): Modifier {
     val source = remember { MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
     val scale by animateFloatAsState(
@@ -169,13 +174,31 @@ fun Modifier.tap(onClick: () -> Unit, onClickLabel: String? = null, pressedScale
     )
     val label = onClickLabel?.let { localizedText(it) }
     val view = LocalView.current
+    val click = {
+        // Every button in the app gives the same soft tick when Haptic feedback is on.
+        CodaHaptics.tick(view)
+        onClick()
+    }
+    val body = if (onLongClick == null) {
+        Modifier.clickable(interactionSource = source, indication = null, enabled = true, onClickLabel = label, role = Role.Button, onClick = click)
+    } else {
+        Modifier.combinedClickable(
+            interactionSource = source,
+            indication = null,
+            enabled = true,
+            onClickLabel = label,
+            role = Role.Button,
+            onLongClickLabel = localizedText("More options"),
+            onLongClick = {
+                CodaHaptics.tick(view)
+                onLongClick()
+            },
+            onClick = click,
+        )
+    }
     return this
         .graphicsLayer { scaleX = scale; scaleY = scale }
-        .clickable(interactionSource = source, indication = null, enabled = true, onClickLabel = label, role = Role.Button, onClick = {
-            // Every button in the app gives the same soft tick when Haptic feedback is on.
-            CodaHaptics.tick(view)
-            onClick()
-        })
+        .then(body)
 }
 
 /**
@@ -601,15 +624,67 @@ fun OutlinedBadge(text: String, modifier: Modifier = Modifier, color: Color = Co
  * the scrim and slides it. On wide screens the panel stays a comfortable reading
  * width in the middle, and a sheet taller than the screen (landscape, small phones,
  * large text) scrolls inside the panel, so no row is ever cut off.
+ *
+ * The grabber at the top is a real handle: pull it down and the panel [drag]s with
+ * the finger. Let go after a short distance, or flick it down, and [onDismiss] closes
+ * the sheet from there; let go earlier and the panel glides back to rest.
  */
 @Composable
-fun CodaSheet(content: @Composable ColumnScope.() -> Unit) {
+fun CodaSheet(
+    drag: DragMotion? = null,
+    onDismiss: (() -> Unit)? = null,
+    content: @Composable ColumnScope.() -> Unit,
+) {
     val colors = CodaTheme.colors
     val scroll = rememberScrollState()
+    val density = LocalDensity.current
+    val view = LocalView.current
+    val closeAtPx = with(density) { 92.dp.toPx() }
+    val flingAtPx = with(density) { 650.dp.toPx() }
+    // How far a pull may carry the panel; well past any screen height.
+    val maxPullPx = with(density) { 1400.dp.toPx() }
+    val pullable = drag != null && onDismiss != null
+    val handleModifier = if (pullable) {
+        Modifier.fillMaxWidth().height(32.dp).pointerInput(drag, onDismiss) {
+            val tracker = VelocityTracker()
+            val settle = spring<Float>(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow, visibilityThreshold = 0.5f)
+            val leave = tween<Float>(170, easing = CodaMotion.Leave)
+            detectVerticalDragGestures(
+                onDragStart = { tracker.resetTracking() },
+                onVerticalDrag = { change, amount ->
+                    // Only a downward pull moves the panel; the sheet never goes above its rest place.
+                    if (amount > 0f || drag!!.value > 0f) {
+                        change.consume()
+                        tracker.addPosition(change.uptimeMillis, change.position)
+                        drag!!.dragBy(amount, 0f..maxPullPx)
+                    }
+                },
+                onDragEnd = {
+                    val velocity = tracker.calculateVelocity().y
+                    val active = drag ?: return@detectVerticalDragGestures
+                    CodaHaptics.tick(view)
+                    if (active.value > closeAtPx || velocity > flingAtPx) {
+                        // Carry on off the screen, then close: the sheet leaves from where the finger let go.
+                        active.launch {
+                            animateTo(maxPullPx, leave, initialVelocity = velocity.coerceAtLeast(0f))
+                            onDismiss?.invoke()
+                        }
+                    } else {
+                        active.launch { animateTo(0f, settle, initialVelocity = velocity) }
+                    }
+                },
+                onDragCancel = { drag?.launch { animateTo(0f, settle) } },
+            )
+        }
+    } else {
+        Modifier.fillMaxWidth()
+    }
     Column(
         modifier = Modifier
             .widthIn(max = 560.dp)
             .fillMaxWidth()
+            // The pull of the grabber moves the whole panel, clip and all.
+            .graphicsLayer { translationY = drag?.value ?: 0f }
             .clip(RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp))
             .background(colors.background)
             // Swallow touches so they never reach the scrim behind the panel. A plain tap
@@ -622,10 +697,12 @@ fun CodaSheet(content: @Composable ColumnScope.() -> Unit) {
             // When one sheet hands over to a shorter or taller body, the panel height glides.
             .animateContentSize(animationSpec = CodaMotion.settle(stiffness = 420f)),
     ) {
-        // The handle stays put while the rows scroll inside the panel.
-        Box(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 16.dp), contentAlignment = Alignment.Center) {
+        // The handle stays put while the rows scroll inside the panel. Its touch band is taller
+        // than the drawn grip so the pull is easy to catch.
+        Box(handleModifier, contentAlignment = Alignment.Center) {
             Box(Modifier.width(38.dp).height(5.dp).clip(RoundedCornerShape(50)).background(colors.textTertiary))
         }
+        Spacer(Modifier.height(8.dp))
         Column(
             modifier = Modifier.fillMaxWidth().verticalScroll(scroll).padding(bottom = 18.dp),
             content = content,

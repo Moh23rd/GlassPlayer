@@ -35,6 +35,37 @@ object ArtworkLoader {
         runCatching { memory.evictAll() }
     }
 
+    /** Sizes held per track cache key, so a small slot can reuse a cover decoded for a larger one. */
+    private val cachedSizes = HashMap<String, MutableSet<Int>>()
+
+    /**
+     * The decoded cover already held in the memory cache for [track] at [maxSizePx],
+     * or null. A cover decoded for a larger slot (the player cover, a list thumbnail)
+     * serves a smaller slot too. It never reads or decodes a file, so it is cheap
+     * enough for the main thread.
+     */
+    fun peekBitmap(track: Track, maxSizePx: Int): Bitmap? {
+        val settings = AppSettings.artworkSettingsState
+        val base = artworkCacheKey(track, settings)
+        val want = effectiveSize(maxSizePx, settings)
+        memory.get(base + "@" + want)?.let { if (!it.isRecycled) return it }
+        val larger = synchronized(cachedSizes) { cachedSizes[base]?.toList().orEmpty() }.filter { it >= want }.sorted()
+        for (size in larger) {
+            memory.get(base + "@" + size)?.let { if (!it.isRecycled) return it }
+        }
+        return null
+    }
+
+    /** Reads the cover of [track] into the memory cache ahead of use (for the songs beside the playing one). Blocking; call off the main thread. */
+    fun preloadBitmap(context: Context, track: Track, maxSizePx: Int) {
+        runCatching { loadBitmap(context, track, maxSizePx) }
+    }
+
+    private fun effectiveSize(maxSizePx: Int, settings: ArtworkSettings): Int {
+        val requested = maxSizePx.coerceAtLeast(32)
+        return if (settings.lowRamDecoding) max(48, requested / 2) else requested
+    }
+
     /**
      * The decoded cover for [track], with its longest side at most [maxSizePx]
      * pixels, or null when no source has a usable image. Blocking; call off
@@ -43,13 +74,14 @@ object ArtworkLoader {
     fun loadBitmap(context: Context, track: Track, maxSizePx: Int): Bitmap? {
         val app = context.applicationContext
         val settings = AppSettings.artworkSettingsState
-        val requested = maxSizePx.coerceAtLeast(32)
-        val effectiveMax = if (settings.lowRamDecoding) max(48, requested / 2) else requested
+        val effectiveMax = effectiveSize(maxSizePx, settings)
         val memoryKey = artworkCacheKey(track, settings) + "@" + effectiveMax
         memory.get(memoryKey)?.let { if (!it.isRecycled) return it }
         val bytes = loadBytes(app, track, settings) ?: return null
         val bitmap = decodeDownsampled(bytes, effectiveMax) ?: return null
         memory.put(memoryKey, bitmap)
+        val base = artworkCacheKey(track, settings)
+        synchronized(cachedSizes) { cachedSizes.getOrPut(base) { HashSet() }.add(effectiveMax) }
         return bitmap
     }
 

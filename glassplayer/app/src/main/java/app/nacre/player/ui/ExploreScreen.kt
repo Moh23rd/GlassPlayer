@@ -80,6 +80,7 @@ fun ExploreScreen(controller: CodaController) {
                 plays = plays,
                 isActive = controller.player.currentTrack?.id == track.id,
                 onClick = { controller.play(track, chartTracks) },
+                onLongClick = { controller.sheet = CodaSheetState.TrackMenu(track) },
             )
         }
 
@@ -87,7 +88,6 @@ fun ExploreScreen(controller: CodaController) {
         val exclusions = AppSettings.mixExclusionsState
         val daily = remember(tracks, likedIds, stats, exclusions) { controller.dailyMixTracks() }
         val yours = remember(tracks, likedIds, stats, exclusions) { controller.yourMixTracks() }
-        Spacer(Modifier.height(6.dp))
         SectionHeader(title = "Made For You")
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Box(Modifier.weight(1f)) {
@@ -113,10 +113,10 @@ fun ExploreScreen(controller: CodaController) {
                 )
             }
         }
+        Spacer(Modifier.height(4.dp))
 
         val albums = remember(tracks, parsing) { groupAlbums(tracks, parsing) }
         if (albums.isNotEmpty()) {
-            Spacer(Modifier.height(6.dp))
             SectionHeader(title = "Albums", onClick = { controller.open(CodaDetail.Collection(CollectionKind.Albums)) })
             ShelfRow {
                 items(albums, key = { it.key }) { album ->
@@ -127,7 +127,6 @@ fun ExploreScreen(controller: CodaController) {
 
         val artists = remember(tracks, parsing) { groupArtists(tracks, parsing) }
         if (artists.isNotEmpty()) {
-            Spacer(Modifier.height(6.dp))
             SectionHeader(title = "Artists", onClick = { controller.open(CodaDetail.Collection(CollectionKind.Artists)) })
             ShelfRow(spacing = 4.dp, contentPadding = PaddingValues(horizontal = 14.dp)) {
                 items(artists, key = { it.name }) { artist ->
@@ -138,13 +137,16 @@ fun ExploreScreen(controller: CodaController) {
     }
 }
 
-/** Chart row: cover, title, "artist - album", and the rank (red for the top three) with the play count. */
+/**
+ * Chart row: cover, title, "artist - album", and the rank (red for the top three) with
+ * the play count. A tap plays the song with the chart; a press and hold opens its menu.
+ */
 @Composable
-private fun ChartRow(index: Int, track: Track, plays: Int, isActive: Boolean, onClick: () -> Unit) {
+private fun ChartRow(index: Int, track: Track, plays: Int, isActive: Boolean, onClick: () -> Unit, onLongClick: () -> Unit) {
     val colors = CodaTheme.colors
     val art = rememberTrackArt(track, 160)
     Row(
-        modifier = Modifier.fillMaxWidth().height(64.dp).tap(onClick).padding(horizontal = 20.dp),
+        modifier = Modifier.fillMaxWidth().height(64.dp).tap(onClick, onLongClick = onLongClick).padding(horizontal = 20.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {

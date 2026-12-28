@@ -11,10 +11,12 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithContent
@@ -122,8 +124,13 @@ fun MarqueeText(
                     drawRect(brush = fade, blendMode = BlendMode.DstIn)
                 },
         ) {
+            // The row is measured with an unbounded width: each copy keeps its full single-line
+            // width, so the loop travels exactly one copy plus the gap and never cuts the text.
+            // The window above clips the row to the room it has.
             Row(
-                modifier = Modifier.graphicsLayer { translationX = -travel },
+                modifier = Modifier
+                    .wrapContentWidth(align = Alignment.Start, unbounded = true)
+                    .graphicsLayer { translationX = -travel },
                 horizontalArrangement = Arrangement.spacedBy(gap),
             ) {
                 BasicText(text = spoken, style = textStyle, maxLines = 1, softWrap = false, overflow = TextOverflow.Clip)

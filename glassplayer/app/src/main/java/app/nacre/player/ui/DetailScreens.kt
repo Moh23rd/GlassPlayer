@@ -194,9 +194,13 @@ private fun PhotoMenuRow(icon: ImageVector, label: String, tint: Color, onClick:
     }
 }
 
-/** Big square cover art centred in a detail page. */
+/**
+ * Big square cover art centred in a detail page. Every detail page uses the same
+ * [sidePadding], [corner] and [glyphSize], so album, playlist, mix and collection
+ * covers share one size and one corner while they move from page to page.
+ */
 @Composable
-private fun HeroCover(art: ImageBitmap?, seed: String, glyph: ImageVector?, sidePadding: Int, corner: Int = 18, glyphSize: Int = 64) {
+private fun HeroCover(art: ImageBitmap?, seed: String, glyph: ImageVector?, sidePadding: Int = 64, corner: Int = 22, glyphSize: Int = 56) {
     val maxSide = heroCoverMaxSide()
     Box(Modifier.fillMaxWidth().padding(top = 6.dp), contentAlignment = Alignment.Center) {
         Box(
@@ -256,7 +260,7 @@ fun AlbumScreen(controller: CodaController, key: String) {
         LightArtBackdrop(backdropArt, palette, Modifier.matchParentSize())
         PageScroll(bottomPad = chromeClearance(hasMini), edgeTint = Color.Transparent) {
             DetailTopRow(controller, query, { query = it }, "Search in album", circleBack = false)
-            HeroCover(coverArt, album.title, CodaIcons.Album, sidePadding = 62, corner = 18)
+            HeroCover(coverArt, album.title, CodaIcons.Album)
             Spacer(Modifier.height(16.dp))
             CodaText(
                 album.title,
@@ -272,12 +276,13 @@ fun AlbumScreen(controller: CodaController, key: String) {
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 ArtworkImage(artistArt, Modifier.size(28.dp), shape = CircleShape, seed = album.artist, glyph = CodaIcons.User, glyphSize = 14.dp)
-                Spacer(Modifier.width(8.dp))
+                Spacer(Modifier.width(4.dp))
                 CodaText(
                     album.artist,
                     style = CodaType.CardTitle,
                     maxLines = 1,
-                    modifier = Modifier.tap { controller.open(CodaDetail.Artist(album.artist)) },
+                    // The padding sits inside the tap area, so the artist name is easy to hit.
+                    modifier = Modifier.clip(RoundedCornerShape(50)).tap { controller.open(CodaDetail.Artist(album.artist)) }.padding(horizontal = 8.dp, vertical = 4.dp),
                 )
             }
             Spacer(Modifier.height(6.dp))
@@ -566,7 +571,7 @@ fun PlaylistScreen(controller: CodaController, id: String) {
                         }
                         item(key = "cover") {
                             Column {
-                                HeroCover(art, playlist.name, CodaIcons.Heart, sidePadding = 74, corner = 22, glyphSize = 56)
+                                HeroCover(art, playlist.name, CodaIcons.Heart)
                                 Spacer(Modifier.height(14.dp))
                                 CodaText(playlist.name, style = CodaType.DetailTitle, textAlign = TextAlign.Center, maxLines = 2, modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp))
                                 Spacer(Modifier.height(8.dp))
@@ -661,8 +666,9 @@ fun PlaylistScreen(controller: CodaController, id: String) {
 
 /**
  * One song row of the playlist page: its number, title and "artist - album" line,
- * the menu button, the length and, when [reorderable], the drag handle. A tap on
- * the row plays the song; a drag on the handle moves the row.
+ * the length and, when [reorderable], the drag handle. A tap on the row plays the
+ * song; a press and hold on the row opens the same song menu (there is no ellipsis
+ * button); a drag on the handle moves the row.
  */
 @Composable
 private fun PlaylistRow(
@@ -695,8 +701,8 @@ private fun PlaylistRow(
             modifier = Modifier
                 .weight(1f)
                 .fillMaxHeight()
-                .tap(onClick)
-                .padding(start = 8.dp, end = 2.dp),
+                .tap(onClick, onLongClick = onMore)
+                .padding(start = 8.dp, end = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -713,12 +719,7 @@ private fun PlaylistRow(
                 val sub = trackSubtitle(track)
                 if (sub.isNotEmpty()) CodaText(sub, style = CodaType.Secondary, color = colors.textSecondary, maxLines = 1)
             }
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                Box(Modifier.size(30.dp).clip(CircleShape).tap(onMore), contentAlignment = Alignment.Center) {
-                    CodaIcon(CodaIcons.More, colors.textSecondary, size = 18.dp, contentDescription = "More options")
-                }
-                CodaText(formatTime(track.durationMs), style = CodaType.Secondary, color = colors.textSecondary, maxLines = 1)
-            }
+            CodaText(formatTime(track.durationMs), style = CodaType.Secondary, color = colors.textSecondary, maxLines = 1)
         }
         if (reorderable) {
             ReorderHandle(
@@ -754,7 +755,7 @@ fun SmartPlaylistScreen(controller: CodaController, id: String) {
         Box(Modifier.matchParentSize().background(colors.background))
         PageScroll(bottomPad = chromeClearance(hasMini)) {
             DetailTopRow(controller, null, {}, "", circleBack = true)
-            HeroCover(rememberTrackArt(tracks.firstOrNull(), 600), smart.name, CodaIcons.Shuffle, sidePadding = 84, corner = 22, glyphSize = 48)
+            HeroCover(rememberTrackArt(tracks.firstOrNull(), 600), smart.name, CodaIcons.Shuffle)
             Spacer(Modifier.height(14.dp))
             CodaText(smart.name, style = CodaType.DetailTitle, textAlign = TextAlign.Center, maxLines = 2, modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp))
             Spacer(Modifier.height(6.dp))
@@ -805,7 +806,7 @@ fun GenreScreen(controller: CodaController, name: String) {
         LightArtBackdrop(backdrop, palette, Modifier.matchParentSize())
         PageScroll(bottomPad = chromeClearance(hasMini), edgeTint = Color.Transparent) {
             DetailTopRow(controller, null, {}, "", circleBack = false)
-            HeroCover(art, name, CodaIcons.Waveform, sidePadding = 84, corner = 22, glyphSize = 48)
+            HeroCover(art, name, CodaIcons.Waveform)
             Spacer(Modifier.height(14.dp))
             CodaText(name, style = CodaType.DetailTitle, textAlign = TextAlign.Center, maxLines = 2, modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp))
             Spacer(Modifier.height(6.dp))
@@ -817,6 +818,9 @@ fun GenreScreen(controller: CodaController, name: String) {
                 PlayPill("Play", onClick = { controller.playAll(tracks) }, icon = CodaFilledIcons.Play, background = colors.text, foreground = colors.background)
             }
             Spacer(Modifier.height(16.dp))
+            if (tracks.isEmpty()) {
+                EmptyState(CodaIcons.Waveform, "No songs in this genre", "Songs tagged with this genre show up here.")
+            }
             tracks.forEach { track ->
                 TrackRow(
                     track = track,
@@ -859,7 +863,7 @@ fun MixScreen(controller: CodaController, kind: MixKind) {
         LightArtBackdrop(backdrop, palette, Modifier.matchParentSize())
         PageScroll(bottomPad = chromeClearance(hasMini), edgeTint = Color.Transparent) {
             DetailTopRow(controller, null, {}, "", circleBack = true)
-            HeroCover(art, kind.title, glyph, sidePadding = 74, corner = 22, glyphSize = 56)
+            HeroCover(art, kind.title, glyph)
             Spacer(Modifier.height(14.dp))
             CodaText(kind.title, style = CodaType.DetailTitle, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp))
             Spacer(Modifier.height(6.dp))
@@ -1013,16 +1017,40 @@ fun CollectionScreen(controller: CodaController, kind: CollectionKind) {
                             }
                         }
                     }
+                    // Two actions in two equal halves: the icon and its label are one tap target,
+                    // so each label has its own room and never runs into the next action.
                     Row(
-                        modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 16.dp),
+                        modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 14.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(14.dp),
                     ) {
-                        CircleButton(CodaIcons.Plus, onClick = { controller.sheet = CodaSheetState.NewPlaylist(null) }, contentDescription = "New playlist", background = colors.surface, size = 34.dp, iconSize = 18.dp)
-                        CodaText("New playlist", style = CodaType.TrackTitle, color = colors.accent, modifier = Modifier.tap { controller.sheet = CodaSheetState.NewPlaylist(null) })
-                        Spacer(Modifier.width(6.dp))
-                        CircleButton(CodaIcons.UploadSimple, onClick = { importLauncher.launch(arrayOf("*/*")) }, contentDescription = "Import playlist", background = colors.surface, size = 34.dp, iconSize = 18.dp)
-                        CodaText("Import playlist", style = CodaType.TrackTitle, color = colors.accent, modifier = Modifier.tap { importLauncher.launch(arrayOf("*/*")) })
+                        Row(
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(RoundedCornerShape(50))
+                                .tap({ controller.sheet = CodaSheetState.NewPlaylist(null) })
+                                .padding(vertical = 5.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            Box(Modifier.size(36.dp).clip(CircleShape).background(colors.surface), contentAlignment = Alignment.Center) {
+                                CodaIcon(CodaIcons.Plus, colors.accent, size = 18.dp)
+                            }
+                            CodaText("New playlist", style = CodaType.TrackTitle, color = colors.accent, maxLines = 1)
+                        }
+                        Row(
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(RoundedCornerShape(50))
+                                .tap({ importLauncher.launch(arrayOf("*/*")) })
+                                .padding(vertical = 5.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            Box(Modifier.size(36.dp).clip(CircleShape).background(colors.surface), contentAlignment = Alignment.Center) {
+                                CodaIcon(CodaIcons.UploadSimple, colors.accent, size = 18.dp)
+                            }
+                            CodaText("Import playlist", style = CodaType.TrackTitle, color = colors.accent, maxLines = 1)
+                        }
                     }
                     val importNote = importMessage
                     if (importNote != null) {
@@ -1078,20 +1106,20 @@ fun CollectionScreen(controller: CodaController, kind: CollectionKind) {
                 Box(Modifier.fillMaxWidth().padding(top = 6.dp), contentAlignment = Alignment.Center) {
                     Box(
                         Modifier
-                            .padding(horizontal = 84.dp)
+                            .padding(horizontal = 64.dp)
                             .widthIn(max = maxSide)
                             .fillMaxWidth()
                             .aspectRatio(1f)
-                            .shadow(22.dp, RoundedCornerShape(26.dp), clip = false, ambientColor = Color.Black.copy(alpha = 0.30f), spotColor = Color.Black.copy(alpha = 0.30f))
-                            .clip(RoundedCornerShape(26.dp))
+                            .shadow(22.dp, RoundedCornerShape(22.dp), clip = false, ambientColor = Color.Black.copy(alpha = 0.30f), spotColor = Color.Black.copy(alpha = 0.30f))
+                            .clip(RoundedCornerShape(22.dp))
                             .background(Brush.linearGradient(listOf(colors.accent, colors.accentDeep))),
                         contentAlignment = Alignment.Center,
                     ) {
-                        CodaIcon(CodaIcons.Heart, Color.White, size = 72.dp)
+                        CodaIcon(CodaIcons.Heart, Color.White, size = 56.dp)
                     }
                 }
             } else {
-                HeroCover(art, kind.title, glyph, sidePadding = 84, corner = 22, glyphSize = 50)
+                HeroCover(art, kind.title, glyph)
             }
             Spacer(Modifier.height(14.dp))
             CodaText(kind.title, style = CodaType.DetailTitle, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp))
