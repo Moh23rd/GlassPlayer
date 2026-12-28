@@ -111,6 +111,7 @@ import app.nacre.player.lyrics.LyricsParser
 import app.nacre.player.lyrics.LyricsSource
 import app.nacre.player.player.PlayerController
 import app.nacre.player.player.RepeatMode
+import app.nacre.player.player.SongSlidePart
 import app.nacre.player.system.AudioOutputSession
 import app.nacre.player.ui.theme.AlloRound
 import app.nacre.player.ui.theme.CodaLikeRed
@@ -569,7 +570,7 @@ private fun PlayerBody(
     onOpenQueue: () -> Unit,
 ) {
     // One swipe drives the cover and the title line together.
-    val swipe = rememberSongSwipe(controller.player, track.id)
+    val swipe = rememberSongSwipe(controller.player, track.id, SongSlidePart.NowPlaying)
     BoxWithConstraints(Modifier.fillMaxSize().statusBarsPadding()) {
         val twoPane = maxWidth > maxHeight * 1.05f || maxWidth >= 720.dp
         if (twoPane) {

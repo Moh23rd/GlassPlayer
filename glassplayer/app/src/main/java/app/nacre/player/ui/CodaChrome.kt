@@ -45,6 +45,7 @@ import androidx.compose.ui.unit.sp
 import app.nacre.player.data.Track
 import app.nacre.player.library.formatTime
 import app.nacre.player.player.PlayerController
+import app.nacre.player.player.SongSlidePart
 import app.nacre.player.ui.glass.Glass
 import app.nacre.player.ui.glass.GlassTabBar
 import app.nacre.player.ui.glass.GlassTabItem
@@ -149,7 +150,7 @@ fun MiniPlayer(player: PlayerController, track: Track, onOpen: () -> Unit, modif
     val shape = RoundedCornerShape(50)
     // The cover and text slide together inside the pill; the glass and the two
     // controls stay in place.
-    val swipe = rememberSongSwipe(player, track.id)
+    val swipe = rememberSongSwipe(player, track.id, SongSlidePart.Pill)
     // Same height as the tab bar, with the cover inset equally from the top and bottom
     // and clear of the pill's curve: a 46 dp cover in a 62 dp pill, 8 dp from each edge.
     Glass(

@@ -20,6 +20,7 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -514,6 +515,95 @@ class CodaUiFlowTest {
     }
 
     @Test
+    fun queuePickSlidesTheSongInFromTheSideItComesFrom() {
+        // Playing music keeps the progress loop running, which keeps Compose busy
+        // under the automatic test clock. Drive the frames by hand in this test.
+        rule.mainClock.autoAdvance = false
+        val (first, second, third) = firstSongs(3)
+        val minShift = with(rule.density) { MIN_SLIDE_SHIFT.toPx() }
+
+        // Play the whole library from Library > Songs and open the player from the pill.
+        pumpPlayLibrarySongs()
+        pumpOpenThePlayer()
+        val savedShuffle = transportToggle(shuffleToggle)
+        val savedRepeat = transportToggle(repeatToggle)
+        pumpSetTransport(SHUFFLE_OFF, REPEAT_OFF)
+        assertNowPlayingSong(first, second)
+
+        // The Queue page covers the player, so the player page is built fresh when the
+        // queue goes back to it. A pick further down the queue (the third song, below the
+        // first) slides the title and cover in from the right: the title starts a title
+        // window right of its resting place, moves left frame by frame, and lands where
+        // the first title was. The cover rides the same slide offset as the title.
+        val restLeft = nowPlayingTitle(first.title).positionInRoot.x
+        pumpOpenTheQueue()
+        pumpPickInQueue(third)
+        pressBack()
+        val startLeft = pumpWaitForNowPlayingTitle(third.title)
+        assertTrue("The title should start right of its resting place, but moved ${startLeft - restLeft} px", startLeft - restLeft > minShift)
+        pump(4)
+        val midLeft = nowPlayingTitle(third.title).positionInRoot.x
+        pump(SLIDE_FRAMES) // the entrance slide takes 260 ms
+        val endLeft = nowPlayingTitle(third.title).positionInRoot.x
+        assertTrue("The title should move left in steps ($startLeft, $midLeft, $endLeft)", midLeft <= startLeft && midLeft >= endLeft)
+        assertEquals("The title should land at the resting place", restLeft, endLeft, 0.5f)
+        assertNowPlayingSong(third, first)
+
+        // The pill is built fresh when the player closes: the song inside it slides in
+        // from the right too, while the pill itself only rises with the chrome.
+        pump()
+        rule.onNode(descIs("Close player")).performClick()
+        val pillStartLeft = pumpWaitForPillTitle(third.title)
+        pump(4)
+        val pillMidLeft = pillTitle(third.title).positionInRoot.x
+        pump(SLIDE_FRAMES)
+        val pillRestLeft = pillTitle(third.title).positionInRoot.x
+        assertTrue("The pill title should start right of its resting place, but moved ${pillStartLeft - pillRestLeft} px", pillStartLeft - pillRestLeft > minShift)
+        assertTrue("The pill title should move left in steps ($pillStartLeft, $pillMidLeft, $pillRestLeft)", pillMidLeft <= pillStartLeft && pillMidLeft >= pillRestLeft)
+        assertPillShows(third, first)
+
+        // Opening the player again shows the picked song at rest: each build slides the pick
+        // in once. Then pick the first song, which sits above the third in the queue: going
+        // back slides its title and cover in from the left.
+        pump()
+        rule.onNode(opensThePlayer).performClick()
+        val reopenLeft = pumpWaitForNowPlayingTitle(third.title)
+        assertEquals("A rebuilt player page should show the picked song at rest", restLeft, reopenLeft, 0.5f)
+        pump(40) // let the sheet rise finish
+        pumpOpenTheQueue()
+        pumpPickInQueue(first)
+        pressBack()
+        val leftStart = pumpWaitForNowPlayingTitle(first.title)
+        assertTrue("The title should start left of its resting place, but moved ${restLeft - leftStart} px", restLeft - leftStart > minShift)
+        pump(4)
+        val leftMid = nowPlayingTitle(first.title).positionInRoot.x
+        pump(SLIDE_FRAMES)
+        val leftEnd = nowPlayingTitle(first.title).positionInRoot.x
+        assertTrue("The title should move right in steps ($leftStart, $leftMid, $leftEnd)", leftMid >= leftStart && leftMid <= leftEnd)
+        assertEquals("The title should land at the resting place", restLeft, leftEnd, 0.5f)
+        assertNowPlayingSong(first, third)
+
+        // The pill slides the earlier song in from the left as well.
+        pump()
+        rule.onNode(descIs("Close player")).performClick()
+        val pillLeftStart = pumpWaitForPillTitle(first.title)
+        pump(4)
+        val pillLeftMid = pillTitle(first.title).positionInRoot.x
+        pump(SLIDE_FRAMES)
+        val pillLeftEnd = pillTitle(first.title).positionInRoot.x
+        assertTrue("The pill title should start left of its resting place, but moved ${pillRestLeft - pillLeftStart} px", pillRestLeft - pillLeftStart > minShift)
+        assertTrue("The pill title should move right in steps ($pillLeftStart, $pillLeftMid, $pillLeftEnd)", pillLeftMid >= pillLeftStart && pillLeftMid <= pillLeftEnd)
+        assertEquals("The pill title should land at the resting place", pillRestLeft, pillLeftEnd, 0.5f)
+        assertPillShows(first, third)
+
+        // Put the toggles back through the open player, then pause from the pill.
+        pumpOpenThePlayer()
+        pumpSetTransport(savedShuffle, savedRepeat)
+        pumpCloseThePlayer()
+        pumpPauseFromThePill()
+    }
+
+    @Test
     fun aPlaylistCanBeCreatedAndDeleted() {
         val name = "UI Test ${System.currentTimeMillis() % 100000}"
         try {
@@ -805,6 +895,35 @@ class CodaUiFlowTest {
             nodes.size == 1
         }
         return x
+    }
+
+    /** Pumps frames until Now Playing shows the [title], and returns where the title sits on that first frame. */
+    private fun pumpWaitForNowPlayingTitle(title: String): Float {
+        var x = Float.NaN
+        pumpUntil(WAIT) {
+            val nodes = rule.onAllNodes(textIs(title) and notClickable).fetchSemanticsNodes()
+            if (nodes.size == 1) x = nodes.single().positionInRoot.x
+            nodes.size == 1
+        }
+        return x
+    }
+
+    /** Taps the Queue link on Now Playing and waits for the Queue page to settle. */
+    private fun pumpOpenTheQueue() {
+        pumpClick(descIs("Queue"))
+        pumpWaitFor(textIs("NOW PLAYING"))
+        pump(30) // let the mode cross-fade finish
+    }
+
+    /**
+     * Taps the row of [track] on the Queue page. The song list behind the player stays
+     * composed and its rows match the same title, so the queue row is the last match:
+     * the Now Playing layer is composed after the page behind it.
+     */
+    private fun pumpPickInQueue(track: Track) {
+        pump()
+        rule.onAllNodes(textIs(track.title) and hasClickAction()).onLast().performClick()
+        pump(2)
     }
 
     /** Drags the Now Playing cover from one fraction of the screen width to another. */

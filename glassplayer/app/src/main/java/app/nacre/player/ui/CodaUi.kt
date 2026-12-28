@@ -96,6 +96,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.Canvas
 import app.nacre.player.data.Track
 import app.nacre.player.player.PlayerController
+import app.nacre.player.player.SongSlidePart
 import app.nacre.player.player.swipeNeighbour
 import app.nacre.player.ui.theme.CodaTheme
 import app.nacre.player.ui.theme.CodaType
@@ -234,6 +235,8 @@ class SongSwipe internal constructor(internal val motion: DragMotion, private va
     // from the side it came from.
     internal var shownId = 0L
     internal var swipedToId: Long? = null
+
+    /** Entrance slide as a share of the window width: +1 right of rest, -1 left of rest, 0 at rest. */
     internal var enter: Animatable<Float, AnimationVector1D> = Animatable(0f)
 
     /** The song a swipe to the left brings in, or null when the queue has no next song. */
@@ -246,26 +249,32 @@ class SongSwipe internal constructor(internal val motion: DragMotion, private va
     fun neighbour(forward: Boolean): Track? = if (forward) next else prev
 
     /** Offset in px of the current song: the drag, plus the entrance slide of an outside change. */
-    val offset: Float get() = motion.value + enter.value
+    val offset: Float get() = motion.value + enter.value * windowPx
 }
 
 /**
- * Remembers a [SongSwipe] for the song [trackId]. A song that changes from
- * outside the swipe gesture (Next button, queue, auto-advance) slides in from
- * the side of the queue it came from.
+ * Remembers a [SongSwipe] for the song [trackId] shown in [part] of the app. A
+ * song that changes from outside the swipe gesture (Next button, queue,
+ * auto-advance) slides in from the side of the queue it came from: at once in
+ * the window on screen, or when [part] is built fresh after a queue pick (the
+ * player page back from the queue, the pill when the player closes) and the
+ * pick has not slid into [part] yet.
  */
 @Composable
-fun rememberSongSwipe(player: PlayerController, trackId: Long): SongSwipe {
+fun rememberSongSwipe(player: PlayerController, trackId: Long, part: SongSlidePart): SongSwipe {
     val motion = rememberDragMotion()
     val swipe = remember(motion, player) { SongSwipe(motion, player) }
     val entrance = remember(trackId) {
         val previous = swipe.shownId
         swipe.shownId = trackId
         val queue = player.queue
+        val pick = player.queuePick
         when {
             swipe.swipedToId == trackId -> 0f
-            queue.items.getOrNull(queue.currentIndex - 1)?.id == previous -> swipe.windowPx.toFloat()
-            queue.items.getOrNull(queue.currentIndex + 1)?.id == previous -> -swipe.windowPx.toFloat()
+            previous != 0L && queue.items.getOrNull(queue.currentIndex - 1)?.id == previous -> 1f
+            previous != 0L && queue.items.getOrNull(queue.currentIndex + 1)?.id == previous -> -1f
+            // A queue pick builds the window fresh: slide the song in once from the side it came from.
+            pick != null && pick.trackId == trackId && pick.slideInto(part) -> if (pick.fromLeft) -1f else 1f
             else -> 0f
         }
     }
