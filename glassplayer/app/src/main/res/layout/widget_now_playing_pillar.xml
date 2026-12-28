@@ -1,0 +1,119 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Now Playing widget, pillar (2 x 4 and other narrow, tall shapes): the cover,
+  the song, the artist, the progress line with its times and one round
+  play / pause button, stacked and centred on the frosted card.
+-->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_card_fallback">
+
+    <ImageView
+        android:id="@+id/widget_backdrop"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:importantForAccessibility="no"
+        android:scaleType="centerCrop"
+        android:src="@drawable/widget_card_fallback" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:gravity="center_horizontal|center_vertical"
+        android:orientation="vertical"
+        android:padding="12dp">
+
+        <ImageView
+            android:id="@+id/widget_cover"
+            android:layout_width="96dp"
+            android:layout_height="96dp"
+            android:background="@drawable/widget_cover_fallback"
+            android:importantForAccessibility="no"
+            android:scaleType="centerCrop" />
+
+        <TextView
+            android:id="@+id/widget_title"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:ellipsize="end"
+            android:fontFamily="@font/allo_variable"
+            android:gravity="center"
+            android:maxLines="1"
+            android:text="@string/ui_0380"
+            android:textColor="#FFFFFFFF"
+            android:textFontWeight="640"
+            android:textSize="14sp" />
+
+        <TextView
+            android:id="@+id/widget_artist"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="1dp"
+            android:ellipsize="end"
+            android:fontFamily="@font/allo_variable"
+            android:gravity="center"
+            android:maxLines="1"
+            android:text="@string/ui_0382"
+            android:textColor="#B8FFFFFF"
+            android:textFontWeight="470"
+            android:textSize="11sp" />
+
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="8dp" />
+
+        <ProgressBar
+            android:id="@+id/widget_progress"
+            style="?android:attr/progressBarStyleHorizontal"
+            android:layout_width="match_parent"
+            android:layout_height="4dp"
+            android:importantForAccessibility="no"
+            android:max="1000"
+            android:progress="380"
+            android:progressDrawable="@drawable/widget_progress" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/widget_elapsed"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:fontFamily="@font/allo_variable"
+                android:maxLines="1"
+                android:text="1:10"
+                android:textColor="#99FFFFFF"
+                android:textFontWeight="520"
+                android:textSize="11sp" />
+
+            <TextView
+                android:id="@+id/widget_total"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="@font/allo_variable"
+                android:maxLines="1"
+                android:text="3:04"
+                android:textColor="#99FFFFFF"
+                android:textFontWeight="520"
+                android:textSize="11sp" />
+        </LinearLayout>
+
+        <ImageView
+            android:id="@+id/widget_toggle"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:layout_marginTop="10dp"
+            android:background="@drawable/widget_button_touch"
+            android:contentDescription="@string/ui_0102"
+            android:padding="0dp"
+            android:scaleType="fitCenter"
+            android:src="@drawable/widget_toggle_fallback" />
+    </LinearLayout>
+</FrameLayout>

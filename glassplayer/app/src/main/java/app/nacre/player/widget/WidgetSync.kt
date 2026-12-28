@@ -75,6 +75,21 @@ class WidgetSync(
     private fun snapshotOf(): WidgetSnapshot {
         val track = player.currentMediaItem?.let { TrackMediaItem.toTrack(it) } ?: return WidgetSnapshot()
         val ended = player.playbackState == Player.STATE_ENDED
+        // The songs right after the current one, for the queue in the tall widget.
+        val upNext = if (ended) {
+            emptyList()
+        } else {
+            buildList {
+                val count = player.mediaItemCount
+                val from = player.currentMediaItemIndex + 1
+                if (from in 0 until count) {
+                    for (i in from until minOf(count, from + WIDGET_UP_NEXT_MAX)) {
+                        val next = TrackMediaItem.toTrack(player.getMediaItemAt(i)) ?: continue
+                        add(WidgetUpNext(widgetTitleLabel(next.title), widgetArtistLabel(next.artist), next.uri, i))
+                    }
+                }
+            }
+        }
         return WidgetSnapshot(
             trackId = track.id,
             title = track.title,
@@ -84,6 +99,7 @@ class WidgetSync(
             hasTrack = true,
             durationMs = durationOf(),
             positionMs = if (ended) 0L else player.currentPosition.coerceAtLeast(0L),
+            upNext = upNext,
         )
     }
 
@@ -131,6 +147,7 @@ class WidgetSync(
         val stopped = snapshot.copy(
             isPlaying = false,
             positionMs = if (player.playbackState == Player.STATE_ENDED) 0L else player.currentPosition.coerceAtLeast(0L),
+            upNext = emptyList(),
         )
         NowPlayingWidget.saveSnapshot(context, stopped)
         // Keep the cover the card already has, so a paused card still shows the song's art.

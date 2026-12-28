@@ -1,12 +1,10 @@
 package app.nacre.player.ui
 
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
@@ -14,7 +12,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -28,12 +25,10 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.onSizeChanged
@@ -47,8 +42,14 @@ import app.nacre.player.library.formatTime
 import app.nacre.player.player.PlayerController
 import app.nacre.player.player.SongSlidePart
 import app.nacre.player.ui.glass.FrostedTabBar
-import app.nacre.player.ui.glass.Glass
 import app.nacre.player.ui.glass.GlassTabItem
+import app.nacre.player.ui.glass.LocalGlassBackdrop
+import app.nacre.player.ui.glass.LocalGlassPalette
+import app.nacre.player.ui.glass.frostedShadow
+import app.nacre.player.ui.glass.frostedSurface
+import app.nacre.player.ui.glass.grainAlphaFor
+import app.nacre.player.ui.glass.grainOverlay
+import app.nacre.player.ui.glass.rememberGrain
 import app.nacre.player.ui.theme.CodaTheme
 import app.nacre.player.ui.theme.CodaType
 
@@ -136,8 +137,8 @@ fun TrackRow(
 }
 
 /**
- * Floating mini player: a pill of clear glass that bends the page behind it,
- * with the cover, title and the two controls (play/pause and next). Tap to open
+ * Floating mini player: the same frosted, grained pill as the tab bar, with
+ * the cover, title and the two controls (play/pause and next). Tap to open
  * Now Playing. Swipe left for the next song or right for the previous one: the
  * cover and title follow the finger inside the pill and the song on that side
  * slides in beside them, while the glass and the two controls stay in place.
@@ -148,19 +149,26 @@ fun TrackRow(
 @Composable
 fun MiniPlayer(player: PlayerController, track: Track, onOpen: () -> Unit, modifier: Modifier = Modifier) {
     val shape = RoundedCornerShape(50)
+    val palette = LocalGlassPalette.current
+    val backdrop = LocalGlassBackdrop.current
+    val grain = rememberGrain()
+    val grainAlpha = grainAlphaFor(palette)
     // The cover and text slide together inside the pill; the glass and the two
     // controls stay in place.
     val swipe = rememberSongSwipe(player, track.id, SongSlidePart.Pill)
     // Same height as the tab bar, with the cover inset equally from the top and bottom
     // and clear of the pill's curve: a 46 dp cover in a 62 dp pill, 8 dp from each edge.
-    Glass(
+    Box(
         modifier = modifier
             .fillMaxWidth()
             .height(62.dp)
-            .shadow(16.dp, shape, clip = false, ambientColor = Color.Black.copy(alpha = 0.22f), spotColor = Color.Black.copy(alpha = 0.22f))
+            .frostedShadow(shape)
+            .frostedSurface(backdrop, shape, palette)
             .songSwipe(swipe, player)
             .tap(onOpen, onClickLabel = "Open player"),
     ) {
+        // Fine grain over the glass, under the cover, text and controls.
+        Box(Modifier.matchParentSize().grainOverlay(grain, grainAlpha))
         Row(
             modifier = Modifier.fillMaxSize().padding(start = 8.dp, end = 10.dp),
             verticalAlignment = Alignment.CenterVertically,

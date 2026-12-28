@@ -1,14 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The single home screen widget: a live Now Playing card (4 x 2 cells). -->
+<!--
+  The home screen Now Playing widget. It is placed at 4 x 2 cells and can be
+  resized: compact (2 x 2), pillar (narrow and tall, about 2 x 4), wide (4 x 2
+  and wider) or tall (4 x 3 and taller, with an Up next list). The provider
+  picks the layout from the current size.
+-->
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
     android:description="@string/ui_0383"
     android:initialLayout="@layout/widget_now_playing"
-    android:maxResizeHeight="280dp"
+    android:maxResizeHeight="520dp"
     android:maxResizeWidth="520dp"
     android:minHeight="110dp"
-    android:minResizeHeight="100dp"
-    android:minResizeWidth="220dp"
-    android:minWidth="250dp"
+    android:minResizeHeight="110dp"
+    android:minResizeWidth="110dp"
+    android:minWidth="110dp"
     android:previewLayout="@layout/widget_now_playing"
     android:resizeMode="horizontal|vertical"
     android:targetCellHeight="2"

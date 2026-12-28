@@ -16,7 +16,8 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  *
- * Changes for Nacre: the package name is app.nacre.player.ui.glass. The code is unchanged.
+ * Changes for Nacre: the package name is app.nacre.player.ui.glass, and runeGlass takes an
+ * optional flat [rim] colour for the static frosted surfaces, which replaces the lit glass rim.
  */
 package app.nacre.player.ui.glass
 
@@ -178,6 +179,7 @@ internal class GlassSample(width: Float, height: Float, radius: Float) {
  * Frost a bounded portion of [backdrop]. The foreground remains sharp and receives normal input.
  * With [refract] off the glass is a plain frosted blur: the sample is blurred and tinted
  * but the rim is not bent and the image is not magnified, which suits a calm static bar.
+ * A non-null [rim] draws that one flat colour as the edge instead of the lit glass shine.
  */
 @Composable
 public fun Modifier.runeGlass(
@@ -187,6 +189,7 @@ public fun Modifier.runeGlass(
     fallback: Color,
     blur: Dp = 18.dp,
     refract: Boolean = true,
+    rim: Color? = null,
 ): Modifier {
     val source = backdrop?.layer
     // Read tint during drawing, so animating it keeps the sample, shader and blur intact.
@@ -197,19 +200,27 @@ public fun Modifier.runeGlass(
     val tracked = if (position == null) this else onGloballyPositioned { position.value = it.positionInWindow() }
     return tracked.clip(shape).drawWithCache {
         val outline = shape.createOutline(size, layoutDirection, this)
-        val shine = Brush.linearGradient(
-            0f to Color.White.copy(alpha = .38f),
-            .36f to Color.White.copy(alpha = .08f),
-            .7f to Color.Black.copy(alpha = .055f),
-            1f to Color.White.copy(alpha = .22f),
-            end = Offset(size.width, size.height),
-        )
+        val shine = if (rim == null) {
+            Brush.linearGradient(
+                0f to Color.White.copy(alpha = .38f),
+                .36f to Color.White.copy(alpha = .08f),
+                .7f to Color.Black.copy(alpha = .055f),
+                1f to Color.White.copy(alpha = .22f),
+                end = Offset(size.width, size.height),
+            )
+        } else {
+            null
+        }
         val border = Stroke(width = 1.dp.toPx())
         val solid = fallback.copy(alpha = 1f)
+        fun ContentDrawScope.drawEdge() {
+            if (shine != null) drawOutline(outline, brush = shine, style = border)
+            else drawOutline(outline, color = rim ?: Color.Transparent, style = border)
+        }
         if (source == null || position == null || size.isEmpty()) {
             return@drawWithCache onDrawWithContent {
                 drawRect(solid)
-                drawOutline(outline, brush = shine, style = border)
+                drawEdge()
                 drawContent()
             }
         }
@@ -255,7 +266,7 @@ public fun Modifier.runeGlass(
                 grid.invalidate()
                 drawRect(solid)
             }
-            drawOutline(outline, brush = shine, style = border)
+            drawEdge()
             drawContent()
         }
     }
