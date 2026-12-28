@@ -22,6 +22,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -156,6 +157,27 @@ fun rememberPalette(track: Track?): ArtPalette? {
         }
         palette = withContext(Dispatchers.IO) {
             ArtworkLoader.loadBitmap(context, current, 64)?.let { paletteFromBitmap(it) }
+        }
+    }
+    return palette
+}
+
+/**
+ * The palette of [art] (for example an artist's picture), or null while there is
+ * no picture. The palette is taken again for each new picture, so a changed
+ * photo brings its own colours to the gradients drawn from it.
+ */
+@Composable
+fun rememberImagePalette(art: ImageBitmap?): ArtPalette? {
+    var palette by remember(art) { mutableStateOf<ArtPalette?>(null) }
+    LaunchedEffect(art) {
+        val current = art
+        palette = if (current == null) {
+            null
+        } else {
+            withContext(Dispatchers.Default) {
+                runCatching { paletteFromBitmap(current.asAndroidBitmap()) }.getOrNull()
+            }
         }
     }
     return palette

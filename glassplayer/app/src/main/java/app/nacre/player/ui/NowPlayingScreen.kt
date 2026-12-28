@@ -537,7 +537,7 @@ private fun ArtworkCarousel(player: PlayerController, track: Track, swipe: SongS
             .onSizeChanged { swipe.windowPx = it.width.coerceAtLeast(1) }
             .songSwipe(swipe, player),
     ) {
-        ArtworkSlide(track, offsetX = { swipe.offset })
+        ArtworkSlide(track, offsetX = { swipe.offset }, description = "Cover art for ${track.title}")
         swipe.next?.let { ArtworkSlide(it, offsetX = { swipe.offset + swipe.windowPx }, hidden = true) }
         swipe.prev?.let { ArtworkSlide(it, offsetX = { swipe.offset - swipe.windowPx }, hidden = true) }
     }
@@ -545,10 +545,11 @@ private fun ArtworkCarousel(player: PlayerController, track: Track, swipe: SongS
 
 /** One song's cover in the sliding window of the Now Playing carousel. */
 @Composable
-private fun ArtworkSlide(track: Track, offsetX: () -> Float, hidden: Boolean = false) {
+private fun ArtworkSlide(track: Track, offsetX: () -> Float, hidden: Boolean = false, description: String? = null) {
+    val slide = Modifier.fillMaxSize().songSlide(offsetX, hidden)
     ArtworkImage(
         art = rememberTrackArt(track, 800),
-        modifier = Modifier.fillMaxSize().songSlide(offsetX, hidden),
+        modifier = if (hidden || description == null) slide else slide.semantics { contentDescription = description },
         corner = 22.dp,
         seed = track.album.ifBlank { track.title },
         glyph = CodaIcons.MusicNote,
@@ -689,9 +690,10 @@ private fun PlayerTitleRow(controller: CodaController, track: Track, swipe: Song
     val liked = track.id in controller.liked
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         // The title window is narrower than the cover, so its slide is scaled to its
-        // own width: the neighbours land in place when the cover does.
+        // own width on every frame: the neighbours land in place when the cover does,
+        // and a window built fresh uses its real width from the first frame.
         var titleWindowPx by remember { mutableIntStateOf(1) }
-        val share = titleWindowPx.toFloat() / swipe.windowPx.coerceAtLeast(1)
+        val share: () -> Float = { titleWindowPx.toFloat() / swipe.windowPx.coerceAtLeast(1) }
         Box(
             modifier = Modifier
                 .weight(1f)
@@ -699,9 +701,9 @@ private fun PlayerTitleRow(controller: CodaController, track: Track, swipe: Song
                 .clipToBounds()
                 .onSizeChanged { titleWindowPx = it.width.coerceAtLeast(1) },
         ) {
-            TitleSlide(controller, track, offsetX = { swipe.offset * share })
-            swipe.next?.let { TitleSlide(controller, it, offsetX = { swipe.offset * share + titleWindowPx }, hidden = true) }
-            swipe.prev?.let { TitleSlide(controller, it, offsetX = { swipe.offset * share - titleWindowPx }, hidden = true) }
+            TitleSlide(controller, track, offsetX = { swipe.offset * share() })
+            swipe.next?.let { TitleSlide(controller, it, offsetX = { swipe.offset * share() + titleWindowPx }, hidden = true) }
+            swipe.prev?.let { TitleSlide(controller, it, offsetX = { swipe.offset * share() - titleWindowPx }, hidden = true) }
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
             LikeTap(liked = liked, onClick = { controller.toggleLike(track) })

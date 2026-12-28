@@ -1,6 +1,7 @@
 package app.nacre.player.player
 
 import app.nacre.player.data.Track
+import kotlin.math.abs
 import kotlin.random.Random
 
 /** What happens when the queue runs past its last track. */
@@ -197,6 +198,77 @@ fun swipeNeighbour(state: QueueState, repeat: RepeatMode, circular: Boolean, for
         ?: return null
     if (target == state.currentIndex) return null
     return state.items.getOrNull(target)
+}
+
+/** The direction a released swipe heads to: true for the next song (dragged left), false for the previous one. */
+fun swipeForward(distance: Float, velocity: Float): Boolean = distance < 0f || (distance == 0f && velocity < 0f)
+
+/**
+ * True when a released swipe carries the song on its side in: the drag passed
+ * [commitAt] px, or the finger flicked toward that side at [flingAt] px/s or
+ * more. [distance] and [velocity] are negative toward the next song. A quick
+ * flick back the other way is not a flick for this side, so the content only
+ * springs back.
+ */
+fun swipeCommits(forward: Boolean, distance: Float, velocity: Float, commitAt: Float, flingAt: Float): Boolean {
+    val flick = if (forward) -velocity > flingAt else velocity > flingAt
+    return abs(distance) > commitAt || flick
+}
+
+/** The side of the queue a song came in from: Left means an earlier row, Right a later one. */
+enum class SongSide { Left, Right }
+
+/** The parts of the app that slide a changed song in: the Now Playing page and the mini player pill. */
+enum class SongSlidePart { NowPlaying, Pill }
+
+/**
+ * One song change, as the views that slide songs see it: the new song, the side
+ * of the queue it came from (null when it did not come from a side, such as a
+ * new queue), and the parts that have already slid it in. A new object is made
+ * for every change, so even the same song coming back (the same song twice in
+ * the queue) reads as a change, and each part slides it in once.
+ */
+class SongArrival(val trackId: Long, val side: SongSide?) {
+    private val slidParts = mutableSetOf<SongSlidePart>()
+
+    /** True the first time [part] asks for it, and marks [part] as slid. */
+    fun slideInto(part: SongSlidePart): Boolean = slidParts.add(part)
+}
+
+/**
+ * The side the song at index [to] comes in from when the player moves from index
+ * [from] in a queue of [count] songs, for a change the app did not label itself
+ * (a skip from the notification, the lock screen or the headphones, or a
+ * crossfade in the service). A step forward, including the wrap from the last
+ * song to the first, comes from the right; a step back, including the wrap the
+ * other way, comes from the left; any other jump follows the queue order.
+ * With two songs the wrap both ways is the same step, so the queue order decides.
+ */
+fun moveSide(from: Int, to: Int, count: Int): SongSide {
+    if (count <= 2) return if (to > from) SongSide.Right else SongSide.Left
+    val forward = if (from == count - 1) 0 else from + 1
+    val back = if (from == 0) count - 1 else from - 1
+    return when (to) {
+        forward -> SongSide.Right
+        back -> SongSide.Left
+        else -> if (to > from) SongSide.Right else SongSide.Left
+    }
+}
+
+/**
+ * The entrance of a view that shows [trackId] in [part]: -1 for a window to the
+ * left of rest, 1 for a window to the right, 0 for no slide. A view slides a
+ * change in once, from the side [arrival] came from; a swipe that brought the
+ * song in ([swipedIn]) needs no slide, but still counts as shown.
+ */
+fun songEntrance(arrival: SongArrival?, trackId: Long, swipedIn: Boolean, part: SongSlidePart): Float {
+    if (arrival == null || arrival.trackId != trackId || !arrival.slideInto(part)) return 0f
+    if (swipedIn) return 0f
+    return when (arrival.side) {
+        SongSide.Left -> -1f
+        SongSide.Right -> 1f
+        null -> 0f
+    }
 }
 
 /**

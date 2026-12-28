@@ -2,9 +2,12 @@ package app.nacre.player
 
 import android.Manifest
 import android.content.Context
+import android.graphics.Bitmap
+import android.net.Uri
 import android.os.SystemClock
 import android.view.KeyEvent
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
@@ -36,9 +39,11 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.rule.GrantPermissionRule
 import app.nacre.player.data.Track
+import app.nacre.player.library.ArtistPhotoStore
 import app.nacre.player.library.LibraryCache
 import app.nacre.player.library.SortOrder
 import app.nacre.player.library.sortTracks
+import app.nacre.player.library.trackArtistLinks
 import app.nacre.player.playback.PreviousButtonMode
 import app.nacre.player.playlist.PlaylistStore
 import app.nacre.player.settings.AppSettings
@@ -50,6 +55,9 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import kotlinx.coroutines.runBlocking
+import java.io.File
+import java.io.FileOutputStream
 
 /**
  * Compose UI tests for the main flows, run on a device or emulator:
@@ -604,6 +612,209 @@ class CodaUiFlowTest {
     }
 
     @Test
+    fun swipeThenButtonsSlideTheSongInFromTheSideItComesFrom() {
+        // Playing music keeps the progress loop running, which keeps Compose busy
+        // under the automatic test clock. Drive the frames by hand in this test.
+        rule.mainClock.autoAdvance = false
+        val (first, second, third) = firstSongs(3)
+        val minShift = with(rule.density) { MIN_SLIDE_SHIFT.toPx() }
+
+        // Previous goes back at once in Previous track mode; put the saved mode back at the end.
+        val savedPreviousMode = AppSettings.previousButtonMode(context)
+        AppSettings.setPreviousButtonMode(context, PreviousButtonMode.PreviousTrack)
+        try {
+            // Play the whole library from Library > Songs and open the player from the pill.
+            pumpPlayLibrarySongs()
+            pumpOpenThePlayer()
+            val savedShuffle = transportToggle(shuffleToggle)
+            val savedRepeat = transportToggle(repeatToggle)
+            pumpSetTransport(SHUFFLE_OFF, REPEAT_OFF)
+            assertNowPlayingSong(first, second)
+
+            // Swipe left: the swipe carries the second song in and changes the song at once.
+            dragCover(from = 0.72f, to = 0.24f, durationMillis = 700)
+            pumpWaitForSong(second)
+            pump(SLIDE_FRAMES) // let the carry of the swipe settle
+            assertNowPlayingSong(second, first)
+
+            // Next moves to the third song, then Previous goes back to the second: the second
+            // song slides in from the left, although a swipe brought it in before.
+            val restLeft = nowPlayingTitle(second.title).positionInRoot.x
+            pumpClick(descIs("Next song"))
+            pumpWaitForSong(third)
+            pump(SLIDE_FRAMES)
+            assertNowPlayingSong(third, second)
+            pumpClick(descIs("Previous song"))
+            val startLeft = nowPlayingTitle(second.title).positionInRoot.x
+            assertTrue("The title should start left of its resting place, but moved ${restLeft - startLeft} px", restLeft - startLeft > minShift)
+            pump(4)
+            val midLeft = nowPlayingTitle(second.title).positionInRoot.x
+            pump(SLIDE_FRAMES) // the entrance slide takes 260 ms
+            val endLeft = nowPlayingTitle(second.title).positionInRoot.x
+            assertTrue("The title should move right in steps ($startLeft, $midLeft, $endLeft)", midLeft >= startLeft && midLeft <= endLeft)
+            assertEquals("The title should land at the resting place", restLeft, endLeft, 0.5f)
+            assertNowPlayingSong(second, third)
+
+            // The same on the pill: swipe right to the first song, tap Next, then send the
+            // Previous key: the first song still slides in from the left.
+            pumpCloseThePlayer()
+            assertPillShows(second, third)
+            dragPill(from = 0.16f, to = 0.62f, durationMillis = 700)
+            pumpWaitForPillSong(first)
+            pump(SLIDE_FRAMES)
+            assertPillShows(first, second)
+            pumpClick(descIs("Next song"))
+            pumpWaitForPillSong(second)
+            pump(SLIDE_FRAMES)
+            assertPillShows(second, first)
+            val pillRestLeft = pillTitle(second.title).positionInRoot.x
+            InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(KeyEvent.KEYCODE_MEDIA_PREVIOUS)
+            val pillStartLeft = pumpWaitForPillTitle(first.title)
+            assertTrue("The pill title should start left of its resting place, but moved ${pillRestLeft - pillStartLeft} px", pillRestLeft - pillStartLeft > minShift)
+            pump(4)
+            val pillMidLeft = pillTitle(first.title).positionInRoot.x
+            pump(SLIDE_FRAMES)
+            val pillEndLeft = pillTitle(first.title).positionInRoot.x
+            assertTrue("The pill title should move right in steps ($pillStartLeft, $pillMidLeft, $pillEndLeft)", pillMidLeft >= pillStartLeft && pillMidLeft <= pillEndLeft)
+            assertEquals("The pill title should land at the resting place", pillRestLeft, pillEndLeft, 0.5f)
+            assertPillShows(first, second)
+
+            // Put the toggles back through the open player, then pause from the pill.
+            pumpOpenThePlayer()
+            pumpSetTransport(savedShuffle, savedRepeat)
+            pumpCloseThePlayer()
+            pumpPauseFromThePill()
+        } finally {
+            AppSettings.setPreviousButtonMode(context, savedPreviousMode)
+        }
+    }
+
+    @Test
+    fun repeatAllSlidesWrappedSongsInFromTheSideItComesFrom() {
+        // Playing music keeps the progress loop running, which keeps Compose busy
+        // under the automatic test clock. Drive the frames by hand in this test.
+        rule.mainClock.autoAdvance = false
+        val (first, second) = firstSongs(3)
+        val last = sortTracks(LibraryCache.tracks, SortOrder.Title).last()
+        assertTrue("This test needs the last song to differ from the first two", last.title != first.title && last.title != second.title)
+        val minShift = with(rule.density) { MIN_SLIDE_SHIFT.toPx() }
+
+        val savedPreviousMode = AppSettings.previousButtonMode(context)
+        AppSettings.setPreviousButtonMode(context, PreviousButtonMode.PreviousTrack)
+        try {
+            pumpPlayLibrarySongs()
+            pumpOpenThePlayer()
+            val savedShuffle = transportToggle(shuffleToggle)
+            val savedRepeat = transportToggle(repeatToggle)
+            pumpSetTransport(SHUFFLE_OFF, REPEAT_ALL)
+            assertNowPlayingSong(first, second)
+            val restLeft = nowPlayingTitle(first.title).positionInRoot.x
+
+            // With Repeat All on, Previous on the first song wraps to the last song: it waits
+            // on the left of the first song, so it slides in from the left.
+            pumpClick(descIs("Previous song"))
+            val prevStart = nowPlayingTitle(last.title).positionInRoot.x
+            assertTrue("The wrapped title should start left of its resting place, but moved ${restLeft - prevStart} px", restLeft - prevStart > minShift)
+            pump(4)
+            val prevMid = nowPlayingTitle(last.title).positionInRoot.x
+            pump(SLIDE_FRAMES)
+            val prevEnd = nowPlayingTitle(last.title).positionInRoot.x
+            assertTrue("The title should move right in steps ($prevStart, $prevMid, $prevEnd)", prevMid >= prevStart && prevMid <= prevEnd)
+            assertEquals("The title should land at the resting place", restLeft, prevEnd, 0.5f)
+            assertNowPlayingSong(last, first)
+
+            // Next on the last song wraps to the first song: it waits on the right, so it
+            // slides in from the right.
+            pumpClick(descIs("Next song"))
+            val nextStart = nowPlayingTitle(first.title).positionInRoot.x
+            assertTrue("The wrapped title should start right of its resting place, but moved ${nextStart - restLeft} px", nextStart - restLeft > minShift)
+            pump(4)
+            val nextMid = nowPlayingTitle(first.title).positionInRoot.x
+            pump(SLIDE_FRAMES)
+            val nextEnd = nowPlayingTitle(first.title).positionInRoot.x
+            assertTrue("The title should move left in steps ($nextStart, $nextMid, $nextEnd)", nextMid <= nextStart && nextMid >= nextEnd)
+            assertEquals("The title should land at the resting place", restLeft, nextEnd, 0.5f)
+            assertNowPlayingSong(first, second)
+
+            // Put the toggles back, close the player, and pause from the mini player.
+            pumpSetTransport(savedShuffle, savedRepeat)
+            pumpCloseThePlayer()
+            pumpPauseFromThePill()
+        } finally {
+            AppSettings.setPreviousButtonMode(context, savedPreviousMode)
+        }
+    }
+
+    @Test
+    fun swipeChangesTheSongAtOnceSoACloseRightAfterKeepsIt() {
+        // Playing music keeps the progress loop running, which keeps Compose busy
+        // under the automatic test clock. Drive the frames by hand in this test.
+        rule.mainClock.autoAdvance = false
+        val (first, second) = firstSongs(2)
+
+        pumpPlayLibrarySongs()
+        pumpOpenThePlayer()
+        val savedShuffle = transportToggle(shuffleToggle)
+        val savedRepeat = transportToggle(repeatToggle)
+        pumpSetTransport(SHUFFLE_OFF, REPEAT_OFF)
+        assertNowPlayingSong(first, second)
+
+        // Swipe left, then tap Close at once, before the carry of the swipe settles: the song
+        // has already changed, so the pill shows the second song.
+        dragCover(from = 0.72f, to = 0.24f, durationMillis = 700)
+        pump()
+        rule.onNode(descIs("Close player")).performClick()
+        pumpWaitFor(opensThePlayer)
+        pump(45)
+        assertPillShows(second, first)
+
+        // Put the toggles back through the open player, then pause from the pill.
+        pumpOpenThePlayer()
+        pumpSetTransport(savedShuffle, savedRepeat)
+        pumpCloseThePlayer()
+        pumpPauseFromThePill()
+    }
+
+    @Test
+    fun artistPageBackdropFollowsTheNewPhoto() {
+        val track = firstSongs(1).single()
+        val artistName = trackArtistLinks(track).first()
+        val photoFile = File(context.cacheDir, "artist_photo_test.png")
+        Bitmap.createBitmap(64, 64, Bitmap.Config.ARGB_8888).apply { eraseColor(android.graphics.Color.rgb(235, 32, 32)) }
+            .also { photo -> FileOutputStream(photoFile).use { photo.compress(Bitmap.CompressFormat.PNG, 100, it) } }
+            .recycle()
+        // A point on the page backdrop, left of the portrait circle, at both test and full display sizes.
+        val point = Offset(12f, 150f)
+
+        // Open the artist page from Library > Artists.
+        rule.onNode(textIs("Library") and hasClickAction()).performClick()
+        waitFor(onLibraryPage)
+        rule.waitForIdle()
+        rule.onNode(textIs("Artists") and hasClickAction()).performScrollTo().performClick()
+        waitFor(descIs("Back"))
+        rule.waitForIdle()
+        // The artist row carries the song count under the name; the pill may also show the artist name.
+        rule.onNode(textIs(artistName) and hasClickAction() and hasText("song", substring = true)).performScrollTo().performClick()
+        waitFor(descIs("Change photo"))
+        rule.waitForIdle()
+        val before = settledBackdropColour(point)
+        try {
+            // A solid red photo replaces the artist picture: the backdrop takes the new colours.
+            runBlocking { assertTrue("The test photo should be saved", ArtistPhotoStore.save(context, artistName, Uri.fromFile(photoFile))) }
+            val after = waitForBackdropColour(point) { it != before }
+            assertTrue("The backdrop should take the new photo's colours, but stayed $before", after != before)
+
+            // Removing the photo brings the colours of the default picture back.
+            ArtistPhotoStore.remove(context, artistName)
+            val back = waitForBackdropColour(point) { it == before }
+            assertEquals("Removing the photo should bring the old colours back", before, back)
+        } finally {
+            ArtistPhotoStore.remove(context, artistName)
+            photoFile.delete()
+        }
+    }
+
+    @Test
     fun aPlaylistCanBeCreatedAndDeleted() {
         val name = "UI Test ${System.currentTimeMillis() % 100000}"
         try {
@@ -926,6 +1137,42 @@ class CodaUiFlowTest {
         pump(2)
     }
 
+    /** The colour of the screen at [point] px, read from a screen capture. */
+    private fun backdropColour(point: Offset): Color {
+        val screen = InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot()
+            ?: error("The screen should be captured")
+        val pixel = screen.getPixel(point.x.toInt(), point.y.toInt())
+        screen.recycle()
+        return Color(pixel)
+    }
+
+    /** Waits until the colour at [point] holds still for a moment, and returns it. */
+    private fun settledBackdropColour(point: Offset): Color {
+        var last = backdropColour(point)
+        var same = 0
+        val deadline = SystemClock.uptimeMillis() + WAIT
+        while (SystemClock.uptimeMillis() < deadline && same < 3) {
+            Thread.sleep(150)
+            rule.waitForIdle()
+            val next = backdropColour(point)
+            same = if (next == last) same + 1 else 0
+            last = next
+        }
+        return last
+    }
+
+    /** Waits until the colour at [point] meets [wanted], and returns the last colour seen. */
+    private fun waitForBackdropColour(point: Offset, wanted: (Color) -> Boolean): Color {
+        var colour = backdropColour(point)
+        val deadline = SystemClock.uptimeMillis() + WAIT
+        while (SystemClock.uptimeMillis() < deadline && !wanted(colour)) {
+            Thread.sleep(150)
+            rule.waitForIdle()
+            colour = backdropColour(point)
+        }
+        return colour
+    }
+
     /** Drags the Now Playing cover from one fraction of the screen width to another. */
     private fun dragCover(from: Float, to: Float, durationMillis: Long) {
         rule.onRoot().performTouchInput {
@@ -958,5 +1205,8 @@ class CodaUiFlowTest {
         /** Shuffle and repeat off: the first song of the queue has no song before it. */
         val SHUFFLE_OFF = "Shuffle" to ToggleableState.Off
         val REPEAT_OFF = "Repeat" to ToggleableState.Off
+
+        /** Repeat All on: Next on the last song wraps to the first and Previous on the first wraps to the last. */
+        val REPEAT_ALL = "Repeat" to ToggleableState.On
     }
 }

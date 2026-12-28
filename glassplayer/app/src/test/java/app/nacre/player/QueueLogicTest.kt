@@ -3,15 +3,22 @@ package app.nacre.player
 import app.nacre.player.data.Track
 import app.nacre.player.player.QueueState
 import app.nacre.player.player.RepeatMode
+import app.nacre.player.player.SongArrival
+import app.nacre.player.player.SongSide
+import app.nacre.player.player.SongSlidePart
 import app.nacre.player.player.addToQueue
 import app.nacre.player.player.effectiveRepeatMode
+import app.nacre.player.player.moveSide
 import app.nacre.player.player.moveTo
 import app.nacre.player.player.nextIndex
 import app.nacre.player.player.playNext
 import app.nacre.player.player.previousIndex
 import app.nacre.player.player.removeFromQueue
+import app.nacre.player.player.songEntrance
 import app.nacre.player.player.startQueue
 import app.nacre.player.player.startShuffledQueue
+import app.nacre.player.player.swipeCommits
+import app.nacre.player.player.swipeForward
 import app.nacre.player.player.swipeNeighbour
 import app.nacre.player.player.withShuffle
 import org.junit.Assert.assertEquals
@@ -359,5 +366,76 @@ class QueueLogicTest {
         assertEquals(RepeatMode.All, RepeatMode.Off.next())
         assertEquals(RepeatMode.One, RepeatMode.All.next())
         assertEquals(RepeatMode.Off, RepeatMode.One.next())
+    }
+
+    // --- swipe release -------------------------------------------------------
+
+    @Test
+    fun swipeForward_followsTheDragThenTheFlick() {
+        assertTrue(swipeForward(distance = -10f, velocity = 0f))
+        assertFalse(swipeForward(distance = 10f, velocity = 0f))
+        assertTrue(swipeForward(distance = 0f, velocity = -50f))
+        assertFalse(swipeForward(distance = 0f, velocity = 50f))
+        assertFalse(swipeForward(distance = 0f, velocity = 0f))
+    }
+
+    @Test
+    fun swipeCommits_pastTheDistanceOrWithAFlickTowardTheSide() {
+        // A left drag past the commit point carries the next song in.
+        assertTrue(swipeCommits(forward = true, distance = -120f, velocity = 0f, commitAt = 87f, flingAt = 480f))
+        // A short, slow left drag springs back.
+        assertFalse(swipeCommits(forward = true, distance = -30f, velocity = -100f, commitAt = 87f, flingAt = 480f))
+        // A short, fast left flick carries the next song in.
+        assertTrue(swipeCommits(forward = true, distance = -30f, velocity = -800f, commitAt = 87f, flingAt = 480f))
+        // A short left pull let go with a fast flick back to the right springs back.
+        assertFalse(swipeCommits(forward = true, distance = -30f, velocity = 800f, commitAt = 87f, flingAt = 480f))
+        // The same on the previous side: a fast right flick carries it in, a flick back left does not.
+        assertTrue(swipeCommits(forward = false, distance = 30f, velocity = 800f, commitAt = 87f, flingAt = 480f))
+        assertFalse(swipeCommits(forward = false, distance = 30f, velocity = -800f, commitAt = 87f, flingAt = 480f))
+    }
+
+    // --- slide-in sides ------------------------------------------------------
+
+    @Test
+    fun moveSide_followsAForwardOrBackStepAndItsWraps() {
+        assertEquals(SongSide.Right, moveSide(0, 1, 3))
+        assertEquals(SongSide.Right, moveSide(2, 0, 3)) // Next on the last song wraps to the first
+        assertEquals(SongSide.Left, moveSide(2, 1, 3))
+        assertEquals(SongSide.Left, moveSide(0, 2, 3)) // Previous on the first song wraps to the last
+        assertEquals(SongSide.Right, moveSide(1, 3, 5)) // a jump down the queue follows the queue order
+        assertEquals(SongSide.Left, moveSide(3, 1, 5)) // a jump up the queue follows the queue order
+    }
+
+    @Test
+    fun moveSide_withTwoSongsFollowsTheQueueOrder() {
+        assertEquals(SongSide.Right, moveSide(0, 1, 2))
+        assertEquals(SongSide.Left, moveSide(1, 0, 2))
+    }
+
+    @Test
+    fun songEntrance_slidesOnceOnEachPartFromTheSideOfTheArrival() {
+        val arrival = SongArrival(trackId = 7L, side = SongSide.Right)
+        assertEquals(1f, songEntrance(arrival, 7L, swipedIn = false, SongSlidePart.NowPlaying))
+        assertEquals(0f, songEntrance(arrival, 7L, swipedIn = false, SongSlidePart.NowPlaying))
+        assertEquals(1f, songEntrance(arrival, 7L, swipedIn = false, SongSlidePart.Pill))
+        assertEquals(0f, songEntrance(arrival, 7L, swipedIn = false, SongSlidePart.Pill))
+        assertEquals(-1f, songEntrance(SongArrival(trackId = 8L, side = SongSide.Left), 8L, swipedIn = false, SongSlidePart.Pill))
+    }
+
+    @Test
+    fun songEntrance_ignoresOtherSongsAndNewQueues() {
+        assertEquals(0f, songEntrance(null, 7L, swipedIn = false, SongSlidePart.NowPlaying))
+        assertEquals(0f, songEntrance(SongArrival(trackId = 9L, side = SongSide.Right), 7L, swipedIn = false, SongSlidePart.NowPlaying))
+        val newQueue = SongArrival(trackId = 7L, side = null)
+        assertEquals(0f, songEntrance(newQueue, 7L, swipedIn = false, SongSlidePart.NowPlaying))
+        assertEquals(0f, songEntrance(newQueue, 7L, swipedIn = false, SongSlidePart.Pill))
+    }
+
+    @Test
+    fun songEntrance_aSwipeBringsTheSongInAndCountsAsShown() {
+        val arrival = SongArrival(trackId = 7L, side = SongSide.Right)
+        assertEquals(0f, songEntrance(arrival, 7L, swipedIn = true, SongSlidePart.NowPlaying))
+        // Now Playing has shown this song; the pill still slides it in once.
+        assertEquals(1f, songEntrance(arrival, 7L, swipedIn = false, SongSlidePart.Pill))
     }
 }

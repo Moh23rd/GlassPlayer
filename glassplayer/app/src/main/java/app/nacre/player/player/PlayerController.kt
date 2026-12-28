@@ -38,23 +38,6 @@ import app.nacre.player.stats.StatsStore
 import app.nacre.player.system.SystemCommands
 import kotlin.random.Random
 
-/** The parts of the app that slide a changed song: the Now Playing page and the mini player pill. */
-enum class SongSlidePart { NowPlaying, Pill }
-
-/**
- * A queue row that was tapped to change the song: the side of the queue the
- * song came from, and the parts that have already slid it in. The queue page
- * covers the player and the pill is hidden while the player is open, so both
- * are built fresh after the pick; each slides the song in once from that side,
- * and a later rebuild shows it at rest.
- */
-class QueuePick(val trackId: Long, val fromLeft: Boolean) {
-    private val slidParts = mutableSetOf<SongSlidePart>()
-
-    /** True while [part] has not slid this pick in yet, and marks it as slid. */
-    fun slideInto(part: SongSlidePart): Boolean = slidParts.add(part)
-}
-
 /**
  * The UI's link to playback: a media3 [Player] (a MediaController in the app)
  * plus the [QueueState] that mirrors its playlist.
@@ -79,11 +62,18 @@ class PlayerController(private val player: MediaController, context: Context) {
         private set
 
     /**
-     * The last queue row tapped to change the song, with the side it came from,
-     * or null when the song changed another way or a new queue started.
+     * The current song as it last changed: the side of the queue it came from,
+     * for the views that slide songs in, or a side of null for a new queue. Null
+     * while nothing is queued. A new object is made for every change.
      */
-    var queuePick by mutableStateOf<QueuePick?>(null)
+    var arrival by mutableStateOf<SongArrival?>(null)
         private set
+
+    /** Notes the current song as a new arrival from [side], or none when the queue is empty. */
+    private fun arrive(side: SongSide?) {
+        val track = queue.current
+        arrival = if (track == null) null else SongArrival(track.id, side)
+    }
 
     /** The repeat choice shown on the repeat button. */
     var repeatMode by mutableStateOf(RepeatMode.Off)
@@ -160,8 +150,9 @@ class PlayerController(private val player: MediaController, context: Context) {
                     positionAtLeaveMs = positionMs,
                 )
                 recordLeavingCurrent()
-                queuePick = null
+                val side = moveSide(queue.currentIndex, index, queue.items.size)
                 queue = moveTo(queue, index)
+                arrive(side)
                 restartListeningClock()
                 refreshProgress()
             } else if (index == queue.currentIndex && reason == Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT) {
@@ -203,7 +194,7 @@ class PlayerController(private val player: MediaController, context: Context) {
                     repeatMode = AppSettings.repeatMode(appContext)
                     circularQueue = AppSettings.circularQueue(appContext)
                     queue = QueueState()
-                    queuePick = null
+                    arrival = null
                     history = emptyList()
                     radioSeed = null
                     radioPool = emptyList()
@@ -216,10 +207,10 @@ class PlayerController(private val player: MediaController, context: Context) {
                 repeatMode = AppSettings.repeatMode(appContext)
                 circularQueue = AppSettings.circularQueue(appContext)
                 history = emptyList()
-                queuePick = null
                 radioSeed = null
                 radioPool = emptyList()
                 syncFromPlayer()
+                arrive(null)
                 restoreShuffleState()
                 restartListeningClock()
                 extendQueueIfNeeded()
@@ -486,12 +477,14 @@ class PlayerController(private val player: MediaController, context: Context) {
     /** Jumps to the queue entry at [index] and plays it. */
     fun playAt(index: Int) {
         if (index !in queue.items.indices) return
-        if (index != queue.currentIndex) {
+        val from = queue.currentIndex
+        if (index != from) {
             finishListening(auto = false)
             recordLeavingCurrent()
-            queuePick = QueuePick(queue.items[index].id, fromLeft = index < queue.currentIndex)
+            queue = moveTo(queue, index)
+            // A row further down the queue comes in from the right, a row above from the left.
+            arrive(if (index > from) SongSide.Right else SongSide.Left)
         }
-        queue = moveTo(queue, index)
         player.seekTo(index, 0L)
         player.play()
         restartListeningClock()
@@ -505,7 +498,7 @@ class PlayerController(private val player: MediaController, context: Context) {
         radioSeed = null
         radioPool = emptyList()
         queue = state
-        queuePick = null
+        arrive(null)
         history = emptyList()
         persistShuffleState()
         sendEqualizerOverride(playlist)
@@ -555,7 +548,7 @@ class PlayerController(private val player: MediaController, context: Context) {
         radioSeed = seed
         radioPool = pool
         queue = QueueState(items = items, currentIndex = 0)
-        queuePick = null
+        arrive(null)
         history = emptyList()
         persistShuffleState()
         sendEqualizerOverride(null)
@@ -647,8 +640,8 @@ class PlayerController(private val player: MediaController, context: Context) {
             player.seekTo(0L)
         } else {
             recordLeavingCurrent()
-            queuePick = null
             queue = moveTo(queue, target)
+            arrive(SongSide.Right)
             player.seekTo(target, 0L)
         }
         if (shouldPlay) player.play()
@@ -680,8 +673,8 @@ class PlayerController(private val player: MediaController, context: Context) {
             player.seekTo(0L)
         } else {
             recordLeavingCurrent()
-            queuePick = null
             queue = moveTo(queue, target)
+            arrive(SongSide.Left)
             player.seekTo(target, 0L)
         }
         if (shouldPlay) player.play()
@@ -703,8 +696,8 @@ class PlayerController(private val player: MediaController, context: Context) {
             player.seekTo(0L)
         } else {
             recordLeavingCurrent()
-            queuePick = null
             queue = moveTo(queue, target)
+            arrive(SongSide.Left)
             player.seekTo(target, 0L)
         }
         if (shouldPlay) player.play()
@@ -760,6 +753,10 @@ class PlayerController(private val player: MediaController, context: Context) {
             return
         }
         queue = updated
+        if (wasCurrent) {
+            // The next song moves up into place; the song before takes over when the last row goes.
+            arrive(if (updated.currentIndex < index) SongSide.Left else SongSide.Right)
+        }
         persistShuffleState()
         player.removeMediaItem(index)
         if (wasCurrent) restartListeningClock()
@@ -770,7 +767,7 @@ class PlayerController(private val player: MediaController, context: Context) {
     fun clear() {
         finishListening(auto = false)
         queue = QueueState()
-        queuePick = null
+        arrival = null
         radioSeed = null
         radioPool = emptyList()
         persistShuffleState()
@@ -1119,9 +1116,9 @@ class PlayerController(private val player: MediaController, context: Context) {
         val target = nextIndex(queue, repeatMode, auto = true, circular = circularQueue) ?: return
         if (target != queue.currentIndex) {
             recordLeavingCurrent()
-            queuePick = null
+            queue = moveTo(queue, target)
+            arrive(SongSide.Right)
         }
-        queue = moveTo(queue, target)
         player.seekTo(target, 0L)
         player.play()
         restartListeningClock()

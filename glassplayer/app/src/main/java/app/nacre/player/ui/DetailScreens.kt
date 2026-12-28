@@ -346,8 +346,10 @@ fun ArtistScreen(controller: CodaController, name: String) {
     }
     val lead = artist.tracks.firstOrNull()
     val portraitArt = rememberArtistArt(name, lead, 600)
-    val backdropArt = rememberTrackArt(lead, 256)
-    val palette = rememberPalette(lead)
+    // The backdrop follows the artist's picture: the user's photo when one is set, else the
+    // lead track's art. A changed photo loads again, so the blur and the gradient colours
+    // take the new picture's colours at once.
+    val palette = rememberImagePalette(portraitArt)
     val stats = controller.stats
     val ranked = remember(artist.tracks, stats) {
         val top = topSongs(stats, artist.tracks, 0L, Long.MAX_VALUE, 5).map { it.track }
@@ -357,7 +359,7 @@ fun ArtistScreen(controller: CodaController, name: String) {
     val currentId = controller.player.currentTrack?.id
 
     Box(Modifier.fillMaxSize()) {
-        LightArtBackdrop(backdropArt, palette, Modifier.matchParentSize())
+        LightArtBackdrop(portraitArt, palette, Modifier.matchParentSize())
         PageScroll(bottomPad = chromeClearance(hasMini), edgeTint = Color.Transparent) {
             DetailTopRow(controller, null, {}, "", circleBack = false, trailing = { ArtistPhotoButton(name) })
             Box(Modifier.fillMaxWidth().padding(top = 6.dp), contentAlignment = Alignment.Center) {

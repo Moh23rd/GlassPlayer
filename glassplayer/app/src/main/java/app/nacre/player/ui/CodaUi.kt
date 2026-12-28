@@ -74,9 +74,11 @@ import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.hintText
@@ -97,6 +99,9 @@ import androidx.compose.foundation.Canvas
 import app.nacre.player.data.Track
 import app.nacre.player.player.PlayerController
 import app.nacre.player.player.SongSlidePart
+import app.nacre.player.player.songEntrance
+import app.nacre.player.player.swipeCommits
+import app.nacre.player.player.swipeForward
 import app.nacre.player.player.swipeNeighbour
 import app.nacre.player.ui.theme.CodaTheme
 import app.nacre.player.ui.theme.CodaType
@@ -104,7 +109,6 @@ import app.nacre.player.ui.glass.GlassSwitch
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
-import kotlin.math.abs
 
 /** Text with a Coda text style and colour. */
 @Composable
@@ -231,9 +235,8 @@ fun rememberDragMotion(): DragMotion {
 class SongSwipe internal constructor(internal val motion: DragMotion, private val player: PlayerController) {
     /** Width of the sliding window in px: how far a song travels to land in place. */
     var windowPx by mutableIntStateOf(1)
-    // The song the swipe showed before this one, so an outside change can enter
-    // from the side it came from.
-    internal var shownId = 0L
+
+    // The song a swipe brought in, so its own window needs no entrance slide for it.
     internal var swipedToId: Long? = null
 
     /** Entrance slide as a share of the window width: +1 right of rest, -1 left of rest, 0 at rest. */
@@ -254,32 +257,27 @@ class SongSwipe internal constructor(internal val motion: DragMotion, private va
 
 /**
  * Remembers a [SongSwipe] for the song [trackId] shown in [part] of the app. A
- * song that changes from outside the swipe gesture (Next button, queue,
- * auto-advance) slides in from the side of the queue it came from: at once in
- * the window on screen, or when [part] is built fresh after a queue pick (the
- * player page back from the queue, the pill when the player closes) and the
- * pick has not slid into [part] yet.
+ * song that changes from outside the swipe gesture (Next and Previous buttons,
+ * a queue pick, auto-advance, a skip from the notification or the headphones)
+ * slides in from the side of the queue it came from: at once in the window on
+ * screen, or once when [part] is built fresh after the change (the player page
+ * back from the queue or the lyrics, the pill when the player closes). Each
+ * window slides a change in once, so a later rebuild shows the song at rest.
  */
 @Composable
 fun rememberSongSwipe(player: PlayerController, trackId: Long, part: SongSlidePart): SongSwipe {
     val motion = rememberDragMotion()
     val swipe = remember(motion, player) { SongSwipe(motion, player) }
-    val entrance = remember(trackId) {
-        val previous = swipe.shownId
-        swipe.shownId = trackId
-        val queue = player.queue
-        val pick = player.queuePick
-        when {
-            swipe.swipedToId == trackId -> 0f
-            previous != 0L && queue.items.getOrNull(queue.currentIndex - 1)?.id == previous -> 1f
-            previous != 0L && queue.items.getOrNull(queue.currentIndex + 1)?.id == previous -> -1f
-            // A queue pick builds the window fresh: slide the song in once from the side it came from.
-            pick != null && pick.trackId == trackId && pick.slideInto(part) -> if (pick.fromLeft) -1f else 1f
-            else -> 0f
-        }
+    // The player makes a new arrival for every song change, so the key sees even
+    // the same song coming back (the same song twice in the queue).
+    val arrival = player.arrival
+    val entrance = remember(arrival) {
+        val swipedIn = swipe.swipedToId == trackId
+        if (swipedIn) swipe.swipedToId = null
+        songEntrance(arrival, trackId, swipedIn, part)
     }
-    swipe.enter = remember(trackId) { Animatable(entrance) }
-    LaunchedEffect(trackId) {
+    swipe.enter = remember(arrival) { Animatable(entrance) }
+    LaunchedEffect(arrival) {
         if (swipe.enter.value != 0f) swipe.enter.animateTo(0f, tween(CodaMotion.NORMAL, easing = CodaMotion.Ease))
     }
     return swipe
@@ -296,12 +294,15 @@ fun Modifier.songSlide(offsetX: () -> Float, hidden: Boolean = false): Modifier 
  * Drag gesture of a [SongSwipe], attached to the area that takes the swipe (the
  * mini player pill, the Now Playing cover). A side with no song gives a little
  * and springs back; on release the neighbour is carried into place, or the
- * content settles back.
+ * content settles back. Screen readers get Next and Previous song actions for
+ * the sides that have a song.
  */
 @Composable
 fun Modifier.songSwipe(swipe: SongSwipe, player: PlayerController): Modifier {
     val density = LocalDensity.current
     val view = LocalView.current
+    val hasNext = swipe.next != null
+    val hasPrev = swipe.prev != null
     return pointerInput(swipe, density) {
         val tracker = VelocityTracker()
         val settle = spring<Float>(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow, visibilityThreshold = 0.5f)
@@ -325,26 +326,33 @@ fun Modifier.songSwipe(swipe: SongSwipe, player: PlayerController): Modifier {
                 val velocity = tracker.calculateVelocity().x
                 val motion = swipe.motion
                 val distance = motion.value
-                val forward = distance < 0f || (distance == 0f && velocity < 0f)
+                val forward = swipeForward(distance, velocity)
                 val target = swipe.neighbour(forward)
                 val width = swipe.windowPx.toFloat()
                 val commitAt = maxOf(width * 0.28f, minCommit)
-                if (target != null && (abs(distance) > commitAt || abs(velocity) > flingAt)) {
+                if (target != null && swipeCommits(forward, distance, velocity, commitAt, flingAt)) {
                     swipe.swipedToId = target.id
                     CodaHaptics.gesture(view)
-                    motion.launch {
-                        // The finger's speed carries into the slide when it points the same way.
-                        val kick = if (forward) velocity.coerceAtMost(0f) else velocity.coerceAtLeast(0f)
-                        animateTo(if (forward) -width else width, carry, initialVelocity = kick)
-                        if (forward) player.next() else player.previousTrack()
-                        jumpTo(0f)
-                    }
+                    // The song changes now, so a button or a tap right after the swipe works
+                    // on the new song. Shift the drag offset by one window: the song that was
+                    // waiting beside the current one carries on from where the finger left it.
+                    motion.jumpTo(if (forward) distance + width else distance - width)
+                    if (forward) player.next() else player.previousTrack()
+                    // The finger's speed carries into the slide when it points the same way.
+                    val kick = if (forward) velocity.coerceAtMost(0f) else velocity.coerceAtLeast(0f)
+                    motion.launch { animateTo(0f, carry, initialVelocity = kick) }
                 } else {
                     motion.launch { animateTo(0f, settle, initialVelocity = velocity) }
                 }
             },
             onDragCancel = { swipe.motion.launch { animateTo(0f, settle) } },
         )
+    }.semantics {
+        val actions = buildList {
+            if (hasNext) add(CustomAccessibilityAction("Next song") { player.next(); true })
+            if (hasPrev) add(CustomAccessibilityAction("Previous song") { player.previous(); true })
+        }
+        if (actions.isNotEmpty()) customActions = actions
     }
 }
 
