@@ -489,7 +489,7 @@ class BackupFlowTest {
 
     @Test
     fun backupWarningLinesAndHistoryWarningsMatchCountTemplates() {
-        assertEquals(21, uiCountPatterns.size)
+        assertEquals(23, uiCountPatterns.size)
         BackupWarningCode.entries.forEach { code ->
             val text = backupWarningText(code, 7)
             assertTrue("no count template for \"$text\"", uiCountPatterns.any { (pattern, _) -> pattern.matches(text) })
@@ -676,6 +676,149 @@ class BackupFlowTest {
             assertTrue("history counts should use the \"$label\" label", sheet.contains("localizedText(\"$label\") to counts."))
         }
         assertFalse(sheet.contains("restoreCountsSummary"))
+    }
+
+    @Test
+    fun mixAndStatsStringsAreInTheMapAndTranslatedInEveryLocale() {
+        val defaultStrings = stringsByKey(File(resDir(), "values/strings.xml"))
+        val staticIds = (292..362).map { "ui_%04d".format(it) }
+        val templateIds = listOf(
+            "ui_t_days",
+            "ui_t_times",
+            "ui_t_finished_times",
+            "ui_t_skipped_times",
+            "ui_t_best_day",
+            "ui_t_hours_min",
+            "ui_t_percent",
+        )
+        (staticIds + templateIds).forEach { id -> assertTrue("$id missing in default strings", !defaultStrings[id].isNullOrBlank()) }
+        assertEquals("On Repeat", defaultStrings["ui_0294"])
+        assertEquals("Recommended for You", defaultStrings["ui_0302"])
+        assertEquals("Your listening stats", defaultStrings["ui_0325"])
+        assertEquals("LISTENING TIME · 4 WEEKS", defaultStrings["ui_0333"])
+        assertEquals("<1 min", defaultStrings["ui_0358"])
+        assertEquals("%d days", defaultStrings["ui_t_days"])
+        assertEquals("%d times", defaultStrings["ui_t_times"])
+        assertEquals("Finished %1\$s times", defaultStrings["ui_t_finished_times"])
+        assertEquals("Skipped %1\$s times", defaultStrings["ui_t_skipped_times"])
+        assertEquals("Best day: %1\$s", defaultStrings["ui_t_best_day"])
+        assertEquals("%1\$s h %2\$s min", defaultStrings["ui_t_hours_min"])
+        assertEquals("%1\$s%%", defaultStrings["ui_t_percent"])
+
+        // The text map holds every new phrase and no longer holds the three phrases the new UI replaced.
+        val map = textMapKeys()
+        listOf(
+            "Fresh picks every day, tuned to your taste",
+            "On Repeat",
+            "The songs you keep playing again",
+            "Back in Rotation",
+            "Songs you loved and have not heard in a while",
+            "Loved for Good",
+            "Songs you finish again and again",
+            "Fresh Picks",
+            "Songs from artists you like that you have not played",
+            "Recommended for You",
+            "Picked from your listening habits",
+            "On repeat lately",
+            "Back in your rotation",
+            "One you love",
+            "Fresh pick for you",
+            "Played again and again",
+            "Loved, not heard in a while",
+            "Finished again and again",
+            "New songs from your artists",
+            "All your songs, around your taste",
+            "Liked songs, around your taste",
+            "Nothing on repeat yet",
+            "Nothing back in rotation yet",
+            "Nothing loved for good yet",
+            "No fresh picks yet",
+            "No recommendations yet",
+            "Play and like songs and your personal picks build up here.",
+            "Builds Top Songs, Recently Played and your personal mixes",
+            "Your listening stats",
+            "Top songs, artists and habits",
+            "No listening history yet",
+            "Play songs and your stats build up here.",
+            "4 weeks",
+            "6 months",
+            "All time",
+            "Nothing played in this range yet. Try a longer range.",
+            "LISTENING TIME · 4 WEEKS",
+            "LISTENING TIME · 6 MONTHS",
+            "LISTENING TIME · ALL TIME",
+            "Active days",
+            "Longest streak",
+            "Current streak",
+            "Finished to the end",
+            "Skips",
+            "Listening by day",
+            "Today",
+            "When you listen",
+            "Morning",
+            "Afternoon",
+            "Evening",
+            "Night",
+            "Top songs",
+            "Top artists",
+            "Top genres",
+            "Top albums",
+            "Most repeated",
+            "Most finished",
+            "Most skipped",
+            "Stats are kept on this phone. You can turn listening stats off in Settings.",
+            "Unknown album",
+            "Unknown genre",
+            "<1 min",
+            "1 day",
+            "1 time",
+            "Finished 1 time",
+            "Skipped 1 time",
+        ).forEach { text -> assertTrue("UiTextMap should hold \"$text\"", text in map) }
+        listOf("All your songs, shuffled", "Builds Top Songs and Recently Played", "Liked songs, shuffled").forEach { text ->
+            assertFalse("UiTextMap should drop \"$text\"", text in map)
+        }
+
+        // The stats numbers and counts find their templates: "5 times", "3 h 05 min", "47%", ...
+        listOf("5 times", "12 times").forEach { text ->
+            assertTrue("no count template for \"$text\"", uiCountPatterns.any { (pattern, _) -> pattern.matches(text) })
+        }
+        listOf("Finished 3 times", "Skipped 12 times", "Best day: Dec 24", "3 h 05 min", "47%").forEach { text ->
+            assertTrue("no phrase template for \"$text\"", uiPhrasePatterns.any { (pattern, _) -> pattern.matches(text) })
+        }
+        assertFalse("a single time uses its own text", uiPhrasePatterns.any { (pattern, _) -> pattern.matches("Finished 1 time") })
+
+        // Every locale translates the new text and keeps the placeholders.
+        val locales = resDir().listFiles { file ->
+            file.isDirectory && file.name.startsWith("values-") && File(file, "strings.xml").isFile
+        }!!
+        assertEquals(15, locales.size)
+        locales.forEach { dir ->
+            val strings = stringsByKey(File(dir, "strings.xml"))
+            val missing = (staticIds + templateIds).filter { strings[it].isNullOrBlank() }
+            assertTrue("${dir.name} is missing: $missing", missing.isEmpty())
+            // "<1 min" is the same in a few languages; every other static string is translated.
+            val copied = staticIds.filter { strings[it] == defaultStrings[it] }
+            assertTrue("${dir.name} copies new strings from English: $copied", copied.all { it == "ui_0358" })
+            templateIds.forEach { id ->
+                if (strings.getValue(id) == defaultStrings.getValue(id)) {
+                    assertTrue("${dir.name} copies $id from English", id == "ui_t_percent" || id == "ui_t_hours_min")
+                }
+            }
+            listOf("ui_t_days", "ui_t_times").forEach { id ->
+                assertTrue("${dir.name} should hold $id with %d", strings.getValue(id).contains("%d"))
+            }
+            listOf("ui_t_finished_times", "ui_t_skipped_times", "ui_t_best_day").forEach { id ->
+                assertTrue("${dir.name} should hold $id with %1\$s", strings.getValue(id).contains("%1\$s"))
+            }
+            val hours = strings.getValue("ui_t_hours_min")
+            assertTrue("${dir.name} should hold ui_t_hours_min with both args", hours.contains("%1\$s") && hours.contains("%2\$s"))
+            val percent = strings.getValue("ui_t_percent")
+            assertTrue("${dir.name} should hold ui_t_percent with an escaped percent", percent.contains("%1\$s") && percent.contains("%%"))
+            (333..335).map { "ui_%04d".format(it) }.forEach { id ->
+                assertTrue("${dir.name} should keep the dot in $id", strings.getValue(id).contains(" · "))
+            }
+        }
     }
 
     // --- Helpers ------------------------------------------------------------------------
