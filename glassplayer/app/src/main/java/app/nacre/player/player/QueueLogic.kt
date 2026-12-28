@@ -121,6 +121,26 @@ fun moveTo(state: QueueState, index: Int): QueueState =
     if (index in state.items.indices) state.copy(currentIndex = index) else state
 
 /**
+ * Moves the queue entry at [from] to [to]. The current song stays the current
+ * one wherever it lands. A move in a shuffled queue changes the play order
+ * only: [QueueState.originalOrder] keeps the order from before the shuffle,
+ * so turning shuffle off still puts that order back.
+ */
+fun reorderQueue(state: QueueState, from: Int, to: Int): QueueState {
+    if (from !in state.items.indices || to !in state.items.indices || from == to) return state
+    val items = state.items.toMutableList()
+    val moved = items.removeAt(from)
+    items.add(to, moved)
+    val currentIndex = when {
+        state.currentIndex == from -> to
+        from < state.currentIndex && to >= state.currentIndex -> state.currentIndex - 1
+        from > state.currentIndex && to <= state.currentIndex -> state.currentIndex + 1
+        else -> state.currentIndex
+    }
+    return state.copy(items = items, currentIndex = currentIndex)
+}
+
+/**
  * The next track to play, or null when playback should stop.
  *
  * @param auto true when the current track ended by itself, false when the

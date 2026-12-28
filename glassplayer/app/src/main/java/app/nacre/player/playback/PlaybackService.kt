@@ -284,6 +284,39 @@ class PlaybackService : MediaSessionService() {
 }
 
 /**
+ * The player commands a controller from another app may use: the transport
+ * buttons, every way to seek and skip, and reading the state. Since Media3
+ * 1.11 a controller that is not trusted gets only the read-only commands
+ * unless the session lists the rest, so a remote app (a watch, a car or a
+ * media control app) could not move the song position and its slider sprang
+ * back. Queue edits, speed, shuffle and repeat stay with the app.
+ */
+private val REMOTE_PLAYER_COMMANDS: Player.Commands = Player.Commands.Builder()
+    .addAll(
+        Player.COMMAND_PLAY_PAUSE,
+        Player.COMMAND_PREPARE,
+        Player.COMMAND_STOP,
+        Player.COMMAND_SEEK_TO_DEFAULT_POSITION,
+        Player.COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM,
+        Player.COMMAND_SEEK_TO_PREVIOUS_MEDIA_ITEM,
+        Player.COMMAND_SEEK_TO_PREVIOUS,
+        Player.COMMAND_SEEK_TO_NEXT_MEDIA_ITEM,
+        Player.COMMAND_SEEK_TO_NEXT,
+        Player.COMMAND_SEEK_TO_MEDIA_ITEM,
+        Player.COMMAND_SEEK_BACK,
+        Player.COMMAND_SEEK_FORWARD,
+        Player.COMMAND_GET_CURRENT_MEDIA_ITEM,
+        Player.COMMAND_GET_TIMELINE,
+        Player.COMMAND_GET_METADATA,
+        Player.COMMAND_GET_AUDIO_ATTRIBUTES,
+        Player.COMMAND_GET_VOLUME,
+        Player.COMMAND_GET_DEVICE_VOLUME,
+        Player.COMMAND_GET_TEXT,
+        Player.COMMAND_GET_TRACKS,
+    )
+    .build()
+
+/**
  * Advertises the sleep timer, playback tools, equaliser, system commands and
  * the notification's Like and Repeat commands, and passes them to
  * [SleepTimerController], [PlaybackToolsController],
@@ -314,6 +347,11 @@ private class PlaybackSessionCallback(
             .build()
         return MediaSession.ConnectionResult.AcceptedResultBuilder(session, controller)
             .setAvailableSessionCommands(sessionCommands)
+            // A controller from another app gets the transport and seek commands too, so a
+            // remote app can move the song position and skip like the notification does.
+            .setAvailablePlayerCommands(
+                if (controller.isTrusted) MediaSession.ConnectionResult.DEFAULT_PLAYER_COMMANDS else REMOTE_PLAYER_COMMANDS,
+            )
             .build()
     }
 

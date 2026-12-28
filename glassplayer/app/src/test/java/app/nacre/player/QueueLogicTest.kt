@@ -14,6 +14,7 @@ import app.nacre.player.player.nextIndex
 import app.nacre.player.player.playNext
 import app.nacre.player.player.previousIndex
 import app.nacre.player.player.removeFromQueue
+import app.nacre.player.player.reorderQueue
 import app.nacre.player.player.songEntrance
 import app.nacre.player.player.startQueue
 import app.nacre.player.player.startShuffledQueue
@@ -366,6 +367,56 @@ class QueueLogicTest {
         assertEquals(RepeatMode.All, RepeatMode.Off.next())
         assertEquals(RepeatMode.One, RepeatMode.All.next())
         assertEquals(RepeatMode.Off, RepeatMode.One.next())
+    }
+
+    // --- drag to reorder -----------------------------------------------------
+
+    @Test
+    fun reorderQueue_movesTheTrackAndKeepsTheCurrentSong() {
+        val list = (1L..5L).map(::track)
+        val state = QueueState(items = list, currentIndex = 2) // 3 plays
+
+        // A later row moved up past the current one: the current song stays current.
+        val up = reorderQueue(state, from = 4, to = 1)
+        assertEquals(listOf(1L, 5L, 2L, 3L, 4L), up.items.map { it.id })
+        assertEquals(3L, up.current?.id)
+        assertEquals(3, up.currentIndex)
+
+        // The current row itself moved down.
+        val down = reorderQueue(state, from = 2, to = 4)
+        assertEquals(listOf(1L, 2L, 4L, 5L, 3L), down.items.map { it.id })
+        assertEquals(3L, down.current?.id)
+        assertEquals(4, down.currentIndex)
+
+        // The first row dragged to the end.
+        val end = reorderQueue(state, from = 0, to = 4)
+        assertEquals(listOf(2L, 3L, 4L, 5L, 1L), end.items.map { it.id })
+        assertEquals(3L, end.current?.id)
+        assertEquals(1, end.currentIndex)
+
+        // An earlier row moved to the top leaves the current index alone.
+        val top = reorderQueue(QueueState(items = list, currentIndex = 3), from = 2, to = 0)
+        assertEquals(listOf(3L, 1L, 2L, 4L, 5L), top.items.map { it.id })
+        assertEquals(4L, top.current?.id)
+        assertEquals(3, top.currentIndex)
+    }
+
+    @Test
+    fun reorderQueue_ignoresMissingRows() {
+        val state = QueueState(items = (1L..3L).map(::track), currentIndex = 1)
+        assertEquals(state, reorderQueue(state, from = 1, to = 1))
+        assertEquals(state, reorderQueue(state, from = -1, to = 2))
+        assertEquals(state, reorderQueue(state, from = 0, to = 3))
+    }
+
+    @Test
+    fun reorderQueue_keepsThePreShuffleOrderForShuffleOff() {
+        val list = (1L..4L).map(::track)
+        val shuffled = QueueState(items = listOf(list[2], list[0], list[3], list[1]), currentIndex = 0, shuffled = true, originalOrder = list)
+        val moved = reorderQueue(shuffled, from = 3, to = 1)
+        assertEquals(listOf(3L, 2L, 1L, 4L), moved.items.map { it.id })
+        assertTrue(moved.shuffled)
+        assertEquals(list, moved.originalOrder)
     }
 
     // --- swipe release -------------------------------------------------------

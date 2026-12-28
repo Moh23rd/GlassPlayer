@@ -22,6 +22,11 @@ object CodaHaptics {
         play(view, HapticFeedbackConstants.GESTURE_END)
     }
 
+    /** A short tick for each step of a drag: a queue row passing another row. */
+    fun step(view: View?) {
+        play(view, HapticFeedbackConstants.CLOCK_TICK)
+    }
+
     private fun play(view: View?, effect: Int) {
         if (view == null || !AppSettings.hapticFeedbackState) return
         runCatching { view.performHapticFeedback(effect) }

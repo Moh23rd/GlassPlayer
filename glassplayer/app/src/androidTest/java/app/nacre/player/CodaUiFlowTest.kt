@@ -13,6 +13,7 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
@@ -776,6 +777,87 @@ class CodaUiFlowTest {
     }
 
     @Test
+    fun queueRowsCanBeDraggedIntoANewOrder() {
+        // Playing music keeps the progress loop running, which keeps Compose busy
+        // under the automatic test clock. Drive the frames by hand in this test.
+        rule.mainClock.autoAdvance = false
+        val (first, second, third) = firstSongs(3)
+
+        pumpPlayLibrarySongs()
+        pumpOpenThePlayer()
+        val savedShuffle = transportToggle(shuffleToggle)
+        val savedRepeat = transportToggle(repeatToggle)
+        pumpSetTransport(SHUFFLE_OFF, REPEAT_OFF)
+        assertNowPlayingSong(first, second)
+        pumpOpenTheQueue()
+
+        // The queue starts in play order: the three songs down from the top.
+        assertTrue(
+            "The queue should start in play order",
+            queueRowTop(first.title) < queueRowTop(second.title) && queueRowTop(second.title) < queueRowTop(third.title),
+        )
+
+        // Drag the third row's handle up past the first two rows: the row lands at the top and
+        // the playing song stays the same.
+        val rowHeight = queueRowTop(second.title) - queueRowTop(first.title)
+        rule.onNode(descIs("Reorder ${third.title}")).performTouchInput {
+            swipe(start = center, end = Offset(center.x, center.y - rowHeight * 2.8f), durationMillis = 600)
+        }
+        pump(45)
+        assertTrue(
+            "The dragged row should now be the first row",
+            queueRowTop(third.title) < queueRowTop(first.title) && queueRowTop(first.title) < queueRowTop(second.title),
+        )
+
+        // Tap the row that moved: the player really took the new order at the drop, so the queue
+        // entry at the top is now the third song.
+        pumpPickInQueue(third)
+        pump(4)
+        pressBack()
+        pumpWaitForSong(third)
+        assertNowPlayingSong(third, first)
+
+        // Back on the queue page the player's order shows: the third song is now the first row.
+        pumpOpenTheQueue()
+        assertTrue(
+            "The queue should keep the new order",
+            queueRowTop(third.title) < queueRowTop(first.title) && queueRowTop(first.title) < queueRowTop(second.title),
+        )
+
+        // A screen reader moves a row with the row's actions: move the playing row down one place.
+        // Accessibility services run the action on the main thread, like a tap.
+        val handleNode = rule.onNode(descIs("Reorder ${third.title}")).fetchSemanticsNode()
+        val moveDown = handleNode.config.getOrNull(SemanticsActions.CustomActions)?.firstOrNull { it.label == "Move down" }
+        assertTrue("The row handle should offer Move down", moveDown != null)
+        rule.runOnUiThread { moveDown!!.action() }
+        pump(45)
+        assertTrue(
+            "Move down should put the playing row second",
+            queueRowTop(first.title) < queueRowTop(third.title) && queueRowTop(third.title) < queueRowTop(second.title),
+        )
+
+        // Drag the first row down two places, at the top of the queue where a downward swipe
+        // would otherwise pull the page: the drag belongs to the row.
+        rule.onNode(descIs("Reorder ${first.title}")).performTouchInput {
+            swipe(start = center, end = Offset(center.x, center.y + rowHeight * 2.2f), durationMillis = 600)
+        }
+        pump(45)
+        assertTrue(
+            "The first row should now be the third row",
+            queueRowTop(third.title) < queueRowTop(second.title) && queueRowTop(second.title) < queueRowTop(first.title),
+        )
+        assertEquals("The queue page should stay open", 1, count(textIs("NOW PLAYING")))
+
+        // The playing song is still the third song: close the queue, the player and pause.
+        pressBack()
+        pumpWaitForSong(third)
+        assertNowPlayingSong(third, first)
+        pumpSetTransport(savedShuffle, savedRepeat)
+        pumpCloseThePlayer()
+        pumpPauseFromThePill()
+    }
+
+    @Test
     fun artistPageBackdropFollowsTheNewPhoto() {
         val track = firstSongs(1).single()
         val artistName = trackArtistLinks(track).first()
@@ -1136,6 +1218,10 @@ class CodaUiFlowTest {
         rule.onAllNodes(textIs(track.title) and hasClickAction()).onLast().performClick()
         pump(2)
     }
+
+    /** The top of [title]'s row on the Queue page, in screen px. The queue row is the last clickable node with the title. */
+    private fun queueRowTop(title: String): Float =
+        rule.onAllNodes(textIs(title) and hasClickAction()).fetchSemanticsNodes().last().positionInRoot.y
 
     /** The colour of the screen at [point] px, read from a screen capture. */
     private fun backdropColour(point: Offset): Color {

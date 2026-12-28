@@ -763,6 +763,19 @@ class PlayerController(private val player: MediaController, context: Context) {
         refreshProgress()
     }
 
+    /**
+     * Moves the queue entry at [from] to [to], by dragging a row on the queue
+     * page. The playing song goes on, wherever it lands in the queue: the
+     * player's playlist and the saved queue take the new order.
+     */
+    fun moveQueueItem(from: Int, to: Int) {
+        if (from == to || from !in queue.items.indices || to !in queue.items.indices) return
+        queue = reorderQueue(queue, from, to)
+        persistShuffleState()
+        player.moveMediaItem(from, to)
+        refreshProgress()
+    }
+
     /** Empties the queue and stops playback. */
     fun clear() {
         finishListening(auto = false)
