@@ -61,7 +61,20 @@ import app.nacre.player.library.albumKey
 import app.nacre.player.library.groupAlbums
 import app.nacre.player.library.trackArtistLinks
 import app.nacre.player.library.visibleTracks
+import app.nacre.player.mixes.FOR_YOU_SIZE
+import app.nacre.player.mixes.ForYouPick
+import app.nacre.player.mixes.HABIT_MIX_SIZE
+import app.nacre.player.mixes.RECOMMENDED_MIX_SIZE
+import app.nacre.player.mixes.TasteProfile
+import app.nacre.player.mixes.backInRotationTracks
 import app.nacre.player.mixes.dailyMix
+import app.nacre.player.mixes.forYouTracks
+import app.nacre.player.mixes.freshPickTracks
+import app.nacre.player.mixes.lovedTracks
+import app.nacre.player.mixes.onRepeatTracks
+import app.nacre.player.mixes.recommendedMix
+import app.nacre.player.mixes.tasteProfile
+import app.nacre.player.mixes.tasteStation
 import app.nacre.player.mixes.yourMix
 import app.nacre.player.playback.LoudnessAnalysis
 import app.nacre.player.player.PlayerController
@@ -93,11 +106,19 @@ sealed interface CodaDetail {
     data class Genre(val name: String) : CodaDetail
     data class Mix(val kind: MixKind) : CodaDetail
     data class Collection(val kind: CollectionKind) : CodaDetail
+    /** The listening stats page: totals, top lists, daily chart and habits. */
+    data object Stats : CodaDetail
 }
 
+/** The personal mixes. Each one is built from the listening habits (see mixes/Habits.kt). */
 enum class MixKind(val title: String, val subtitle: String) {
-    Daily("Daily Mix", "Fresh picks every day"),
-    Yours("Your Mix", "Your likes and plays"),
+    Daily("Daily Mix", "Fresh picks every day, tuned to your taste"),
+    Yours("Your Mix", "Your likes, plays and repeat favourites"),
+    OnRepeat("On Repeat", "The songs you keep playing again"),
+    Forgotten("Back in Rotation", "Songs you loved and have not heard in a while"),
+    Loved("Loved for Good", "Songs you finish again and again"),
+    Fresh("Fresh Picks", "Songs from artists you like that you have not played"),
+    Recommended("Recommended for You", "Picked from your listening habits"),
 }
 
 enum class CollectionKind(val title: String) {
@@ -230,6 +251,37 @@ class CodaController(
         limit = 30,
     )
 
+    /** The taste learned from the current history and likes. */
+    fun taste(): TasteProfile = tasteProfile(
+        tracks = tracks,
+        stats = stats,
+        likedIds = liked,
+        nowSec = System.currentTimeMillis() / 1000L,
+    )
+
+    /** The Home "Recommended for You" picks with their reasons. */
+    fun forYouPicks(): List<ForYouPick> = forYouTracks(
+        tracks = tracks,
+        stats = stats,
+        likedIds = liked,
+        exclusions = AppSettings.mixExclusionsState,
+        limit = FOR_YOU_SIZE,
+    )
+
+    /** The songs of any [MixKind] mix, built from the current habits. */
+    fun mixTracks(kind: MixKind): List<Track> = when (kind) {
+        MixKind.Daily -> dailyMixTracks()
+        MixKind.Yours -> yourMixTracks()
+        MixKind.OnRepeat -> onRepeatTracks(tracks, stats, liked, AppSettings.mixExclusionsState, limit = HABIT_MIX_SIZE)
+        MixKind.Forgotten -> backInRotationTracks(tracks, stats, liked, AppSettings.mixExclusionsState, limit = HABIT_MIX_SIZE)
+        MixKind.Loved -> lovedTracks(tracks, stats, liked, AppSettings.mixExclusionsState, limit = HABIT_MIX_SIZE)
+        MixKind.Fresh -> freshPickTracks(tracks, stats, liked, AppSettings.mixExclusionsState, limit = HABIT_MIX_SIZE)
+        MixKind.Recommended -> recommendedMix(tracks, stats, liked, AppSettings.mixExclusionsState, limit = RECOMMENDED_MIX_SIZE)
+    }
+
+    /** A station order for [list] weighted by the listener's taste: loved songs come up earlier, every song still plays. */
+    fun personalStation(list: List<Track>): List<Track> = tasteStation(list, stats, liked)
+
     fun play(track: Track, list: List<Track> = tracks) {
         player.playTrack(track, if (list.isEmpty()) tracks else list)
     }
@@ -333,6 +385,7 @@ private fun encodeDetail(detail: CodaDetail): String {
         is CodaDetail.Genre -> { kind = "genre"; arg = detail.name }
         is CodaDetail.Mix -> { kind = "mix"; arg = detail.kind.name }
         is CodaDetail.Collection -> { kind = "collection"; arg = detail.kind.name }
+        is CodaDetail.Stats -> { kind = "stats"; arg = "" }
     }
     return "$kind|${Uri.encode(arg)}"
 }
@@ -350,6 +403,7 @@ private fun decodeDetail(encoded: String): CodaDetail? {
         "genre" -> CodaDetail.Genre(arg)
         "mix" -> MixKind.entries.firstOrNull { it.name == arg }?.let { CodaDetail.Mix(it) }
         "collection" -> CollectionKind.entries.firstOrNull { it.name == arg }?.let { CodaDetail.Collection(it) }
+        "stats" -> CodaDetail.Stats
         else -> null
     }
 }
@@ -487,6 +541,7 @@ fun CodaApp(player: PlayerController) {
                         is CodaDetail.Genre -> GenreScreen(controller, detail.name)
                         is CodaDetail.Mix -> MixScreen(controller, detail.kind)
                         is CodaDetail.Collection -> CollectionScreen(controller, detail.kind)
+                        is CodaDetail.Stats -> StatsScreen(controller)
                     }
                 }
             }

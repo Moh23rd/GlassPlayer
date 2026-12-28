@@ -24,6 +24,8 @@ import app.nacre.player.data.Track
 import app.nacre.player.library.AlbumGroup
 import app.nacre.player.library.groupAlbums
 import app.nacre.player.library.groupArtists
+import app.nacre.player.mixes.ForYouReason
+import app.nacre.player.mixes.tasteProfile
 import app.nacre.player.playlist.smartPlaylistTracks
 import app.nacre.player.playlist.smartRuleSummary
 import app.nacre.player.settings.AppSettings
@@ -84,6 +86,8 @@ fun HomeScreen(controller: CodaController) {
         val stats = controller.stats
         val parsing = controller.parsing
         val exclusions = AppSettings.mixExclusionsState
+        val profile = remember(tracks, likedIds, stats) { tasteProfile(tracks, stats, likedIds) }
+        val forYou = remember(tracks, likedIds, stats, exclusions) { controller.forYouPicks() }
         val mixes = remember(tracks, likedIds, stats, exclusions) { controller.dailyMixTracks() }
         val yours = remember(tracks, likedIds, stats, exclusions) { controller.yourMixTracks() }
         val recent = remember(tracks, stats) { recentlyPlayed(stats, tracks, 12) }
@@ -108,12 +112,18 @@ fun HomeScreen(controller: CodaController) {
                 )
             }
         }
-        val favoriteArtists = remember(artists, stats) {
-            artists.sortedByDescending { artist -> artist.tracks.sumOf { stats.tracks[it.id]?.plays ?: 0 } }
+        // Favourite artists and albums follow the learned taste first (recent listening weighs more than old plays).
+        val favoriteArtists = remember(artists, stats, profile) {
+            artists.sortedWith(
+                compareByDescending<app.nacre.player.library.ArtistGroup> { profile.artistAffinity(it.name) }
+                    .thenByDescending { artist -> artist.tracks.sumOf { stats.tracks[it.id]?.plays ?: 0 } }
+                    .thenBy(String.CASE_INSENSITIVE_ORDER) { it.name },
+            )
         }
-        val albumsByPlays = remember(albums, stats) {
+        val albumsByPlays = remember(albums, stats, profile) {
             albums.sortedWith(
-                compareByDescending<AlbumGroup> { album -> album.tracks.sumOf { stats.tracks[it.id]?.plays ?: 0 } }
+                compareByDescending<AlbumGroup> { album -> profile.albumAffinity(album.title) }
+                    .thenByDescending { album -> album.tracks.sumOf { stats.tracks[it.id]?.plays ?: 0 } }
                     .thenByDescending { album -> album.tracks.maxOfOrNull { it.dateAddedSec } ?: 0L },
             )
         }
@@ -154,6 +164,32 @@ fun HomeScreen(controller: CodaController) {
         SectionHeader(title = "Top Picks")
         ShelfRow(spacing = 14.dp) {
             items(picks) { pick -> TopPickCard(pick) }
+        }
+
+        // --- Recommended for You: songs picked by the habit engine, and each card says why. ---
+        if (forYou.isNotEmpty()) {
+            val queue = remember(forYou) { forYou.map { it.track } }
+            SectionHeader(title = "Recommended for You", onClick = { controller.open(CodaDetail.Mix(MixKind.Recommended)) })
+            ShelfRow(spacing = 14.dp) {
+                items(forYou, key = { it.track.id }) { pick ->
+                    val glyph = when (pick.reason) {
+                        ForYouReason.OnRepeat -> CodaIcons.Repeat
+                        ForYouReason.BackInRotation -> CodaIcons.History
+                        ForYouReason.Loved -> CodaIcons.Heart
+                        ForYouReason.FreshPick -> CodaIcons.Star
+                    }
+                    ShelfCard(
+                        title = pick.track.title,
+                        subtitle = pick.reason.label,
+                        art = rememberTrackArt(pick.track, 320),
+                        seed = pick.track.album.ifBlank { pick.track.title },
+                        glyph = glyph,
+                        onClick = { controller.play(pick.track, queue) },
+                        width = 148.dp,
+                        corner = 14.dp,
+                    )
+                }
+            }
         }
 
         // --- Recently Played: played songs, or the newest albums when nothing is played yet. ---
@@ -201,17 +237,17 @@ fun HomeScreen(controller: CodaController) {
             items(madeForYou) { card -> HomeSquareCard(card) }
         }
 
-        // --- Stations for You: shuffle mixes of the library. ---
+        // --- Stations for You: weighted shuffle of the library around the listener's taste. ---
         val stations = buildList {
             add(
-                HomeCard("Your Station", "All your songs, shuffled", chart.firstOrNull(), "your-station", CodaIcons.Shuffle) {
-                    controller.shuffle(tracks)
+                HomeCard("Your Station", "All your songs, around your taste", chart.firstOrNull(), "your-station", CodaIcons.Shuffle) {
+                    controller.playAll(controller.personalStation(tracks))
                 },
             )
             if (likedTracks.isNotEmpty()) {
                 add(
-                    HomeCard("Liked Station", "Liked songs, shuffled", likedTracks.firstOrNull(), "liked-station", CodaIcons.Heart) {
-                        controller.shuffle(likedTracks)
+                    HomeCard("Liked Station", "Liked songs, around your taste", likedTracks.firstOrNull(), "liked-station", CodaIcons.Heart) {
+                        controller.playAll(controller.personalStation(likedTracks))
                     },
                 )
             }

@@ -147,9 +147,11 @@ fun SettingsScreen(controller: CodaController) {
 
                     SettingsSection("Library")
                     SettingsCard {
-                        SettingsToggle("Listening stats", listeningStats, detail = "Builds Top Songs and Recently Played") { value ->
+                        SettingsToggle("Listening stats", listeningStats, detail = "Builds Top Songs, Recently Played and your personal mixes") { value ->
                             StatsStore.setEnabled(context, value)
                         }
+                        SettingsDivider()
+                        SettingsRow("Your listening stats", detail = "Top songs, artists and habits", onClick = { controller.open(CodaDetail.Stats) })
                         SettingsDivider()
                         SettingsRow("Refresh library", detail = songsLabel(controller.tracks.size), onClick = { controller.requestLibrary() })
                         SettingsDivider()

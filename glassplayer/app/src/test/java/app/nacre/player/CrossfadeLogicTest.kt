@@ -14,6 +14,7 @@ import app.nacre.player.playback.autoNextIndex
 import app.nacre.player.playback.crossfadeDecision
 import app.nacre.player.playback.crossfadeDurationLabel
 import app.nacre.player.playback.crossfadeGain
+import app.nacre.player.playback.crossfadeShouldEnd
 import app.nacre.player.playback.decodeCrossfadeRules
 import app.nacre.player.playback.encodeCrossfadeRules
 import app.nacre.player.playback.findCrossfadeRule
@@ -23,6 +24,7 @@ import app.nacre.player.playback.sanitizeCrossfadeMs
 import app.nacre.player.playback.sanitizeRuleDuration
 import app.nacre.player.player.RepeatMode
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -132,6 +134,64 @@ class CrossfadeLogicTest {
             previous = gain
             assertEquals(1f, gain + crossfadeGain(CrossfadeCurve.Smooth, p, incoming = false), 0.0001f)
         }
+    }
+
+    // --- when a fade ends ---------------------------------------------------
+
+    @Test
+    fun fadeGoesOnWhileTheOldSongStillPlaysInsideItsWindow() {
+        assertFalse(
+            crossfadeShouldEnd(
+                elapsedMs = 1_500, durationMs = 3_000, progress = 0.5f,
+                oldEnded = false, oldStillPlaying = true, oldOnSameSong = true, incomingStopped = false,
+            ),
+        )
+        assertFalse(
+            crossfadeShouldEnd(0, 3_000, 0f, oldEnded = false, oldStillPlaying = true, oldOnSameSong = true, incomingStopped = false),
+        )
+    }
+
+    @Test
+    fun fadeEndsWhenProgressReachesTheEnd() {
+        assertTrue(
+            crossfadeShouldEnd(2_990, 3_000, 1f, oldEnded = false, oldStillPlaying = true, oldOnSameSong = true, incomingStopped = false),
+        )
+    }
+
+    @Test
+    fun fadeEndsWhenTheFadeTimeIsOverEvenIfThePositionLags() {
+        // A tick that lands just after the song's end sees a position a hair below the
+        // window's end: the fade must end on time, not wait for a position that never reaches 1.
+        assertTrue(
+            crossfadeShouldEnd(3_000, 3_000, 0.9998f, oldEnded = false, oldStillPlaying = true, oldOnSameSong = true, incomingStopped = false),
+        )
+        assertTrue(
+            crossfadeShouldEnd(3_040, 3_000, 0.99f, oldEnded = false, oldStillPlaying = true, oldOnSameSong = true, incomingStopped = false),
+        )
+    }
+
+    @Test
+    fun fadeEndsWhenTheOldSongEndsPausesOrMovesToAnotherSong() {
+        // The old deck reached the end of the list (STATE_ENDED).
+        assertTrue(
+            crossfadeShouldEnd(10, 3_000, 0f, oldEnded = true, oldStillPlaying = false, oldOnSameSong = true, incomingStopped = false),
+        )
+        // The old deck paused at the end of its own song.
+        assertTrue(
+            crossfadeShouldEnd(10, 3_000, 0.99f, oldEnded = false, oldStillPlaying = false, oldOnSameSong = true, incomingStopped = false),
+        )
+        // The old deck moved on to another song (its position went back to 0): the fade
+        // must end, never start over with both decks playing the next song.
+        assertTrue(
+            crossfadeShouldEnd(10, 3_000, 0f, oldEnded = false, oldStillPlaying = true, oldOnSameSong = false, incomingStopped = false),
+        )
+    }
+
+    @Test
+    fun fadeEndsWhenTheIncomingSongStops() {
+        assertTrue(
+            crossfadeShouldEnd(100, 3_000, 0.1f, oldEnded = false, oldStillPlaying = true, oldOnSameSong = true, incomingStopped = true),
+        )
     }
 
     // --- fitting to song lengths -------------------------------------------

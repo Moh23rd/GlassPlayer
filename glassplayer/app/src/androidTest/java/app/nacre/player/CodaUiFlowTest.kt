@@ -48,6 +48,9 @@ import app.nacre.player.library.trackArtistLinks
 import app.nacre.player.playback.PreviousButtonMode
 import app.nacre.player.playlist.PlaylistStore
 import app.nacre.player.settings.AppSettings
+import app.nacre.player.stats.ListeningStats
+import app.nacre.player.stats.StatsStore
+import app.nacre.player.stats.recordListen
 import app.nacre.player.ui.theme.CodaThemeMode
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -939,6 +942,74 @@ class CodaUiFlowTest {
     }
 
     @Test
+    fun playlistDragScrollsThroughLongListsByItself() {
+        rule.waitUntil(WAIT) { LibraryCache.tracks.size >= 8 }
+        val songs = sortTracks(LibraryCache.tracks, SortOrder.Title)
+        val name = "Long Test ${System.currentTimeMillis() % 100000}"
+        val created = PlaylistStore.create(context, name, songs.map { it.id })
+        try {
+            // Open the playlist from the Library page (automatic clock: no music plays yet).
+            rule.onNode(textIs("Library") and hasClickAction()).performClick()
+            waitFor(onLibraryPage)
+            rule.waitForIdle()
+            rule.onNode(textIs(name) and hasClickAction()).performScrollTo().performClick()
+            waitFor(descIs("Reorder ${songs.first().title}"))
+            rule.waitForIdle()
+            // Drive the drag frames by hand: the edge auto-scroll runs once per frame while the
+            // finger rests at the edge, and only a hand-driven clock can run frames mid-drag.
+            rule.mainClock.autoAdvance = false
+            pump(10)
+            val height = rule.onRoot().fetchSemanticsNode().size.height.toFloat()
+
+            // Hold the first row's handle and drag it to the bottom edge: while the finger rests
+            // there the list scrolls by itself, through the songs below the screen.
+            val firstHandle = rule.onNode(descIs("Reorder ${songs.first().title}")).fetchSemanticsNode()
+            val start = firstHandle.boundsInRoot.center
+            rule.onRoot().performTouchInput { down(start) }
+            pump(2)
+            rule.onRoot().performTouchInput { moveTo(Offset(start.x, start.y + 30f)) }
+            pump(2)
+            rule.onRoot().performTouchInput { moveTo(Offset(start.x, height - 24f)) }
+            pump(110)
+            rule.onRoot().performTouchInput { moveTo(Offset(start.x, height - 16f)) }
+            pump(30)
+            rule.onRoot().performTouchInput { up() }
+            pump(45)
+
+            // The first song passed every song below it and is now the last song.
+            assertEquals(
+                "Dragging to the bottom edge should move the first song to the end of the playlist",
+                songs.drop(1).map { it.id } + songs.first().id,
+                orderInStore(created.id),
+            )
+
+            // Hold the last row's handle and drag it to the top edge: the list scrolls back up
+            // by itself, through the songs above the screen, and the row lands first again.
+            val lastHandle = rule.onNode(descIs("Reorder ${songs.first().title}")).fetchSemanticsNode()
+            val startUp = lastHandle.boundsInRoot.center
+            rule.onRoot().performTouchInput { down(startUp) }
+            pump(2)
+            rule.onRoot().performTouchInput { moveTo(Offset(startUp.x, startUp.y - 30f)) }
+            pump(2)
+            rule.onRoot().performTouchInput { moveTo(Offset(startUp.x, 12f)) }
+            pump(110)
+            rule.onRoot().performTouchInput { moveTo(Offset(startUp.x, 8f)) }
+            pump(30)
+            rule.onRoot().performTouchInput { up() }
+            pump(45)
+
+            assertEquals(
+                "Dragging to the top edge should bring the song back to the front",
+                songs.map { it.id },
+                orderInStore(created.id),
+            )
+        } finally {
+            val saved = PlaylistStore.playlists.firstOrNull { it.id == created.id }
+            if (saved != null) PlaylistStore.delete(context, created.id)
+        }
+    }
+
+    @Test
     fun artistPageBackdropFollowsTheNewPhoto() {
         val track = firstSongs(1).single()
         val artistName = trackArtistLinks(track).first()
@@ -1056,6 +1127,112 @@ class CodaUiFlowTest {
         val passphrase = hintIs("Backup passphrase") and hasSetTextAction()
         waitFor(passphrase)
         rule.onNode(passphrase).assertIsDisplayed()
+    }
+
+    @Test
+    fun homeRecommendedRowShowsHabitPicksAndPlaysThem() {
+        rule.waitUntil(WAIT) { LibraryCache.tracks.size >= 8 }
+        val songs = LibraryCache.tracks.distinctBy { it.id }
+            .sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.title })
+            .take(3)
+        val nowSec = System.currentTimeMillis() / 1000L
+        val day = 86_400L
+        var seeded = ListeningStats()
+        fun complete(track: Track, atSec: Long) {
+            val length = track.durationMs.coerceAtLeast(180_000L)
+            seeded = recordListen(seeded, track.id, atSec, length, length, auto = true)
+        }
+        // Oldie: finished twice 45 days ago -> back in rotation.
+        complete(songs[0], nowSec - 46 * day)
+        complete(songs[0], nowSec - 45 * day)
+        // Repeat: finished four times in the last four days -> on repeat.
+        for (i in 0 until 4) complete(songs[1], nowSec - (i + 1) * day + i * 60)
+        // Beloved: finished twice a few days ago -> one you love.
+        complete(songs[2], nowSec - 5 * day)
+        complete(songs[2], nowSec - 3 * day)
+        val before = StatsStore.stats
+        StatsStore.replaceAll(context, seeded)
+        try {
+            rule.mainClock.autoAdvance = false
+            pump(10)
+            // The new row sits under Top Picks and every card says why it was picked.
+            pumpWaitFor(textIs("Recommended for You"))
+            pumpWaitFor(textIs("Back in your rotation"))
+            pumpWaitFor(textIs("On repeat lately"))
+            val backX = rule.onNode(textIs("Back in your rotation")).fetchSemanticsNode().positionInRoot.x
+            val repeatX = rule.onNode(textIs("On repeat lately")).fetchSemanticsNode().positionInRoot.x
+            assertTrue("A song back in rotation should come before an on-repeat song", backX < repeatX)
+
+            // The header opens the full mix, built from the same picks.
+            pumpClick(textIs("Recommended for You") and hasClickAction())
+            pumpWaitFor(textIs("Picked from your listening habits"))
+            pump(30)
+            pumpWaitFor(textIs(songs[1].title))
+            pumpWaitFor(textIs("Play"))
+            pressBack()
+            pump(30)
+            pumpWaitFor(textIs("Back in your rotation"))
+
+            // Tapping the first card plays its song: the one back in rotation.
+            pumpClick(textIs("Back in your rotation"))
+            pumpWaitFor(opensThePlayer)
+            pump(45) // the mini player slides in
+            pumpWaitForPillSong(songs[0])
+            pumpPauseFromThePill()
+        } finally {
+            StatsStore.replaceAll(context, before)
+        }
+    }
+
+    @Test
+    fun statsPageShowsListeningHabitsAndSwitchesTheRange() {
+        rule.waitUntil(WAIT) { LibraryCache.tracks.size >= 8 }
+        val songs = LibraryCache.tracks.distinctBy { it.id }
+            .sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.title })
+            .take(3)
+        val nowSec = System.currentTimeMillis() / 1000L
+        var seeded = ListeningStats()
+        fun complete(track: Track, atSec: Long) {
+            val length = track.durationMs.coerceAtLeast(180_000L)
+            seeded = recordListen(seeded, track.id, atSec, length, length, auto = true)
+        }
+        complete(songs[0], nowSec - 7200)
+        complete(songs[1], nowSec - 5400)
+        complete(songs[0], nowSec - 3600)
+        complete(songs[0], nowSec - 1800)
+        // A quick skip does not count as a play.
+        seeded = recordListen(seeded, songs[2].id, nowSec - 900, 5_000, 200_000, auto = false)
+        val before = StatsStore.stats
+        StatsStore.replaceAll(context, seeded)
+        try {
+            rule.onNode(textIs("Library") and hasClickAction()).performClick()
+            waitFor(onLibraryPage)
+            rule.onNode(descIs("Listening stats")).performClick()
+            waitFor(textIs("LISTENING TIME · 4 WEEKS"))
+            // Range chips and the sections of the page.
+            rule.onNode(textIs("6 months") and hasClickAction()).assertExists()
+            rule.onNode(textIs("All time") and hasClickAction()).assertExists()
+            rule.onNode(textIs("Listening by day")).assertExists()
+            rule.onNode(textIs("When you listen")).assertExists()
+            rule.onNode(textIs("Top songs")).assertExists()
+            assertTrue("The most played song should be listed", count(textIs(songs[0].title) and hasClickAction()) >= 1)
+            rule.onNode(textIs("Top artists")).assertExists()
+            rule.onNode(textIs("Top genres")).assertExists()
+            rule.onNode(textIs("Your habits")).assertExists()
+            rule.onNode(textIs("Most repeated")).assertExists()
+
+            // The range switch rebuilds the page for the longer window.
+            rule.onNode(textIs("All time") and hasClickAction()).performClick()
+            waitFor(textIs("LISTENING TIME · ALL TIME"))
+            rule.onNode(textIs("6 months") and hasClickAction()).performClick()
+            waitFor(textIs("LISTENING TIME · 6 MONTHS"))
+
+            // Back returns to the Library page.
+            pressBack()
+            waitFor(onLibraryPage)
+        } finally {
+            StatsStore.replaceAll(context, before)
+        }
     }
 
     private fun pressBack() {

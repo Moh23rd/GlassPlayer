@@ -96,6 +96,7 @@ fun LibraryScreen(controller: CodaController) {
                 CircleButton(CodaIcons.Clock, onClick = { controller.open(CodaDetail.Collection(CollectionKind.Recent)) }, contentDescription = "Recently Played", background = colors.surface, size = 34.dp, iconSize = 17.dp)
                 CircleButton(CodaIcons.Heart, onClick = { controller.open(CodaDetail.Collection(CollectionKind.Liked)) }, contentDescription = "Liked Songs", background = colors.surface, size = 34.dp, iconSize = 17.dp)
                 CircleButton(CodaIcons.List, onClick = { controller.open(CodaDetail.Collection(CollectionKind.AllSongs)) }, contentDescription = "Songs", background = colors.surface, size = 34.dp, iconSize = 17.dp)
+                CircleButton(CodaIcons.Stats, onClick = { controller.open(CodaDetail.Stats) }, contentDescription = "Listening stats", background = colors.surface, size = 34.dp, iconSize = 17.dp)
             }
         }
 

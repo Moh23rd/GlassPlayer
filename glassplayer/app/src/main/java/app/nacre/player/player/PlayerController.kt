@@ -21,6 +21,7 @@ import app.nacre.player.mixes.RadioSeed
 import app.nacre.player.mixes.keepPlayingAdditions
 import app.nacre.player.mixes.nextRadioBatch
 import app.nacre.player.mixes.radioQueue
+import app.nacre.player.mixes.tasteProfile
 import app.nacre.player.playlist.Playlist
 import app.nacre.player.playback.EqualizerCommands
 import app.nacre.player.playback.encodeEqBands
@@ -519,7 +520,7 @@ class PlayerController(private val player: MediaController, context: Context) {
     fun startRadioFromTrack(track: Track, library: List<Track> = emptyList()) {
         val source = radioSource(library).ifEmpty { listOf(track) }
         val seed = RadioSeed.Song(track)
-        val items = radioQueue(seed, source, StatsStore.stats, LikedStore.ids, Random.Default)
+        val items = radioQueue(seed, source, StatsStore.stats, LikedStore.ids, Random.Default, taste = tasteProfile(source, StatsStore.stats, LikedStore.ids))
         startRadio(seed, source, items)
     }
 
@@ -527,7 +528,7 @@ class PlayerController(private val player: MediaController, context: Context) {
     fun startRadioFromArtist(artist: String, library: List<Track> = emptyList()) {
         val source = radioSource(library)
         val seed = RadioSeed.Artist(artist)
-        val items = radioQueue(seed, source, StatsStore.stats, LikedStore.ids, Random.Default)
+        val items = radioQueue(seed, source, StatsStore.stats, LikedStore.ids, Random.Default, taste = tasteProfile(source, StatsStore.stats, LikedStore.ids))
         startRadio(seed, source, items)
     }
 
@@ -535,7 +536,7 @@ class PlayerController(private val player: MediaController, context: Context) {
     fun startRadioFromGenre(genre: String, library: List<Track> = emptyList()) {
         val source = radioSource(library)
         val seed = RadioSeed.Genre(genre)
-        val items = radioQueue(seed, source, StatsStore.stats, LikedStore.ids, Random.Default)
+        val items = radioQueue(seed, source, StatsStore.stats, LikedStore.ids, Random.Default, taste = tasteProfile(source, StatsStore.stats, LikedStore.ids))
         startRadio(seed, source, items)
     }
 
@@ -588,16 +589,19 @@ class PlayerController(private val player: MediaController, context: Context) {
                         likedIds = LikedStore.ids,
                         random = Random.Default,
                         upcomingIds = queue.items.drop(queue.currentIndex + 1).map { it.id },
+                        taste = tasteProfile(radioPool, StatsStore.stats, LikedStore.ids),
                     )
                 }
             } else if (AppSettings.keepPlayingEnabledState) {
+                val library = libraryForShuffle()
                 keepPlayingAdditions(
                     queue = queue.items,
                     currentIndex = queue.currentIndex,
-                    library = libraryForShuffle(),
+                    library = library,
                     stats = StatsStore.stats,
                     likedIds = LikedStore.ids,
                     exclusions = AppSettings.mixExclusionsState,
+                    taste = tasteProfile(library.ifEmpty { queue.items }, StatsStore.stats, LikedStore.ids),
                 )
             } else {
                 emptyList()

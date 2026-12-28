@@ -119,6 +119,33 @@ fun crossfadeProgress(startPositionMs: Long, endPositionMs: Long, positionMs: Lo
 }
 
 /**
+ * True when a running crossfade has to end: the incoming song stopped, the
+ * outgoing song reached the end of its fade window ([progress] is 1), the
+ * outgoing song ended, paused, or left its song, or the fade ran for its whole
+ * [durationMs].
+ *
+ * The outgoing deck is held at the end of its own song while a fade runs (its
+ * list still holds the songs after it), so it never moves on to the next song
+ * or repeats when its tail runs out. Without the hold a tick that lands a few
+ * milliseconds after the song's end would see the next song at position 0,
+ * put the fade back to its start and leave both decks playing the same song.
+ */
+fun crossfadeShouldEnd(
+    elapsedMs: Long,
+    durationMs: Long,
+    progress: Float,
+    oldEnded: Boolean,
+    oldStillPlaying: Boolean,
+    oldOnSameSong: Boolean,
+    incomingStopped: Boolean,
+): Boolean = incomingStopped ||
+    progress >= 1f ||
+    elapsedMs >= durationMs ||
+    oldEnded ||
+    !oldStillPlaying ||
+    !oldOnSameSong
+
+/**
  * Fits a wanted crossfade length to the two songs. A crossfade starts no
  * earlier than the middle of the outgoing song and fades in no longer than
  * half of the incoming song, so short tracks still play and never get eaten

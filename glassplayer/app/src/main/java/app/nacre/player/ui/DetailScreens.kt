@@ -839,9 +839,18 @@ fun MixScreen(controller: CodaController, kind: MixKind) {
     val likedIds = controller.liked
     val stats = controller.stats
     val tracks = remember(kind, controller.tracks, likedIds, stats, AppSettings.mixExclusionsState) {
-        if (kind == MixKind.Daily) controller.dailyMixTracks() else controller.yourMixTracks()
+        controller.mixTracks(kind)
     }
-    val lead = if (kind == MixKind.Daily) tracks.firstOrNull() else tracks.lastOrNull()
+    val lead = if (kind == MixKind.Yours) tracks.lastOrNull() else tracks.firstOrNull()
+    val glyph = when (kind) {
+        MixKind.Daily -> CodaIcons.Waveform
+        MixKind.Yours -> CodaIcons.Waves
+        MixKind.OnRepeat -> CodaIcons.Repeat
+        MixKind.Forgotten -> CodaIcons.History
+        MixKind.Loved -> CodaIcons.Heart
+        MixKind.Fresh -> CodaIcons.Star
+        MixKind.Recommended -> CodaIcons.Waveform
+    }
     val art = rememberTrackArt(lead, 700)
     val backdrop = rememberTrackArt(lead, 256)
     val palette = rememberPalette(lead)
@@ -850,7 +859,7 @@ fun MixScreen(controller: CodaController, kind: MixKind) {
         LightArtBackdrop(backdrop, palette, Modifier.matchParentSize())
         PageScroll(bottomPad = chromeClearance(hasMini), edgeTint = Color.Transparent) {
             DetailTopRow(controller, null, {}, "", circleBack = true)
-            HeroCover(art, kind.title, if (kind == MixKind.Daily) CodaIcons.Waveform else CodaIcons.Waves, sidePadding = 74, corner = 22, glyphSize = 56)
+            HeroCover(art, kind.title, glyph, sidePadding = 74, corner = 22, glyphSize = 56)
             Spacer(Modifier.height(14.dp))
             CodaText(kind.title, style = CodaType.DetailTitle, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp))
             Spacer(Modifier.height(6.dp))
@@ -864,7 +873,22 @@ fun MixScreen(controller: CodaController, kind: MixKind) {
                 PlayPill("Play", onClick = { controller.playAll(tracks) }, icon = CodaFilledIcons.Play, background = colors.text, foreground = colors.background)
             }
             Spacer(Modifier.height(16.dp))
-            if (tracks.isEmpty()) EmptyState(CodaIcons.Waveform, "Nothing in this mix yet", "Like songs or play some music and the mix fills up.")
+            if (tracks.isEmpty()) {
+                when (kind) {
+                    MixKind.Daily, MixKind.Yours ->
+                        EmptyState(CodaIcons.Waveform, "Nothing in this mix yet", "Like songs or play some music and the mix fills up.")
+                    MixKind.OnRepeat ->
+                        EmptyState(glyph, "Nothing on repeat yet", "Play a song three times or more in two weeks and it shows up here.")
+                    MixKind.Forgotten ->
+                        EmptyState(glyph, "Nothing back in rotation yet", "Songs you loved and have not heard in a while show up here.")
+                    MixKind.Loved ->
+                        EmptyState(glyph, "Nothing loved for good yet", "Finish songs again and again and they show up here.")
+                    MixKind.Fresh ->
+                        EmptyState(glyph, "No fresh picks yet", "Songs from artists you like that you have not played show up here.")
+                    MixKind.Recommended ->
+                        EmptyState(glyph, "No recommendations yet", "Play and like songs and your personal picks build up here.")
+                }
+            }
             tracks.forEachIndexed { index, track ->
                 TrackRow(
                     track = track,

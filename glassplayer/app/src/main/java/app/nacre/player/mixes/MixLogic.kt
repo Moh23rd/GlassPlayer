@@ -133,10 +133,11 @@ fun mixScore(stat: TrackStat?, liked: Boolean, nowSec: Long): Int {
 
 /**
  * Builds a mix of up to [limit] songs from [tracks]: first the songs with a
- * positive [mixScore] (likes and listening history, best first), then the rest
- * of the library in an order drawn from [random] so the mix changes when the
- * seed changes. The result is then mixed with the same [random] and spread so
- * two songs by one artist sit next to each other as little as possible.
+ * positive [habitScore] (likes, listening history and the taste learned from
+ * them, best first), then the rest of the library in an order drawn from
+ * [random] so the mix changes when the seed changes. The result is then mixed
+ * with the same [random] and spread so two songs by one artist sit next to
+ * each other as little as possible.
  */
 fun buildMix(
     tracks: List<Track>,
@@ -150,16 +151,19 @@ fun buildMix(
     if (limit <= 0) return emptyList()
     val pool = availableForMixes(tracks, exclusions)
     if (pool.isEmpty()) return emptyList()
-    val scored = pool.map { track -> track to mixScore(stats.tracks[track.id], track.id in likedIds, nowSec) }
+    val profile = tasteProfile(tracks, stats, likedIds, nowSec)
+    val scored = pool.map { track ->
+        track to habitScore(track, stats.tracks[track.id], track.id in likedIds, profile, nowSec)
+    }
     val core = scored
-        .filter { it.second > 0 }
+        .filter { it.second > 0.0 }
         .sortedWith(
-            compareByDescending<Pair<Track, Int>> { it.second }
+            compareByDescending<Pair<Track, Double>> { it.second }
                 .thenBy(String.CASE_INSENSITIVE_ORDER) { it.first.title }
                 .thenBy { it.first.id },
         )
         .map { it.first }
-    val fill = scored.filter { it.second <= 0 }.map { it.first }.shuffled(random)
+    val fill = scored.filter { it.second <= 0.0 }.map { it.first }.shuffled(random)
     val chosen = ArrayList<Track>(minOf(limit, pool.size))
     for (track in core) {
         if (chosen.size >= limit) break
@@ -220,9 +224,9 @@ fun yourMix(
 
 // --- Similar songs, Keep playing and radio ------------------------------------
 
-private fun artistKey(name: String): String = name.trim().lowercase(Locale.ROOT)
+internal fun artistKey(name: String): String = name.trim().lowercase(Locale.ROOT)
 
-private fun genreKey(name: String): String = name.trim().lowercase(Locale.ROOT)
+internal fun genreKey(name: String): String = name.trim().lowercase(Locale.ROOT)
 
 /**
  * How much [candidate] fits a seed with [seedArtist], [seedGenre] and
@@ -257,6 +261,7 @@ fun similarTracks(
     likedIds: Set<Long> = emptySet(),
     exclusions: MixExclusions = MixExclusions(),
     limit: Int = 20,
+    taste: TasteProfile? = null,
 ): List<Track> {
     if (limit <= 0) return emptyList()
     val seedArtist = artistKey(seed.artist)
@@ -272,7 +277,7 @@ fun similarTracks(
                 seedAlbum = seedAlbum,
                 stat = stats.tracks[candidate.id],
                 liked = candidate.id in likedIds,
-            )
+            ) + affinityBonus(candidate, taste)
         }
         .sortedWith(
             compareByDescending<Pair<Track, Int>> { it.second }
@@ -299,6 +304,7 @@ fun keepPlayingAdditions(
     likedIds: Set<Long> = emptySet(),
     exclusions: MixExclusions = MixExclusions(),
     limit: Int = KEEP_PLAYING_BATCH,
+    taste: TasteProfile? = null,
 ): List<Track> {
     if (limit <= 0 || queue.isEmpty() || currentIndex !in queue.indices) return emptyList()
     val remaining = queue.size - 1 - currentIndex
@@ -318,6 +324,7 @@ fun keepPlayingAdditions(
         for ((artist, genre, album) in seedData) {
             score += similarityScore(candidate, artist, genre, album, stat, liked)
         }
+        score += affinityBonus(candidate, taste)
         candidate to score
     }
     val top = scored
@@ -361,13 +368,14 @@ fun radioRankedPool(
     tracks: List<Track>,
     stats: ListeningStats,
     likedIds: Set<Long> = emptySet(),
+    taste: TasteProfile? = null,
 ): List<Track> {
     val seedTrackId = (seed as? RadioSeed.Song)?.track?.id
     val pool = tracks.distinctBy { it.id }.filter { it.id != seedTrackId }
     return pool.map { candidate ->
         val stat = stats.tracks[candidate.id]
         val liked = candidate.id in likedIds
-        val score = when (seed) {
+        var score = when (seed) {
             is RadioSeed.Song -> similarityScore(
                 candidate = candidate,
                 seedArtist = artistKey(seed.track.artist),
@@ -387,6 +395,7 @@ fun radioRankedPool(
                 (if (same) 5 else 0) + minOf(stat?.plays ?: 0, 3) + (if (liked) 1 else 0)
             }
         }
+        score += affinityBonus(candidate, taste)
         candidate to score
     }
         .sortedWith(
@@ -409,9 +418,10 @@ fun radioQueue(
     likedIds: Set<Long> = emptySet(),
     random: Random = Random.Default,
     limit: Int = RADIO_START_SIZE,
+    taste: TasteProfile? = null,
 ): List<Track> {
     if (limit <= 0) return emptyList()
-    val ranked = radioRankedPool(seed, tracks, stats, likedIds)
+    val ranked = radioRankedPool(seed, tracks, stats, likedIds, taste)
     val first = (seed as? RadioSeed.Song)?.track
     val restCount = if (first != null) (limit - 1).coerceAtLeast(0) else limit
     val rest = when (seed) {
@@ -450,9 +460,10 @@ fun nextRadioBatch(
     random: Random = Random.Default,
     limit: Int = RADIO_BATCH_SIZE,
     upcomingIds: List<Long> = emptyList(),
+    taste: TasteProfile? = null,
 ): List<Track> {
     if (limit <= 0) return emptyList()
-    val ranked = radioRankedPool(seed, tracks, stats, likedIds)
+    val ranked = radioRankedPool(seed, tracks, stats, likedIds, taste)
     if (ranked.isEmpty()) return emptyList()
     val recent = recentIds.takeLast(RADIO_RECENT_WINDOW).toSet()
     val last = recentIds.lastOrNull()

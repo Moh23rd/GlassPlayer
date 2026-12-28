@@ -247,6 +247,10 @@ class CrossfadePlayer(
         preload = null
         watchReset()
         abandonFocus()
+        // A fade that was running held the old deck at the end of its song; the
+        // hold belongs to the outgoing deck only.
+        activeDeck.pauseAtEndOfMediaItems = holdAtEnd
+        otherDeck().pauseAtEndOfMediaItems = false
         activeDeck.stop()
         otherDeck().stop()
         otherDeck().clearMediaItems()
@@ -848,6 +852,12 @@ class CrossfadePlayer(
         incoming.pauseAtEndOfMediaItems = false
         incoming.volume = 0f
         incoming.play()
+        // Hold the outgoing deck at the end of its own song for the length of
+        // the fade. Its list still holds the songs after it (and repeat may be
+        // on), so without the hold it would move on to the next song or loop
+        // when its tail runs out, and the fade would go on with both decks
+        // playing the next song at different places.
+        old.pauseAtEndOfMediaItems = true
 
         val currentListeners = listeners.toList()
         for (listener in currentListeners) {
@@ -861,6 +871,7 @@ class CrossfadePlayer(
             newDeck = incoming,
             startMs = clock(),
             durationMs = durationMs,
+            oldIndex = oldIndex,
             oldStartPositionMs = oldPosition,
             oldEndPositionMs = oldPosition + durationMs,
             curve = planned.curve,
@@ -884,15 +895,17 @@ class CrossfadePlayer(
 
     private fun advanceFade() {
         val current = fade ?: return
+        val old = current.oldDeck
         val incoming = current.newDeck
         val elapsed = (clock() - current.startMs).coerceAtLeast(0L)
-        val progress = if (current.oldDeck.playbackState == Player.STATE_ENDED) {
+        val oldEnded = old.playbackState == Player.STATE_ENDED || old.playbackState == Player.STATE_IDLE
+        val progress = if (oldEnded) {
             1f
         } else if (current.oldEndPositionMs > current.oldStartPositionMs) {
             crossfadeProgress(
                 startPositionMs = current.oldStartPositionMs,
                 endPositionMs = current.oldEndPositionMs,
-                positionMs = current.oldDeck.currentPosition.coerceAtLeast(0L),
+                positionMs = old.currentPosition.coerceAtLeast(0L),
             )
         } else {
             (elapsed.toFloat() / current.durationMs.toFloat()).coerceIn(0f, 1f)
@@ -900,10 +913,19 @@ class CrossfadePlayer(
         current.outGain = crossfadeGain(current.curve, progress, incoming = false)
         current.inGain = crossfadeGain(current.curve, progress, incoming = true)
         applyVolumes()
-        val stopped = !incoming.playWhenReady ||
+        val incomingStopped = !incoming.playWhenReady ||
             incoming.playbackState == Player.STATE_IDLE ||
             incoming.playbackState == Player.STATE_ENDED
-        if (progress >= 1f || stopped) endFadeEarly()
+        val finished = crossfadeShouldEnd(
+            elapsedMs = elapsed,
+            durationMs = current.durationMs,
+            progress = progress,
+            oldEnded = oldEnded,
+            oldStillPlaying = old.playWhenReady,
+            oldOnSameSong = old.currentMediaItemIndex == current.oldIndex,
+            incomingStopped = incomingStopped,
+        )
+        if (finished) endFadeEarly()
     }
 
     /**
@@ -1061,6 +1083,7 @@ class CrossfadePlayer(
         val newDeck: ExoPlayer,
         val startMs: Long,
         val durationMs: Long,
+        val oldIndex: Int,
         val oldStartPositionMs: Long,
         val oldEndPositionMs: Long,
         val curve: CrossfadeCurve,
