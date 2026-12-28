@@ -12,6 +12,7 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -26,10 +27,16 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.contentDescription
@@ -83,6 +90,32 @@ internal class ReorderState(
         private set
 
     private var fromIndex = -1
+
+    // The list area that the drag gesture listens on, and where the handle of each row is on
+    // screen, in root px: the gesture runs on the list's container, so it needs both.
+    private var container: LayoutCoordinates? = null
+    private val handleBounds = HashMap<Long, Rect>()
+
+    /** Remembers the list area that the drag gesture listens on. */
+    fun onContainerPositioned(coords: LayoutCoordinates) {
+        container = coords
+    }
+
+    /** Remembers where the handle of row [key] is on screen. */
+    fun onHandlePositioned(key: Long, coords: LayoutCoordinates) {
+        handleBounds[key] = coords.boundsInRoot()
+    }
+
+    /** Forgets the handle of row [key], which left the list. */
+    fun forgetHandle(key: Long) {
+        handleBounds.remove(key)
+    }
+
+    /** The key of the row whose handle is at [point], in the list container's px, or null. */
+    fun handleKeyAt(point: Offset): Long? {
+        val root = container?.localToRoot(point) ?: return null
+        return entries.firstOrNull { entry -> handleBounds[entry.key]?.contains(root) == true }?.key
+    }
 
     // The rows start at item [firstRowItem]: the items before them are the list header.
     private fun slotOf(index: Int): LazyListItemInfo? =
@@ -157,42 +190,59 @@ internal class ReorderState(
 
 /**
  * Drag gesture of a row handle: hold and drag the row up or down. [onHold] hears
- * when the finger touches the handle and when it lifts, so the page around the
+ * when the finger touches a handle and when it lifts, so the page around the
  * list can step back while a row is held.
+ *
+ * The gesture listens on the list's container, not on the handles. The list moves its rows
+ * while a drag runs, and a gesture that lived in a row would end with that row when the list
+ * lays it out again. It reads the events on the initial pass and consumes the drag there,
+ * before the list's own scroll sees them, so the list stays still under a held row.
  */
 internal fun Modifier.reorderHandleDrag(
     reorder: ReorderState,
-    key: Long,
     view: View,
     onHold: ((Boolean) -> Unit)? = null,
-): Modifier = pointerInput(reorder, key) {
-    awaitEachGesture {
-        val down = awaitFirstDown(requireUnconsumed = false)
-        onHold?.invoke(true)
-        var started = false
-        try {
-            while (true) {
-                val event = awaitPointerEvent()
-                val change = event.changes.firstOrNull { it.id == down.id } ?: break
-                if (!change.pressed) break
-                if (!started && abs(change.position.y - down.position.y) > viewConfiguration.touchSlop) {
-                    started = true
-                    reorder.start(key)
-                    CodaHaptics.tick(view)
+): Modifier = onGloballyPositioned { reorder.onContainerPositioned(it) }
+    .pointerInput(reorder) {
+        awaitEachGesture {
+            val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+            val key = reorder.handleKeyAt(down.position) ?: return@awaitEachGesture
+            val downY = down.position.y
+            onHold?.invoke(true)
+            var started = false
+            try {
+                while (true) {
+                    val event = awaitPointerEvent(PointerEventPass.Initial)
+                    val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                    if (!change.pressed) break
+                    if (!started && abs(change.position.y - downY) > viewConfiguration.touchSlop) {
+                        started = true
+                        reorder.start(key)
+                        CodaHaptics.tick(view)
+                    }
+                    if (started) {
+                        reorder.drag(change.positionChange().y)
+                        change.consume()
+                    }
                 }
+            } finally {
                 if (started) {
-                    reorder.drag(change.positionChange().y)
-                    change.consume()
+                    CodaHaptics.gesture(view)
+                    reorder.finish()
                 }
+                onHold?.invoke(false)
             }
-        } finally {
-            if (started) {
-                CodaHaptics.gesture(view)
-                reorder.finish()
-            }
-            onHold?.invoke(false)
         }
     }
+
+/**
+ * Marks the box of the drag handle of row [key] for the list-level drag gesture, and drops
+ * the mark when the row leaves the list.
+ */
+@Composable
+internal fun rememberReorderHandleModifier(reorder: ReorderState, key: Long): Modifier {
+    DisposableEffect(reorder, key) { onDispose { reorder.forgetHandle(key) } }
+    return Modifier.onGloballyPositioned { reorder.onHandlePositioned(key, it) }
 }
 
 /**

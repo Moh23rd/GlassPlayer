@@ -1342,7 +1342,12 @@ private fun QueueBody(controller: CodaController, onClose: () -> Unit, onAtTop: 
         val side = ((maxWidth - 680.dp) / 2).coerceAtLeast(14.dp)
         val scrolled = state.firstVisibleItemIndex > 0 || state.firstVisibleItemScrollOffset > 0
         val heightPx = constraints.maxHeight.toFloat()
-        Box(Modifier.fillMaxSize()) {
+        Box(
+            Modifier.fillMaxSize().reorderHandleDrag(reorder, view) { heldNow ->
+                handleHeld = heldNow
+                onAtTop(if (heldNow) false else !state.canScrollBackward)
+            },
+        ) {
             ScrollEdgeBlur(visible = scrolled, bandHeight = topPad + 12.dp, modifier = Modifier.fillMaxSize(), tint = Color.Transparent) {
                 LazyColumn(
                     state = state,
@@ -1365,10 +1370,7 @@ private fun QueueBody(controller: CodaController, onClose: () -> Unit, onAtTop: 
                         // The handle drags the row up and down; a screen reader moves it with the two actions.
                         // The hold is told to the page at once on the touch down, so the pull gesture
                         // never takes the drag over.
-                        val handleDrag = Modifier.reorderHandleDrag(reorder, entry.key, view) { heldNow ->
-                            handleHeld = heldNow
-                            onAtTop(if (heldNow) false else !state.canScrollBackward)
-                        }
+                        val handleDrag = rememberReorderHandleModifier(reorder, entry.key)
                         QueueRow(
                             track = entry.track,
                             active = entry.active,

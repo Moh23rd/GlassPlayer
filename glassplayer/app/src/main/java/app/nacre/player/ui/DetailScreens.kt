@@ -555,7 +555,7 @@ fun PlaylistScreen(controller: CodaController, id: String) {
             val topEdgePx = with(density) { (top + 24.dp).toPx() }
             val bottomEdgePx = heightPx - with(density) { (navigationBarHeight() + 24.dp).toPx() }
             ScrollEdgeBlur(visible = scrolled, bandHeight = top + 22.dp, modifier = Modifier.fillMaxSize(), tint = Color.Transparent) {
-                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+                Box(Modifier.fillMaxSize().reorderHandleDrag(reorder, view), contentAlignment = Alignment.TopCenter) {
                     LazyColumn(
                         state = state,
                         modifier = Modifier.widthIn(max = 720.dp).fillMaxWidth().fillMaxHeight(),
@@ -623,7 +623,7 @@ fun PlaylistScreen(controller: CodaController, id: String) {
                             // The held row floats over its neighbours; the rows it passes glide aside.
                             val rowModifier = reorderRowModifier(held, reorder).padding(horizontal = 8.dp)
                             // The handle drags the row up and down; a screen reader moves it with the two actions.
-                            val handleDrag = if (canReorder) Modifier.reorderHandleDrag(reorder, entry.key, view) else Modifier
+                            val handleDrag = if (canReorder) rememberReorderHandleModifier(reorder, entry.key) else Modifier
                             PlaylistRow(
                                 track = entry.track,
                                 // A filtered row keeps the number of its place in the whole playlist.
