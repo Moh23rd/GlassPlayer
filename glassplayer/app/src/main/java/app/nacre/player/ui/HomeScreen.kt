@@ -218,7 +218,10 @@ fun HomeScreen(controller: CodaController) {
             }
         }
 
-        // --- Made For You: the daily and personal mixes plus the smart playlists. ---
+        // --- Made For You: the daily and personal mixes, the habit mixes and the smart playlists. ---
+        val habitMixes = remember(tracks, likedIds, stats, exclusions) {
+            listOf(MixKind.OnRepeat, MixKind.Forgotten, MixKind.Loved, MixKind.Fresh).associateWith { kind -> controller.mixTracks(kind) }
+        }
         val madeForYou = buildList {
             add(
                 HomeCard("Daily Mix", "Fresh picks every day", mixes.firstOrNull(), "daily-mix", CodaIcons.Waveform) {
@@ -228,6 +231,26 @@ fun HomeScreen(controller: CodaController) {
             add(
                 HomeCard("Your Mix", "Your likes and plays", yours.lastOrNull(), "your-mix", CodaIcons.Waves) {
                     controller.open(CodaDetail.Mix(MixKind.Yours))
+                },
+            )
+            add(
+                HomeCard("On Repeat", "Played again and again", habitMixes[MixKind.OnRepeat]?.firstOrNull(), "on-repeat", CodaIcons.Repeat) {
+                    controller.open(CodaDetail.Mix(MixKind.OnRepeat))
+                },
+            )
+            add(
+                HomeCard("Back in Rotation", "Loved, not heard in a while", habitMixes[MixKind.Forgotten]?.firstOrNull(), "back-in-rotation", CodaIcons.History) {
+                    controller.open(CodaDetail.Mix(MixKind.Forgotten))
+                },
+            )
+            add(
+                HomeCard("Loved for Good", "Finished again and again", habitMixes[MixKind.Loved]?.firstOrNull(), "loved-for-good", CodaIcons.Heart) {
+                    controller.open(CodaDetail.Mix(MixKind.Loved))
+                },
+            )
+            add(
+                HomeCard("Fresh Picks", "New songs from your artists", habitMixes[MixKind.Fresh]?.firstOrNull(), "fresh-picks", CodaIcons.Star) {
+                    controller.open(CodaDetail.Mix(MixKind.Fresh))
                 },
             )
             addAll(smartMixes)
