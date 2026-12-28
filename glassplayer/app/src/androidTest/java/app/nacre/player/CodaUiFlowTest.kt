@@ -858,6 +858,87 @@ class CodaUiFlowTest {
     }
 
     @Test
+    fun playlistRowsCanBeDraggedIntoANewOrder() {
+        // Playing music keeps the progress loop running, which keeps Compose busy
+        // under the automatic test clock. Drive the frames by hand in this test.
+        rule.mainClock.autoAdvance = false
+        val (first, second, third) = firstSongs(3)
+        val name = "Order Test ${System.currentTimeMillis() % 100000}"
+        val created = PlaylistStore.create(context, name, listOf(first.id, second.id, third.id))
+        try {
+            // Open the playlist from the Library page.
+            pumpClick(textIs("Library") and hasClickAction())
+            pumpWaitFor(onLibraryPage)
+            pump(30) // let the page transition finish
+            rule.onNode(textIs(name) and hasClickAction()).performScrollTo()
+            pump(10)
+            pumpClick(textIs(name) and hasClickAction())
+            pumpWaitFor(descIs("Reorder ${first.title}"))
+            pump(30) // let the page transition finish
+
+            // Scroll the page so the song rows sit above the tab bar.
+            rule.onRoot().performTouchInput {
+                swipe(start = Offset(width * 0.5f, height * 0.5f), end = Offset(width * 0.5f, height * 0.5f - 300f), durationMillis = 600)
+            }
+            pump(20)
+
+            // The playlist keeps its saved order: the three songs down from the top.
+            assertTrue(
+                "The playlist should start in its saved order",
+                playlistRowTop(first.title) < playlistRowTop(second.title) && playlistRowTop(second.title) < playlistRowTop(third.title),
+            )
+
+            // Drag the third row's handle up past the first two rows: the row lands at the top
+            // and the saved playlist takes the new order at the drop.
+            val rowHeight = playlistRowTop(second.title) - playlistRowTop(first.title)
+            rule.onNode(descIs("Reorder ${third.title}")).performTouchInput {
+                swipe(start = center, end = Offset(center.x, center.y - rowHeight * 2.8f), durationMillis = 600)
+            }
+            pump(45)
+            assertTrue(
+                "The dragged row should now be the first row",
+                playlistRowTop(third.title) < playlistRowTop(first.title) && playlistRowTop(first.title) < playlistRowTop(second.title),
+            )
+            assertEquals("The drop should save the new order", listOf(third.id, first.id, second.id), orderInStore(created.id))
+
+            // A screen reader moves a row with the row's actions: move the first row down one place.
+            // Accessibility services run the action on the main thread, like a tap.
+            val handleNode = rule.onNode(descIs("Reorder ${third.title}")).fetchSemanticsNode()
+            val moveDown = handleNode.config.getOrNull(SemanticsActions.CustomActions)?.firstOrNull { it.label == "Move down" }
+            assertTrue("The row handle should offer Move down", moveDown != null)
+            rule.runOnUiThread { moveDown!!.action() }
+            pump(45)
+            assertTrue(
+                "Move down should put the first row second",
+                playlistRowTop(first.title) < playlistRowTop(third.title) && playlistRowTop(third.title) < playlistRowTop(second.title),
+            )
+            assertEquals("Move down should save the new order", listOf(first.id, third.id, second.id), orderInStore(created.id))
+
+            // Drag the first row down two places, at the top of the page: the drag belongs to the row.
+            rule.onNode(descIs("Reorder ${first.title}")).performTouchInput {
+                swipe(start = center, end = Offset(center.x, center.y + rowHeight * 2.2f), durationMillis = 600)
+            }
+            pump(45)
+            assertTrue(
+                "The first row should now be the third row",
+                playlistRowTop(third.title) < playlistRowTop(second.title) && playlistRowTop(second.title) < playlistRowTop(first.title),
+            )
+            assertEquals("The downward drag should save the new order", listOf(third.id, second.id, first.id), orderInStore(created.id))
+            assertEquals("The playlist page should stay open", 1, count(textIs("Created by you")))
+
+            // Tap the row that moved to the top: it plays its own song, from the saved order.
+            pumpClick(playlistRow(third.title))
+            pumpWaitFor(opensThePlayer)
+            pump(45) // the mini player slides in
+            pumpWaitForPillSong(third)
+            pumpPauseFromThePill()
+        } finally {
+            val saved = PlaylistStore.playlists.firstOrNull { it.id == created.id }
+            if (saved != null) PlaylistStore.delete(context, created.id)
+        }
+    }
+
+    @Test
     fun artistPageBackdropFollowsTheNewPhoto() {
         val track = firstSongs(1).single()
         val artistName = trackArtistLinks(track).first()
@@ -1222,6 +1303,21 @@ class CodaUiFlowTest {
     /** The top of [title]'s row on the Queue page, in screen px. The queue row is the last clickable node with the title. */
     private fun queueRowTop(title: String): Float =
         rule.onAllNodes(textIs(title) and hasClickAction()).fetchSemanticsNodes().last().positionInRoot.y
+
+    /** A song row on the playlist page. The mini player pill may show the same title, so the pill is left out. */
+    private val notThePill = SemanticsMatcher("not the player pill") { node ->
+        node.config.getOrNull(SemanticsActions.OnClick)?.label != "Open player"
+    }
+
+    private fun playlistRow(title: String): SemanticsMatcher = textIs(title) and hasClickAction() and notThePill
+
+    /** The top of [title]'s row on the playlist page, in screen px. */
+    private fun playlistRowTop(title: String): Float =
+        rule.onNode(playlistRow(title)).fetchSemanticsNode().positionInRoot.y
+
+    /** The saved song ids of the playlist with [id], in order. */
+    private fun orderInStore(id: String): List<Long> =
+        PlaylistStore.playlists.firstOrNull { it.id == id }?.trackIds.orEmpty()
 
     /** The colour of the screen at [point] px, read from a screen capture. */
     private fun backdropColour(point: Offset): Color {

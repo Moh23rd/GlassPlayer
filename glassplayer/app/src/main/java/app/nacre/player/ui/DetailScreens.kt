@@ -3,13 +3,18 @@ package app.nacre.player.ui
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -17,11 +22,16 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -38,6 +48,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
@@ -51,6 +62,7 @@ import app.nacre.player.library.SortOrder
 import app.nacre.player.library.albumKey
 import app.nacre.player.library.artistGroupFor
 import app.nacre.player.library.filterTracks
+import app.nacre.player.library.formatTime
 import app.nacre.player.library.formatTotalDuration
 import app.nacre.player.library.groupAlbums
 import app.nacre.player.library.groupArtists
@@ -478,7 +490,15 @@ fun ArtistAlbumsScreen(controller: CodaController, name: String) {
     }
 }
 
-/** Playlist page: cover with the heart, creator line, actions and the numbered songs. */
+/** Items at the top of the playlist page that come before the song rows: the top row and the cover block. */
+private const val PLAYLIST_HEADER_ITEMS = 2
+
+/**
+ * Playlist page: cover with the heart, creator line, actions and the numbered songs.
+ * Each song row has a drag handle: hold it to lift the row and drag it to a new
+ * place, with the same smooth movement and screen-reader actions as the queue.
+ * The new order is saved to the playlist when the finger lifts.
+ */
 @Composable
 fun PlaylistScreen(controller: CodaController, id: String) {
     val colors = CodaTheme.colors
@@ -491,83 +511,223 @@ fun PlaylistScreen(controller: CodaController, id: String) {
         }
         return
     }
+    val context = controller.context
     val tracks = remember(playlist.trackIds, controller.tracks) { playlistTracks(playlist, controller.tracks) }
     val art = rememberTrackArt(tracks.firstOrNull(), 700)
     val backdropArt = rememberTrackArt(tracks.firstOrNull(), 256)
     val palette = rememberPalette(tracks.firstOrNull())
     val likedIds = controller.liked
     val allLiked = remember(tracks, likedIds) { tracks.isNotEmpty() && tracks.all { it.id in likedIds } }
-    val context = controller.context
     var query by remember { mutableStateOf("") }
     val visible = remember(tracks, query) { if (query.isBlank()) tracks else filterTracks(tracks, query) }
+    // The songs can be dragged into a new order while the whole list shows; a search
+    // narrows the list, so the rows have no handles then.
+    val canReorder = query.isBlank() && tracks.size > 1
     val currentId = controller.player.currentTrack?.id
+    val state = rememberLazyListState()
+    val view = LocalView.current
+    val density = LocalDensity.current
+    val top = statusBarHeight()
+    val bottomPad = chromeClearance(hasMini)
+    // The rows as shown. A drag moves them here at once, so the list follows the finger
+    // without waiting for the saved playlist; the playlist takes the new order on drop.
+    val entries = remember(visible, currentId) {
+        mutableStateListOf<ReorderEntry>().apply {
+            visible.forEach { track -> add(ReorderEntry(track, key = track.id, active = track.id == currentId)) }
+        }
+    }
+    val reorder = remember(entries, playlist.id) {
+        ReorderState(
+            entries = entries,
+            listState = state,
+            firstRowItem = PLAYLIST_HEADER_ITEMS,
+            onStep = { CodaHaptics.step(view) },
+            onDrop = { from, to -> PlaylistStore.moveTrack(context, playlist.id, from, to) },
+        )
+    }
+    val dragging = reorder.draggingKey != null
+    val scrolled by remember(state) { derivedStateOf { state.firstVisibleItemIndex > 0 || state.firstVisibleItemScrollOffset > 0 } }
 
     Box(Modifier.fillMaxSize()) {
         LightArtBackdrop(backdropArt, palette, Modifier.matchParentSize())
-        PageScroll(bottomPad = chromeClearance(hasMini), edgeTint = Color.Transparent) {
-            DetailTopRow(controller, query, { query = it }, "Search in playlist", circleBack = true)
-            HeroCover(art, playlist.name, CodaIcons.Heart, sidePadding = 74, corner = 22, glyphSize = 56)
-            Spacer(Modifier.height(14.dp))
-            CodaText(playlist.name, style = CodaType.DetailTitle, textAlign = TextAlign.Center, maxLines = 2, modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp))
-            Spacer(Modifier.height(8.dp))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-                ProfileAvatar(24.dp)
-                Spacer(Modifier.width(6.dp))
-                CodaText("Created by you", style = CodaType.Secondary, color = colors.textSecondary, maxLines = 1)
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+            val heightPx = constraints.maxHeight.toFloat()
+            val topEdgePx = with(density) { (top + 24.dp).toPx() }
+            val bottomEdgePx = heightPx - with(density) { (navigationBarHeight() + 24.dp).toPx() }
+            ScrollEdgeBlur(visible = scrolled, bandHeight = top + 22.dp, modifier = Modifier.fillMaxSize(), tint = Color.Transparent) {
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+                    LazyColumn(
+                        state = state,
+                        modifier = Modifier.widthIn(max = 720.dp).fillMaxWidth().fillMaxHeight(),
+                        contentPadding = PaddingValues(top = top, bottom = bottomPad),
+                    ) {
+                        item(key = "top") {
+                            DetailTopRow(controller, query, { query = it }, "Search in playlist", circleBack = true)
+                        }
+                        item(key = "cover") {
+                            Column {
+                                HeroCover(art, playlist.name, CodaIcons.Heart, sidePadding = 74, corner = 22, glyphSize = 56)
+                                Spacer(Modifier.height(14.dp))
+                                CodaText(playlist.name, style = CodaType.DetailTitle, textAlign = TextAlign.Center, maxLines = 2, modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp))
+                                Spacer(Modifier.height(8.dp))
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                                    ProfileAvatar(24.dp)
+                                    Spacer(Modifier.width(6.dp))
+                                    CodaText("Created by you", style = CodaType.Secondary, color = colors.textSecondary, maxLines = 1)
+                                }
+                                Spacer(Modifier.height(4.dp))
+                                CodaText(playlistSubtitle(tracks), style = CodaType.Secondary, color = colors.textSecondary, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+                                Spacer(Modifier.height(14.dp))
+                                Row(
+                                    modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp),
+                                    horizontalArrangement = Arrangement.Center,
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    CircleButton(
+                                        icon = if (allLiked) CodaFilledIcons.Heart else CodaIcons.Heart,
+                                        onClick = { tracks.forEach { LikedStore.setLiked(context, it.id, !allLiked) } },
+                                        contentDescription = if (allLiked) "Remove from Liked Songs" else "Add to Liked Songs",
+                                        background = colors.background.copy(alpha = 0.72f),
+                                        tint = if (allLiked) CodaLikeRed else colors.text,
+                                        size = 46.dp,
+                                        iconSize = 20.dp,
+                                    )
+                                    Spacer(Modifier.width(12.dp))
+                                    PlayPill(
+                                        text = "Play",
+                                        onClick = { controller.playAll(tracks) },
+                                        icon = CodaFilledIcons.Play,
+                                        background = colors.text,
+                                        foreground = colors.background,
+                                    )
+                                    Spacer(Modifier.width(12.dp))
+                                    CircleButton(
+                                        icon = CodaIcons.More,
+                                        onClick = { controller.sheet = CodaSheetState.PlaylistMenu(playlist) },
+                                        contentDescription = "More options",
+                                        background = colors.background.copy(alpha = 0.72f),
+                                        size = 46.dp,
+                                        iconSize = 21.dp,
+                                    )
+                                }
+                                Spacer(Modifier.height(16.dp))
+                            }
+                        }
+                        if (tracks.isEmpty()) {
+                            item(key = "empty") {
+                                EmptyState(CodaIcons.List, "No songs yet", "Open a song's menu and choose Add to playlist.")
+                            }
+                        }
+                        itemsIndexed(entries, key = { _, entry -> entry.key }) { index, entry ->
+                            val held = entry.key == reorder.draggingKey
+                            // The held row floats over its neighbours; the rows it passes glide aside.
+                            val rowModifier = reorderRowModifier(held, reorder).padding(horizontal = 8.dp)
+                            // The handle drags the row up and down; a screen reader moves it with the two actions.
+                            val handleDrag = if (canReorder) Modifier.reorderHandleDrag(reorder, entry.key, view) else Modifier
+                            PlaylistRow(
+                                track = entry.track,
+                                // A filtered row keeps the number of its place in the whole playlist.
+                                index = if (query.isBlank()) index else tracks.indexOf(entry.track),
+                                active = entry.active,
+                                onClick = { if (reorder.draggingKey == null) controller.play(entry.track, tracks) },
+                                onMore = { controller.sheet = CodaSheetState.TrackMenu(entry.track) },
+                                modifier = rowModifier,
+                                reorderable = canReorder,
+                                dragHandle = handleDrag,
+                                onMoveUp = if (canReorder && index > 0) ({ CodaHaptics.tick(view); reorder.move(entry.key, -1) }) else null,
+                                onMoveDown = if (canReorder && index < entries.lastIndex) ({ CodaHaptics.tick(view); reorder.move(entry.key, 1) }) else null,
+                            )
+                        }
+                        if (tracks.isNotEmpty() && visible.isEmpty()) {
+                            item(key = "nomatch") {
+                                EmptyState(CodaIcons.Search, "No songs match", "Try another search in this playlist.")
+                            }
+                        }
+                    }
+                }
             }
-            Spacer(Modifier.height(4.dp))
-            CodaText(playlistSubtitle(tracks), style = CodaType.Secondary, color = colors.textSecondary, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
-            Spacer(Modifier.height(14.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp),
-                horizontalArrangement = Arrangement.Center,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                CircleButton(
-                    icon = if (allLiked) CodaFilledIcons.Heart else CodaIcons.Heart,
-                    onClick = { tracks.forEach { LikedStore.setLiked(context, it.id, !allLiked) } },
-                    contentDescription = if (allLiked) "Remove from Liked Songs" else "Add to Liked Songs",
-                    background = colors.background.copy(alpha = 0.72f),
-                    tint = if (allLiked) CodaLikeRed else colors.text,
-                    size = 46.dp,
-                    iconSize = 20.dp,
-                )
-                Spacer(Modifier.width(12.dp))
-                PlayPill(
-                    text = "Play",
-                    onClick = { controller.playAll(tracks) },
-                    icon = CodaFilledIcons.Play,
-                    background = colors.text,
-                    foreground = colors.background,
-                )
-                Spacer(Modifier.width(12.dp))
-                CircleButton(
-                    icon = CodaIcons.More,
-                    onClick = { controller.sheet = CodaSheetState.PlaylistMenu(playlist) },
-                    contentDescription = "More options",
-                    background = colors.background.copy(alpha = 0.72f),
-                    size = 46.dp,
-                    iconSize = 21.dp,
-                )
+            // The held row stays under the finger as the list moves, and the list scrolls on its
+            // own near the top and the bottom edges, so a long playlist can be reordered too.
+            ReorderEffects(
+                reorder = reorder,
+                listState = state,
+                dragging = dragging,
+                topEdgePx = topEdgePx,
+                bottomEdgePx = bottomEdgePx,
+            )
+        }
+    }
+}
+
+/**
+ * One song row of the playlist page: its number, title and "artist - album" line,
+ * the menu button, the length and, when [reorderable], the drag handle. A tap on
+ * the row plays the song; a drag on the handle moves the row.
+ */
+@Composable
+private fun PlaylistRow(
+    track: Track,
+    index: Int,
+    active: Boolean,
+    onClick: () -> Unit,
+    onMore: () -> Unit,
+    modifier: Modifier = Modifier,
+    reorderable: Boolean = false,
+    dragHandle: Modifier = Modifier,
+    onMoveUp: (() -> Unit)? = null,
+    onMoveDown: (() -> Unit)? = null,
+) {
+    val colors = CodaTheme.colors
+    val fill by animateColorAsState(
+        targetValue = if (active) colors.accent.copy(alpha = 0.12f) else Color.Transparent,
+        animationSpec = tween(220, easing = CodaMotion.Ease),
+        label = "playlistActive",
+    )
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(64.dp)
+            .clip(ReorderRowShape)
+            .background(fill),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Row(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxHeight()
+                .tap(onClick)
+                .padding(start = 8.dp, end = 2.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            CodaText(
+                text = "${index + 1}",
+                modifier = Modifier.width(24.dp),
+                style = CodaType.Body,
+                color = if (active) colors.accent else colors.textSecondary,
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+            )
+            Column(Modifier.weight(1f)) {
+                CodaText(track.title, style = CodaType.TrackTitle, color = if (active) colors.accent else colors.text, maxLines = 1)
+                val sub = trackSubtitle(track)
+                if (sub.isNotEmpty()) CodaText(sub, style = CodaType.Secondary, color = colors.textSecondary, maxLines = 1)
             }
-            Spacer(Modifier.height(16.dp))
-            if (tracks.isEmpty()) {
-                EmptyState(CodaIcons.List, "No songs yet", "Open a song's menu and choose Add to playlist.")
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                Box(Modifier.size(30.dp).clip(CircleShape).tap(onMore), contentAlignment = Alignment.Center) {
+                    CodaIcon(CodaIcons.More, colors.textSecondary, size = 18.dp, contentDescription = "More options")
+                }
+                CodaText(formatTime(track.durationMs), style = CodaType.Secondary, color = colors.textSecondary, maxLines = 1)
             }
-            visible.forEach { track ->
-                TrackRow(
-                    track = track,
-                    onClick = { controller.play(track, tracks) },
-                    index = tracks.indexOf(track),
-                    showArtwork = false,
-                    isActive = track.id == currentId,
-                    onMore = { controller.sheet = CodaSheetState.TrackMenu(track) },
-                    modifier = Modifier.padding(horizontal = 8.dp),
-                )
-            }
-            if (tracks.isNotEmpty() && visible.isEmpty()) {
-                EmptyState(CodaIcons.Search, "No songs match", "Try another search in this playlist.")
-            }
+        }
+        if (reorderable) {
+            ReorderHandle(
+                title = track.title,
+                onMoveUp = onMoveUp,
+                onMoveDown = onMoveDown,
+                modifier = dragHandle,
+                tint = colors.textSecondary.copy(alpha = 0.7f),
+            )
         }
     }
 }

@@ -25,7 +25,6 @@ import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
-import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -46,7 +45,6 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListItemInfo
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -60,16 +58,12 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
-import androidx.compose.runtime.snapshots.SnapshotStateList
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -85,15 +79,12 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
@@ -108,7 +99,6 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.zIndex
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
@@ -130,7 +120,6 @@ import app.nacre.player.ui.theme.CodaLikeRed
 import app.nacre.player.ui.theme.CodaTheme
 import app.nacre.player.ui.theme.CodaType
 import app.nacre.player.ui.theme.alloStyle
-import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -1211,116 +1200,6 @@ private fun PlainLyrics(lines: List<LyricLine>, scroll: ScrollState, topPad: Dp,
     }
 }
 
-/** Shape of a queue row: its fill, its clip and the shadow of a row lifted by a drag. */
-private val QueueRowShape = RoundedCornerShape(14.dp)
-
-/** A queue row as the queue page shows it: the song, a stable key for the move animations and whether it plays now. */
-private class QueueEntry(val track: Track, val key: Long, val active: Boolean)
-
-/**
- * Drag-to-reorder state of the queue page. While a drag runs the rows move in
- * [entries] at once, so the list follows the finger without waiting for the
- * player; the player's queue takes the new order when the finger lifts. The
- * held row stays under the finger: [fingerY] is where the finger holds the
- * row's middle, and the row's offset from its slot is taken again whenever the
- * list reorders, scrolls or lays out.
- */
-@Stable
-private class QueueReorderState(
-    private val entries: SnapshotStateList<QueueEntry>,
-    private val listState: LazyListState,
-    private val onStep: () -> Unit,
-    private val onDrop: (from: Int, to: Int) -> Unit,
-) {
-    /** Key of the row held by the finger, or null when no drag runs. */
-    var draggingKey by mutableStateOf<Long?>(null)
-        private set
-
-    /** Vertical offset of the held row from its slot, in px. */
-    var dragOffset by mutableFloatStateOf(0f)
-        private set
-
-    /** Index of the held row in [entries]; it changes as the row passes its neighbours. */
-    var dragIndex by mutableIntStateOf(-1)
-        private set
-
-    /** Where the finger holds the row, in the list viewport: the row's middle in px. */
-    var fingerY by mutableFloatStateOf(0f)
-        private set
-
-    private var fromIndex = -1
-
-    // LazyColumn rows start at index 1: index 0 is the "NOW PLAYING" header.
-    private fun slotOf(index: Int): LazyListItemInfo? =
-        listState.layoutInfo.visibleItemsInfo.firstOrNull { it.index == index + 1 }
-
-    /** Starts dragging the row with [key]. */
-    fun start(key: Long) {
-        val index = entries.indexOfFirst { it.key == key }
-        val slot = slotOf(index) ?: return
-        fromIndex = index
-        dragIndex = index
-        draggingKey = key
-        fingerY = slot.offset + slot.size / 2f
-        dragOffset = 0f
-    }
-
-    /** Moves the finger by [dy] px. */
-    fun drag(dy: Float) {
-        if (draggingKey == null) return
-        fingerY += dy
-        followSlot()
-        passNeighbours()
-    }
-
-    /** Puts the row back under the finger after the list scrolled or changed its layout. */
-    fun followSlot() {
-        if (draggingKey == null) return
-        val slot = slotOf(dragIndex) ?: return
-        dragOffset = fingerY - (slot.offset + slot.size / 2f)
-    }
-
-    /** Moves the held row past its neighbours when its middle passes theirs. */
-    fun passNeighbours() {
-        if (draggingKey == null) return
-        val rows = listState.layoutInfo.visibleItemsInfo.filter { it.index > 0 }
-        if (rows.isEmpty()) return
-        val center = fingerY
-        val target = rows.firstOrNull { center >= it.offset && center < it.offset + it.size }
-            ?: if (center < rows.first().offset) rows.first() else rows.last()
-        val targetIndex = (target.index - 1).coerceIn(0, entries.lastIndex)
-        if (targetIndex == dragIndex) return
-        entries.add(targetIndex, entries.removeAt(dragIndex))
-        dragIndex = targetIndex
-        onStep()
-    }
-
-    /**
-     * Lifts the finger. The queue takes the new order at once when the row moved;
-     * a cancelled drag keeps the order shown as well.
-     */
-    fun finish() {
-        val key = draggingKey
-        val from = fromIndex
-        val to = dragIndex
-        draggingKey = null
-        dragOffset = 0f
-        dragIndex = -1
-        fromIndex = -1
-        if (key != null && from >= 0 && to >= 0 && from != to) onDrop(from, to)
-    }
-
-    /** Moves the row with [key] by [direction] places (-1 up, +1 down), for the screen-reader actions. */
-    fun move(key: Long, direction: Int) {
-        if (draggingKey != null) return
-        val from = entries.indexOfFirst { it.key == key }
-        val to = from + direction
-        if (from !in entries.indices || to !in entries.indices) return
-        entries.add(to, entries.removeAt(from))
-        onDrop(from, to)
-    }
-}
-
 /** Queue page: the playing song and everything after it, on the same blurred backdrop. */
 @Composable
 private fun QueueBody(controller: CodaController, onClose: () -> Unit, onAtTop: (Boolean) -> Unit) {
@@ -1334,16 +1213,17 @@ private fun QueueBody(controller: CodaController, onClose: () -> Unit, onAtTop: 
     // The rows as shown. A drag moves them here at once, so the list follows the finger
     // without waiting for the player; the player's queue takes the new order on drop.
     val entries = remember(queue.items, queue.currentIndex) {
-        mutableStateListOf<QueueEntry>().apply {
+        mutableStateListOf<ReorderEntry>().apply {
             queue.items.forEachIndexed { index, track ->
-                add(QueueEntry(track, key = index.toLong(), active = index == queue.currentIndex))
+                add(ReorderEntry(track, key = index.toLong(), active = index == queue.currentIndex))
             }
         }
     }
     val reorder = remember(entries) {
-        QueueReorderState(
+        ReorderState(
             entries = entries,
             listState = state,
+            firstRowItem = 1, // the "NOW PLAYING" header is item 0
             onStep = { CodaHaptics.step(view) },
             onDrop = { from, to -> player.moveQueueItem(from, to) },
         )
@@ -1380,48 +1260,13 @@ private fun QueueBody(controller: CodaController, onClose: () -> Unit, onAtTop: 
                     itemsIndexed(entries, key = { _, entry -> entry.key }) { index, entry ->
                         val held = entry.key == reorder.draggingKey
                         // The held row floats over its neighbours; the rows it passes glide aside.
-                        val rowModifier = if (held) {
-                            Modifier.zIndex(1f).graphicsLayer {
-                                translationY = reorder.dragOffset
-                                scaleX = 1.02f
-                                scaleY = 1.02f
-                                shape = QueueRowShape
-                                shadowElevation = 12.dp.toPx()
-                            }
-                        } else {
-                            Modifier.animateItem()
-                        }
+                        val rowModifier = reorderRowModifier(held, reorder)
                         // The handle drags the row up and down; a screen reader moves it with the two actions.
-                        val handleDrag = Modifier.pointerInput(reorder, entry.key) {
-                            awaitEachGesture {
-                                val down = awaitFirstDown(requireUnconsumed = false)
-                                handleHeld = true
-                                onAtTop(false)
-                                var started = false
-                                try {
-                                    while (true) {
-                                        val event = awaitPointerEvent()
-                                        val change = event.changes.firstOrNull { it.id == down.id } ?: break
-                                        if (!change.pressed) break
-                                        if (!started && abs(change.position.y - down.position.y) > viewConfiguration.touchSlop) {
-                                            started = true
-                                            reorder.start(entry.key)
-                                            CodaHaptics.tick(view)
-                                        }
-                                        if (started) {
-                                            reorder.drag(change.positionChange().y)
-                                            change.consume()
-                                        }
-                                    }
-                                } finally {
-                                    if (started) {
-                                        CodaHaptics.gesture(view)
-                                        reorder.finish()
-                                    }
-                                    handleHeld = false
-                                    onAtTop(!state.canScrollBackward)
-                                }
-                            }
+                        // The hold is told to the page at once on the touch down, so the pull gesture
+                        // never takes the drag over.
+                        val handleDrag = Modifier.reorderHandleDrag(reorder, entry.key, view) { heldNow ->
+                            handleHeld = heldNow
+                            onAtTop(if (heldNow) false else !state.canScrollBackward)
                         }
                         QueueRow(
                             track = entry.track,
@@ -1467,39 +1312,13 @@ private fun QueueBody(controller: CodaController, onClose: () -> Unit, onAtTop: 
         }
         // The held row stays under the finger as the list moves, and the list scrolls on its
         // own near the top and the bottom edges, so a long queue can be reordered too.
-        LaunchedEffect(reorder, dragging) {
-            if (!dragging) return@LaunchedEffect
-            val topEdge = with(density) { topPad.toPx() } + with(density) { 24.dp.toPx() }
-            val bottomEdge = heightPx - with(density) { (nav + 44.dp).toPx() }
-            val zone = with(density) { 72.dp.toPx() }
-            val maxStep = with(density) { 18.dp.toPx() }
-            while (true) {
-                withFrameNanos { }
-                val center = reorder.fingerY
-                val up = ((topEdge + zone - center) / zone).coerceIn(0f, 1f)
-                val down = ((center - (bottomEdge - zone)) / zone).coerceIn(0f, 1f)
-                val step = if (up > 0f) -maxStep * up else maxStep * down
-                if (step != 0f) {
-                    state.scrollBy(step)
-                    reorder.followSlot()
-                    reorder.passNeighbours()
-                }
-            }
-        }
-        // A swap, a scroll or a new layout moves the held row's slot: follow it there.
-        LaunchedEffect(reorder) {
-            snapshotFlow {
-                val index = reorder.dragIndex
-                if (reorder.draggingKey == null || index < 0) {
-                    null
-                } else {
-                    state.layoutInfo.visibleItemsInfo.firstOrNull { it.index == index + 1 }?.let { it.offset to it.size }
-                }
-            }.filterNotNull().collect {
-                reorder.followSlot()
-                reorder.passNeighbours()
-            }
-        }
+        ReorderEffects(
+            reorder = reorder,
+            listState = state,
+            dragging = dragging,
+            topEdgePx = with(density) { (topPad + 24.dp).toPx() },
+            bottomEdgePx = heightPx - with(density) { (nav + 44.dp).toPx() },
+        )
     }
 }
 
@@ -1522,7 +1341,7 @@ private fun QueueRow(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .clip(QueueRowShape)
+            .clip(ReorderRowShape)
             .background(fill),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -1542,22 +1361,12 @@ private fun QueueRow(
             CodaText(formatTime(track.durationMs), style = CodaType.Secondary.copy(fontSize = 13.sp), color = Color.White.copy(alpha = 0.6f), maxLines = 1)
         }
         // Drag handle: hold and drag the row to a new place; a screen reader uses the two actions.
-        Box(
-            modifier = dragHandle
-                .size(46.dp)
-                .clip(CircleShape)
-                .semantics(mergeDescendants = true) {
-                    contentDescription = "Reorder ${track.title}"
-                    val actions = buildList {
-                        if (onMoveUp != null) add(CustomAccessibilityAction("Move up") { onMoveUp(); true })
-                        if (onMoveDown != null) add(CustomAccessibilityAction("Move down") { onMoveDown(); true })
-                    }
-                    if (actions.isNotEmpty()) customActions = actions
-                },
-            contentAlignment = Alignment.Center,
-        ) {
-            CodaIcon(CodaIcons.DragHandle, Color.White.copy(alpha = 0.42f), size = 20.dp)
-        }
+        ReorderHandle(
+            title = track.title,
+            onMoveUp = onMoveUp,
+            onMoveDown = onMoveDown,
+            modifier = dragHandle,
+        )
     }
 }
 
