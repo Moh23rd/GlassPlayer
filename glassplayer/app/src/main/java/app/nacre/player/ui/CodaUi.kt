@@ -2,7 +2,9 @@ package app.nacre.player.ui
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationSpec
+import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.animateFloatAsState
@@ -14,6 +16,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.drag
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -45,6 +48,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -66,7 +70,9 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
@@ -87,12 +93,16 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.Canvas
+import app.nacre.player.data.Track
+import app.nacre.player.player.PlayerController
+import app.nacre.player.player.swipeNeighbour
 import app.nacre.player.ui.theme.CodaTheme
 import app.nacre.player.ui.theme.CodaType
 import app.nacre.player.ui.glass.GlassSwitch
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import kotlin.math.abs
 
 /** Text with a Coda text style and colour. */
 @Composable
@@ -206,6 +216,121 @@ class DragMotion internal constructor(private val scope: CoroutineScope) {
 fun rememberDragMotion(): DragMotion {
     val scope = rememberCoroutineScope()
     return remember(scope) { DragMotion(scope) }
+}
+
+/**
+ * State of one horizontal song swipe, shared by the mini player pill and the
+ * Now Playing cover: the content slides with the finger, the song on that side
+ * waits beside it, and on release the swipe either carries that song into place
+ * or springs back. A song that changes from anywhere else slides in from the
+ * side of the queue it came from.
+ */
+@Stable
+class SongSwipe internal constructor(internal val motion: DragMotion) {
+    /** Width of the sliding window in px: how far a song travels to land in place. */
+    var windowPx by mutableIntStateOf(1)
+    /** The song on the next side of the queue, or null when that side has none. */
+    var next: Track? = null
+        internal set
+    /** The song on the previous side of the queue, or null when that side has none. */
+    var prev: Track? = null
+        internal set
+    // The song the swipe showed before this one, so an outside change can enter
+    // from the side it came from.
+    internal var shownId = 0L
+    internal var swipedToId: Long? = null
+    internal var enter: Animatable<Float, AnimationVector1D> = Animatable(0f)
+    /** Offset in px of the current song: the drag, plus the entrance slide of an outside change. */
+    val offset: Float get() = motion.value + enter.value
+}
+
+/**
+ * Remembers a [SongSwipe] for the song [trackId] and keeps it in step with the
+ * player: the two songs beside this one in the queue, and the entrance slide of
+ * a song that changes from outside the swipe gesture (Next button, queue,
+ * auto-advance).
+ */
+@Composable
+fun rememberSongSwipe(player: PlayerController, trackId: Long): SongSwipe {
+    val motion = rememberDragMotion()
+    val swipe = remember(motion) { SongSwipe(motion) }
+    val queue = player.queue
+    val repeat = player.repeatMode
+    val circular = player.circularQueue
+    swipe.next = remember(queue, repeat, circular) { swipeNeighbour(queue, repeat, circular, forward = true) }
+    swipe.prev = remember(queue, repeat, circular) { swipeNeighbour(queue, repeat, circular, forward = false) }
+    val entrance = remember(trackId) {
+        val previous = swipe.shownId
+        swipe.shownId = trackId
+        when {
+            previous == trackId -> 0f
+            swipe.swipedToId == trackId -> 0f
+            queue.items.getOrNull(queue.currentIndex - 1)?.id == previous -> swipe.windowPx.toFloat()
+            queue.items.getOrNull(queue.currentIndex + 1)?.id == previous -> -swipe.windowPx.toFloat()
+            else -> 0f
+        }
+    }
+    swipe.enter = remember(trackId) { Animatable(entrance) }
+    LaunchedEffect(trackId) {
+        if (swipe.enter.value != 0f) swipe.enter.animateTo(0f, tween(CodaMotion.NORMAL, easing = CodaMotion.Ease))
+    }
+    return swipe
+}
+
+/**
+ * Drag gesture of a [SongSwipe], attached to the area that takes the swipe (the
+ * mini player pill, the Now Playing cover). A side with no song gives a little
+ * and springs back; on release the neighbour is carried into place, or the
+ * content settles back.
+ */
+@Composable
+fun Modifier.songSwipe(swipe: SongSwipe, player: PlayerController): Modifier {
+    val density = LocalDensity.current
+    val view = LocalView.current
+    val settle = spring<Float>(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow, visibilityThreshold = 0.5f)
+    val carry = spring<Float>(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMedium, visibilityThreshold = 0.5f)
+    return pointerInput(swipe, density) {
+        val tracker = VelocityTracker()
+        val minCommit = with(density) { 40.dp.toPx() }
+        val flingAt = with(density) { 480.dp.toPx() }
+        detectHorizontalDragGestures(
+            onDragStart = { tracker.resetTracking() },
+            onHorizontalDrag = { change, dragAmount ->
+                change.consume()
+                tracker.addPosition(change.uptimeMillis, change.position)
+                val width = swipe.windowPx.toFloat()
+                val motion = swipe.motion
+                val forward = motion.value < 0f || (motion.value == 0f && dragAmount < 0f)
+                val open = (if (forward) swipe.next else swipe.prev) != null
+                // A side with no song gives a little and springs back.
+                val limit = if (open) width else width * 0.3f
+                motion.dragBy(if (open) dragAmount else dragAmount * 0.3f, -limit..limit)
+            },
+            onDragEnd = {
+                val velocity = tracker.calculateVelocity().x
+                val motion = swipe.motion
+                val distance = motion.value
+                val forward = distance < 0f || (distance == 0f && velocity < 0f)
+                val target = if (forward) swipe.next else swipe.prev
+                val width = swipe.windowPx.toFloat()
+                val commitAt = maxOf(width * 0.28f, minCommit)
+                if (target != null && (abs(distance) > commitAt || abs(velocity) > flingAt)) {
+                    swipe.swipedToId = target.id
+                    CodaHaptics.gesture(view)
+                    motion.launch {
+                        // The finger's speed carries into the slide when it points the same way.
+                        val kick = if (forward) velocity.coerceAtMost(0f) else velocity.coerceAtLeast(0f)
+                        animateTo(if (forward) -width else width, carry, initialVelocity = kick)
+                        if (forward) player.next() else player.previousTrack()
+                        jumpTo(0f)
+                    }
+                } else {
+                    motion.launch { animateTo(0f, settle, initialVelocity = velocity) }
+                }
+            },
+            onDragCancel = { swipe.motion.launch { animateTo(0f, settle) } },
+        )
+    }
 }
 
 /** Round icon button on a tinted circle. */

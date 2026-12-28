@@ -6,13 +6,9 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -31,12 +27,8 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -45,10 +37,7 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextAlign
@@ -58,13 +47,11 @@ import androidx.compose.ui.unit.sp
 import app.nacre.player.data.Track
 import app.nacre.player.library.formatTime
 import app.nacre.player.player.PlayerController
-import app.nacre.player.player.swipeNeighbour
 import app.nacre.player.ui.glass.Glass
 import app.nacre.player.ui.glass.GlassTabBar
 import app.nacre.player.ui.glass.GlassTabItem
 import app.nacre.player.ui.theme.CodaTheme
 import app.nacre.player.ui.theme.CodaType
-import kotlin.math.abs
 
 /** The three bottom tabs. */
 enum class CodaTab(val label: String, val icon: ImageVector) {
@@ -162,42 +149,9 @@ fun TrackRow(
 @Composable
 fun MiniPlayer(player: PlayerController, track: Track, onOpen: () -> Unit, modifier: Modifier = Modifier) {
     val shape = RoundedCornerShape(50)
-    val density = LocalDensity.current
-    val view = LocalView.current
-    // Width of the part that slides (cover and text), in px.
-    var windowPx by remember { mutableIntStateOf(1) }
-    // The slide of the cover and text, in px: the finger moves it, and the carry,
-    // settle and entrance motions run on it. 0 is at rest.
-    val slide = rememberDragMotion()
-    // The song the pill showed before this one, so a song that changes from outside
-    // the swipe gesture can enter from the side of the queue it came from.
-    val shown = remember { ShownTrack(track.id) }
-    val swipedTo = remember { mutableStateOf<Long?>(null) }
-    val entrance = remember(track.id) {
-        val previous = shown.id
-        shown.id = track.id
-        val queue = player.queue
-        when {
-            previous == track.id -> 0f
-            swipedTo.value == track.id -> 0f
-            queue.items.getOrNull(queue.currentIndex - 1)?.id == previous -> windowPx.toFloat()
-            queue.items.getOrNull(queue.currentIndex + 1)?.id == previous -> -windowPx.toFloat()
-            else -> 0f
-        }
-    }
-    val enter = remember(track.id) { Animatable(entrance) }
-    LaunchedEffect(track.id) {
-        if (enter.value != 0f) enter.animateTo(0f, tween(CodaMotion.NORMAL, easing = CodaMotion.Ease))
-    }
-    val queue = player.queue
-    val nextTrack = remember(queue, player.repeatMode, player.circularQueue) {
-        swipeNeighbour(queue, player.repeatMode, player.circularQueue, forward = true)
-    }
-    val prevTrack = remember(queue, player.repeatMode, player.circularQueue) {
-        swipeNeighbour(queue, player.repeatMode, player.circularQueue, forward = false)
-    }
-    val settle = spring<Float>(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow, visibilityThreshold = 0.5f)
-    val carry = spring<Float>(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMedium, visibilityThreshold = 0.5f)
+    // The cover and text slide together inside the pill; the glass and the two
+    // controls stay in place.
+    val swipe = rememberSongSwipe(player, track.id)
     // Same height as the tab bar, with the cover inset equally from the top and bottom
     // and clear of the pill's curve: a 46 dp cover in a 62 dp pill, 8 dp from each edge.
     Glass(
@@ -205,44 +159,7 @@ fun MiniPlayer(player: PlayerController, track: Track, onOpen: () -> Unit, modif
             .fillMaxWidth()
             .height(62.dp)
             .shadow(16.dp, shape, clip = false, ambientColor = Color.Black.copy(alpha = 0.22f), spotColor = Color.Black.copy(alpha = 0.22f))
-            .pointerInput(density) {
-                val tracker = VelocityTracker()
-                detectHorizontalDragGestures(
-                    onDragStart = { tracker.resetTracking() },
-                    onHorizontalDrag = { change, dragAmount ->
-                        change.consume()
-                        tracker.addPosition(change.uptimeMillis, change.position)
-                        val width = windowPx.toFloat()
-                        val forward = slide.value < 0f || (slide.value == 0f && dragAmount < 0f)
-                        val open = swipeNeighbour(player.queue, player.repeatMode, player.circularQueue, forward) != null
-                        // A side with no song gives a little and springs back.
-                        val limit = if (open) width else width * 0.3f
-                        slide.dragBy(if (open) dragAmount else dragAmount * 0.3f, -limit..limit)
-                    },
-                    onDragEnd = {
-                        val velocity = tracker.calculateVelocity().x
-                        val distance = slide.value
-                        val forward = distance < 0f || (distance == 0f && velocity < 0f)
-                        val target = swipeNeighbour(player.queue, player.repeatMode, player.circularQueue, forward)
-                        val commitAt = maxOf(windowPx * 0.28f, with(density) { 40.dp.toPx() })
-                        val flingAt = with(density) { 480.dp.toPx() }
-                        if (target != null && (abs(distance) > commitAt || abs(velocity) > flingAt)) {
-                            swipedTo.value = target.id
-                            CodaHaptics.gesture(view)
-                            slide.launch {
-                                // The finger's speed carries into the slide when it points the same way.
-                                val kick = if (forward) velocity.coerceAtMost(0f) else velocity.coerceAtLeast(0f)
-                                animateTo(if (forward) -windowPx.toFloat() else windowPx.toFloat(), carry, initialVelocity = kick)
-                                if (forward) player.next() else player.previousTrack()
-                                jumpTo(0f)
-                            }
-                        } else {
-                            slide.launch { animateTo(0f, settle, initialVelocity = velocity) }
-                        }
-                    },
-                    onDragCancel = { slide.launch { animateTo(0f, settle) } },
-                )
-            }
+            .songSwipe(swipe, player)
             .tap(onOpen, onClickLabel = "Open player"),
     ) {
         Row(
@@ -257,20 +174,17 @@ fun MiniPlayer(player: PlayerController, track: Track, onOpen: () -> Unit, modif
                     .weight(1f)
                     .fillMaxHeight()
                     .clipToBounds()
-                    .onSizeChanged { windowPx = it.width.coerceAtLeast(1) },
+                    .onSizeChanged { swipe.windowPx = it.width.coerceAtLeast(1) },
             ) {
-                MiniPlayerSlide(track, offsetX = { slide.value + enter.value })
-                nextTrack?.let { MiniPlayerSlide(it, offsetX = { slide.value + enter.value + windowPx }, hidden = true) }
-                prevTrack?.let { MiniPlayerSlide(it, offsetX = { slide.value + enter.value - windowPx }, hidden = true) }
+                MiniPlayerSlide(track, offsetX = { swipe.offset })
+                swipe.next?.let { MiniPlayerSlide(it, offsetX = { swipe.offset + swipe.windowPx }, hidden = true) }
+                swipe.prev?.let { MiniPlayerSlide(it, offsetX = { swipe.offset - swipe.windowPx }, hidden = true) }
             }
             MiniPlayerPlay(player)
             MiniPlayerButton(CodaIcons.Next, contentDescription = "Next song", onClick = { player.next() })
         }
     }
 }
-
-/** The last song a MiniPlayer drew; kept across recompositions without causing them. */
-private class ShownTrack(var id: Long)
 
 /**
  * One song's cover and text in the sliding window of the mini player. A

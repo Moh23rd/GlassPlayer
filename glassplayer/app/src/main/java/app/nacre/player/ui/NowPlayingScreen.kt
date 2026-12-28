@@ -10,8 +10,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
@@ -26,7 +24,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -68,6 +65,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
@@ -84,6 +82,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.toggleableState
@@ -512,21 +511,12 @@ private fun LikeTap(liked: Boolean, onClick: () -> Unit, iconSize: Dp = 24.dp) {
 
 /**
  * Cover with the swipe song gesture: drag left for the next song, right for the
- * previous one. The cover follows the finger with a small tilt, then either
- * springs back or glides out while the new cover slides in from that side.
+ * previous one. The covers slide inside a fixed window: the cover of the song
+ * on that side waits beside the current one and lands in place on release,
+ * while the window and its shadow stay still. A short pull springs back.
  */
 @Composable
-private fun ArtworkCarousel(player: PlayerController, track: Track, modifier: Modifier = Modifier) {
-    val density = LocalDensity.current
-    val view = LocalView.current
-    var widthPx by remember { mutableIntStateOf(1) }
-    // Track-change offset in px.
-    val offset = rememberDragMotion()
-    var direction by remember { mutableIntStateOf(1) }
-    val commitAt = with(density) { 64.dp.toPx() }
-    val flingAt = with(density) { 520.dp.toPx() }
-    val settle = spring<Float>(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow, visibilityThreshold = 0.5f)
-    val settleBack: () -> Unit = { offset.launch { animateTo(0f, settle) } }
+private fun ArtworkCarousel(player: PlayerController, track: Track, swipe: SongSwipe, modifier: Modifier = Modifier) {
     val shape = RoundedCornerShape(22.dp)
     // While the music is paused the cover rests a little smaller; it grows back when the music plays.
     val restScale by animateFloatAsState(
@@ -538,76 +528,38 @@ private fun ArtworkCarousel(player: PlayerController, track: Track, modifier: Mo
         modifier = modifier
             .fillMaxWidth()
             .aspectRatio(1f)
-            .onSizeChanged { widthPx = it.width.coerceAtLeast(1) }
-            .pointerInput(track.id) {
-                val tracker = VelocityTracker()
-                detectHorizontalDragGestures(
-                    onDragStart = { tracker.resetTracking() },
-                    onHorizontalDrag = { change, dragAmount ->
-                        change.consume()
-                        tracker.addPosition(change.uptimeMillis, change.position)
-                        val limit = widthPx * 0.36f
-                        offset.dragBy(dragAmount, -limit..limit)
-                    },
-                    onDragEnd = {
-                        val velocity = tracker.calculateVelocity().x
-                        val dir = if (offset.value < 0f) 1 else -1
-                        if (abs(offset.value) > commitAt || abs(velocity) > flingAt) {
-                            direction = dir
-                            CodaHaptics.gesture(view)
-                            offset.launch {
-                                animateTo(dir * widthPx * 0.5f, tween(CodaMotion.QUICK, easing = CodaMotion.Leave))
-                                if (dir > 0) player.next() else player.previousTrack()
-                                jumpTo(-dir * widthPx * 0.14f)
-                                animateTo(0f, spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessLow))
-                            }
-                        } else {
-                            settleBack()
-                        }
-                    },
-                    onDragCancel = settleBack,
-                )
-            },
-    ) {
-        Box(
-            Modifier
-                .fillMaxSize()
-                .graphicsLayer {
-                    translationX = offset.value
-                    rotationZ = (offset.value / widthPx) * 3f
-                    val fraction = abs(offset.value) / widthPx
-                    val s = restScale * (1f - fraction * 0.08f)
-                    scaleX = s
-                    scaleY = s
-                    alpha = (1f - fraction * 1.2f).coerceIn(0.35f, 1f)
-                }
-                .shadow(24.dp, shape, clip = false, ambientColor = Color.Black.copy(alpha = 0.5f), spotColor = Color.Black.copy(alpha = 0.5f))
-                .clip(shape),
-        ) {
-            AnimatedContent(
-                targetState = track,
-                contentKey = { it.id },
-                modifier = Modifier.fillMaxSize(),
-                transitionSpec = {
-                    val forward = direction > 0
-                    (slideInHorizontally(tween(CodaMotion.SLOW, easing = CodaMotion.Ease)) { w -> if (forward) w / 3 else -w / 3 } +
-                        fadeIn(tween(CodaMotion.NORMAL, easing = CodaMotion.Ease))) togetherWith
-                        (slideOutHorizontally(tween(CodaMotion.NORMAL, easing = CodaMotion.Leave)) { w -> if (forward) -w / 3 else w / 3 } +
-                            fadeOut(tween(CodaMotion.QUICK, easing = CodaMotion.Leave)))
-                },
-                label = "artwork",
-            ) { shown ->
-                ArtworkImage(
-                    art = rememberTrackArt(shown, 800),
-                    modifier = Modifier.fillMaxSize(),
-                    corner = 22.dp,
-                    seed = shown.album.ifBlank { shown.title },
-                    glyph = CodaIcons.MusicNote,
-                    glyphSize = 72.dp,
-                )
+            .graphicsLayer {
+                scaleX = restScale
+                scaleY = restScale
             }
-        }
+            .shadow(24.dp, shape, clip = false, ambientColor = Color.Black.copy(alpha = 0.5f), spotColor = Color.Black.copy(alpha = 0.5f))
+            .clip(shape)
+            .onSizeChanged { swipe.windowPx = it.width.coerceAtLeast(1) }
+            .songSwipe(swipe, player),
+    ) {
+        ArtworkSlide(track, offsetX = { swipe.offset })
+        swipe.next?.let { ArtworkSlide(it, offsetX = { swipe.offset + swipe.windowPx }, hidden = true) }
+        swipe.prev?.let { ArtworkSlide(it, offsetX = { swipe.offset - swipe.windowPx }, hidden = true) }
     }
+}
+
+/**
+ * One song's cover in the sliding window of the Now Playing carousel. A
+ * neighbour waiting off the window is hidden from screen readers.
+ */
+@Composable
+private fun ArtworkSlide(track: Track, offsetX: () -> Float, hidden: Boolean = false) {
+    ArtworkImage(
+        art = rememberTrackArt(track, 800),
+        modifier = Modifier
+            .fillMaxSize()
+            .then(if (hidden) Modifier.clearAndSetSemantics {} else Modifier)
+            .graphicsLayer { translationX = offsetX() },
+        corner = 22.dp,
+        seed = track.album.ifBlank { track.title },
+        glyph = CodaIcons.MusicNote,
+        glyphSize = 72.dp,
+    )
 }
 
 /**
@@ -623,16 +575,18 @@ private fun PlayerBody(
     onOpenLyrics: () -> Unit,
     onOpenQueue: () -> Unit,
 ) {
+    // One swipe drives the cover and the title line together.
+    val swipe = rememberSongSwipe(controller.player, track.id)
     BoxWithConstraints(Modifier.fillMaxSize().statusBarsPadding()) {
         val twoPane = maxWidth > maxHeight * 1.05f || maxWidth >= 720.dp
         if (twoPane) {
             val paneWidth = ((maxWidth - 72.dp) / 2).coerceAtLeast(120.dp)
             val paneHeight = (maxHeight - navigationBarHeight() - 16.dp).coerceAtLeast(140.dp)
-            PlayerWide(controller, track, onOpenLyrics, onOpenQueue, paneWidth, paneHeight)
+            PlayerWide(controller, track, swipe, onOpenLyrics, onOpenQueue, paneWidth, paneHeight)
         } else {
             // The cover takes what is left above and below the fixed controls.
             val artMax = (maxHeight - 320.dp - navigationBarHeight()).coerceIn(140.dp, (maxWidth - 48.dp).coerceAtLeast(140.dp))
-            PlayerTall(controller, track, onOpenLyrics, onOpenQueue, artMax)
+            PlayerTall(controller, track, swipe, onOpenLyrics, onOpenQueue, artMax)
         }
     }
 }
@@ -641,6 +595,7 @@ private fun PlayerBody(
 private fun PlayerTall(
     controller: CodaController,
     track: Track,
+    swipe: SongSwipe,
     onOpenLyrics: () -> Unit,
     onOpenQueue: () -> Unit,
     artMax: Dp,
@@ -664,10 +619,10 @@ private fun PlayerTall(
         }
         Column(Modifier.fillMaxWidth().weight(1f).padding(horizontal = 24.dp)) {
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                ArtworkCarousel(player, track, Modifier.padding(top = 4.dp).widthIn(max = artMax))
+                ArtworkCarousel(player, track, swipe, Modifier.padding(top = 4.dp).widthIn(max = artMax))
             }
             Spacer(Modifier.height(16.dp))
-            PlayerTitleRow(controller, track)
+            PlayerTitleRow(controller, track, swipe)
             Spacer(Modifier.height(10.dp))
             ProgressSection(player, track, qualityLabel(track))
             Spacer(Modifier.weight(1f))
@@ -692,6 +647,7 @@ private fun PlayerTall(
 private fun PlayerWide(
     controller: CodaController,
     track: Track,
+    swipe: SongSwipe,
     onOpenLyrics: () -> Unit,
     onOpenQueue: () -> Unit,
     paneWidth: Dp,
@@ -710,10 +666,10 @@ private fun PlayerWide(
                 horizontalArrangement = Arrangement.spacedBy(24.dp),
             ) {
                 Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
-                    ArtworkCarousel(player, track, Modifier.widthIn(max = cover))
+                    ArtworkCarousel(player, track, swipe, Modifier.widthIn(max = cover))
                 }
                 Column(Modifier.weight(1f).fillMaxHeight()) {
-                    PlayerTitleRow(controller, track, showClose = true)
+                    PlayerTitleRow(controller, track, swipe, showClose = true)
                     Spacer(Modifier.height(10.dp))
                     ProgressSection(player, track, qualityLabel(track))
                     Spacer(Modifier.weight(1f))
@@ -729,19 +685,29 @@ private fun PlayerWide(
     }
 }
 
-/** Title, artist links, like and more; the wide layout carries the Close button in this row. */
+/**
+ * Title, artist links, like and more; the wide layout carries the Close button in
+ * this row. The title and artist line slide with the cover swipe; the like, more
+ * and Close buttons stay in place.
+ */
 @Composable
-private fun PlayerTitleRow(controller: CodaController, track: Track, showClose: Boolean = false) {
+private fun PlayerTitleRow(controller: CodaController, track: Track, swipe: SongSwipe, showClose: Boolean = false) {
     val liked = track.id in controller.liked
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f).padding(end = 4.dp)) {
-            CodaText(track.title, style = CodaType.SectionTitle, color = Color.White, maxLines = 1)
-            ArtistLinks(
-                controller = controller,
-                track = track,
-                color = Color.White.copy(alpha = 0.86f),
-                style = ArtistLineStyle,
-            )
+        // The title window is narrower than the cover, so its slide is scaled to its
+        // own width: the neighbours land in place when the cover does.
+        var titleWindowPx by remember { mutableIntStateOf(1) }
+        val share = titleWindowPx.toFloat() / swipe.windowPx.coerceAtLeast(1)
+        Box(
+            modifier = Modifier
+                .weight(1f)
+                .padding(end = 4.dp)
+                .clipToBounds()
+                .onSizeChanged { titleWindowPx = it.width.coerceAtLeast(1) },
+        ) {
+            TitleSlide(controller, track, offsetX = { swipe.offset * share })
+            swipe.next?.let { TitleSlide(controller, it, offsetX = { swipe.offset * share + titleWindowPx }, hidden = true) }
+            swipe.prev?.let { TitleSlide(controller, it, offsetX = { swipe.offset * share - titleWindowPx }, hidden = true) }
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
             LikeTap(liked = liked, onClick = { controller.toggleLike(track) })
@@ -759,6 +725,28 @@ private fun PlayerTitleRow(controller: CodaController, track: Track, showClose: 
                 )
             }
         }
+    }
+}
+
+/**
+ * One song's title and artist line in the sliding window of the title row. A
+ * neighbour waiting off the window is hidden from screen readers.
+ */
+@Composable
+private fun TitleSlide(controller: CodaController, track: Track, offsetX: () -> Float, hidden: Boolean = false) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .then(if (hidden) Modifier.clearAndSetSemantics {} else Modifier)
+            .graphicsLayer { translationX = offsetX() },
+    ) {
+        CodaText(track.title, style = CodaType.SectionTitle, color = Color.White, maxLines = 1)
+        ArtistLinks(
+            controller = controller,
+            track = track,
+            color = Color.White.copy(alpha = 0.86f),
+            style = ArtistLineStyle,
+        )
     }
 }
 
