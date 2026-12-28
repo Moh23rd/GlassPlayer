@@ -3,10 +3,12 @@ package app.nacre.player
 import android.Manifest
 import android.content.Context
 import android.os.SystemClock
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
@@ -23,14 +25,21 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.printToString
+import androidx.compose.ui.test.swipe
 import androidx.compose.ui.test.swipeDown
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.rule.GrantPermissionRule
+import app.nacre.player.data.Track
+import app.nacre.player.library.LibraryCache
+import app.nacre.player.library.SortOrder
+import app.nacre.player.library.sortTracks
 import app.nacre.player.playlist.PlaylistStore
 import app.nacre.player.settings.AppSettings
 import app.nacre.player.ui.theme.CodaThemeMode
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -222,6 +231,97 @@ class CodaUiFlowTest {
     }
 
     @Test
+    fun nowPlayingCoverSwipesBetweenSongs() {
+        // Playing music keeps the progress loop running, which keeps Compose busy
+        // under the automatic test clock. Drive the frames by hand in this test.
+        rule.mainClock.autoAdvance = false
+        val (first, second) = firstTwoSongs()
+
+        // Play the whole library from Library > Songs and open the player from the pill.
+        pumpPlayLibrarySongs()
+        pumpOpenThePlayer()
+
+        // Shuffle and repeat off: the queue runs in song order from the first song, so
+        // the next song waits on the left of the cover and nothing waits on the right.
+        val savedShuffle = transportToggle(shuffleToggle)
+        val savedRepeat = transportToggle(repeatToggle)
+        pumpSetTransport(SHUFFLE_OFF, REPEAT_OFF)
+        assertNowPlayingSong(first, second)
+
+        // A short, slow drag left stays under the commit point: the cover springs back.
+        dragCover(from = 0.56f, to = 0.42f, durationMillis = 800)
+        pump(SETTLED)
+        assertNowPlayingSong(first, second)
+
+        // A left drag past the commit point slides the next song and its title in.
+        dragCover(from = 0.72f, to = 0.24f, durationMillis = 700)
+        pumpWaitForSong(second)
+        assertNowPlayingSong(second, first)
+
+        // A right drag slides the first song back in.
+        dragCover(from = 0.28f, to = 0.76f, durationMillis = 700)
+        pumpWaitForSong(first)
+        assertNowPlayingSong(first, second)
+
+        // The first song has nothing before it: a long right drag gives a little and springs back.
+        dragCover(from = 0.20f, to = 0.80f, durationMillis = 400)
+        pump(SETTLED)
+        assertNowPlayingSong(first, second)
+
+        // Put the toggles back, close the player, and pause from the mini player.
+        pumpSetTransport(savedShuffle, savedRepeat)
+        pumpCloseThePlayer()
+        pumpPauseFromThePill()
+    }
+
+    @Test
+    fun miniPlayerPillSwipesBetweenSongs() {
+        // Playing music keeps the progress loop running, which keeps Compose busy
+        // under the automatic test clock. Drive the frames by hand in this test.
+        rule.mainClock.autoAdvance = false
+        val (first, second) = firstTwoSongs()
+
+        // Play the whole library from Library > Songs; the pill shows the playing song.
+        pumpPlayLibrarySongs()
+
+        // Shuffle and repeat are toggles of the open player only. Turn both off there
+        // (the queue runs in song order from the first song, so the next song waits on
+        // the left of the pill and nothing waits on the right), then close it again.
+        pumpOpenThePlayer()
+        val savedShuffle = transportToggle(shuffleToggle)
+        val savedRepeat = transportToggle(repeatToggle)
+        pumpSetTransport(SHUFFLE_OFF, REPEAT_OFF)
+        pumpCloseThePlayer()
+        assertPillShows(first, second)
+
+        // A short, slow drag left stays under the commit point: the song in the pill springs back.
+        dragPill(from = 0.45f, to = 0.28f, durationMillis = 800)
+        pump(SETTLED)
+        assertPillShows(first, second)
+
+        // A left drag slides the next song into the pill.
+        dragPill(from = 0.62f, to = 0.16f, durationMillis = 700)
+        pumpWaitForPillSong(second)
+        assertPillShows(second, first)
+
+        // A right drag slides the first song back into the pill.
+        dragPill(from = 0.16f, to = 0.62f, durationMillis = 700)
+        pumpWaitForPillSong(first)
+        assertPillShows(first, second)
+
+        // The first song has nothing before it: a long right drag gives a little and springs back.
+        dragPill(from = 0.16f, to = 0.70f, durationMillis = 400)
+        pump(SETTLED)
+        assertPillShows(first, second)
+
+        // Pause from the pill, then put the toggles back through the open player.
+        pumpPauseFromThePill()
+        pumpOpenThePlayer()
+        pumpSetTransport(savedShuffle, savedRepeat)
+        pumpCloseThePlayer()
+    }
+
+    @Test
     fun aPlaylistCanBeCreatedAndDeleted() {
         val name = "UI Test ${System.currentTimeMillis() % 100000}"
         try {
@@ -384,7 +484,141 @@ class CodaUiFlowTest {
         }
     }
 
+    // --- Helpers for the song swipe tests (manual clock) --------------------------
+
+    /**
+     * The first two songs of the Library > Songs order (by title). They must have different
+     * titles, so a title check can tell them apart.
+     */
+    private fun firstTwoSongs(): Pair<Track, Track> {
+        val songs = sortTracks(LibraryCache.tracks, SortOrder.Title)
+        assertTrue("This test needs two songs with different titles", songs.size >= 2 && songs[0].title != songs[1].title)
+        return songs[0] to songs[1]
+    }
+
+    /** Opens Library > Songs, plays the whole list, and waits for the mini player pill to rest. */
+    private fun pumpPlayLibrarySongs() {
+        pumpClick(textIs("Library") and hasClickAction())
+        pumpWaitFor(onLibraryPage)
+        pump(30) // let the page transition finish
+        pumpClick(descIs("Songs"))
+        pumpWaitFor(textIs("Play"))
+        pump(30)
+        pumpClick(textIs("Play"))
+        pumpWaitFor(opensThePlayer)
+        pump(45) // the mini player slides in; tap it only when it rests
+    }
+
+    /** Taps the pill and waits for Now Playing to slide in. */
+    private fun pumpOpenThePlayer() {
+        pumpClick(opensThePlayer)
+        pumpWaitFor(descIs("Queue"))
+        pump(40) // let the slide-in finish
+    }
+
+    /** Taps Close player and waits for the mini player pill to slide back in. */
+    private fun pumpCloseThePlayer() {
+        pumpClick(descIs("Close player"))
+        pump(4)
+        pumpWaitUntilGone(descIs("Queue"))
+        pumpWaitFor(opensThePlayer)
+        pump(45) // the mini player slides in; swipe it only when it rests
+    }
+
+    /** Pauses the music from the mini player, so the test leaves no music playing. */
+    private fun pumpPauseFromThePill() {
+        pumpWaitFor(descIs("Pause"))
+        pumpClick(descIs("Pause"))
+        pumpWaitFor(descIs("Play"))
+    }
+
+    private val shuffleToggle = descIs("Shuffle") and SemanticsMatcher.keyIsDefined(SemanticsProperties.ToggleableState)
+
+    private val repeatToggle = (descIs("Repeat") or descIs("Repeat one")) and
+        SemanticsMatcher.keyIsDefined(SemanticsProperties.ToggleableState)
+
+    /** The spoken label and the on/off state of a toggle in the transport row. */
+    private fun transportToggle(matcher: SemanticsMatcher): Pair<String, ToggleableState> {
+        val node = rule.onNode(matcher).fetchSemanticsNode()
+        val label = node.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty().joinToString()
+        val state = node.config.getOrNull(SemanticsProperties.ToggleableState) ?: ToggleableState.Indeterminate
+        return label to state
+    }
+
+    /** Taps the transport toggles until shuffle and repeat show the wanted choices. */
+    private fun pumpSetTransport(shuffleChoice: Pair<String, ToggleableState>, repeatChoice: Pair<String, ToggleableState>) {
+        pumpToggle(shuffleToggle, "Shuffle", shuffleChoice)
+        pumpToggle(repeatToggle, "Repeat", repeatChoice)
+    }
+
+    /** Taps a transport toggle until it shows the wanted choice (repeat cycles Off, All, One). */
+    private fun pumpToggle(matcher: SemanticsMatcher, name: String, wanted: Pair<String, ToggleableState>) {
+        repeat(3) {
+            if (transportToggle(matcher) == wanted) return
+            pumpClick(matcher)
+            pump(4)
+        }
+        val shows = transportToggle(matcher)
+        assertTrue("$name should show $wanted, but shows $shows", shows == wanted)
+    }
+
+    /** The texts the mini player pill shows: the song title and the artist. */
+    private fun pillTexts(): List<String> =
+        rule.onNode(opensThePlayer).fetchSemanticsNode().config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text }
+
+    /** A text on its own (the title on Now Playing), not the text of a clickable row such as a song list entry. */
+    private val notClickable = SemanticsMatcher("not clickable") { node ->
+        node.config.getOrNull(SemanticsActions.OnClick) == null
+    }
+
+    /** Asserts that Now Playing shows [track]'s title and not [other]'s; the song list behind the player stays composed. */
+    private fun assertNowPlayingSong(track: Track, other: Track) {
+        assertEquals("The player should show \"${track.title}\"", 1, count(textIs(track.title) and notClickable))
+        assertEquals("The player should not show \"${other.title}\"", 0, count(textIs(other.title) and notClickable))
+    }
+
+    /** Asserts that the mini player pill shows [track]'s title and not [other]'s. */
+    private fun assertPillShows(track: Track, other: Track) {
+        val texts = pillTexts()
+        assertTrue("The mini player should show \"${track.title}\", but shows $texts", track.title in texts)
+        assertFalse("The mini player should not show \"${other.title}\", but shows $texts", other.title in texts)
+    }
+
+    /** Pumps frames until Now Playing shows [track]'s title. */
+    private fun pumpWaitForSong(track: Track) {
+        pumpUntil(WAIT) { count(textIs(track.title) and notClickable) == 1 }
+    }
+
+    /** Pumps frames until the mini player pill shows [track]'s title. */
+    private fun pumpWaitForPillSong(track: Track) {
+        pumpUntil(WAIT) { pillTexts().contains(track.title) }
+    }
+
+    /** Drags the Now Playing cover from one fraction of the screen width to another. */
+    private fun dragCover(from: Float, to: Float, durationMillis: Long) {
+        rule.onRoot().performTouchInput {
+            // In the tall layout the cover is centered on the screen, a third of the way down.
+            val y = height * 0.33f
+            swipe(start = Offset(width * from, y), end = Offset(width * to, y), durationMillis = durationMillis)
+        }
+    }
+
+    /** Drags the mini player pill from one fraction of its width to another, along its middle. */
+    private fun dragPill(from: Float, to: Float, durationMillis: Long) {
+        rule.onNode(opensThePlayer).performTouchInput {
+            val y = height / 2f
+            swipe(start = Offset(width * from, y), end = Offset(width * to, y), durationMillis = durationMillis)
+        }
+    }
+
     private companion object {
         const val WAIT = 20_000L
+
+        /** Frames to pump after a short or an empty-side drag: 480 ms, enough to settle the spring back. */
+        const val SETTLED = 30
+
+        /** Shuffle and repeat off: the first song of the queue has no song before it. */
+        val SHUFFLE_OFF = "Shuffle" to ToggleableState.Off
+        val REPEAT_OFF = "Repeat" to ToggleableState.Off
     }
 }
