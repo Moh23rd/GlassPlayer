@@ -76,6 +76,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.hintText
@@ -226,44 +227,42 @@ fun rememberDragMotion(): DragMotion {
  * side of the queue it came from.
  */
 @Stable
-class SongSwipe internal constructor(internal val motion: DragMotion) {
+class SongSwipe internal constructor(internal val motion: DragMotion, private val player: PlayerController) {
     /** Width of the sliding window in px: how far a song travels to land in place. */
     var windowPx by mutableIntStateOf(1)
-    /** The song on the next side of the queue, or null when that side has none. */
-    var next: Track? = null
-        internal set
-    /** The song on the previous side of the queue, or null when that side has none. */
-    var prev: Track? = null
-        internal set
     // The song the swipe showed before this one, so an outside change can enter
     // from the side it came from.
     internal var shownId = 0L
     internal var swipedToId: Long? = null
     internal var enter: Animatable<Float, AnimationVector1D> = Animatable(0f)
+
+    /** The song a swipe to the left brings in, or null when the queue has no next song. */
+    val next: Track? get() = swipeNeighbour(player.queue, player.repeatMode, player.circularQueue, forward = true)
+
+    /** The song a swipe to the right brings in, or null when the queue has no previous song. */
+    val prev: Track? get() = swipeNeighbour(player.queue, player.repeatMode, player.circularQueue, forward = false)
+
+    /** The song a swipe to that side brings in, or null when that side has none. */
+    fun neighbour(forward: Boolean): Track? = if (forward) next else prev
+
     /** Offset in px of the current song: the drag, plus the entrance slide of an outside change. */
     val offset: Float get() = motion.value + enter.value
 }
 
 /**
- * Remembers a [SongSwipe] for the song [trackId] and keeps it in step with the
- * player: the two songs beside this one in the queue, and the entrance slide of
- * a song that changes from outside the swipe gesture (Next button, queue,
- * auto-advance).
+ * Remembers a [SongSwipe] for the song [trackId]. A song that changes from
+ * outside the swipe gesture (Next button, queue, auto-advance) slides in from
+ * the side of the queue it came from.
  */
 @Composable
 fun rememberSongSwipe(player: PlayerController, trackId: Long): SongSwipe {
     val motion = rememberDragMotion()
-    val swipe = remember(motion) { SongSwipe(motion) }
-    val queue = player.queue
-    val repeat = player.repeatMode
-    val circular = player.circularQueue
-    swipe.next = remember(queue, repeat, circular) { swipeNeighbour(queue, repeat, circular, forward = true) }
-    swipe.prev = remember(queue, repeat, circular) { swipeNeighbour(queue, repeat, circular, forward = false) }
+    val swipe = remember(motion, player) { SongSwipe(motion, player) }
     val entrance = remember(trackId) {
         val previous = swipe.shownId
         swipe.shownId = trackId
+        val queue = player.queue
         when {
-            previous == trackId -> 0f
             swipe.swipedToId == trackId -> 0f
             queue.items.getOrNull(queue.currentIndex - 1)?.id == previous -> swipe.windowPx.toFloat()
             queue.items.getOrNull(queue.currentIndex + 1)?.id == previous -> -swipe.windowPx.toFloat()
@@ -278,6 +277,13 @@ fun rememberSongSwipe(player: PlayerController, trackId: Long): SongSwipe {
 }
 
 /**
+ * Places one song's content for a [SongSwipe]: moves it by [offsetX] px, and
+ * hides a neighbour waiting off the window from screen readers.
+ */
+fun Modifier.songSlide(offsetX: () -> Float, hidden: Boolean = false): Modifier =
+    then(if (hidden) Modifier.clearAndSetSemantics {} else Modifier).graphicsLayer { translationX = offsetX() }
+
+/**
  * Drag gesture of a [SongSwipe], attached to the area that takes the swipe (the
  * mini player pill, the Now Playing cover). A side with no song gives a little
  * and springs back; on release the neighbour is carried into place, or the
@@ -287,10 +293,10 @@ fun rememberSongSwipe(player: PlayerController, trackId: Long): SongSwipe {
 fun Modifier.songSwipe(swipe: SongSwipe, player: PlayerController): Modifier {
     val density = LocalDensity.current
     val view = LocalView.current
-    val settle = spring<Float>(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow, visibilityThreshold = 0.5f)
-    val carry = spring<Float>(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMedium, visibilityThreshold = 0.5f)
     return pointerInput(swipe, density) {
         val tracker = VelocityTracker()
+        val settle = spring<Float>(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow, visibilityThreshold = 0.5f)
+        val carry = spring<Float>(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMedium, visibilityThreshold = 0.5f)
         val minCommit = with(density) { 40.dp.toPx() }
         val flingAt = with(density) { 480.dp.toPx() }
         detectHorizontalDragGestures(
@@ -301,7 +307,7 @@ fun Modifier.songSwipe(swipe: SongSwipe, player: PlayerController): Modifier {
                 val width = swipe.windowPx.toFloat()
                 val motion = swipe.motion
                 val forward = motion.value < 0f || (motion.value == 0f && dragAmount < 0f)
-                val open = (if (forward) swipe.next else swipe.prev) != null
+                val open = swipe.neighbour(forward) != null
                 // A side with no song gives a little and springs back.
                 val limit = if (open) width else width * 0.3f
                 motion.dragBy(if (open) dragAmount else dragAmount * 0.3f, -limit..limit)
@@ -311,7 +317,7 @@ fun Modifier.songSwipe(swipe: SongSwipe, player: PlayerController): Modifier {
                 val motion = swipe.motion
                 val distance = motion.value
                 val forward = distance < 0f || (distance == 0f && velocity < 0f)
-                val target = if (forward) swipe.next else swipe.prev
+                val target = swipe.neighbour(forward)
                 val width = swipe.windowPx.toFloat()
                 val commitAt = maxOf(width * 0.28f, minCommit)
                 if (target != null && (abs(distance) > commitAt || abs(velocity) > flingAt)) {

@@ -82,7 +82,6 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.toggleableState
@@ -543,18 +542,12 @@ private fun ArtworkCarousel(player: PlayerController, track: Track, swipe: SongS
     }
 }
 
-/**
- * One song's cover in the sliding window of the Now Playing carousel. A
- * neighbour waiting off the window is hidden from screen readers.
- */
+/** One song's cover in the sliding window of the Now Playing carousel. */
 @Composable
 private fun ArtworkSlide(track: Track, offsetX: () -> Float, hidden: Boolean = false) {
     ArtworkImage(
         art = rememberTrackArt(track, 800),
-        modifier = Modifier
-            .fillMaxSize()
-            .then(if (hidden) Modifier.clearAndSetSemantics {} else Modifier)
-            .graphicsLayer { translationX = offsetX() },
+        modifier = Modifier.fillMaxSize().songSlide(offsetX, hidden),
         corner = 22.dp,
         seed = track.album.ifBlank { track.title },
         glyph = CodaIcons.MusicNote,
@@ -728,18 +721,10 @@ private fun PlayerTitleRow(controller: CodaController, track: Track, swipe: Song
     }
 }
 
-/**
- * One song's title and artist line in the sliding window of the title row. A
- * neighbour waiting off the window is hidden from screen readers.
- */
+/** One song's title and artist line in the sliding window of the title row. */
 @Composable
 private fun TitleSlide(controller: CodaController, track: Track, offsetX: () -> Float, hidden: Boolean = false) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .then(if (hidden) Modifier.clearAndSetSemantics {} else Modifier)
-            .graphicsLayer { translationX = offsetX() },
-    ) {
+    Column(modifier = Modifier.fillMaxWidth().songSlide(offsetX, hidden)) {
         CodaText(track.title, style = CodaType.SectionTitle, color = Color.White, maxLines = 1)
         ArtistLinks(
             controller = controller,

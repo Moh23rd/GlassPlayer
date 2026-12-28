@@ -320,10 +320,7 @@ class CodaUiFlowTest {
     // The Library page is the only page with the Settings gear in its header, so
     // the page can be found whatever name is saved in the profile. (The Home
     // avatar and the Library profile row both open Edit profile.)
-    private val onLibraryPage = SemanticsMatcher.expectValue(
-        SemanticsProperties.ContentDescription,
-        listOf("Settings"),
-    )
+    private val onLibraryPage = descIs("Settings")
 
     private fun textIs(text: String): SemanticsMatcher = hasText(text, substring = false)
 

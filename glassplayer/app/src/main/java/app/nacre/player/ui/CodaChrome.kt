@@ -35,11 +35,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -186,19 +184,13 @@ fun MiniPlayer(player: PlayerController, track: Track, onOpen: () -> Unit, modif
     }
 }
 
-/**
- * One song's cover and text in the sliding window of the mini player. A
- * neighbour waiting off the window is hidden from screen readers.
- */
+/** One song's cover and text in the sliding window of the mini player. */
 @Composable
 private fun MiniPlayerSlide(track: Track, offsetX: () -> Float, hidden: Boolean = false) {
     val colors = CodaTheme.colors
     val art = rememberTrackArt(track, 128)
     Row(
-        modifier = Modifier
-            .fillMaxSize()
-            .then(if (hidden) Modifier.clearAndSetSemantics {} else Modifier)
-            .graphicsLayer { translationX = offsetX() },
+        modifier = Modifier.fillMaxSize().songSlide(offsetX, hidden),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
