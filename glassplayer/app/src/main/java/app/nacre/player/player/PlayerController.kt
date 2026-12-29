@@ -102,6 +102,16 @@ class PlayerController(private val player: MediaController, context: Context) {
     var durationMs by mutableLongStateOf(0L)
         private set
 
+    /**
+     * True after a restored queue was given to the player without preparing it: the
+     * saved song may be gone or listed under a new MediaStore id, so nothing is loaded
+     * until the library load has checked the queue with [reconcileWithLibrary].
+     */
+    private var awaitingLibrary = false
+
+    /** True when Play was pressed while the restored queue waited for the library check. */
+    private var playWhenLibraryReady = false
+
     val currentTrack: Track? get() = queue.current
 
     /**
@@ -279,7 +289,75 @@ class PlayerController(private val player: MediaController, context: Context) {
         val saved = snapshot.positionMs.coerceAtLeast(0L)
         val startPosition = if (trackDuration > 0L && saved >= trackDuration) 0L else saved
         player.setMediaItems(mediaItems, index, startPosition)
+        // The saved current song may be gone or listed under a new MediaStore id. Do not
+        // prepare yet: preparing would try to load it. The library load checks the queue
+        // with reconcileWithLibrary() and prepares it then.
+        awaitingLibrary = true
+        playWhenLibraryReady = false
+        if (LibraryCache.allTracks.isNotEmpty()) {
+            // The library is already in memory from earlier in this process: check now.
+            reconcileWithLibrary(LibraryCache.allTracks)
+        }
+        refreshProgress()
+    }
+
+    /**
+     * Brings the queue in line with [library], the songs MediaStore has now: a song
+     * whose file is gone leaves the queue, and a song whose file came back under a
+     * new MediaStore id (deleted and copied back) takes the library copy, so it
+     * plays instead of failing with a source error. The player's items follow, so
+     * the mini player and the play button only point at songs that exist. When the
+     * current song is gone, the next song that is still there takes over from its
+     * start; when no song is left, the queue is cleared.
+     *
+     * A restored queue is not prepared until this has run once after the library
+     * load, so it never tries to load a song that may be gone. An empty [library]
+     * (no permission, or the load failed) keeps the saved queue as it is. The app
+     * shell calls this after every library load.
+     */
+    fun reconcileWithLibrary(library: List<Track>) {
+        if (queue.isEmpty || player.mediaItemCount == 0) return
+        val waiting = awaitingLibrary
+        val reconciled = if (library.isEmpty()) {
+            ReconciledQueue(queue, changed = false, currentDropped = false)
+        } else {
+            reconcileQueue(queue, library)
+        }
+        if (!reconciled.changed && !waiting) return
+        val updated = reconciled.queue
+        val updatedHistory = if (library.isEmpty()) history else reconcileTracksWithLibrary(history, library)
+        if (updated.isEmpty) {
+            clear()
+            return
+        }
+        val old = queue
+        val itemsSame = updated.items == old.items && updated.currentIndex == old.currentIndex
+        if (itemsSame && !waiting) {
+            // Only the original shuffle order changed; the player's items stay as they are.
+            queue = updated
+            history = updatedHistory
+            persistShuffleState()
+            return
+        }
+        val oldCurrentId = old.current?.id
+        if (updated.current?.id != oldCurrentId) {
+            if (reconciled.currentDropped) finishListening(auto = false)
+            restartListeningClock()
+            arrive(null)
+        }
+        // The same file keeps its position; a new current song starts at 0 ms.
+        val position = if (reconciled.currentDropped) 0L else player.currentPosition.coerceAtLeast(0L)
+        val shouldPlay = if (waiting) playWhenLibraryReady else player.playWhenReady
+        awaitingLibrary = false
+        playWhenLibraryReady = false
+        queue = updated
+        history = updatedHistory
+        persistShuffleState()
+        if (!itemsSame) {
+            player.setMediaItems(updated.items.map(TrackMediaItem::from), updated.currentIndex, position)
+        }
         player.prepare()
+        player.playWhenReady = shouldPlay
         refreshProgress()
     }
 
@@ -503,6 +581,8 @@ class PlayerController(private val player: MediaController, context: Context) {
         history = emptyList()
         persistShuffleState()
         sendEqualizerOverride(playlist)
+        awaitingLibrary = false
+        playWhenLibraryReady = false
         player.setMediaItems(state.items.map(TrackMediaItem::from), state.currentIndex, 0L)
         player.prepare()
         player.play()
@@ -620,10 +700,22 @@ class PlayerController(private val player: MediaController, context: Context) {
         when {
             player.playbackState == Player.STATE_ENDED -> {
                 player.seekTo(queue.currentIndex.coerceAtLeast(0), 0L)
-                player.play()
+                requestPlay()
             }
             player.isPlaying -> player.pause()
-            else -> player.play()
+            else -> requestPlay()
+        }
+    }
+
+    /**
+     * Starts playback. While a restored queue waits for the library check, play is
+     * remembered and starts as soon as the checked queue is prepared.
+     */
+    private fun requestPlay() {
+        if (awaitingLibrary) {
+            playWhenLibraryReady = true
+        } else {
+            player.play()
         }
     }
 
@@ -648,7 +740,7 @@ class PlayerController(private val player: MediaController, context: Context) {
             arrive(SongSide.Right)
             player.seekTo(target, 0L)
         }
-        if (shouldPlay) player.play()
+        if (shouldPlay) requestPlay()
         restartListeningClock()
         refreshProgress()
         extendQueueIfNeeded()
@@ -666,7 +758,7 @@ class PlayerController(private val player: MediaController, context: Context) {
         val mode = AppSettings.previousButtonMode(appContext)
         if (previousAction(mode, player.currentPosition) == PreviousAction.RestartTrack) {
             player.seekTo(0L)
-            if (shouldPlay) player.play()
+            if (shouldPlay) requestPlay()
             restartListeningClock()
             refreshProgress()
             return
@@ -681,7 +773,7 @@ class PlayerController(private val player: MediaController, context: Context) {
             arrive(SongSide.Left)
             player.seekTo(target, 0L)
         }
-        if (shouldPlay) player.play()
+        if (shouldPlay) requestPlay()
         restartListeningClock()
         refreshProgress()
         extendQueueIfNeeded()
@@ -704,7 +796,7 @@ class PlayerController(private val player: MediaController, context: Context) {
             arrive(SongSide.Left)
             player.seekTo(target, 0L)
         }
-        if (shouldPlay) player.play()
+        if (shouldPlay) requestPlay()
         restartListeningClock()
         refreshProgress()
         extendQueueIfNeeded()
@@ -787,6 +879,8 @@ class PlayerController(private val player: MediaController, context: Context) {
         arrival = null
         radioSeed = null
         radioPool = emptyList()
+        awaitingLibrary = false
+        playWhenLibraryReady = false
         persistShuffleState()
         sendEqualizerOverride(null)
         history = emptyList()

@@ -230,20 +230,27 @@ class CodaController(
             allTracks = emptyList()
             tracks = emptyList()
             LibraryCache.tracks = emptyList()
+            LibraryCache.allTracks = emptyList()
+            // No songs to check a restored queue against; let the player try it as saved.
+            player.reconcileWithLibrary(emptyList())
             return
         }
         loading = true
         try {
             val fresh = withContext(Dispatchers.IO) { MediaStoreSource.load(context) }
             allTracks = fresh
+            LibraryCache.allTracks = fresh
             val visible = visibleTracks(fresh, AppSettings.excludedFoldersState)
             LibraryCache.tracks = visible
             tracks = visible
+            // The restored queue can hold songs that MediaStore now lists under a new id or no longer lists.
+            player.reconcileWithLibrary(fresh)
             LoudnessAnalysis.notifyLibraryLoaded()
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
         } catch (e: Exception) {
-            // Keep what was loaded before.
+            // Keep what was loaded before. A restored queue still waiting has nothing to check against.
+            player.reconcileWithLibrary(emptyList())
             android.util.Log.w("${Brand.NAME}Library", "Library load failed", e)
         } finally {
             loading = false
@@ -673,6 +680,7 @@ fun CodaApp(
                     controller.allTracks = emptyList()
                     controller.tracks = emptyList()
                     LibraryCache.tracks = emptyList()
+                    LibraryCache.allTracks = emptyList()
                 }
             }
         }

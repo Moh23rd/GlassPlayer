@@ -343,6 +343,7 @@ class SystemIntegrationController(
             }
             if (released || loaded.isEmpty()) return@launch
             if (LibraryCache.tracks.isEmpty()) LibraryCache.tracks = loaded
+            if (LibraryCache.allTracks.isEmpty()) LibraryCache.allTracks = loaded
             val tracks = playlistTracks(playlist, loaded)
             if (tracks.isEmpty()) return@launch
             player.shuffleModeEnabled = false
@@ -435,6 +436,7 @@ class SystemIntegrationController(
             }
             if (released || loaded.isEmpty()) return@launch
             if (LibraryCache.tracks.isEmpty()) LibraryCache.tracks = loaded
+            if (LibraryCache.allTracks.isEmpty()) LibraryCache.allTracks = loaded
             val queue = shuffleAllQueue(
                 tracks = loaded,
                 scope = AppSettings.shuffleScope(context),

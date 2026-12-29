@@ -31,6 +31,10 @@ object TrackMediaItem {
     private const val KEY_RG_ALBUM_GAIN = "nacre.track.rg_album_gain"
     private const val KEY_RG_TRACK_PEAK = "nacre.track.rg_track_peak"
     private const val KEY_RG_ALBUM_PEAK = "nacre.track.rg_album_peak"
+    private const val KEY_GENRE = "nacre.track.genre"
+    private const val KEY_FOLDER = "nacre.track.folder"
+    private const val KEY_TRACK_NUMBER = "nacre.track.number"
+    private const val KEY_DISPLAY_NAME = "nacre.track.name"
 
     fun from(track: Track): MediaItem {
         val extras = Bundle().apply {
@@ -46,6 +50,12 @@ object TrackMediaItem {
             track.rgAlbumGainDb?.let { putDouble(KEY_RG_ALBUM_GAIN, it) }
             track.rgTrackPeak?.let { putDouble(KEY_RG_TRACK_PEAK, it) }
             track.rgAlbumPeak?.let { putDouble(KEY_RG_ALBUM_PEAK, it) }
+            // The file facts let a queue rebuilt from the player find its file again when
+            // MediaStore gives it a new id (deleted and copied back).
+            putString(KEY_GENRE, track.genre)
+            putString(KEY_FOLDER, track.folder)
+            putInt(KEY_TRACK_NUMBER, track.trackNumber)
+            putString(KEY_DISPLAY_NAME, track.displayName)
         }
         return MediaItem.Builder()
             .setMediaId(track.id.toString())
@@ -83,6 +93,11 @@ object TrackMediaItem {
             rgAlbumGainDb = extras.optionalDouble(KEY_RG_ALBUM_GAIN),
             rgTrackPeak = extras.optionalDouble(KEY_RG_TRACK_PEAK),
             rgAlbumPeak = extras.optionalDouble(KEY_RG_ALBUM_PEAK),
+            // Missing in items made before these keys were added.
+            genre = extras.getString(KEY_GENRE).orEmpty(),
+            folder = extras.getString(KEY_FOLDER).orEmpty(),
+            trackNumber = extras.getInt(KEY_TRACK_NUMBER, 0),
+            displayName = extras.getString(KEY_DISPLAY_NAME).orEmpty(),
         )
     }
 

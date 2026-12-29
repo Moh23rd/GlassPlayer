@@ -187,4 +187,141 @@ class LastQueueLogicTest {
         assertEquals(listOf(a), decoded.originalOrder)
         assertEquals(0, decoded.currentIndex)
     }
+
+    private fun fileTrack(
+        id: Long,
+        folder: String = "Music",
+        name: String = "Song $id.mp3",
+        title: String = "Song",
+        artist: String = "Artist",
+    ) = Track(
+        id = id,
+        uri = "content://media/external/audio/media/$id",
+        title = title,
+        artist = artist,
+        album = "Album",
+        durationMs = 180_000L,
+        dateAddedSec = 1_700_000_000L + id,
+        folder = folder,
+        displayName = name,
+    )
+
+    @Test
+    fun reconcileKeepsSongsThatStillExist() {
+        val a = fileTrack(1, name = "a.mp3")
+        val b = fileTrack(2, name = "b.mp3")
+        val queue = QueueState(items = listOf(a, b), currentIndex = 1)
+        val result = reconcileQueue(queue, listOf(a, b))
+        assertFalse(result.changed)
+        assertFalse(result.currentDropped)
+        assertEquals(queue, result.queue)
+    }
+
+    @Test
+    fun fileCopiedBackUnderANewIdTakesTheLibraryCopy() {
+        val saved = fileTrack(100, name = "long.mp3", title = "Long Title", artist = "Band")
+        val live = fileTrack(200, name = "long.mp3", title = "Long Title", artist = "Band")
+        val other = fileTrack(1, name = "other.mp3")
+        val queue = QueueState(items = listOf(other, saved), currentIndex = 1)
+        val result = reconcileQueue(queue, listOf(other, live))
+        assertTrue(result.changed)
+        assertFalse(result.currentDropped)
+        assertEquals(listOf(other, live), result.queue.items)
+        assertEquals(1, result.queue.currentIndex)
+        assertEquals("content://media/external/audio/media/200", result.queue.current!!.uri)
+    }
+
+    @Test
+    fun songGoneFromTheLibraryLeavesTheQueueAndTheNextSongTakesOver() {
+        val a = fileTrack(1, name = "a.mp3")
+        val b = fileTrack(2, name = "b.mp3")
+        val c = fileTrack(3, name = "c.mp3")
+        val queue = QueueState(items = listOf(a, b, c), currentIndex = 1)
+        val result = reconcileQueue(queue, listOf(a, c))
+        assertTrue(result.changed)
+        assertTrue(result.currentDropped)
+        assertEquals(listOf(a, c), result.queue.items)
+        assertEquals(1, result.queue.currentIndex)
+        assertEquals(c, result.queue.current)
+    }
+
+    @Test
+    fun goneCurrentSongAtTheEndTakesTheSongBeforeIt() {
+        val a = fileTrack(1, name = "a.mp3")
+        val b = fileTrack(2, name = "b.mp3")
+        val queue = QueueState(items = listOf(a, b), currentIndex = 1)
+        val result = reconcileQueue(queue, listOf(a))
+        assertTrue(result.currentDropped)
+        assertEquals(listOf(a), result.queue.items)
+        assertEquals(0, result.queue.currentIndex)
+    }
+
+    @Test
+    fun libraryWithNoSongLeftEmptiesTheQueue() {
+        val queue = QueueState(items = listOf(fileTrack(1), fileTrack(2)), currentIndex = 0)
+        val result = reconcileQueue(queue, listOf(fileTrack(9)))
+        assertTrue(result.changed)
+        assertTrue(result.currentDropped)
+        assertTrue(result.queue.isEmpty)
+        assertNull(result.queue.current)
+    }
+
+    @Test
+    fun shuffledOriginalOrderFollowsTheLibrary() {
+        val a = fileTrack(1, name = "a.mp3")
+        val bSaved = fileTrack(2, name = "b.mp3")
+        val cSaved = fileTrack(300, name = "c.mp3")
+        val bLive = fileTrack(20, name = "b.mp3")
+        val cLive = fileTrack(400, name = "c.mp3")
+        val queue = QueueState(
+            items = listOf(cSaved, a, bSaved),
+            currentIndex = 0,
+            shuffled = true,
+            originalOrder = listOf(a, bSaved, cSaved),
+        )
+        val result = reconcileQueue(queue, listOf(a, bLive, cLive))
+        assertFalse(result.currentDropped)
+        assertTrue(result.queue.shuffled)
+        assertEquals(listOf(cLive, a, bLive), result.queue.items)
+        assertEquals(0, result.queue.currentIndex)
+        assertEquals(listOf(a, bLive, cLive), result.queue.originalOrder)
+    }
+
+    @Test
+    fun savedSongWithoutFileFactsThatIsGoneIsDropped() {
+        // An old snapshot has no folder or file name, so the same file under a new id cannot be told apart.
+        val saved = track(100)
+        val live = fileTrack(200, folder = "Music", name = "Song 100.mp3")
+        val result = reconcileQueue(QueueState(items = listOf(saved), currentIndex = 0), listOf(live))
+        assertTrue(result.currentDropped)
+        assertTrue(result.queue.isEmpty)
+    }
+
+    @Test
+    fun sameFileNameInAnotherFolderDoesNotMatch() {
+        val saved = fileTrack(100, folder = "Music/Album", name = "01.mp3")
+        val elsewhere = fileTrack(200, folder = "Music/Other", name = "01.mp3")
+        val result = reconcileQueue(QueueState(items = listOf(saved), currentIndex = 0), listOf(elsewhere))
+        assertTrue(result.queue.isEmpty)
+    }
+
+    @Test
+    fun duplicateFileNameTakesTheClosestMatch() {
+        val saved = fileTrack(100, name = "01.mp3", title = "Right", artist = "Band")
+        val wrong = fileTrack(201, name = "01.mp3", title = "Other", artist = "Band").copy(durationMs = 99_000L)
+        val right = fileTrack(202, name = "01.mp3", title = "Right", artist = "Band")
+        val result = reconcileQueue(QueueState(items = listOf(saved), currentIndex = 0), listOf(wrong, right))
+        assertEquals(right, result.queue.current)
+    }
+
+    @Test
+    fun reconcileTracksFollowsTheLibraryAndDropsMissingSongs() {
+        val a = fileTrack(1, name = "a.mp3")
+        val bSaved = fileTrack(2, name = "b.mp3")
+        val bLive = fileTrack(20, name = "b.mp3")
+        val gone = fileTrack(3, name = "c.mp3")
+        assertEquals(listOf(a, bLive), reconcileTracksWithLibrary(listOf(a, bSaved, gone), listOf(a, bLive)))
+        assertEquals(emptyList<Track>(), reconcileTracksWithLibrary(listOf(gone), listOf(a)))
+        assertEquals(listOf(a), reconcileTracksWithLibrary(listOf(a), emptyList()))
+    }
 }

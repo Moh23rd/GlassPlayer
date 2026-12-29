@@ -61,6 +61,100 @@ fun queueFromSnapshot(snapshot: QueueSnapshot): QueueState {
     )
 }
 
+/** What [reconcileQueue] did to a restored queue. */
+data class ReconciledQueue(
+    val queue: QueueState,
+    /** True when a song left the queue or took a new library copy. */
+    val changed: Boolean,
+    /** True when the saved current song is gone, so the new current song starts at 0 ms. */
+    val currentDropped: Boolean,
+)
+
+/**
+ * Brings a restored [queue] in line with the [library] that MediaStore has now.
+ *
+ * A saved song whose file is still there keeps its place and takes the library
+ * copy: a file deleted and copied back gets a new MediaStore id and URI, and
+ * the old saved URI would fail to play. The file is found by MediaStore id, by
+ * URI, or, when the file was indexed again under a new id, by its folder and
+ * file name. A saved song that is no longer in the library leaves the queue.
+ * When the current song leaves, the next song that is still there becomes the
+ * current song from its start; the last song before it takes over when none is
+ * after it. When no song is left, the queue is empty.
+ * [QueueState.originalOrder] follows the same rules.
+ */
+fun reconcileQueue(queue: QueueState, library: List<Track>): ReconciledQueue {
+    if (queue.items.isEmpty() || library.isEmpty()) {
+        return ReconciledQueue(queue, changed = false, currentDropped = false)
+    }
+    val finder = LibraryFinder(library)
+    val items = ArrayList<Track>(queue.items.size)
+    // Where each saved song went in the new queue, or -1 when it is gone.
+    val newIndexForOld = IntArray(queue.items.size) { -1 }
+    queue.items.forEachIndexed { index, saved ->
+        val live = finder.find(saved) ?: return@forEachIndexed
+        newIndexForOld[index] = items.size
+        items += live
+    }
+    if (items.isEmpty()) {
+        return ReconciledQueue(QueueState(), changed = true, currentDropped = true)
+    }
+    val oldCurrent = queue.currentIndex.coerceIn(0, queue.items.lastIndex)
+    var newCurrent = newIndexForOld[oldCurrent]
+    val currentDropped = newCurrent < 0
+    if (currentDropped) {
+        newCurrent = (oldCurrent until queue.items.size).firstNotNullOfOrNull { old ->
+            newIndexForOld[old].takeIf { it >= 0 }
+        } ?: (oldCurrent - 1 downTo 0).firstNotNullOfOrNull { old ->
+            newIndexForOld[old].takeIf { it >= 0 }
+        } ?: 0
+    }
+    val original = if (queue.shuffled) {
+        queue.originalOrder?.mapNotNull(finder::find)?.ifEmpty { null }
+    } else {
+        null
+    }
+    val reconciled = QueueState(
+        items = items,
+        currentIndex = newCurrent,
+        shuffled = queue.shuffled,
+        originalOrder = original,
+    )
+    return ReconciledQueue(reconciled, changed = reconciled != queue, currentDropped = currentDropped)
+}
+
+/**
+ * The library copies of [tracks] that still exist, in the same order. A song
+ * whose file is gone is left out. An empty [library] changes nothing.
+ */
+fun reconcileTracksWithLibrary(tracks: List<Track>, library: List<Track>): List<Track> {
+    if (tracks.isEmpty() || library.isEmpty()) return tracks
+    val finder = LibraryFinder(library)
+    return tracks.mapNotNull(finder::find)
+}
+
+/** Finds the library copy of a saved track: same id, same URI, or same file. */
+private class LibraryFinder(library: List<Track>) {
+    private val byId = library.associateBy { it.id }
+    private val byUri = library.associateBy { it.uri }
+    private val byFile = library
+        .filter { it.folder.isNotBlank() && it.displayName.isNotBlank() }
+        .groupBy { fileKey(it.folder, it.displayName) }
+
+    fun find(saved: Track): Track? {
+        byId[saved.id]?.let { return it }
+        byUri[saved.uri]?.let { return it }
+        if (saved.folder.isBlank() || saved.displayName.isBlank()) return null
+        val sameFile = byFile[fileKey(saved.folder, saved.displayName)].orEmpty()
+        if (sameFile.size == 1) return sameFile[0]
+        // The same name can be indexed twice (two copies of one file): take the closest match.
+        return sameFile.firstOrNull { it.title == saved.title && it.artist == saved.artist && it.durationMs == saved.durationMs }
+            ?: sameFile.firstOrNull { it.title == saved.title && it.durationMs == saved.durationMs }
+    }
+
+    private fun fileKey(folder: String, displayName: String): String = "${folder.trimEnd('/')}/$displayName"
+}
+
 /**
  * Writes [snapshot] as text. An empty queue gives an empty string. Track lines
  * keep every field the player uses (URI, names, duration, tempo and ReplayGain

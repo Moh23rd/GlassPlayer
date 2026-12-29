@@ -15,6 +15,13 @@ import app.nacre.player.data.Track
  */
 object LibraryCache {
     var tracks by mutableStateOf<List<Track>>(emptyList())
+
+    /**
+     * Every song MediaStore returned at the last load, including songs in hidden
+     * folders. The restored queue is checked against this list, so a song in a
+     * hidden folder stays in the queue.
+     */
+    var allTracks by mutableStateOf<List<Track>>(emptyList())
 }
 
 /**
