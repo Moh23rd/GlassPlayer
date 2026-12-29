@@ -1667,71 +1667,75 @@ private fun LyricsBody(
                     )
                 },
         ) {
-            Box(
-                Modifier.fillMaxSize().graphicsLayer {
-                    // Loading and empty states show at once; loaded lines rise in softly.
-                    val shown = if (current != null) reveal.value else 1f
-                    alpha = shown
-                    translationY = (1f - shown) * 16.dp.toPx()
-                },
-            ) {
-                when {
-                    current == null && !loaded -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        AnimatedVisibility(
-                            visible = slowLoad,
-                            enter = fadeIn(tween(CodaMotion.NORMAL, easing = CodaMotion.Ease)),
-                            exit = fadeOut(tween(CodaMotion.QUICK, easing = CodaMotion.Leave)),
-                        ) {
-                            CodaText("Loading lyrics…", style = CodaType.Body, color = Color.White.copy(alpha = 0.6f))
+            Column(Modifier.fillMaxSize()) {
+                // Landscape side pane: the header takes its own place above the list on the
+                // page colour itself, so the top of the pane blends into the page: no band,
+                // no blur strip and no cut shape over the lines.
+                if (inline) {
+                    Row(
+                        Modifier.fillMaxWidth().padding(start = 6.dp, end = 0.dp, top = 2.dp, bottom = 18.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        CodaText("Lyrics", style = CodaType.SectionTitle, color = Color.White, maxLines = 1, modifier = Modifier.weight(1f))
+                        CircleButton(CodaIcons.Close, onClick = onBack, contentDescription = "Back", background = Color.White.copy(alpha = 0.16f), tint = Color.White, size = 34.dp, iconSize = 17.dp)
+                    }
+                }
+                Box(
+                    Modifier.fillMaxWidth().weight(1f).graphicsLayer {
+                        // Loading and empty states show at once; loaded lines rise in softly.
+                        val shown = if (current != null) reveal.value else 1f
+                        alpha = shown
+                        translationY = (1f - shown) * 16.dp.toPx()
+                    },
+                ) {
+                    when {
+                        current == null && !loaded -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            androidx.compose.animation.AnimatedVisibility(
+                                visible = slowLoad,
+                                enter = fadeIn(tween(CodaMotion.NORMAL, easing = CodaMotion.Ease)),
+                                exit = fadeOut(tween(CodaMotion.QUICK, easing = CodaMotion.Leave)),
+                            ) {
+                                CodaText("Loading lyrics…", style = CodaType.Body, color = Color.White.copy(alpha = 0.6f))
+                            }
                         }
-                    }
-                    current == null || current.lines.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        CodaText("No lyrics for this song", style = CodaType.CardTitle, color = Color.White.copy(alpha = 0.75f))
-                    }
-                    current.synced -> {
-                        val scrolled = syncedState.firstVisibleItemIndex > 0 || syncedState.firstVisibleItemScrollOffset > 0
-                        ScrollEdgeBlur(visible = scrolled, bandHeight = topPad + 16.dp, modifier = Modifier.fillMaxSize(), tint = Color.Transparent) {
-                            SyncedLyrics(
-                                lyrics = current,
-                                player = player,
-                                state = syncedState,
-                                topPad = topPad,
-                                bottomPad = if (inline) 20.dp else (if (compact) 160.dp else 240.dp) + nav,
-                                sidePad = side,
-                                compact = compact,
-                                onSeek = { player.seekTo(it) },
-                            )
+                        current == null || current.lines.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            CodaText("No lyrics for this song", style = CodaType.CardTitle, color = Color.White.copy(alpha = 0.75f))
                         }
-                    }
-                    else -> ScrollEdgeBlur(visible = plainScroll.value > 0, bandHeight = topPad + 16.dp, modifier = Modifier.fillMaxSize(), tint = Color.Transparent) {
-                        PlainLyrics(current.lines, plainScroll, topPad, if (inline) 20.dp else 120.dp + nav, side, compact)
+                        current.synced -> {
+                            val scrolled = syncedState.firstVisibleItemIndex > 0 || syncedState.firstVisibleItemScrollOffset > 0
+                            val list: @Composable () -> Unit = {
+                                SyncedLyrics(
+                                    lyrics = current,
+                                    player = player,
+                                    state = syncedState,
+                                    topPad = if (inline) 0.dp else topPad,
+                                    bottomPad = if (inline) 20.dp else (if (compact) 160.dp else 240.dp) + nav,
+                                    sidePad = side,
+                                    compact = compact,
+                                    onSeek = { player.seekTo(it) },
+                                )
+                            }
+                            // The inline pane keeps its lines below its header, so nothing passes
+                            // under the header and no blur strip is needed there.
+                            if (inline) list() else ScrollEdgeBlur(visible = scrolled, bandHeight = topPad + 16.dp, modifier = Modifier.fillMaxSize(), tint = Color.Transparent) { list() }
+                        }
+                        else -> {
+                            val list: @Composable () -> Unit = {
+                                PlainLyrics(current.lines, plainScroll, if (inline) 0.dp else topPad, if (inline) 20.dp else 120.dp + nav, side, compact)
+                            }
+                            if (inline) list() else ScrollEdgeBlur(visible = plainScroll.value > 0, bandHeight = topPad + 16.dp, modifier = Modifier.fillMaxSize(), tint = Color.Transparent) { list() }
+                        }
                     }
                 }
             }
-            // Header keeps a soft dark scrim so the title stays clear over scrolling lines.
-            // (It is needed: the lines scroll under the header.)
-            val headerScrim = Brush.verticalGradient(
-                0f to Color.Black.copy(alpha = 0.90f),
-                0.85f to Color.Black.copy(alpha = 0.82f),
-                1f to Color.Transparent,
-            )
-            if (inline) {
-                // Landscape side pane: a small header with the page name and a close button
-                // that gives the place back to the player controls. It has no backdrop of
-                // its own: the title and the button float on the page, and the lines blur
-                // softly as they pass under them, so the top of the pane always keeps the
-                // colour of the page.
-                Row(
-                    Modifier
-                        .align(Alignment.TopCenter)
-                        .fillMaxWidth()
-                        .padding(start = 6.dp, end = 0.dp, top = 2.dp, bottom = 18.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    CodaText("Lyrics", style = CodaType.SectionTitle, color = Color.White, maxLines = 1, modifier = Modifier.weight(1f))
-                    CircleButton(CodaIcons.Close, onClick = onBack, contentDescription = "Back", background = Color.White.copy(alpha = 0.16f), tint = Color.White, size = 34.dp, iconSize = 17.dp)
-                }
-            } else {
+            // Tall page: the header floats over the lines on a soft dark scrim, so the title
+            // stays clear over the lines that scroll under it.
+            if (!inline) {
+                val headerScrim = Brush.verticalGradient(
+                    0f to Color.Black.copy(alpha = 0.90f),
+                    0.85f to Color.Black.copy(alpha = 0.82f),
+                    1f to Color.Transparent,
+                )
                 Column(
                     Modifier
                         .align(Alignment.TopCenter)
@@ -2001,81 +2005,87 @@ private fun QueueBody(
         val side = if (inline) 0.dp else ((maxWidth - 680.dp) / 2).coerceAtLeast(14.dp)
         val scrolled = state.firstVisibleItemIndex > 0 || state.firstVisibleItemScrollOffset > 0
         val heightPx = constraints.maxHeight.toFloat()
+        // Height of the landscape header row; the list sits below it.
+        var headerPx by remember { mutableIntStateOf(0) }
         Box(Modifier.fillMaxSize().reorderHandleDrag(reorder, view)) {
             val bottomFade = if (inline) 26.dp else 44.dp + navInset
-            ScrollEdgeBlur(visible = scrolled, bandHeight = topPad + 12.dp, modifier = Modifier.fillMaxSize(), tint = Color.Transparent) {
-                LazyColumn(
-                    state = state,
-                    // The last rows fade softly into the backdrop toward the bottom edge. The
-                    // fade masks the list itself, so it never leaves a dark box over a row.
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
-                        .drawWithContent {
-                            drawContent()
-                            val h = bottomFade.toPx().coerceAtMost(size.height)
-                            drawRect(
-                                brush = Brush.verticalGradient(0f to Color.Black, 1f to Color.Transparent, startY = size.height - h, endY = size.height),
-                                topLeft = Offset(0f, size.height - h),
-                                size = Size(size.width, h),
-                                blendMode = BlendMode.DstIn,
-                            )
-                        },
-                    contentPadding = PaddingValues(start = side, end = side, top = topPad, bottom = if (inline) 14.dp else 44.dp + navInset),
-                    verticalArrangement = Arrangement.spacedBy(2.dp),
-                ) {
-                    item {
-                        CodaText(
-                            if (queue.shuffled) "PLAYING · SHUFFLED" else "NOW PLAYING",
-                            style = CodaType.Caption.copy(fontWeight = FontWeight.SemiBold, letterSpacing = 0.7.sp),
-                            color = Color.White.copy(alpha = 0.62f),
-                            modifier = Modifier.padding(start = 10.dp, top = 8.dp, bottom = 6.dp),
-                        )
+            Column(Modifier.fillMaxSize()) {
+                // Landscape side pane: the header takes its own place above the list on the
+                // page colour itself, so the top of the pane blends into the page: no band,
+                // no blur strip and no cut shape over the rows.
+                if (inline) {
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .onSizeChanged { headerPx = it.height }
+                            .padding(start = 8.dp, end = 0.dp, top = 2.dp, bottom = 18.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        CodaText("Queue", style = CodaType.SectionTitle, color = Color.White, maxLines = 1, modifier = Modifier.weight(1f))
+                        CircleButton(CodaIcons.Close, onClick = onClose, contentDescription = "Back", background = Color.White.copy(alpha = 0.16f), tint = Color.White, size = 34.dp, iconSize = 17.dp)
                     }
-                    itemsIndexed(entries, key = { _, entry -> entry.key }) { index, entry ->
-                        val held = entry.key == reorder.draggingKey
-                        // The held row floats over its neighbours; the rows it passes glide aside.
-                        val rowModifier = reorderRowModifier(held, reorder)
-                        // The handle drags the row up and down; a screen reader moves it with the two actions.
-                        // The hold is told to the page at once on the touch down, so the pull gesture
-                        // never takes the drag over.
-                        val handleDrag = rememberReorderHandleModifier(reorder, entry.key)
-                        QueueRow(
-                            track = entry.track,
-                            active = entry.active,
-                            onClick = { if (reorder.draggingKey == null) player.playAt(index) },
-                            modifier = rowModifier,
-                            dragHandle = handleDrag,
-                            onMoveUp = if (index > 0) ({ CodaHaptics.tick(view); reorder.move(entry.key, -1) }) else null,
-                            onMoveDown = if (index < entries.lastIndex) ({ CodaHaptics.tick(view); reorder.move(entry.key, 1) }) else null,
-                        )
+                }
+                Box(Modifier.fillMaxWidth().weight(1f)) {
+                    val rows: @Composable () -> Unit = {
+                        LazyColumn(
+                            state = state,
+                            // The last rows fade softly into the backdrop toward the bottom edge. The
+                            // fade masks the list itself, so it never leaves a dark box over a row.
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                                .drawWithContent {
+                                    drawContent()
+                                    val h = bottomFade.toPx().coerceAtMost(size.height)
+                                    drawRect(
+                                        brush = Brush.verticalGradient(0f to Color.Black, 1f to Color.Transparent, startY = size.height - h, endY = size.height),
+                                        topLeft = Offset(0f, size.height - h),
+                                        size = Size(size.width, h),
+                                        blendMode = BlendMode.DstIn,
+                                    )
+                                },
+                            contentPadding = PaddingValues(start = side, end = side, top = if (inline) 2.dp else topPad, bottom = if (inline) 14.dp else 44.dp + navInset),
+                            verticalArrangement = Arrangement.spacedBy(2.dp),
+                        ) {
+                            item {
+                                CodaText(
+                                    if (queue.shuffled) "PLAYING · SHUFFLED" else "NOW PLAYING",
+                                    style = CodaType.Caption.copy(fontWeight = FontWeight.SemiBold, letterSpacing = 0.7.sp),
+                                    color = Color.White.copy(alpha = 0.62f),
+                                    modifier = Modifier.padding(start = 10.dp, top = 8.dp, bottom = 6.dp),
+                                )
+                            }
+                            itemsIndexed(entries, key = { _, entry -> entry.key }) { index, entry ->
+                                val held = entry.key == reorder.draggingKey
+                                // The held row floats over its neighbours; the rows it passes glide aside.
+                                val rowModifier = reorderRowModifier(held, reorder)
+                                // The handle drags the row up and down; a screen reader moves it with the two actions.
+                                val handleDrag = rememberReorderHandleModifier(reorder, entry.key)
+                                QueueRow(
+                                    track = entry.track,
+                                    active = entry.active,
+                                    onClick = { if (reorder.draggingKey == null) player.playAt(index) },
+                                    modifier = rowModifier,
+                                    dragHandle = handleDrag,
+                                    onMoveUp = if (index > 0) ({ CodaHaptics.tick(view); reorder.move(entry.key, -1) }) else null,
+                                    onMoveDown = if (index < entries.lastIndex) ({ CodaHaptics.tick(view); reorder.move(entry.key, 1) }) else null,
+                                )
+                            }
+                        }
                     }
+                    // The inline pane keeps its rows below its header, so nothing passes under
+                    // the header and no blur strip is needed there.
+                    if (inline) rows() else ScrollEdgeBlur(visible = scrolled, bandHeight = topPad + 12.dp, modifier = Modifier.fillMaxSize(), tint = Color.Transparent) { rows() }
                 }
             }
-            // Header scrim: the rows scroll under the header, so it needs a dark backdrop
-            // to keep the title clear.
-            val headerScrim = Brush.verticalGradient(
-                0f to Color.Black.copy(alpha = 0.90f),
-                0.85f to Color.Black.copy(alpha = 0.82f),
-                1f to Color.Transparent,
-            )
-            if (inline) {
-                // Landscape side pane: a small header with the page name and a close button
-                // that gives the place back to the player controls. It has no backdrop of
-                // its own: the title and the button float on the page, and the rows blur
-                // softly as they pass under them, so the top of the pane always keeps the
-                // colour of the page.
-                Row(
-                    Modifier
-                        .align(Alignment.TopCenter)
-                        .fillMaxWidth()
-                        .padding(start = 8.dp, end = 0.dp, top = 2.dp, bottom = 18.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    CodaText("Queue", style = CodaType.SectionTitle, color = Color.White, maxLines = 1, modifier = Modifier.weight(1f))
-                    CircleButton(CodaIcons.Close, onClick = onClose, contentDescription = "Back", background = Color.White.copy(alpha = 0.16f), tint = Color.White, size = 34.dp, iconSize = 17.dp)
-                }
-            } else {
+            // Tall page: the rows scroll under the header, so it needs a dark backdrop to
+            // keep the title clear.
+            if (!inline) {
+                val headerScrim = Brush.verticalGradient(
+                    0f to Color.Black.copy(alpha = 0.90f),
+                    0.85f to Color.Black.copy(alpha = 0.82f),
+                    1f to Color.Transparent,
+                )
                 Column(
                     Modifier
                         .align(Alignment.TopCenter)
@@ -2101,8 +2111,8 @@ private fun QueueBody(
             reorder = reorder,
             listState = state,
             dragging = dragging,
-            topEdgePx = with(density) { (topPad + 24.dp).toPx() },
-            bottomEdgePx = heightPx - with(density) { (if (inline) 14.dp else navInset + 44.dp).toPx() },
+            topEdgePx = with(density) { ((if (inline) 2.dp else topPad) + 24.dp).toPx() },
+            bottomEdgePx = heightPx - headerPx - with(density) { (if (inline) 14.dp else navInset + 44.dp).toPx() },
         )
     }
 }
