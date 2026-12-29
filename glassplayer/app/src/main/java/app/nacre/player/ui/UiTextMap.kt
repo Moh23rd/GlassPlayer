@@ -474,6 +474,24 @@ internal val uiCountPatterns: List<Pair<Regex, Int>> = listOf(
 )
 
 /**
+ * Count templates that have true plural forms: the resource of the English
+ * "%d ..." template to its `plurals` resource. Russian, Czech and Slovak give
+ * one, few and many/other forms; every other locale repeats its "%d ..."
+ * template as the "other" item, so its text does not change. English defines
+ * "one" and "other".
+ */
+internal val uiPluralCounts: Map<Int, Int> = mapOf(
+    R.string.ui_t_songs to R.plurals.ui_p_songs,
+    R.string.ui_t_albums to R.plurals.ui_p_albums,
+    R.string.ui_t_artists to R.plurals.ui_p_artists,
+    R.string.ui_t_plays to R.plurals.ui_p_plays,
+    R.string.ui_t_minutes to R.plurals.ui_p_minutes,
+    R.string.ui_t_days to R.plurals.ui_p_days,
+    R.string.ui_t_times to R.plurals.ui_p_times,
+    R.string.ui_t_channels to R.plurals.ui_p_channels,
+)
+
+/**
  * Phrase templates with text parts, for example "Artist: Rock" to the
  * resource of the matching "Artist: %1$s" template. The captured groups
  * become the template arguments.
@@ -537,6 +555,15 @@ private fun translateUiText(context: Context, text: String): String {
     for ((pattern, id) in uiCountPatterns) {
         val match = pattern.matchEntire(text) ?: continue
         val count = match.groupValues.getOrNull(1)?.toLongOrNull() ?: continue
+        // The plurals resource picks the form for this count: Russian, Czech and Slovak
+        // have true forms, the other locales repeat their "%d ..." template.
+        val plural = uiPluralCounts[id]
+        if (plural != null && count in Int.MIN_VALUE..Int.MAX_VALUE) {
+            val form = runCatching {
+                context.resources.getQuantityString(plural, count.toInt(), count)
+            }.getOrNull()
+            if (form != null) return form
+        }
         return runCatching { context.getString(id, count) }.getOrDefault(text)
     }
     for ((pattern, id) in uiPhrasePatterns) {

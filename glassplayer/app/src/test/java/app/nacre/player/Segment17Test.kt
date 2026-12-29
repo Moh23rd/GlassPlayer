@@ -8,6 +8,7 @@ import app.nacre.player.i18n.AppLanguage
 import app.nacre.player.i18n.PluralQuantity
 import app.nacre.player.i18n.pluralCategories
 import app.nacre.player.i18n.pluralQuantity
+import app.nacre.player.ui.uiPluralCounts
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -194,6 +195,84 @@ class Segment17Test {
             }
         }
     }
+    @Test
+    fun pluralCountFormsCoverRussianCzechAndSlovak() {
+        // The eight count templates of the app: songs, albums, artists, plays, minutes, days,
+        // times and channels.
+        val templateIds = listOf(
+            R.string.ui_t_songs, R.string.ui_t_albums, R.string.ui_t_artists, R.string.ui_t_plays,
+            R.string.ui_t_minutes, R.string.ui_t_days, R.string.ui_t_times, R.string.ui_t_channels,
+        )
+        assertEquals(templateIds.size, templateIds.toSet().size)
+        assertEquals(templateIds.size, uiPluralCounts.size)
+        templateIds.forEach { id -> assertTrue("$id should map to a plurals resource", id in uiPluralCounts) }
+
+        val names = listOf(
+            "ui_p_songs", "ui_p_albums", "ui_p_artists", "ui_p_plays",
+            "ui_p_minutes", "ui_p_days", "ui_p_times", "ui_p_channels",
+        )
+        // Counts that pick every integer form of the three languages (1, 2..4, 5+, 11..14, 21, 22, 25...).
+        val counts = listOf(0L, 1L, 2L, 3L, 4L, 5L, 11L, 14L, 21L, 22L, 25L, 100L, 101L, 111L)
+        mapOf(
+            "values-ru" to AppLanguage.Russian,
+            "values-cs" to AppLanguage.Czech,
+            "values-sk" to AppLanguage.Slovak,
+        ).forEach { (folder, language) ->
+            val plurals = pluralsByKey(File(resDir(), "$folder/strings.xml"))
+            names.forEach { name ->
+                val forms = plurals[name]
+                assertNotNull("$folder should hold the plurals $name", forms)
+                counts.forEach { count ->
+                    val key = pluralQuantity(language, count).key
+                    val form = forms!![key]
+                    assertNotNull("$folder $name should hold the \"$key\" form for $count", form)
+                    assertTrue("$folder $name \"$key\" should hold %d", form!!.contains("%d"))
+                    assertTrue("$folder $name \"$key\" should have a word", form.replace("%d", "").isNotBlank())
+                }
+            }
+        }
+
+        // The three languages differ in their forms: 1, 2..4 and 5+ never read the same as before.
+        assertEquals("%d песня", pluralForm("values-ru", "ui_p_songs", "one"))
+        assertEquals("%d песни", pluralForm("values-ru", "ui_p_songs", "few"))
+        assertEquals("%d песен", pluralForm("values-ru", "ui_p_songs", "many"))
+        assertEquals("%d альбома", pluralForm("values-ru", "ui_p_albums", "few"))
+        assertEquals("%d исполнителя", pluralForm("values-ru", "ui_p_artists", "few"))
+        assertEquals("%d воспроизведения", pluralForm("values-ru", "ui_p_plays", "few"))
+        assertEquals("%d píseň", pluralForm("values-cs", "ui_p_songs", "one"))
+        assertEquals("%d písně", pluralForm("values-cs", "ui_p_songs", "few"))
+        assertEquals("%d písní", pluralForm("values-cs", "ui_p_songs", "other"))
+        assertEquals("%d alba", pluralForm("values-cs", "ui_p_albums", "few"))
+        assertEquals("%d skladba", pluralForm("values-sk", "ui_p_songs", "one"))
+        assertEquals("%d skladby", pluralForm("values-sk", "ui_p_songs", "few"))
+        assertEquals("%d skladieb", pluralForm("values-sk", "ui_p_songs", "other"))
+        assertEquals("%d albumy", pluralForm("values-sk", "ui_p_albums", "few"))
+        assertEquals("%d prehratia", pluralForm("values-sk", "ui_p_plays", "few"))
+
+        // Every locale defines the eight plurals. English has "one" and "other"; the twelve
+        // languages without true plural forms keep their "%d ..." template as "other", so
+        // their output is exactly the same as before.
+        assertEquals("%d song", pluralForm("values", "ui_p_songs", "one"))
+        assertEquals("%d songs", pluralForm("values", "ui_p_songs", "other"))
+        val fullFormLocales = setOf("values-ru", "values-cs", "values-sk")
+        (listOf("values") + AppLanguage.translated.map { it.resourceQualifier }).forEach { folder ->
+            val file = File(resDir(), "$folder/strings.xml")
+            val plurals = pluralsByKey(file)
+            val strings = stringsByKey(file)
+            names.forEach { name ->
+                val forms = plurals[name]
+                assertNotNull("$folder should hold the plurals $name", forms)
+                val other = forms!!["other"]
+                assertNotNull("$folder $name should hold the \"other\" item", other)
+                assertTrue("$folder $name \"other\" should hold %d", other!!.contains("%d"))
+                if (folder != "values" && folder !in fullFormLocales) {
+                    val template = strings.getValue("ui_t_" + name.removePrefix("ui_p_"))
+                    assertEquals("$folder $name should keep its template", template, other)
+                }
+            }
+        }
+    }
+
     // --- Changelog and licences ------------------------------------------------
 
     @Test
@@ -305,6 +384,17 @@ class Segment17Test {
         val root = parseXml(file)
         return elements(root, "string").associate { it.getAttribute("name") to it.textContent }
     }
+
+    private fun pluralsByKey(file: File): Map<String, Map<String, String>> {
+        val root = parseXml(file)
+        return elements(root, "plurals").associate { plural ->
+            val items = elements(plural, "item").associate { it.getAttribute("quantity") to it.textContent }
+            plural.getAttribute("name") to items
+        }
+    }
+
+    private fun pluralForm(folder: String, name: String, quantity: String): String =
+        pluralsByKey(File(resDir(), "$folder/strings.xml")).getValue(name).getValue(quantity)
 
     private fun placeholders(text: String): List<String> =
         Regex("%(\\d+\\$)?[ds]").findAll(text).map { it.value }.sorted().toList()

@@ -481,4 +481,54 @@
     <string name="ui_0443">Эквалайзер, громкость ReplayGain, таймер сна и инструменты воспроизведения.</string>
     <string name="ui_0444">Локальная библиотека, локальные обложки и локальные тексты песен.</string>
     <string name="ui_0445">Без аккаунтов, рекламы и аналитики.</string>
+
+    <!-- True plural forms for the count phrases (one / few / many). -->
+    <plurals name="ui_p_songs">
+        <item quantity="one">%d песня</item>
+        <item quantity="few">%d песни</item>
+        <item quantity="many">%d песен</item>
+        <item quantity="other">%d песни</item>
+    </plurals>
+    <plurals name="ui_p_albums">
+        <item quantity="one">%d альбом</item>
+        <item quantity="few">%d альбома</item>
+        <item quantity="many">%d альбомов</item>
+        <item quantity="other">%d альбома</item>
+    </plurals>
+    <plurals name="ui_p_artists">
+        <item quantity="one">%d исполнитель</item>
+        <item quantity="few">%d исполнителя</item>
+        <item quantity="many">%d исполнителей</item>
+        <item quantity="other">%d исполнителя</item>
+    </plurals>
+    <plurals name="ui_p_plays">
+        <item quantity="one">%d воспроизведение</item>
+        <item quantity="few">%d воспроизведения</item>
+        <item quantity="many">%d воспроизведений</item>
+        <item quantity="other">%d воспроизведения</item>
+    </plurals>
+    <plurals name="ui_p_minutes">
+        <item quantity="one">%d минута</item>
+        <item quantity="few">%d минуты</item>
+        <item quantity="many">%d минут</item>
+        <item quantity="other">%d минуты</item>
+    </plurals>
+    <plurals name="ui_p_days">
+        <item quantity="one">%d день</item>
+        <item quantity="few">%d дня</item>
+        <item quantity="many">%d дней</item>
+        <item quantity="other">%d дня</item>
+    </plurals>
+    <plurals name="ui_p_times">
+        <item quantity="one">%d раз</item>
+        <item quantity="few">%d раза</item>
+        <item quantity="many">%d раз</item>
+        <item quantity="other">%d раза</item>
+    </plurals>
+    <plurals name="ui_p_channels">
+        <item quantity="one">%d канал</item>
+        <item quantity="few">%d канала</item>
+        <item quantity="many">%d каналов</item>
+        <item quantity="other">%d канала</item>
+    </plurals>
 </resources>

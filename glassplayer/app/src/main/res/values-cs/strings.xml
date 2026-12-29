@@ -481,4 +481,54 @@
     <string name="ui_0443">Ekvalizér, hlasitost ReplayGain, časovač spánku a nástroje přehrávání.</string>
     <string name="ui_0444">Místní knihovna, místní obaly a místní texty písní.</string>
     <string name="ui_0445">Žádné účty, žádné reklamy a žádná analytika.</string>
+
+    <!-- True plural forms for the count phrases (one / few / other). -->
+    <plurals name="ui_p_songs">
+        <item quantity="one">%d píseň</item>
+        <item quantity="few">%d písně</item>
+        <item quantity="many">%d písně</item>
+        <item quantity="other">%d písní</item>
+    </plurals>
+    <plurals name="ui_p_albums">
+        <item quantity="one">%d album</item>
+        <item quantity="few">%d alba</item>
+        <item quantity="many">%d alba</item>
+        <item quantity="other">%d alb</item>
+    </plurals>
+    <plurals name="ui_p_artists">
+        <item quantity="one">%d umělec</item>
+        <item quantity="few">%d umělci</item>
+        <item quantity="many">%d umělce</item>
+        <item quantity="other">%d umělců</item>
+    </plurals>
+    <plurals name="ui_p_plays">
+        <item quantity="one">%d přehrání</item>
+        <item quantity="few">%d přehrání</item>
+        <item quantity="many">%d přehrání</item>
+        <item quantity="other">%d přehrání</item>
+    </plurals>
+    <plurals name="ui_p_minutes">
+        <item quantity="one">%d minuta</item>
+        <item quantity="few">%d minuty</item>
+        <item quantity="many">%d minuty</item>
+        <item quantity="other">%d minut</item>
+    </plurals>
+    <plurals name="ui_p_days">
+        <item quantity="one">%d den</item>
+        <item quantity="few">%d dny</item>
+        <item quantity="many">%d dne</item>
+        <item quantity="other">%d dní</item>
+    </plurals>
+    <plurals name="ui_p_times">
+        <item quantity="one">%d krát</item>
+        <item quantity="few">%d krát</item>
+        <item quantity="many">%d krát</item>
+        <item quantity="other">%d krát</item>
+    </plurals>
+    <plurals name="ui_p_channels">
+        <item quantity="one">%d kanál</item>
+        <item quantity="few">%d kanály</item>
+        <item quantity="many">%d kanálu</item>
+        <item quantity="other">%d kanálů</item>
+    </plurals>
 </resources>

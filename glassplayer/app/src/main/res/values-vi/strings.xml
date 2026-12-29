@@ -481,4 +481,29 @@
     <string name="ui_0443">Bộ chỉnh âm, độ to ReplayGain, hẹn giờ ngủ và công cụ phát.</string>
     <string name="ui_0444">Thư viện, bìa và lời bài hát ngay trên máy.</string>
     <string name="ui_0445">Không tài khoản, không quảng cáo, không phân tích.</string>
+    <!-- The count phrases as "%d ..." templates; the count picker uses the "other" item. -->
+    <plurals name="ui_p_songs">
+        <item quantity="other">%d bài hát</item>
+    </plurals>
+    <plurals name="ui_p_albums">
+        <item quantity="other">%d album</item>
+    </plurals>
+    <plurals name="ui_p_artists">
+        <item quantity="other">%d nghệ sĩ</item>
+    </plurals>
+    <plurals name="ui_p_plays">
+        <item quantity="other">%d lượt phát</item>
+    </plurals>
+    <plurals name="ui_p_minutes">
+        <item quantity="other">%d phút</item>
+    </plurals>
+    <plurals name="ui_p_days">
+        <item quantity="other">%d ngày</item>
+    </plurals>
+    <plurals name="ui_p_times">
+        <item quantity="other">%d lần</item>
+    </plurals>
+    <plurals name="ui_p_channels">
+        <item quantity="other">%d kênh</item>
+    </plurals>
 </resources>

@@ -481,4 +481,29 @@
     <string name="ui_0443">Ecualizador, sonoridad ReplayGain, temporizador de sueño y herramientas de reproducción.</string>
     <string name="ui_0444">Biblioteca local, portadas locales y letras locales.</string>
     <string name="ui_0445">Sin cuentas, sin anuncios y sin analítica.</string>
+    <!-- The count phrases as "%d ..." templates; the count picker uses the "other" item. -->
+    <plurals name="ui_p_songs">
+        <item quantity="other">%d canciones</item>
+    </plurals>
+    <plurals name="ui_p_albums">
+        <item quantity="other">%d álbumes</item>
+    </plurals>
+    <plurals name="ui_p_artists">
+        <item quantity="other">%d artistas</item>
+    </plurals>
+    <plurals name="ui_p_plays">
+        <item quantity="other">%d reproducciones</item>
+    </plurals>
+    <plurals name="ui_p_minutes">
+        <item quantity="other">%d minutos</item>
+    </plurals>
+    <plurals name="ui_p_days">
+        <item quantity="other">%d días</item>
+    </plurals>
+    <plurals name="ui_p_times">
+        <item quantity="other">%d veces</item>
+    </plurals>
+    <plurals name="ui_p_channels">
+        <item quantity="other">%d canales</item>
+    </plurals>
 </resources>

@@ -835,9 +835,11 @@ private fun CodaPages(controller: CodaController, player: PlayerController) {
 }
 
 /**
- * Bottom fade above the system navigation bar: page content fades into the page
+ * Bottom fade above the system navigation bar: page content eases into the page
  * colour over the last 44 dp, and the navigation bar itself shows that flat
- * colour. Nothing is drawn over the navigation bar's icons or gesture pill.
+ * colour. The ramp stays light for most of the band and only turns solid at the
+ * bottom edge, so scrolled content never looks cut off. Nothing is drawn over
+ * the navigation bar's icons or gesture pill.
  */
 @Composable
 private fun BottomScrim(modifier: Modifier = Modifier) {
@@ -850,8 +852,8 @@ private fun BottomScrim(modifier: Modifier = Modifier) {
                 .background(
                     Brush.verticalGradient(
                         0f to colors.background.copy(alpha = 0f),
-                        0.55f to colors.background.copy(alpha = 0.86f),
-                        0.82f to colors.background,
+                        0.48f to colors.background.copy(alpha = 0.26f),
+                        0.82f to colors.background.copy(alpha = 0.74f),
                         1f to colors.background,
                     ),
                 ),

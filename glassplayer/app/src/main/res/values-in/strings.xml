@@ -481,4 +481,29 @@
     <string name="ui_0443">Equalizer, kenyaringan ReplayGain, pengatur waktu tidur, dan alat pemutaran.</string>
     <string name="ui_0444">Perpustakaan lokal, sampul lokal, dan lirik lokal.</string>
     <string name="ui_0445">Tanpa akun, tanpa iklan, dan tanpa analitik.</string>
+    <!-- The count phrases as "%d ..." templates; the count picker uses the "other" item. -->
+    <plurals name="ui_p_songs">
+        <item quantity="other">%d lagu</item>
+    </plurals>
+    <plurals name="ui_p_albums">
+        <item quantity="other">%d album</item>
+    </plurals>
+    <plurals name="ui_p_artists">
+        <item quantity="other">%d artis</item>
+    </plurals>
+    <plurals name="ui_p_plays">
+        <item quantity="other">%d pemutaran</item>
+    </plurals>
+    <plurals name="ui_p_minutes">
+        <item quantity="other">%d menit</item>
+    </plurals>
+    <plurals name="ui_p_days">
+        <item quantity="other">%d hari</item>
+    </plurals>
+    <plurals name="ui_p_times">
+        <item quantity="other">%d kali</item>
+    </plurals>
+    <plurals name="ui_p_channels">
+        <item quantity="other">%d kanal</item>
+    </plurals>
 </resources>

@@ -481,4 +481,29 @@
     <string name="ui_0443">معادل الصوت، ومستوى صوت ReplayGain، ومؤقت النوم، وأدوات التشغيل.</string>
     <string name="ui_0444">مكتبة محلية وأغلفة محلية وكلمات أغانٍ محلية.</string>
     <string name="ui_0445">بلا حسابات ولا إعلانات ولا تحليلات.</string>
+    <!-- The count phrases as "%d ..." templates; the count picker uses the "other" item. -->
+    <plurals name="ui_p_songs">
+        <item quantity="other">%d أغنية</item>
+    </plurals>
+    <plurals name="ui_p_albums">
+        <item quantity="other">%d البوم</item>
+    </plurals>
+    <plurals name="ui_p_artists">
+        <item quantity="other">%d فنانا</item>
+    </plurals>
+    <plurals name="ui_p_plays">
+        <item quantity="other">%d مرات تشغيل</item>
+    </plurals>
+    <plurals name="ui_p_minutes">
+        <item quantity="other">%d دقيقة</item>
+    </plurals>
+    <plurals name="ui_p_days">
+        <item quantity="other">%d أيام</item>
+    </plurals>
+    <plurals name="ui_p_times">
+        <item quantity="other">%d مرات</item>
+    </plurals>
+    <plurals name="ui_p_channels">
+        <item quantity="other">%d قنوات</item>
+    </plurals>
 </resources>

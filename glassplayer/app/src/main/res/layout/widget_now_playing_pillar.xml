@@ -3,7 +3,8 @@
   Now Playing widget, pillar (narrow and tall, about 2 x 4): the song's artwork fills the card in full colour and
   full sharpness, with only a soft shade toward the bottom so the white text reads.
   The app note sits alone in the top right corner; the song and artist sit above the previous, play / pause and next glyphs at the bottom. The white play / pause glyph sits alone with no badge behind it. The
-  provider sizes the text, padding and glyphs to the card's current size.
+  provider sizes the text, padding and glyphs to the card's current size; the text
+  sizes are in dp, so the system font size never changes the card.
 -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widget_root"
@@ -33,8 +34,8 @@
 
             <ImageView
                 android:id="@+id/widget_brand"
-                android:layout_width="13dp"
-                android:layout_height="13dp"
+                android:layout_width="11dp"
+                android:layout_height="11dp"
                 android:layout_gravity="end|top"
                 android:importantForAccessibility="no"
                 android:src="@drawable/ic_notification" />
@@ -57,7 +58,7 @@
             android:text="@string/ui_0381"
             android:textColor="#FFFFFFFF"
             android:textFontWeight="690"
-            android:textSize="18sp" />
+            android:textSize="15sp" />
 
         <TextView
             android:id="@+id/widget_artist"
@@ -70,11 +71,12 @@
             android:text="@string/ui_0382"
             android:textColor="#E0FFFFFF"
             android:textFontWeight="480"
-            android:textSize="12.5sp" />
+            android:textSize="11sp" />
 
         <FrameLayout
+            android:id="@+id/widget_controls_gap"
             android:layout_width="match_parent"
-            android:layout_height="10dp" />
+            android:layout_height="8dp" />
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -83,44 +85,46 @@
             android:orientation="horizontal">
 
             <FrameLayout
+                android:id="@+id/widget_previous_box"
                 android:layout_width="0dp"
                 android:layout_height="40dp"
                 android:layout_weight="1">
 
                 <ImageView
                     android:id="@+id/widget_previous"
-                    android:layout_width="36dp"
-                    android:layout_height="36dp"
+                    android:layout_width="32dp"
+                    android:layout_height="32dp"
                     android:layout_gravity="center"
                     android:background="@drawable/widget_button_touch"
                     android:contentDescription="@string/ui_0269"
-                    android:padding="8dp"
+                    android:padding="6dp"
                     android:src="@drawable/ic_widget_previous" />
             </FrameLayout>
 
             <ImageView
                 android:id="@+id/widget_toggle"
-                android:layout_width="42dp"
-                android:layout_height="42dp"
+                android:layout_width="36dp"
+                android:layout_height="36dp"
                 android:background="@drawable/widget_button_touch"
                 android:contentDescription="@string/ui_0102"
-                android:padding="0dp"
+                android:padding="8dp"
                 android:scaleType="fitCenter"
                 android:src="@drawable/ic_widget_play" />
 
             <FrameLayout
+                android:id="@+id/widget_next_box"
                 android:layout_width="0dp"
                 android:layout_height="40dp"
                 android:layout_weight="1">
 
                 <ImageView
                     android:id="@+id/widget_next"
-                    android:layout_width="36dp"
-                    android:layout_height="36dp"
+                    android:layout_width="32dp"
+                    android:layout_height="32dp"
                     android:layout_gravity="center"
                     android:background="@drawable/widget_button_touch"
                     android:contentDescription="@string/ui_0270"
-                    android:padding="8dp"
+                    android:padding="6dp"
                     android:src="@drawable/ic_widget_next" />
             </FrameLayout>
         </LinearLayout>

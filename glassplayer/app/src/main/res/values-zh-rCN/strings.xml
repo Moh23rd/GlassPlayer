@@ -481,4 +481,29 @@
     <string name="ui_0443">均衡器、ReplayGain 响度、睡眠定时器和播放工具。</string>
     <string name="ui_0444">本地媒体库、本地封面和本地歌词。</string>
     <string name="ui_0445">无账户、无广告、无分析。</string>
+    <!-- The count phrases as "%d ..." templates; the count picker uses the "other" item. -->
+    <plurals name="ui_p_songs">
+        <item quantity="other">%d首歌曲</item>
+    </plurals>
+    <plurals name="ui_p_albums">
+        <item quantity="other">%d 张专辑</item>
+    </plurals>
+    <plurals name="ui_p_artists">
+        <item quantity="other">%d位艺术家</item>
+    </plurals>
+    <plurals name="ui_p_plays">
+        <item quantity="other">%d 次播放</item>
+    </plurals>
+    <plurals name="ui_p_minutes">
+        <item quantity="other">%d分钟</item>
+    </plurals>
+    <plurals name="ui_p_days">
+        <item quantity="other">%d 天</item>
+    </plurals>
+    <plurals name="ui_p_times">
+        <item quantity="other">%d 次</item>
+    </plurals>
+    <plurals name="ui_p_channels">
+        <item quantity="other">%d 个声道</item>
+    </plurals>
 </resources>

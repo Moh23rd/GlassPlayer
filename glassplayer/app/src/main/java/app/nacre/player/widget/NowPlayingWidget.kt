@@ -47,7 +47,10 @@ import kotlin.math.roundToInt
  * keeps the white song and artist readable on any cover. The app note is the
  * only mark at the top; the play / pause and skip glyphs are plain white icons
  * with no shape behind them. Text size, padding and glyph sizes follow the
- * card's size, so every shape and every resize stays in proportion.
+ * card's size, so every shape and every resize stays in proportion. Text is
+ * sized in dp, never in sp, so a large system font size never blows up the card.
+ * Each glyph is smaller than its touch box (the icon has inner padding), and the
+ * play / pause glyph stays close to the skip glyphs instead of filling the card.
  *
  * The playback service pushes every state change through [updateAll] in the
  * same process, so a tap on the widget or in the app shows up with no visible
@@ -83,16 +86,23 @@ object NowPlayingWidget {
     /** The four shapes of the widget. */
     private enum class Kind { Compact, Pillar, Wide, Tall }
 
-    /** Sizes of one card, all in dp or sp, worked out from the card's size in dp. */
+    /** Sizes of one card, all in dp, worked out from the card's size in dp. */
     private class Metrics(
         val padDp: Float,
         val brandDp: Float,
-        val titleSp: Float,
-        val artistSp: Float,
+        val titleDp: Float,
+        val artistDp: Float,
         val toggleDp: Float,
+        val gapDp: Float,
         val skipDp: Float,
         val skipPadDp: Float,
-    )
+    ) {
+        /** Inner padding of the play / pause glyph, so the glyph never fills its touch box. */
+        val togglePadDp: Float get() = toggleDp * GLYPH_PAD
+    }
+
+    /** Share of the play / pause box that stays empty around the glyph. */
+    private const val GLYPH_PAD = 0.22f
 
     /** Generated backdrops, capped at 24 MB. */
     private val bitmaps = object : LruCache<String, Bitmap>(24 * 1024) {
@@ -232,16 +242,20 @@ object NowPlayingWidget {
      * Text, glyph and padding sizes for a card. Every value grows with the card and is
      * held between a smallest and a largest sensible size, so the same layout reads well
      * from the smallest 2 x 2 card to a large square, and every resize stays in proportion.
+     * The factors stay modest so small cards keep a quiet, readable scale: text never
+     * takes more than a small share of the card, and the play / pause box stays close to
+     * the size of the song line instead of dwarfing it.
      */
     private fun metricsFor(kind: Kind, widthDp: Int, heightDp: Int): Metrics = when (kind) {
         Kind.Compact -> {
             val s = min(widthDp, heightDp).toFloat()
             Metrics(
-                padDp = (s * 0.105f).coerceIn(12f, 20f),
-                brandDp = (s * 0.115f).coerceIn(14f, 20f),
-                titleSp = (s * 0.115f).coerceIn(14f, 20f),
-                artistSp = (s * 0.086f).coerceIn(11f, 14f),
-                toggleDp = (s * 0.28f).coerceIn(34f, 58f),
+                padDp = (s * 0.095f).coerceIn(10f, 16f),
+                brandDp = (s * 0.085f).coerceIn(10f, 14f),
+                titleDp = (s * 0.100f).coerceIn(12f, 17f),
+                artistDp = (s * 0.074f).coerceIn(9.5f, 12.5f),
+                toggleDp = (s * 0.22f).coerceIn(26f, 38f),
+                gapDp = 0f,
                 skipDp = 0f,
                 skipPadDp = 0f,
             )
@@ -249,41 +263,45 @@ object NowPlayingWidget {
         Kind.Wide -> {
             val w = widthDp.toFloat()
             val h = heightDp.toFloat()
-            val toggle = (h * 0.33f).coerceIn(40f, 68f)
             Metrics(
-                padDp = (h * 0.115f).coerceIn(14f, 24f),
-                brandDp = (h * 0.13f).coerceIn(16f, 24f),
-                titleSp = min(w * 0.075f, h * 0.155f).coerceIn(16f, 28f),
-                artistSp = min(w * 0.048f, h * 0.10f).coerceIn(12f, 18f),
-                toggleDp = toggle,
+                padDp = (h * 0.105f).coerceIn(11f, 20f),
+                brandDp = (h * 0.115f).coerceIn(12f, 20f),
+                titleDp = min(w * 0.068f, h * 0.145f).coerceIn(13f, 25f),
+                artistDp = min(w * 0.044f, h * 0.095f).coerceIn(10f, 16f),
+                toggleDp = (h * 0.30f).coerceIn(30f, 50f),
+                gapDp = 0f,
                 skipDp = 0f,
                 skipPadDp = 0f,
             )
         }
         Kind.Pillar -> {
             val w = widthDp.toFloat()
-            val toggle = (w * 0.36f).coerceIn(40f, 72f)
+            val toggle = (w * 0.27f).coerceIn(28f, 46f)
+            val skip = toggle * 0.80f
             Metrics(
-                padDp = (w * 0.105f).coerceIn(12f, 20f),
-                brandDp = (w * 0.115f).coerceIn(14f, 20f),
-                titleSp = (w * 0.14f).coerceIn(15f, 24f),
-                artistSp = (w * 0.098f).coerceIn(12f, 16f),
+                padDp = (w * 0.095f).coerceIn(10f, 18f),
+                brandDp = (w * 0.095f).coerceIn(10f, 16f),
+                titleDp = (w * 0.125f).coerceIn(12f, 21f),
+                artistDp = (w * 0.088f).coerceIn(10f, 14.5f),
                 toggleDp = toggle,
-                skipDp = toggle * 0.86f,
-                skipPadDp = toggle * 0.2f,
+                gapDp = (toggle * 0.26f).coerceIn(6f, 12f),
+                skipDp = skip,
+                skipPadDp = skip * 0.22f,
             )
         }
         Kind.Tall -> {
             val s = min(widthDp, heightDp).toFloat()
-            val toggle = (s * 0.22f).coerceIn(48f, 80f)
+            val toggle = (s * 0.16f).coerceIn(32f, 50f)
+            val skip = toggle * 0.86f
             Metrics(
-                padDp = (s * 0.075f).coerceIn(16f, 28f),
-                brandDp = (s * 0.08f).coerceIn(18f, 28f),
-                titleSp = min(widthDp * 0.085f, heightDp * 0.075f).coerceIn(20f, 32f),
-                artistSp = min(widthDp * 0.055f, heightDp * 0.048f).coerceIn(14f, 20f),
+                padDp = (s * 0.070f).coerceIn(12f, 24f),
+                brandDp = (s * 0.068f).coerceIn(12f, 20f),
+                titleDp = min(widthDp * 0.076f, heightDp * 0.066f).coerceIn(15f, 26f),
+                artistDp = min(widthDp * 0.050f, heightDp * 0.044f).coerceIn(11f, 17f),
                 toggleDp = toggle,
-                skipDp = toggle * 0.88f,
-                skipPadDp = toggle * 0.21f,
+                gapDp = (toggle * 0.28f).coerceIn(7f, 14f),
+                skipDp = skip,
+                skipPadDp = skip * 0.22f,
             )
         }
     }
@@ -320,11 +338,12 @@ object NowPlayingWidget {
             ?: backdropBitmap(widthPx, heightPx, CORNER_DP * density, art, baseTone).also { bitmaps.put(backdropKey, it) }
         views.setImageViewBitmap(R.id.widget_backdrop, backdrop)
 
-        // Song and artist (or the idle invitation), sized to the card.
+        // Song and artist (or the idle invitation), sized to the card. The sizes are in
+        // dp, not sp, so the system font size never changes the widget's layout.
         views.setTextViewText(R.id.widget_title, if (hasTrack) widgetTitleLabel(snapshot.title) else app.getString(R.string.ui_0381))
         views.setTextViewText(R.id.widget_artist, if (hasTrack) widgetArtistLabel(snapshot.artist) else app.getString(R.string.ui_0382))
-        views.setTextViewTextSize(R.id.widget_title, TypedValue.COMPLEX_UNIT_SP, metrics.titleSp)
-        views.setTextViewTextSize(R.id.widget_artist, TypedValue.COMPLEX_UNIT_SP, metrics.artistSp)
+        views.setTextViewTextSize(R.id.widget_title, TypedValue.COMPLEX_UNIT_DIP, metrics.titleDp)
+        views.setTextViewTextSize(R.id.widget_artist, TypedValue.COMPLEX_UNIT_DIP, metrics.artistDp)
 
         // Padding around the content, the app note in the top right corner and its size.
         val padPx = (metrics.padDp * density).roundToInt()
@@ -336,7 +355,9 @@ object NowPlayingWidget {
         views.setImageViewResource(R.id.widget_toggle, if (playing) R.drawable.ic_widget_pause else R.drawable.ic_widget_play)
         views.setViewLayoutWidth(R.id.widget_toggle, metrics.toggleDp, TypedValue.COMPLEX_UNIT_DIP)
         views.setViewLayoutHeight(R.id.widget_toggle, metrics.toggleDp, TypedValue.COMPLEX_UNIT_DIP)
-        views.setViewPadding(R.id.widget_toggle, 0, 0, 0, 0)
+        // The touch box keeps its size; the glyph inside is padded so it stays small and quiet.
+        val togglePad = (metrics.togglePadDp * density).roundToInt()
+        views.setViewPadding(R.id.widget_toggle, togglePad, togglePad, togglePad, togglePad)
         views.setContentDescription(R.id.widget_toggle, app.getString(if (playing) R.string.ui_0268 else R.string.ui_0102))
 
         // The pillar and tall cards carry the previous and next glyphs under the song.
@@ -344,6 +365,12 @@ object NowPlayingWidget {
             val skips = if (hasTrack) View.VISIBLE else View.GONE
             views.setViewVisibility(R.id.widget_previous, skips)
             views.setViewVisibility(R.id.widget_next, skips)
+            // The gap above the controls and the boxes around the skip glyphs follow the
+            // same scale as the glyphs, so the row stays centred and never clips.
+            views.setViewLayoutHeight(R.id.widget_controls_gap, metrics.gapDp, TypedValue.COMPLEX_UNIT_DIP)
+            for (box in intArrayOf(R.id.widget_previous_box, R.id.widget_next_box)) {
+                views.setViewLayoutHeight(box, metrics.toggleDp, TypedValue.COMPLEX_UNIT_DIP)
+            }
             for (id in intArrayOf(R.id.widget_previous, R.id.widget_next)) {
                 views.setViewLayoutWidth(id, metrics.skipDp, TypedValue.COMPLEX_UNIT_DIP)
                 views.setViewLayoutHeight(id, metrics.skipDp, TypedValue.COMPLEX_UNIT_DIP)

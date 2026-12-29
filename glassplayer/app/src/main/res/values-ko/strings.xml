@@ -481,4 +481,29 @@
     <string name="ui_0443">이퀄라이저, ReplayGain 라우드니스, 취침 타이머, 재생 도구.</string>
     <string name="ui_0444">기기 안의 라이브러리, 표지, 가사.</string>
     <string name="ui_0445">계정, 광고, 분석이 없습니다.</string>
+    <!-- The count phrases as "%d ..." templates; the count picker uses the "other" item. -->
+    <plurals name="ui_p_songs">
+        <item quantity="other">%d곡</item>
+    </plurals>
+    <plurals name="ui_p_albums">
+        <item quantity="other">앨범 %d개</item>
+    </plurals>
+    <plurals name="ui_p_artists">
+        <item quantity="other">아티스트 %d명</item>
+    </plurals>
+    <plurals name="ui_p_plays">
+        <item quantity="other">%d회 재생</item>
+    </plurals>
+    <plurals name="ui_p_minutes">
+        <item quantity="other">%d분</item>
+    </plurals>
+    <plurals name="ui_p_days">
+        <item quantity="other">%d일</item>
+    </plurals>
+    <plurals name="ui_p_times">
+        <item quantity="other">%d회</item>
+    </plurals>
+    <plurals name="ui_p_channels">
+        <item quantity="other">채널 %d개</item>
+    </plurals>
 </resources>
