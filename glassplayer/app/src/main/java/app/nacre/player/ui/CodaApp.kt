@@ -835,15 +835,18 @@ private fun CodaPages(controller: CodaController, player: PlayerController) {
 }
 
 /**
- * Bottom fade above the system navigation bar: page content eases into the page
- * colour over the last 44 dp, and the navigation bar itself shows that flat
- * colour. The ramp stays light for most of the band and only turns solid at the
- * bottom edge, so scrolled content never looks cut off. Nothing is drawn over
- * the navigation bar's icons or gesture pill.
+ * Bottom veil above the system navigation bar. Scrolled content stays visible: over
+ * the last 44 dp it dims very slightly into the page colour, and the strip behind the
+ * navigation bar keeps that same light veil. The bar and its icons stand out without a
+ * hard fade cutting the content off. Nothing is drawn over the navigation bar's icons
+ * or gesture pill.
  */
 @Composable
 private fun BottomScrim(modifier: Modifier = Modifier) {
     val colors = CodaTheme.colors
+    // The deepest the veil gets, right above and behind the navigation bar. It stays
+    // well under half, so the content under it reads as lightly dimmed, not hidden.
+    val veil = 0.24f
     Column(modifier.fillMaxWidth()) {
         Box(
             Modifier
@@ -852,14 +855,13 @@ private fun BottomScrim(modifier: Modifier = Modifier) {
                 .background(
                     Brush.verticalGradient(
                         0f to colors.background.copy(alpha = 0f),
-                        0.48f to colors.background.copy(alpha = 0.26f),
-                        0.82f to colors.background.copy(alpha = 0.74f),
-                        1f to colors.background,
+                        0.5f to colors.background.copy(alpha = veil * 0.35f),
+                        1f to colors.background.copy(alpha = veil),
                     ),
                 ),
         )
-        // Flat page colour behind the navigation bar (zero height when there is no bar).
-        Spacer(Modifier.fillMaxWidth().background(colors.background).navigationBarsPadding())
+        // The same light veil behind the navigation bar (zero height when there is no bar).
+        Spacer(Modifier.fillMaxWidth().background(colors.background.copy(alpha = veil)).navigationBarsPadding())
     }
 }
 
