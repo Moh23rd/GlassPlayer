@@ -1,10 +1,10 @@
-# Nacre
+# Phonokeep
 
-Nacre is a local music player for Android. It plays the audio files on your phone and keeps playlists, likes, lyrics, stats and settings on the device. It has no accounts, no ads, no analytics and no tracking. The only network use is the in-app updater.
+Phonokeep is a local music player for Android. It plays the audio files on your phone and keeps playlists, likes, lyrics, stats and settings on the device. It has no accounts, no ads, no analytics and no tracking. The only network use is the in-app updater.
 
-The app is written in Kotlin with Jetpack Compose and AndroidX Media3. The Android project lives in the [`glassplayer/`](glassplayer) folder (the folder keeps the repository's first name).
+The app is written in Kotlin with Jetpack Compose and AndroidX Media3. The Android project lives in the [`phonokeep/`](phonokeep) folder.
 
-The app name lives in one place: `app.name` in [`glassplayer/gradle.properties`](glassplayer/gradle.properties). The build makes the launcher label, the shortcut label, every screen text (through the `{app}` placeholder in the translations) and the release file names from it. After a change, run the unit tests: `AppNameTest` fails if the old name is still in any user-facing text. Keep the package `app.nacre.player`, saved-data keys and file names that start with `nacre_` or `nacre-`, the `nacre-backup` markers and the keystore alias as they are, so installed apps keep their data and can still update.
+The app name lives in one place: `app.name` in [`phonokeep/gradle.properties`](phonokeep/gradle.properties). The build makes the launcher label, the shortcut label, every screen text (through the `{app}` placeholder in the translations) and the release file names from it. After a change, run the unit tests: `AppNameTest` fails if the name is hard-coded in any user-facing text instead of the placeholder. The rest of the project follows the name too: the package `app.phonokeep.player`, saved-data keys and file names that start with `phonokeep_` or `phonokeep-`, the `phonokeep-backup` markers and the keystore alias. Keep those stable between releases, so installed apps keep their data and can still update.
 
 ## Features
 
@@ -27,44 +27,47 @@ Requirements:
 
 - JDK 21
 - Android SDK with platform 37.1, build-tools 37.0.0 and platform-tools
-- Android device or emulator with Android 14 (API 34) or newer
+- Android device or emulator with Android 14 (API 34) or newer for the main APK, or Android 13 (API 33) for the second APK
 
-Run the commands from the `glassplayer` folder:
+There are two flavours from the same code, with the same package and signature:
+
+- `modern`: the main build, minimum Android 14 (API 34).
+- `compat`: the second APK for Android 13 phones, minimum Android 13 (API 33). It has the same features.
+
+Run the commands from the `phonokeep` folder:
 
 ```sh
-cd glassplayer
-./gradlew :app:assembleDebug          # debug APK in app/build/outputs/apk/debug/
-./gradlew :app:testDebugUnitTest      # JVM unit tests
-./gradlew :app:connectedDebugAndroidTest   # Compose UI tests on a device or emulator (English app language)
+cd phonokeep
+./gradlew :app:assembleDebug          # both debug APKs: app/build/outputs/apk/modern/debug/app-modern-debug.apk and app/build/outputs/apk/compat/debug/app-compat-debug.apk
+./gradlew :app:testModernDebugUnitTest :app:testCompatDebugUnitTest   # JVM unit tests
+./gradlew :app:connectedModernDebugAndroidTest   # Compose UI tests on a device or emulator (English app language)
 ```
 
 ### Signing and updates
 
-Debug and release builds are both signed with the project's own key, `glassplayer/keystore/nacre-release.jks` (alias `nacre`, password `nacre-release`). The key is public and is kept in the repository on purpose: every build has the same signature, so a new build installs over the old one as an update — no uninstall needed, and installed data stays.
+Debug and release builds are both signed with the project's own key, `phonokeep/keystore/phonokeep-release.jks` (alias `phonokeep`, password `phonokeep-release`). The key is public and is kept in the repository on purpose: every build has the same signature, so a new build installs over the old one as an update — no uninstall needed, and installed data stays.
 
-Release builds are signed with your own key instead when `GLASS_PLAYER_KEYSTORE`, `GLASS_PLAYER_KEYSTORE_PASSWORD`, `GLASS_PLAYER_KEY_ALIAS` and `GLASS_PLAYER_KEY_PASSWORD` are set. A build signed with a different key cannot install over the project-key build; uninstall once before switching keys.
-
-Builds made before 1.2 (version code 3) were signed with a throwaway debug key, so 1.2 is the last time an uninstall is needed. After that, each new version updates in place.
+Release builds are signed with your own key instead when `PHONOKEEP_KEYSTORE`, `PHONOKEEP_KEYSTORE_PASSWORD`, `PHONOKEEP_KEY_ALIAS` and `PHONOKEEP_KEY_PASSWORD` are set. A build signed with a different key cannot install over the project-key build; uninstall once before switching keys.
 
 ### Publishing an update
 
-1. Bump `versionCode` and `versionName` in `glassplayer/app/build.gradle.kts` and add the same version at the top of `APP_CHANGELOG` in `glassplayer/app/src/main/java/app/nacre/player/info/InfoLogic.kt`.
+1. Bump `versionCode` and `versionName` in `phonokeep/app/build.gradle.kts` and add the same version at the top of `APP_CHANGELOG` in `phonokeep/app/src/main/java/app/phonokeep/player/info/InfoLogic.kt`.
 2. Commit the change, then tag it with the changelog in the tag body and push the tag:
 
    ```sh
-   git tag -a v1.3 -m "Nacre 1.3" -m "- First change" -m "- Second change"
-   git push origin v1.3
+   git tag -a v1.0 -m "Phonokeep 1.0" -m "- First change" -m "- Second change"
+   git push origin v1.0
    ```
 
-The `release` job in the workflow builds the release APK, writes `update.json` (version code, version name, date, SHA-256, size and the notes) and publishes both files as a GitHub Release. Installed apps read the latest release from the public GitHub Releases API, show its notes in the update sheet, and install the APK only after its SHA-256 and signing certificate match the installed app. `UpdateFeed.baseUrl` is the one place that names the repository the updater reads.
+The `release` job in the workflow builds both release APKs, names them `Phonokeep-<version>.apk` (Android 14 and newer) and `Phonokeep-<version>-android13.apk` (Android 13), writes `update.json` (version code, version name, date, SHA-256, size and the notes) for the Android 13 APK, which installs on every supported phone, and publishes all three files as a GitHub Release. Installed apps read the latest release from the public GitHub Releases API, show its notes in the update sheet, and install the APK only after its SHA-256 and signing certificate match the installed app. `UpdateFeed.baseUrl` is the one place that names the repository the updater reads; it is built from the app name.
 
-The GitHub Actions workflow in [`.github/workflows/build.yml`](.github/workflows/build.yml) runs the unit tests, builds the debug APK and uploads it as an artifact.
+The GitHub Actions workflow in [`.github/workflows/build.yml`](.github/workflows/build.yml) runs the unit tests, builds the debug APKs and uploads them as an artifact.
 
 ## Project layout
 
 ```
-glassplayer/
-  app/src/main/java/app/nacre/player/
+phonokeep/
+  app/src/main/java/app/phonokeep/player/
     ui/          Compose screens, sheets and the text map (UiTextMap.kt)
     player/      PlayerController and queue logic
     playback/    PlaybackService, crossfade, equaliser, ReplayGain, sleep timer
@@ -88,4 +91,4 @@ All UI text is passed through `localizedText()` and the map in `ui/UiTextMap.kt`
 
 ## Licence
 
-Nacre is released under the MIT Licence; see [`glassplayer/LICENSE`](glassplayer/LICENSE). Third-party licence texts are in [`glassplayer/licenses/`](glassplayer/licenses): Allo font (OFL), Phosphor Icons (MIT) and LiquidDroid glass RuneBackdrop (Apache 2.0).
+Phonokeep is released under the MIT Licence; see [`phonokeep/LICENSE`](phonokeep/LICENSE). Third-party licence texts are in [`phonokeep/licenses/`](phonokeep/licenses): Allo font (OFL), Phosphor Icons (MIT), LiquidDroid glass RuneBackdrop (Apache 2.0) and the Liquid Glass kit (MIT). The in-app licence list in Settings also names AndroidX, Jetpack Compose, AndroidX Media3, Kotlin, Kotlin Coroutines and Guava (Apache 2.0).
