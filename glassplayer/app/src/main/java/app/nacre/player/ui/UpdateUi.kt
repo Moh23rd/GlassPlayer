@@ -24,6 +24,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import app.nacre.player.R
 import app.nacre.player.info.releaseFor
 import app.nacre.player.ui.theme.CodaTheme
 import app.nacre.player.ui.theme.CodaType
@@ -67,7 +68,7 @@ fun SoftwareUpdateSheet(controller: CodaController) {
 
         is UpdatePhase.Available -> {
             Column(Modifier.fillMaxWidth().padding(start = 22.dp, end = 22.dp, top = 6.dp)) {
-                CodaText("Version ${state.versionName}", style = CodaType.SectionTitle, maxLines = 1)
+                CodaText(localizedTemplate(R.string.ui_t_version, state.versionName), style = CodaType.SectionTitle, maxLines = 1)
                 if (state.date.isNotBlank()) {
                     CodaText(state.date, style = CodaType.Caption, color = colors.textSecondary, modifier = Modifier.padding(top = 1.dp))
                 }
@@ -91,7 +92,7 @@ fun SoftwareUpdateSheet(controller: CodaController) {
 
         is UpdatePhase.Downloading -> {
             Column(Modifier.fillMaxWidth().padding(start = 22.dp, end = 22.dp, top = 6.dp)) {
-                CodaText("Version ${state.versionName}", style = CodaType.SectionTitle, maxLines = 1)
+                CodaText(localizedTemplate(R.string.ui_t_version, state.versionName), style = CodaType.SectionTitle, maxLines = 1)
                 CodaText(
                     "Downloading the update…",
                     style = CodaType.Secondary,
@@ -110,7 +111,7 @@ fun SoftwareUpdateSheet(controller: CodaController) {
         }
 
         is UpdatePhase.Installing -> {
-            UpdateText("Version ${state.versionName}", "The update is ready. Android will ask you to confirm the install.", bottom = 18.dp)
+            UpdateText(localizedTemplate(R.string.ui_t_version, state.versionName), "The update is ready. Android will ask you to confirm the install.", bottom = 18.dp)
         }
 
         is UpdatePhase.NeedsPermission -> {

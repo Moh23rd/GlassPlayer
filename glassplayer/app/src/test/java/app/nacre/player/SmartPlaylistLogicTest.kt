@@ -236,7 +236,7 @@ class SmartPlaylistLogicTest {
             SmartRules(minDurationSec = 60, sort = SmartSort.Recent),
             SmartRules(limit = 10, sort = SmartSort.Longest),
         )
-        assertEquals(14, uiPhrasePatterns.size)
+        assertEquals(20, uiPhrasePatterns.size)
         samples.forEach { rules ->
             smartRuleSummary(rules).split(" \u00b7 ").forEach { part ->
                 val known = part in uiTextIds ||

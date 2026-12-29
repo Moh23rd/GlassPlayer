@@ -63,6 +63,8 @@ import app.nacre.player.ui.theme.CodaThemeMode
 import app.nacre.player.ui.theme.CodaType
 import app.nacre.player.ui.theme.sized
 import app.nacre.player.update.UpdateManager
+import app.nacre.player.update.UpdatePhase
+import app.nacre.player.update.percentLabel
 
 /** Settings page: profile, appearance, playback, library actions and the about block, each in its own card. */
 @Composable
@@ -169,7 +171,7 @@ fun SettingsScreen(controller: CodaController) {
 
                     SettingsSection("About")
                     SettingsCard {
-                        SettingsRow(label = "Software update", detail = UpdateManager.rowDetail(context, updatePhase), onClick = { controller.sheet = CodaSheetState.SoftwareUpdate })
+                        SettingsRow(label = "Software update", detail = updateRowDetail(context, updatePhase), onClick = { controller.sheet = CodaSheetState.SoftwareUpdate })
                         SettingsDivider()
                         CollapsibleRow(label = "About Nacre", detail = localizedTemplate(R.string.ui_t_version, versionName), expanded = aboutOpen, onToggle = { aboutOpen = !aboutOpen }) {
                             CodaText(
@@ -450,5 +452,28 @@ private fun SettingsRow(label: String, detail: String? = null, onClick: (() -> U
         if (onClick != null) {
             Box(Modifier.padding(start = 6.dp)) { CodaIcon(CodaIcons.ChevronRight, CodaTheme.colors.textTertiary, size = 18.dp) }
         }
+    }
+}
+
+/**
+ * The "Software update" row detail in the phone language for the live update
+ * state. The update logic keeps its plain English status text; the row fills
+ * the matching translated template here, so the status reads in every language.
+ */
+@Composable
+private fun updateRowDetail(context: android.content.Context, phase: UpdatePhase): String {
+    val installed = remember(phase) { UpdateManager.installedVersionName(context) }
+    return when (phase) {
+        UpdatePhase.Idle -> localizedTemplate(R.string.ui_t_version, installed)
+        UpdatePhase.Checking -> localizedText("Checking…")
+        UpdatePhase.UpToDate -> localizedText("Up to date")
+        is UpdatePhase.Available -> localizedTemplate(R.string.ui_t_update_available, phase.versionName)
+        is UpdatePhase.Downloading -> localizedTemplate(R.string.ui_t_update_downloading, percentLabel(phase.fraction))
+        is UpdatePhase.Installing -> localizedText("Installing…")
+        is UpdatePhase.NeedsPermission -> localizedTemplate(R.string.ui_t_update_available, phase.versionName)
+        is UpdatePhase.Failed ->
+            if (phase.versionName.isBlank()) localizedTemplate(R.string.ui_t_version, installed)
+            else localizedTemplate(R.string.ui_t_update_available, phase.versionName)
+        is UpdatePhase.Installed -> localizedText("Update finished")
     }
 }
