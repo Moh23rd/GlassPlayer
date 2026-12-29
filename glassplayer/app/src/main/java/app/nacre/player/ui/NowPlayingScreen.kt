@@ -1672,8 +1672,9 @@ private fun LyricsBody(
                 // page colour itself, so the top of the pane blends into the page: no band,
                 // no blur strip and no cut shape over the lines.
                 if (inline) {
+                    // No start padding: the title sits on the same left edge as the lines below it.
                     Row(
-                        Modifier.fillMaxWidth().padding(start = 6.dp, end = 0.dp, top = 2.dp, bottom = 18.dp),
+                        Modifier.fillMaxWidth().padding(top = 2.dp, bottom = 18.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         CodaText("Lyrics", style = CodaType.SectionTitle, color = Color.White, maxLines = 1, modifier = Modifier.weight(1f))
@@ -1709,7 +1710,8 @@ private fun LyricsBody(
                                     player = player,
                                     state = syncedState,
                                     topPad = if (inline) 0.dp else topPad,
-                                    bottomPad = if (inline) 20.dp else (if (compact) 160.dp else 240.dp) + nav,
+                                    // The inline pane pads past its bottom fade, so the last line scrolls clear of it.
+                                    bottomPad = if (inline) 40.dp else (if (compact) 160.dp else 240.dp) + nav,
                                     sidePad = side,
                                     compact = compact,
                                     onSeek = { player.seekTo(it) },
@@ -1721,7 +1723,7 @@ private fun LyricsBody(
                         }
                         else -> {
                             val list: @Composable () -> Unit = {
-                                PlainLyrics(current.lines, plainScroll, if (inline) 0.dp else topPad, if (inline) 20.dp else 120.dp + nav, side, compact)
+                                PlainLyrics(current.lines, plainScroll, if (inline) 0.dp else topPad, if (inline) 40.dp else 120.dp + nav, side, compact)
                             }
                             if (inline) list() else ScrollEdgeBlur(visible = plainScroll.value > 0, bandHeight = topPad + 16.dp, modifier = Modifier.fillMaxSize(), tint = Color.Transparent) { list() }
                         }
