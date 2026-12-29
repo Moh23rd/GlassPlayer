@@ -35,7 +35,7 @@
     <string name="ui_0036">Tạo</string>
     <string name="ui_0037">Do bạn tạo</string>
     <string name="ui_0038">Crossfade</string>
-    <string name="ui_0039">Hỗn hợp hàng ngày</string>
+    <string name="ui_0039">Mix hàng ngày</string>
     <string name="ui_0040">Tối</string>
     <string name="ui_0041">Xóa danh sách phát</string>
     <string name="ui_0042">Chỉnh sửa danh sách phát thông minh để mở rộng các quy tắc của nó.</string>
@@ -45,7 +45,7 @@
     <string name="ui_0046">Nghệ sĩ được yêu thích</string>
     <string name="ui_0047">Tìm âm nhạc của bạn</string>
     <string name="ui_0049">Theo dõi điện thoại</string>
-    <string name="ui_0050">Hàng tươi ngon mỗi ngày</string>
+    <string name="ui_0050">Lựa chọn mới mỗi ngày</string>
     <string name="ui_0051">Thể loại</string>
     <string name="ui_0052">Đi tới anbom</string>
     <string name="ui_0053">Tới nghệ sĩ</string>
@@ -62,9 +62,9 @@
     <string name="ui_0064">Ngôn ngữ</string>
     <string name="ui_0065">Thư viện</string>
     <string name="ui_0066">Sáng</string>
-    <string name="ui_0067">Thích các bài hát hoặc phát một số bản nhạc và bản phối sẽ đầy lên.</string>
+    <string name="ui_0067">Thả tim cho bài hát hoặc phát vài bản nhạc và mix sẽ đầy lên.</string>
     <string name="ui_0069">Bài hát thích</string>
-    <string name="ui_0071">Đài đã thích</string>
+    <string name="ui_0071">Đài bạn đã thích</string>
     <string name="ui_0072">Thống kê nghe</string>
     <string name="ui_0073">Đang tải lời bài hát…</string>
     <string name="ui_0074">Thư viện địa phương</string>
@@ -83,7 +83,7 @@
     <string name="ui_0087">Không có bài hát nào phù hợp</string>
     <string name="ui_0088">Không có bài hát nào phù hợp với quy tắc</string>
     <string name="ui_0089">Chưa có bài hát nào</string>
-    <string name="ui_0090">Chưa có gì trong danh sách kết hợp này</string>
+    <string name="ui_0090">Chưa có gì trong mix này</string>
     <string name="ui_0091">Chưa có gì được phát</string>
     <string name="ui_0092">ĐANG PHÁT</string>
     <string name="ui_0093">Tắt</string>
@@ -124,7 +124,7 @@
     <string name="ui_0128">Trộn bài</string>
     <string name="ui_0129">Album ngẫu nhiên</string>
     <string name="ui_0130">Tính năng ngẫu nhiên vẫn bật sau khi khởi động lại</string>
-    <string name="ui_0131">Bỏ qua sự im lặng</string>
+    <string name="ui_0131">Bỏ qua đoạn im lặng</string>
     <string name="ui_0132">Giấc ngủ mờ dần</string>
     <string name="ui_0133">Hẹn giờ ngủ</string>
     <string name="ui_0134">Không tìm thấy danh sách phát thông minh</string>
@@ -133,7 +133,7 @@
     <string name="ui_0137">Các bài hát trong thư mục ẩn sẽ không hiển thị trong thư viện của bạn.</string>
     <string name="ui_0138">Các bài hát bạn phát sẽ hiển thị ở đây</string>
     <string name="ui_0139">Bài hát, nghệ sĩ, album, danh sách phát</string>
-    <string name="ui_0140">Trạm dành cho bạn</string>
+    <string name="ui_0140">Đài dành cho bạn</string>
     <string name="ui_0141">Hệ thống</string>
     <string name="ui_0142">Mặc định hệ thống</string>
     <string name="ui_0143">Chạm vào trái tim trên một bài hát và nó sẽ xuất hiện ở đây.</string>
@@ -149,10 +149,10 @@
     <string name="ui_0155">Trong khi nhạc đang phát</string>
     <string name="ui_0156">Bạn có thể bật quyền truy cập nhạc trong Cài đặt Android &gt; Ứng dụng &gt; Nacre &gt; Quyền.</string>
     <string name="ui_0157">Lượt thích và lượt nghe của bạn</string>
-    <string name="ui_0158">Bản phối của bạn</string>
+    <string name="ui_0158">Mix của bạn</string>
     <string name="ui_0159">Nghe nhiều nhất</string>
     <string name="ui_0160">Âm nhạc của bạn, ngoại tuyến</string>
-    <string name="ui_0161">Trạm của bạn</string>
+    <string name="ui_0161">Đài của bạn</string>
     <string name="ui_0162">Bản sao lưu</string>
     <string name="ui_0163">Sao lưu và khôi phục</string>
     <string name="ui_0164">Đã khôi phục bản sao lưu.</string>
@@ -313,7 +313,7 @@
     <string name="ui_0321">Bài hát của nghệ sĩ bạn thích mà bạn chưa nghe sẽ xuất hiện ở đây.</string>
     <string name="ui_0322">Chưa có đề xuất</string>
     <string name="ui_0323">Nghe và thích bài hát, lựa chọn cá nhân của bạn sẽ lớn dần ở đây.</string>
-    <string name="ui_0324">Xây dựng các bài hát hàng đầu, bài đã phát gần đây và bản phối cá nhân của bạn</string>
+    <string name="ui_0324">Xây dựng các bài hát hàng đầu, bài đã phát gần đây và mix cá nhân của bạn</string>
     <string name="ui_0325">Thống kê nghe của bạn</string>
     <string name="ui_0326">Bài hát hàng đầu, nghệ sĩ và thói quen</string>
     <string name="ui_0327">Chưa có lịch sử nghe</string>
@@ -421,4 +421,11 @@
     <string name="ui_0389">Lối tắt màn hình chính cho Tìm kiếm, Trộn tất cả và trình phát.</string>
     <string name="ui_0390">Huy hiệu chất lượng âm thanh</string>
     <string name="ui_0391">Hiển thị FLAC, MP3 và Lossless dưới thanh tiến trình</string>
+    <string name="ui_0392">Gần đây</string>
+    <string name="ui_0393">Đã thích</string>
+    <string name="ui_0394">Bài hát bạn đã thích</string>
+    <string name="ui_0395">mới nhất trước</string>
+    <string name="ui_0396">nghe nhiều nhất trước</string>
+    <string name="ui_0397">Yêu thích bị lãng quên</string>
+    <string name="ui_0398">Thói quen của bạn</string>
 </resources>

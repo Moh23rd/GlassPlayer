@@ -62,9 +62,9 @@
     <string name="ui_0064">Sprache</string>
     <string name="ui_0065">Bibliothek</string>
     <string name="ui_0066">Hell</string>
-    <string name="ui_0067">Liken Sie Lieder oder spielen Sie Musik und der Mix füllt sich.</string>
-    <string name="ui_0069">Gefallene Lieder</string>
-    <string name="ui_0071">Hat mir gefallen</string>
+    <string name="ui_0067">Like Lieder oder spiele Musik, und der Mix füllt sich.</string>
+    <string name="ui_0069">Lieblingssongs</string>
+    <string name="ui_0071">Station deiner Likes</string>
     <string name="ui_0072">Hörstatistiken</string>
     <string name="ui_0073">Liedtext wird geladen…</string>
     <string name="ui_0074">Lokale Bibliothek</string>
@@ -83,7 +83,7 @@
     <string name="ui_0087">Es stimmen keine Lieder überein</string>
     <string name="ui_0088">Kein Lied entspricht den Regeln</string>
     <string name="ui_0089">Noch keine Lieder</string>
-    <string name="ui_0090">Noch nichts in dieser Mischung</string>
+    <string name="ui_0090">Noch nichts in diesem Mix</string>
     <string name="ui_0091">Es wurde noch nichts gespielt</string>
     <string name="ui_0092">JETZT SPIELEN</string>
     <string name="ui_0093">Aus</string>
@@ -133,7 +133,7 @@
     <string name="ui_0137">Songs in einem versteckten Ordner werden nicht in Ihrer Bibliothek angezeigt.</string>
     <string name="ui_0138">Die von Ihnen gespielten Songs werden hier angezeigt</string>
     <string name="ui_0139">Songs, Künstler, Alben, Playlists</string>
-    <string name="ui_0140">Stationen für Sie</string>
+    <string name="ui_0140">Stationen für dich</string>
     <string name="ui_0141">System</string>
     <string name="ui_0142">Systemstandard</string>
     <string name="ui_0143">Tippen Sie auf das Herz eines Liedes und es landet hier.</string>
@@ -150,9 +150,9 @@
     <string name="ui_0156">Sie können den Musikzugriff in den Android-Einstellungen › Apps › Nacre › Berechtigungen aktivieren.</string>
     <string name="ui_0157">Deine Likes und Wiedergaben</string>
     <string name="ui_0158">Dein Mix</string>
-    <string name="ui_0159">Dein meistgespieltes</string>
+    <string name="ui_0159">Deine meistgespielten</string>
     <string name="ui_0160">Deine Musik, offline</string>
-    <string name="ui_0161">Ihre Station</string>
+    <string name="ui_0161">Deine Station</string>
     <string name="ui_0162">Sicherung</string>
     <string name="ui_0163">Sichern und wiederherstellen</string>
     <string name="ui_0164">Sicherung wiederhergestellt.</string>
@@ -421,4 +421,11 @@
     <string name="ui_0389">Startverknüpfungen für Suche, Zufallswiedergabe und den Player.</string>
     <string name="ui_0390">Audioqualitätsabzeichen</string>
     <string name="ui_0391">FLAC, MP3 und Lossless unter dem Fortschrittsbalken anzeigen</string>
+    <string name="ui_0392">Zuletzt</string>
+    <string name="ui_0393">Likes</string>
+    <string name="ui_0394">Lieder, die du magst</string>
+    <string name="ui_0395">neueste zuerst</string>
+    <string name="ui_0396">meistgespielte zuerst</string>
+    <string name="ui_0397">Vergessene Favoriten</string>
+    <string name="ui_0398">Deine Gewohnheiten</string>
 </resources>

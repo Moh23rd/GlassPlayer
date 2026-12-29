@@ -35,7 +35,7 @@
     <string name="ui_0036">crear</string>
     <string name="ui_0037">Creado por ti</string>
     <string name="ui_0038">fundido cruzado</string>
-    <string name="ui_0039">Mezcla diaria</string>
+    <string name="ui_0039">Mix diario</string>
     <string name="ui_0040">Oscuro</string>
     <string name="ui_0041">Eliminar lista de reproducción</string>
     <string name="ui_0042">Edite la lista de reproducción inteligente para ampliar sus reglas.</string>
@@ -45,7 +45,7 @@
     <string name="ui_0046">Artistas favoritos</string>
     <string name="ui_0047">Encuentra tu música</string>
     <string name="ui_0049">sigue el telefono</string>
-    <string name="ui_0050">Selecciones nuevas todos los días</string>
+    <string name="ui_0050">Novedades cada día</string>
     <string name="ui_0051">Géneros</string>
     <string name="ui_0052">Ir al álbum</string>
     <string name="ui_0053">Ir al artista</string>
@@ -62,9 +62,9 @@
     <string name="ui_0064">Idioma</string>
     <string name="ui_0065">Biblioteca</string>
     <string name="ui_0066">Claro</string>
-    <string name="ui_0067">Me gusta canciones o reproduce algo de música y la mezcla se llena.</string>
-    <string name="ui_0069">Canciones que me gustan</string>
-    <string name="ui_0071">Estación que me gustó</string>
+    <string name="ui_0067">Marca canciones con Me gusta o reproduce música y el mix se llena.</string>
+    <string name="ui_0069">Tus me gusta</string>
+    <string name="ui_0071">Estación que te gusta</string>
     <string name="ui_0072">Estadísticas de escucha</string>
     <string name="ui_0073">Cargando letras…</string>
     <string name="ui_0074">Biblioteca Local</string>
@@ -83,7 +83,7 @@
     <string name="ui_0087">Ninguna canción coincide</string>
     <string name="ui_0088">Ninguna canción coincide con las reglas.</string>
     <string name="ui_0089">Aún no hay canciones</string>
-    <string name="ui_0090">Nada en esta mezcla todavía</string>
+    <string name="ui_0090">Nada en este mix todavía</string>
     <string name="ui_0091">Aún no se ha reproducido nada</string>
     <string name="ui_0092">REPRODUCIENDO AHORA</string>
     <string name="ui_0093">Apagado</string>
@@ -108,7 +108,7 @@
     <string name="ui_0112">Lista de reproducción no encontrada</string>
     <string name="ui_0113">Listas de reproducción</string>
     <string name="ui_0114">Morado</string>
-    <string name="ui_0115">cola</string>
+    <string name="ui_0115">Cola</string>
     <string name="ui_0116">Leyendo tu biblioteca...</string>
     <string name="ui_0117">Búsquedas recientes</string>
     <string name="ui_0118">Agregado recientemente</string>
@@ -133,7 +133,7 @@
     <string name="ui_0137">Las canciones en una carpeta oculta no se muestran en su biblioteca.</string>
     <string name="ui_0138">Las canciones que reproduces aparecen aquí.</string>
     <string name="ui_0139">Canciones, artistas, álbumes, listas de reproducción.</string>
-    <string name="ui_0140">Estaciones para ti</string>
+    <string name="ui_0140">Emisoras para ti</string>
     <string name="ui_0141">Sistema</string>
     <string name="ui_0142">Valor predeterminado del sistema</string>
     <string name="ui_0143">Toca el corazón de una canción y aterrizará aquí.</string>
@@ -149,10 +149,10 @@
     <string name="ui_0155">Mientras suena la música</string>
     <string name="ui_0156">Puedes activar el acceso a la música en Configuración de Android &gt; Aplicaciones &gt; Nacre &gt; Permisos.</string>
     <string name="ui_0157">Tus me gusta y reproducciones</string>
-    <string name="ui_0158">Tu mezcla</string>
+    <string name="ui_0158">Tu Mix</string>
     <string name="ui_0159">Lo más reproducido</string>
     <string name="ui_0160">Tu música, sin conexión</string>
-    <string name="ui_0161">Tu estación</string>
+    <string name="ui_0161">Tu emisora</string>
     <string name="ui_0162">Copia de seguridad</string>
     <string name="ui_0163">Copia de seguridad y restauración</string>
     <string name="ui_0164">Copia de seguridad restaurada.</string>
@@ -313,7 +313,7 @@
     <string name="ui_0321">Las canciones de artistas que te gustan que no has reproducido aparecen aquí.</string>
     <string name="ui_0322">Aún no hay recomendaciones</string>
     <string name="ui_0323">Reproduce y marca canciones como favoritas y tus selecciones personales se forman aquí.</string>
-    <string name="ui_0324">Crea las canciones principales, las reproducidas recientemente y tus mezclas personales</string>
+    <string name="ui_0324">Crea las canciones principales, las reproducidas recientemente y tus mixes personales</string>
     <string name="ui_0325">Tus estadísticas de escucha</string>
     <string name="ui_0326">Canciones principales, artistas y hábitos</string>
     <string name="ui_0327">Aún no hay historial de escucha</string>
@@ -421,4 +421,11 @@
     <string name="ui_0389">Atajos de inicio para Buscar, Reproducir todo al azar y el reproductor.</string>
     <string name="ui_0390">Insignia de calidad de audio</string>
     <string name="ui_0391">Mostrar FLAC, MP3 y Lossless debajo de la barra de progreso</string>
+    <string name="ui_0392">Recientes</string>
+    <string name="ui_0393">Me gusta</string>
+    <string name="ui_0394">Tus canciones favoritas</string>
+    <string name="ui_0395">más recientes primero</string>
+    <string name="ui_0396">más reproducidas primero</string>
+    <string name="ui_0397">Favoritos olvidados</string>
+    <string name="ui_0398">Tus hábitos</string>
 </resources>

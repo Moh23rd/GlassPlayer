@@ -35,7 +35,7 @@
     <string name="ui_0036">Opprett</string>
     <string name="ui_0037">Laget av deg</string>
     <string name="ui_0038">Crossfade</string>
-    <string name="ui_0039">Daglig blanding</string>
+    <string name="ui_0039">Daglig miks</string>
     <string name="ui_0040">Mørkt</string>
     <string name="ui_0041">Slett spilleliste</string>
     <string name="ui_0042">Rediger den smarte spillelisten for å utvide reglene.</string>
@@ -45,7 +45,7 @@
     <string name="ui_0046">Favoritt artister</string>
     <string name="ui_0047">Finn musikken din</string>
     <string name="ui_0049">Følg telefonen</string>
-    <string name="ui_0050">Ferske plukker hver dag</string>
+    <string name="ui_0050">Nye valg hver dag</string>
     <string name="ui_0051">Sjangere</string>
     <string name="ui_0052">Gå til album</string>
     <string name="ui_0053">Gå til artist</string>
@@ -62,9 +62,9 @@
     <string name="ui_0064">Språk</string>
     <string name="ui_0065">Bibliotek</string>
     <string name="ui_0066">Lys</string>
-    <string name="ui_0067">Lik sanger eller spill litt musikk og blandingen fylles opp.</string>
+    <string name="ui_0067">Lik sanger eller spill litt musikk og miksen fylles opp.</string>
     <string name="ui_0069">Likte sanger</string>
-    <string name="ui_0071">Likte Station</string>
+    <string name="ui_0071">Likte stasjon</string>
     <string name="ui_0072">Lyttestatistikk</string>
     <string name="ui_0073">Laster inn tekster …</string>
     <string name="ui_0074">Lokalbibliotek</string>
@@ -83,7 +83,7 @@
     <string name="ui_0087">Ingen sanger matcher</string>
     <string name="ui_0088">Ingen sanger samsvarer med reglene</string>
     <string name="ui_0089">Ingen sanger ennå</string>
-    <string name="ui_0090">Ingenting i denne blandingen ennå</string>
+    <string name="ui_0090">Ingenting i denne miksen ennå</string>
     <string name="ui_0091">Ingenting spilt ennå</string>
     <string name="ui_0092">SPILLER NÅ</string>
     <string name="ui_0093">Av</string>
@@ -149,7 +149,7 @@
     <string name="ui_0155">Mens musikken spilles</string>
     <string name="ui_0156">Du kan slå på musikktilgang i Android-innstillinger › Apper › Nacre › Tillatelser.</string>
     <string name="ui_0157">Dine liker og avspillinger</string>
-    <string name="ui_0158">Din blanding</string>
+    <string name="ui_0158">Din miks</string>
     <string name="ui_0159">Din mest spilte</string>
     <string name="ui_0160">Musikken din, offline</string>
     <string name="ui_0161">Din stasjon</string>
@@ -281,7 +281,7 @@
     <string name="ui_0289">Haptisk tilbakemelding</string>
     <string name="ui_0290">Myke pulser ved trykk og bevegelser</string>
     <string name="ui_0291">Tilbake til spilleren</string>
-    <string name="ui_0292">Ferske plukker hver dag, tilpasset smaken din</string>
+    <string name="ui_0292">Nye valg hver dag, tilpasset smaken din</string>
     <string name="ui_0293">Dine liker, avspillinger og gjentatte favoritter</string>
     <string name="ui_0294">På gjentakelse</string>
     <string name="ui_0295">Sangene du stadig spiller igjen</string>
@@ -289,14 +289,14 @@
     <string name="ui_0297">Sanger du har likt og ikke hørt på en stund</string>
     <string name="ui_0298">Likt for godt</string>
     <string name="ui_0299">Sanger du fullfører igjen og igjen</string>
-    <string name="ui_0300">Ferske plukker</string>
+    <string name="ui_0300">Nye valg</string>
     <string name="ui_0301">Sanger fra artister du liker som du ikke har spilt</string>
     <string name="ui_0302">Anbefalt for deg</string>
     <string name="ui_0303">Valgt ut fra lyttevanene dine</string>
     <string name="ui_0304">På gjentakelse i det siste</string>
     <string name="ui_0305">Tilbake i rotasjonen din</string>
     <string name="ui_0306">En du liker</string>
-    <string name="ui_0307">Fersk plukk til deg</string>
+    <string name="ui_0307">Nytt valg for deg</string>
     <string name="ui_0308">Spilt igjen og igjen</string>
     <string name="ui_0309">Likt, men ikke hørt på en stund</string>
     <string name="ui_0310">Fullført igjen og igjen</string>
@@ -309,11 +309,11 @@
     <string name="ui_0317">Sanger du har likt og ikke hørt på en stund, vises her.</string>
     <string name="ui_0318">Ingenting likt for godt ennå</string>
     <string name="ui_0319">Fullfør sanger igjen og igjen, og de vises her.</string>
-    <string name="ui_0320">Ingen ferske plukker ennå</string>
+    <string name="ui_0320">Ingen nye valg ennå</string>
     <string name="ui_0321">Sanger fra artister du liker som du ikke har spilt, vises her.</string>
     <string name="ui_0322">Ingen anbefalinger ennå</string>
-    <string name="ui_0323">Spill og lik sanger, og de personlige plukkene dine bygger seg opp her.</string>
-    <string name="ui_0324">Bygger toppsanger, nylig spilt og dine personlige blandinger</string>
+    <string name="ui_0323">Spill og lik sanger, og de personlige valgene dine bygger seg opp her.</string>
+    <string name="ui_0324">Bygger toppsanger, nylig spilt og dine personlige mikser</string>
     <string name="ui_0325">Din lyttestatistikk</string>
     <string name="ui_0326">Toppsanger, artister og vaner</string>
     <string name="ui_0327">Ingen lyttehistorikk ennå</string>
@@ -421,4 +421,11 @@
     <string name="ui_0389">Startskjermsnarveier for Søk, Tilfeldig alle og spilleren.</string>
     <string name="ui_0390">Merke for lydkvalitet</string>
     <string name="ui_0391">Vis FLAC, MP3 og Lossless under framdriftslinjen</string>
+    <string name="ui_0392">Nylige</string>
+    <string name="ui_0393">Likte</string>
+    <string name="ui_0394">Sangene du liker</string>
+    <string name="ui_0395">nyeste først</string>
+    <string name="ui_0396">mest spilte først</string>
+    <string name="ui_0397">Glemte favoritter</string>
+    <string name="ui_0398">Vanene dine</string>
 </resources>

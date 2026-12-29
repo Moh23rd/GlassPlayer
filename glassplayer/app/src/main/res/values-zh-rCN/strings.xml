@@ -35,7 +35,7 @@
     <string name="ui_0036">创建</string>
     <string name="ui_0037">由您创建</string>
     <string name="ui_0038">交叉淡入淡出</string>
-    <string name="ui_0039">每日组合</string>
+    <string name="ui_0039">每日 Mix</string>
     <string name="ui_0040">深色</string>
     <string name="ui_0041">删除播放列表</string>
     <string name="ui_0042">编辑智能播放列表以扩大其规则。</string>
@@ -45,7 +45,7 @@
     <string name="ui_0046">最喜欢的艺术家</string>
     <string name="ui_0047">找到你的音乐</string>
     <string name="ui_0049">关注电话</string>
-    <string name="ui_0050">每天新鲜精选</string>
+    <string name="ui_0050">每天新精选</string>
     <string name="ui_0051">流派</string>
     <string name="ui_0052">前往相册</string>
     <string name="ui_0053">前往艺术家</string>
@@ -62,10 +62,10 @@
     <string name="ui_0064">语言</string>
     <string name="ui_0065">图书馆</string>
     <string name="ui_0066">浅色</string>
-    <string name="ui_0067">喜欢歌曲或播放一些音乐，混音就会填满。</string>
+    <string name="ui_0067">喜欢歌曲或播放一些音乐，Mix 就会填满。</string>
     <string name="ui_0069">喜欢的歌曲</string>
-    <string name="ui_0071">喜欢的车站</string>
-    <string name="ui_0072">听力统计</string>
+    <string name="ui_0071">喜欢的电台</string>
+    <string name="ui_0072">收听统计</string>
     <string name="ui_0073">正在加载歌词...</string>
     <string name="ui_0074">当地图书馆</string>
     <string name="ui_0075">在此手机上查找音频文件。</string>
@@ -83,7 +83,7 @@
     <string name="ui_0087">没有匹配的歌曲</string>
     <string name="ui_0088">没有歌曲符合规则</string>
     <string name="ui_0089">还没有歌曲</string>
-    <string name="ui_0090">此组合中还没有任何内容</string>
+    <string name="ui_0090">此 Mix 中还没有任何内容</string>
     <string name="ui_0091">还没有播放任何内容</string>
     <string name="ui_0092">正在播放</string>
     <string name="ui_0093">关闭</string>
@@ -133,7 +133,7 @@
     <string name="ui_0137">隐藏文件夹中的歌曲不会显示在您的资料库中。</string>
     <string name="ui_0138">您播放的歌曲会显示在这里</string>
     <string name="ui_0139">歌曲、艺术家、专辑、播放列表</string>
-    <string name="ui_0140">为您服务的车站</string>
+    <string name="ui_0140">为你推荐的电台</string>
     <string name="ui_0141">系统</string>
     <string name="ui_0142">系统默认</string>
     <string name="ui_0143">点击歌曲上的心，它就会降落在这里。</string>
@@ -149,10 +149,10 @@
     <string name="ui_0155">当音乐响起时</string>
     <string name="ui_0156">您可以在 Android 设置 › 应用程序 › Nacre › 权限中打开音乐访问权限。</string>
     <string name="ui_0157">你的喜欢和播放记录</string>
-    <string name="ui_0158">你的组合</string>
+    <string name="ui_0158">你的 Mix</string>
     <string name="ui_0159">你最常播放的</string>
     <string name="ui_0160">你的音乐，离线</string>
-    <string name="ui_0161">你的车站</string>
+    <string name="ui_0161">你的电台</string>
     <string name="ui_0162">备份</string>
     <string name="ui_0163">备份与恢复</string>
     <string name="ui_0164">备份已恢复。</string>
@@ -281,7 +281,7 @@
     <string name="ui_0289">触感反馈</string>
     <string name="ui_0290">轻触和手势的柔和振动</string>
     <string name="ui_0291">返回播放器</string>
-    <string name="ui_0292">每天新鲜精选，合你口味</string>
+    <string name="ui_0292">每天新精选，贴合你的口味</string>
     <string name="ui_0293">你的喜欢、播放和常听曲目</string>
     <string name="ui_0294">反复播放</string>
     <string name="ui_0295">你一遍又一遍播放的歌曲</string>
@@ -289,14 +289,14 @@
     <string name="ui_0297">你喜爱且有一阵子没听的歌曲</string>
     <string name="ui_0298">百听不厌</string>
     <string name="ui_0299">你反复听完的歌曲</string>
-    <string name="ui_0300">新鲜精选</string>
+    <string name="ui_0300">新精选</string>
     <string name="ui_0301">你喜欢的艺人中你还没播放过的歌曲</string>
     <string name="ui_0302">为你推荐</string>
     <string name="ui_0303">根据你的收听习惯挑选</string>
     <string name="ui_0304">最近常循环</string>
     <string name="ui_0305">再次回到你的循环</string>
     <string name="ui_0306">你喜爱的歌曲</string>
-    <string name="ui_0307">为你新鲜精选</string>
+    <string name="ui_0307">为你新选</string>
     <string name="ui_0308">一遍又一遍地播放</string>
     <string name="ui_0309">喜爱，但有一阵没听</string>
     <string name="ui_0310">反复听完</string>
@@ -309,11 +309,11 @@
     <string name="ui_0317">你喜爱且有一阵没听的歌曲会出现在这里。</string>
     <string name="ui_0318">还没有百听不厌的歌曲</string>
     <string name="ui_0319">反复把歌听完，它们就会出现在这里。</string>
-    <string name="ui_0320">还没有新鲜精选</string>
+    <string name="ui_0320">还没有新精选</string>
     <string name="ui_0321">你喜欢的艺人中你还没播放过的歌曲会出现在这里。</string>
     <string name="ui_0322">还没有推荐</string>
     <string name="ui_0323">播放并喜欢歌曲，你的专属精选会在这里积累。</string>
-    <string name="ui_0324">生成热门歌曲、最近播放和你的个人组合</string>
+    <string name="ui_0324">生成热门歌曲、最近播放和你的个人 Mix</string>
     <string name="ui_0325">你的收听统计</string>
     <string name="ui_0326">热门歌曲、艺人和习惯</string>
     <string name="ui_0327">还没有收听记录</string>
@@ -421,4 +421,11 @@
     <string name="ui_0389">搜索、全部随机播放和播放器的主屏幕快捷方式。</string>
     <string name="ui_0390">音频质量徽章</string>
     <string name="ui_0391">在进度条下方显示 FLAC、MP3 和 Lossless</string>
+    <string name="ui_0392">最近</string>
+    <string name="ui_0393">喜欢</string>
+    <string name="ui_0394">你喜欢的歌曲</string>
+    <string name="ui_0395">最新在前</string>
+    <string name="ui_0396">播放最多在前</string>
+    <string name="ui_0397">被遗忘的收藏</string>
+    <string name="ui_0398">你的习惯</string>
 </resources>

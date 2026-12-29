@@ -34,8 +34,8 @@
     <string name="ui_0035">Temizle</string>
     <string name="ui_0036">Oluştur</string>
     <string name="ui_0037">Sizin tarafınızdan oluşturuldu</string>
-    <string name="ui_0038">Çapraz solma</string>
-    <string name="ui_0039">Günlük Karışım</string>
+    <string name="ui_0038">Çapraz geçiş</string>
+    <string name="ui_0039">Günlük Mix</string>
     <string name="ui_0040">Koyu</string>
     <string name="ui_0041">Çalma listesini sil</string>
     <string name="ui_0042">Kurallarını genişletmek için akıllı çalma listesini düzenleyin.</string>
@@ -45,7 +45,7 @@
     <string name="ui_0046">Favori Sanatçılar</string>
     <string name="ui_0047">Müziğinizi bulun</string>
     <string name="ui_0049">Telefonu takip et</string>
-    <string name="ui_0050">Her gün taze seçmeler</string>
+    <string name="ui_0050">Her gün yeni seçmeler</string>
     <string name="ui_0051">Türler</string>
     <string name="ui_0052">Albüme git</string>
     <string name="ui_0053">Sanatçıya git</string>
@@ -62,7 +62,7 @@
     <string name="ui_0064">Dil</string>
     <string name="ui_0065">Kütüphane</string>
     <string name="ui_0066">Açık</string>
-    <string name="ui_0067">Şarkıları beğenin veya biraz müzik çalın ve karışım dolsun.</string>
+    <string name="ui_0067">Şarkıları beğenin veya biraz müzik çalın ve mix dolsun.</string>
     <string name="ui_0069">Beğenilen Şarkılar</string>
     <string name="ui_0071">Beğenilen İstasyon</string>
     <string name="ui_0072">Dinleme istatistikleri</string>
@@ -83,7 +83,7 @@
     <string name="ui_0087">Hiçbir şarkı eşleşmiyor</string>
     <string name="ui_0088">Hiçbir şarkı kurallara uymuyor</string>
     <string name="ui_0089">Henüz şarkı yok</string>
-    <string name="ui_0090">Bu karışımda henüz hiçbir şey yok</string>
+    <string name="ui_0090">Bu mix\'te henüz hiçbir şey yok</string>
     <string name="ui_0091">Henüz hiçbir şey çalınmadı</string>
     <string name="ui_0092">ŞİMDİ ÇALIYOR</string>
     <string name="ui_0093">Kapalı</string>
@@ -149,7 +149,7 @@
     <string name="ui_0155">Müzik çalarken</string>
     <string name="ui_0156">Müzik erişimini Android Ayarlar › Uygulamalar › Nacre › İzinler bölümünden açabilirsiniz.</string>
     <string name="ui_0157">Beğenileriniz ve dinlemeleriniz</string>
-    <string name="ui_0158">Karışımınız</string>
+    <string name="ui_0158">Mix\'iniz</string>
     <string name="ui_0159">En çok çaldıklarınız</string>
     <string name="ui_0160">Müziğiniz çevrimdışı</string>
     <string name="ui_0161">İstasyonunuz</string>
@@ -268,7 +268,7 @@
     <string name="ui_0276">Oynatıcıyı aç</string>
     <string name="ui_0277">Oynatıcıyı kapat</string>
     <string name="ui_0278">Ritim titreşimi</string>
-    <string name="ui_0279">Müzikle birlikte titret</string>
+    <string name="ui_0279">Müzikle titreşim</string>
     <string name="ui_0280">Bu telefonda desteklenmiyor</string>
     <string name="ui_0281">Çalma konumu</string>
     <string name="ui_0282">Ses düzeyi</string>
@@ -281,7 +281,7 @@
     <string name="ui_0289">Dokunsal geri bildirim</string>
     <string name="ui_0290">Dokunma ve hareketlerde hafif titreşim</string>
     <string name="ui_0291">Oynatıcıya dön</string>
-    <string name="ui_0292">Her gün taze seçmeler, damak zevkinize göre</string>
+    <string name="ui_0292">Her gün yeni seçmeler, tam size göre</string>
     <string name="ui_0293">Beğenileriniz, dinlemeleriniz ve tekrar favorileriniz</string>
     <string name="ui_0294">Tekrar Tekrar</string>
     <string name="ui_0295">Tekrar tekrar çaldığınız şarkılar</string>
@@ -289,14 +289,14 @@
     <string name="ui_0297">Sevdiğiniz ve uzun süredir dinlemediğiniz şarkılar</string>
     <string name="ui_0298">Kalıcı Favoriler</string>
     <string name="ui_0299">Baştan sona tekrar tekrar dinlediğiniz şarkılar</string>
-    <string name="ui_0300">Taze Seçmeler</string>
+    <string name="ui_0300">Yeni Seçmeler</string>
     <string name="ui_0301">Beğendiğiniz sanatçıların henüz çalmadığınız şarkıları</string>
     <string name="ui_0302">Sizin İçin Önerilenler</string>
     <string name="ui_0303">Dinleme alışkanlıklarınızdan seçildi</string>
     <string name="ui_0304">Son zamanlarda tekrarda</string>
     <string name="ui_0305">Yeniden listenizde</string>
     <string name="ui_0306">Sevdiğiniz bir şarkı</string>
-    <string name="ui_0307">Sizin için taze bir seçme</string>
+    <string name="ui_0307">Sizin için yeni bir seçme</string>
     <string name="ui_0308">Tekrar tekrar çalınan</string>
     <string name="ui_0309">Sevilen, uzun süredir dinlenmeyen</string>
     <string name="ui_0310">Tekrar tekrar bitirilen</string>
@@ -309,11 +309,11 @@
     <string name="ui_0317">Sevdiğiniz ve uzun süredir dinlemediğiniz şarkılar burada görünür.</string>
     <string name="ui_0318">Henüz kalıcı favoriniz yok</string>
     <string name="ui_0319">Şarkıları baştan sona tekrar tekrar dinleyin, burada görünsünler.</string>
-    <string name="ui_0320">Henüz taze seçme yok</string>
+    <string name="ui_0320">Henüz yeni seçme yok</string>
     <string name="ui_0321">Beğendiğiniz sanatçıların henüz çalmadığınız şarkıları burada görünür.</string>
     <string name="ui_0322">Henüz öneri yok</string>
     <string name="ui_0323">Şarkı çalın ve beğenin, kişisel seçmeleriniz burada birikir.</string>
-    <string name="ui_0324">En Popüler Şarkıları, Son Çalınanları ve kişisel karışımlarınızı oluşturur</string>
+    <string name="ui_0324">En Popüler Şarkıları, Son Çalınanları ve kişisel mix\'lerinizi oluşturur</string>
     <string name="ui_0325">Dinleme istatistikleriniz</string>
     <string name="ui_0326">En popüler şarkılar, sanatçılar ve alışkanlıklar</string>
     <string name="ui_0327">Henüz dinleme geçmişi yok</string>
@@ -421,4 +421,11 @@
     <string name="ui_0389">Arama, Tümünü karıştır ve çalar için ana ekran kısayolları.</string>
     <string name="ui_0390">Ses kalitesi rozeti</string>
     <string name="ui_0391">FLAC, MP3 ve Lossless\'ı ilerleme çubuğunun altında göster</string>
+    <string name="ui_0392">Son</string>
+    <string name="ui_0393">Beğenilen</string>
+    <string name="ui_0394">Beğendiğiniz şarkılar</string>
+    <string name="ui_0395">en yeni önce</string>
+    <string name="ui_0396">en çok çalınan önce</string>
+    <string name="ui_0397">Unutulan Favoriler</string>
+    <string name="ui_0398">Alışkanlıklarınız</string>
 </resources>

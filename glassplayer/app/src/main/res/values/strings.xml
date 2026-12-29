@@ -432,5 +432,12 @@
     <string name="ui_0389">Launcher shortcuts for Search, Shuffle all and the player.</string>
     <string name="ui_0390">Audio quality badge</string>
     <string name="ui_0391">Show FLAC, MP3 and Lossless under the progress bar</string>
+    <string name="ui_0392">Recent</string>
+    <string name="ui_0393">Liked</string>
+    <string name="ui_0394">Your liked tracks</string>
+    <string name="ui_0395">most recent first</string>
+    <string name="ui_0396">most played first</string>
+    <string name="ui_0397">Forgotten Favourites</string>
+    <string name="ui_0398">Your habits</string>
     <!-- ui text end -->
 </resources>

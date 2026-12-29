@@ -45,7 +45,7 @@
     <string name="ui_0046">الفنانين المفضلين</string>
     <string name="ui_0047">ابحث عن الموسيقى الخاصة بك</string>
     <string name="ui_0049">اتبع الهاتف</string>
-    <string name="ui_0050">اللقطات الطازجة كل يوم</string>
+    <string name="ui_0050">اختيارات جديدة كل يوم</string>
     <string name="ui_0051">الأنواع</string>
     <string name="ui_0052">انتقل إلى الألبوم</string>
     <string name="ui_0053">انتقل إلى الفنان</string>
@@ -63,7 +63,7 @@
     <string name="ui_0065">مكتبة</string>
     <string name="ui_0066">فاتح</string>
     <string name="ui_0067">مثل الأغاني أو تشغيل بعض الموسيقى ويمتلئ المزيج.</string>
-    <string name="ui_0069">اغاني اعجبتني</string>
+    <string name="ui_0069">أغاني أعجبتني</string>
     <string name="ui_0071">محطة أعجبتني</string>
     <string name="ui_0072">إحصائيات الاستماع</string>
     <string name="ui_0073">جارٍ تحميل كلمات الأغاني...</string>
@@ -140,7 +140,7 @@
     <string name="ui_0144">أزرق مخضر</string>
     <string name="ui_0145">المظهر</string>
     <string name="ui_0146">هذا الهاتف</string>
-    <string name="ui_0147">أفضل اللقطات</string>
+    <string name="ui_0147">أفضل الاختيارات</string>
     <string name="ui_0148">أفضل الأغاني</string>
     <string name="ui_0149">حاول بحثًا آخر في هذا الألبوم.</string>
     <string name="ui_0150">حاول إجراء بحث آخر في قائمة التشغيل هذه.</string>
@@ -281,7 +281,7 @@
     <string name="ui_0289">اهتزاز اللمس</string>
     <string name="ui_0290">نبضات خفيفة عند اللمس والتحريك</string>
     <string name="ui_0291">العودة إلى المشغل</string>
-    <string name="ui_0292">لقطات طازجة كل يوم، مضبوطة على ذوقك</string>
+    <string name="ui_0292">اختيارات جديدة كل يوم، مضبوطة على ذوقك</string>
     <string name="ui_0293">إعجاباتك وتشغيلاتك ومفضلاتك المتكررة</string>
     <string name="ui_0294">قيد التكرار</string>
     <string name="ui_0295">الأغاني التي تعيد تشغيلها مرارًا</string>
@@ -289,14 +289,14 @@
     <string name="ui_0297">أغانٍ أحببتها ولم تسمعها منذ فترة</string>
     <string name="ui_0298">محبوبة إلى الأبد</string>
     <string name="ui_0299">أغانٍ تكملها حتى النهاية مرارًا وتكرارًا</string>
-    <string name="ui_0300">لقطات طازجة</string>
+    <string name="ui_0300">اختيارات جديدة</string>
     <string name="ui_0301">أغانٍ لفنانين تحبهم ولم تشغلها بعد</string>
     <string name="ui_0302">مقترحة لك</string>
     <string name="ui_0303">مختارة من عادات الاستماع لديك</string>
     <string name="ui_0304">تُعاد كثيرًا مؤخرًا</string>
     <string name="ui_0305">عودة إلى استماعك</string>
     <string name="ui_0306">أغنية تحبها</string>
-    <string name="ui_0307">اختيار طازج لك</string>
+    <string name="ui_0307">اختيار جديد لك</string>
     <string name="ui_0308">تُشغَّل مرارًا</string>
     <string name="ui_0309">محبوبة، لم تُسمع منذ فترة</string>
     <string name="ui_0310">تُكملها مرارًا</string>
@@ -309,7 +309,7 @@
     <string name="ui_0317">تظهر هنا الأغاني التي أحببتها ولم تسمعها منذ فترة.</string>
     <string name="ui_0318">لا شيء محبوب إلى الأبد بعد</string>
     <string name="ui_0319">أكمل الأغاني مرارًا وستظهر هنا.</string>
-    <string name="ui_0320">لا توجد لقطات طازجة بعد</string>
+    <string name="ui_0320">لا توجد اختيارات جديدة بعد</string>
     <string name="ui_0321">تظهر هنا الأغاني لفنانين تحبهم ولم تشغلها بعد.</string>
     <string name="ui_0322">لا توجد اقتراحات بعد</string>
     <string name="ui_0323">شغّل الأغاني وأعجب بها وستُبنى اختياراتك الشخصية هنا.</string>
@@ -421,4 +421,11 @@
     <string name="ui_0389">اختصارات على الشاشة الرئيسية للبحث والتشغيل العشوائي والمشغّل.</string>
     <string name="ui_0390">شارة جودة الصوت</string>
     <string name="ui_0391">إظهار FLAC وMP3 وLossless أسفل شريط التقدم</string>
+    <string name="ui_0392">الأخيرة</string>
+    <string name="ui_0393">أعجبتني</string>
+    <string name="ui_0394">الأغاني التي أعجبتك</string>
+    <string name="ui_0395">الأحدث أولًا</string>
+    <string name="ui_0396">الأكثر تشغيلًا أولًا</string>
+    <string name="ui_0397">المفضلة المنسية</string>
+    <string name="ui_0398">عاداتك</string>
 </resources>

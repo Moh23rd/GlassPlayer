@@ -45,7 +45,7 @@
     <string name="ui_0046">좋아하는 아티스트</string>
     <string name="ui_0047">당신의 음악을 찾아보세요</string>
     <string name="ui_0049">전화를 따라가세요</string>
-    <string name="ui_0050">매일 신선한 선택</string>
+    <string name="ui_0050">매일 새로운 선택</string>
     <string name="ui_0051">장르</string>
     <string name="ui_0052">앨범으로 이동</string>
     <string name="ui_0053">아티스트로 이동</string>
@@ -64,7 +64,7 @@
     <string name="ui_0066">라이트</string>
     <string name="ui_0067">노래에 좋아요를 누르거나 음악을 재생하면 믹스가 채워집니다.</string>
     <string name="ui_0069">좋아요를 누른 노래</string>
-    <string name="ui_0071">좋아요를 누른 방송국</string>
+    <string name="ui_0071">좋아요를 누른 스테이션</string>
     <string name="ui_0072">청취 통계</string>
     <string name="ui_0073">가사 로드 중…</string>
     <string name="ui_0074">지역 도서관</string>
@@ -133,14 +133,14 @@
     <string name="ui_0137">숨겨진 폴더에 있는 노래는 라이브러리에 표시되지 않습니다.</string>
     <string name="ui_0138">내가 재생하는 노래가 여기에 표시됩니다.</string>
     <string name="ui_0139">노래, 아티스트, 앨범, 재생 목록</string>
-    <string name="ui_0140">당신을 위한 방송국</string>
+    <string name="ui_0140">나를 위한 스테이션</string>
     <string name="ui_0141">시스템</string>
     <string name="ui_0142">시스템 기본값</string>
     <string name="ui_0143">노래에 하트를 탭하면 여기에 도착합니다.</string>
     <string name="ui_0144">청록색</string>
     <string name="ui_0145">테마</string>
     <string name="ui_0146">이 전화</string>
-    <string name="ui_0147">최고 추천 상품</string>
+    <string name="ui_0147">추천 픽</string>
     <string name="ui_0148">인기곡</string>
     <string name="ui_0149">이 앨범에서 다른 검색을 시도해 보세요.</string>
     <string name="ui_0150">이 재생목록에서 다른 검색을 시도해 보세요.</string>
@@ -152,7 +152,7 @@
     <string name="ui_0158">당신의 믹스</string>
     <string name="ui_0159">가장 많이 재생한 곡</string>
     <string name="ui_0160">오프라인으로 음악을 감상하세요</string>
-    <string name="ui_0161">귀하의 스테이션</string>
+    <string name="ui_0161">내 스테이션</string>
     <string name="ui_0162">백업</string>
     <string name="ui_0163">백업 및 복원</string>
     <string name="ui_0164">백업을 복원했습니다.</string>
@@ -281,7 +281,7 @@
     <string name="ui_0289">햅틱 피드백</string>
     <string name="ui_0290">탭과 제스처에 부드러운 진동</string>
     <string name="ui_0291">플레이어로 돌아가기</string>
-    <string name="ui_0292">매일 신선한 선택, 취향에 맞게</string>
+    <string name="ui_0292">매일 새로운 선택, 취향에 맞춰</string>
     <string name="ui_0293">좋아요, 재생 기록, 반복해서 들은 곡</string>
     <string name="ui_0294">반복 재생</string>
     <string name="ui_0295">계속 다시 듣는 노래</string>
@@ -289,14 +289,14 @@
     <string name="ui_0297">좋아했지만 한동안 듣지 않은 노래</string>
     <string name="ui_0298">계속 좋아하는 곡</string>
     <string name="ui_0299">끝까지 여러 번 듣는 노래</string>
-    <string name="ui_0300">신선한 선택</string>
+    <string name="ui_0300">새로운 선택</string>
     <string name="ui_0301">좋아하는 아티스트의 곡 중 아직 재생하지 않은 곡</string>
     <string name="ui_0302">당신을 위한 추천</string>
     <string name="ui_0303">청취 습관을 바탕으로 고른 곡</string>
     <string name="ui_0304">요즘 반복해서 듣는 곡</string>
     <string name="ui_0305">다시 듣기 시작한 곡</string>
     <string name="ui_0306">좋아하는 곡</string>
-    <string name="ui_0307">당신을 위한 신선한 선택</string>
+    <string name="ui_0307">새로운 선택</string>
     <string name="ui_0308">여러 번 재생한 곡</string>
     <string name="ui_0309">좋아하지만 한동안 듣지 않은 곡</string>
     <string name="ui_0310">여러 번 끝까지 들은 곡</string>
@@ -309,7 +309,7 @@
     <string name="ui_0317">좋아했지만 한동안 듣지 않은 노래가 여기에 표시됩니다.</string>
     <string name="ui_0318">아직 계속 좋아하는 곡이 없습니다</string>
     <string name="ui_0319">노래를 여러 번 끝까지 들으면 여기에 표시됩니다.</string>
-    <string name="ui_0320">아직 신선한 선택이 없습니다</string>
+    <string name="ui_0320">아직 새로운 선택이 없습니다</string>
     <string name="ui_0321">좋아하는 아티스트의 곡 중 아직 재생하지 않은 곡이 여기에 표시됩니다.</string>
     <string name="ui_0322">아직 추천이 없습니다</string>
     <string name="ui_0323">노래를 재생하고 좋아요를 누르면 나만의 선택이 여기에 쌓입니다.</string>
@@ -421,4 +421,11 @@
     <string name="ui_0389">검색, 전체 무작위 재생, 플레이어를 위한 홈 화면 바로가기.</string>
     <string name="ui_0390">오디오 품질 배지</string>
     <string name="ui_0391">진행 표시줄 아래에 FLAC, MP3 및 Lossless 표시</string>
+    <string name="ui_0392">최근</string>
+    <string name="ui_0393">좋아요</string>
+    <string name="ui_0394">좋아요를 누른 노래</string>
+    <string name="ui_0395">최신순</string>
+    <string name="ui_0396">많이 재생한 순</string>
+    <string name="ui_0397">잊힌 즐겨찾기</string>
+    <string name="ui_0398">내 습관</string>
 </resources>

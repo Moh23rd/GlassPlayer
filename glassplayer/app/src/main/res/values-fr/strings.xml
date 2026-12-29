@@ -35,7 +35,7 @@
     <string name="ui_0036">Créer</string>
     <string name="ui_0037">Créé par vous</string>
     <string name="ui_0038">Fondu enchaîné</string>
-    <string name="ui_0039">Mélange quotidien</string>
+    <string name="ui_0039">Mix quotidien</string>
     <string name="ui_0040">Sombre</string>
     <string name="ui_0041">Supprimer la liste de lecture</string>
     <string name="ui_0042">Modifiez la playlist intelligente pour élargir ses règles.</string>
@@ -45,7 +45,7 @@
     <string name="ui_0046">Artistes préférés</string>
     <string name="ui_0047">Trouvez votre musique</string>
     <string name="ui_0049">Suivez le téléphone</string>
-    <string name="ui_0050">Des choix frais chaque jour</string>
+    <string name="ui_0050">Nouveautés chaque jour</string>
     <string name="ui_0051">Genre</string>
     <string name="ui_0052">Aller à l\'album</string>
     <string name="ui_0053">Aller à l\'artiste</string>
@@ -62,9 +62,9 @@
     <string name="ui_0064">Langue</string>
     <string name="ui_0065">Bibliothèque</string>
     <string name="ui_0066">Clair</string>
-    <string name="ui_0067">Aimez des chansons ou écoutez de la musique et le mix se remplit.</string>
-    <string name="ui_0069">Chansons aimées</string>
-    <string name="ui_0071">Station aimée</string>
+    <string name="ui_0067">Mettez un cœur à vos titres ou écoutez de la musique et le mix se remplit.</string>
+    <string name="ui_0069">Titres aimés</string>
+    <string name="ui_0071">Station que vous aimez</string>
     <string name="ui_0072">Statistiques d\'écoute</string>
     <string name="ui_0073">Chargement des paroles…</string>
     <string name="ui_0074">Bibliothèque locale</string>
@@ -149,10 +149,10 @@
     <string name="ui_0155">Pendant la lecture de musique</string>
     <string name="ui_0156">Vous pouvez activer l\'accès à la musique dans Paramètres Android &gt; Applications &gt; Nacre &gt; Autorisations.</string>
     <string name="ui_0157">Vos likes et écoutes</string>
-    <string name="ui_0158">Votre mélange</string>
+    <string name="ui_0158">Votre Mix</string>
     <string name="ui_0159">Vos plus écoutées</string>
     <string name="ui_0160">Votre musique, hors ligne</string>
-    <string name="ui_0161">Votre gare</string>
+    <string name="ui_0161">Votre station</string>
     <string name="ui_0162">Sauvegarde</string>
     <string name="ui_0163">Sauvegarde et restauration</string>
     <string name="ui_0164">Sauvegarde restaurée.</string>
@@ -281,7 +281,7 @@
     <string name="ui_0289">Retour haptique</string>
     <string name="ui_0290">Légères vibrations au toucher et aux gestes</string>
     <string name="ui_0291">Retour au lecteur</string>
-    <string name="ui_0292">Des choix frais chaque jour, adaptés à vos goûts</string>
+    <string name="ui_0292">De nouveaux choix chaque jour, adaptés à vos goûts</string>
     <string name="ui_0293">Vos likes, écoutes et favoris répétés</string>
     <string name="ui_0294">En boucle</string>
     <string name="ui_0295">Les chansons que vous écoutez encore et encore</string>
@@ -289,14 +289,14 @@
     <string name="ui_0297">Des chansons que vous avez aimées et que vous n\'avez pas écoutées depuis un moment</string>
     <string name="ui_0298">Aimées pour toujours</string>
     <string name="ui_0299">Les chansons que vous finissez encore et encore</string>
-    <string name="ui_0300">Choix frais</string>
+    <string name="ui_0300">Nouveautés</string>
     <string name="ui_0301">Des chansons d\'artistes que vous aimez et que vous n\'avez pas encore écoutées</string>
     <string name="ui_0302">Recommandé pour vous</string>
     <string name="ui_0303">Choisi d\'après vos habitudes d\'écoute</string>
     <string name="ui_0304">En boucle ces derniers temps</string>
     <string name="ui_0305">De retour dans votre rotation</string>
     <string name="ui_0306">Une que vous aimez</string>
-    <string name="ui_0307">Choix frais pour vous</string>
+    <string name="ui_0307">Nouveau choix pour vous</string>
     <string name="ui_0308">Écoutées encore et encore</string>
     <string name="ui_0309">Aimées, plus écoutées depuis un moment</string>
     <string name="ui_0310">Finies encore et encore</string>
@@ -309,11 +309,11 @@
     <string name="ui_0317">Les chansons que vous avez aimées et que vous n\'avez pas écoutées depuis un moment apparaissent ici.</string>
     <string name="ui_0318">Aucune chanson aimée à jamais pour l\'instant</string>
     <string name="ui_0319">Finissez des chansons encore et encore et elles apparaissent ici.</string>
-    <string name="ui_0320">Pas encore de choix frais</string>
+    <string name="ui_0320">Aucun nouveau choix pour l\'instant</string>
     <string name="ui_0321">Les chansons d\'artistes que vous aimez et que vous n\'avez pas écoutées apparaissent ici.</string>
     <string name="ui_0322">Pas encore de recommandations</string>
     <string name="ui_0323">Écoutez et aimez des chansons et vos choix personnels se construisent ici.</string>
-    <string name="ui_0324">Construit les meilleures chansons, les écoutes récentes et vos mélanges personnels</string>
+    <string name="ui_0324">Construit les meilleures chansons, les écoutes récentes et vos mixes personnels</string>
     <string name="ui_0325">Vos statistiques d\'écoute</string>
     <string name="ui_0326">Meilleures chansons, artistes et habitudes</string>
     <string name="ui_0327">Pas encore d\'historique d\'écoute</string>
@@ -421,4 +421,11 @@
     <string name="ui_0389">Des raccourcis d\'accueil pour Rechercher, Tout lire en aléatoire et le lecteur.</string>
     <string name="ui_0390">Badge de qualité audio</string>
     <string name="ui_0391">Afficher FLAC, MP3 et Lossless sous la barre de progression</string>
+    <string name="ui_0392">Récents</string>
+    <string name="ui_0393">Aimés</string>
+    <string name="ui_0394">Vos titres aimés</string>
+    <string name="ui_0395">les plus récents d\'abord</string>
+    <string name="ui_0396">les plus écoutées d\'abord</string>
+    <string name="ui_0397">Favoris oubliés</string>
+    <string name="ui_0398">Vos habitudes</string>
 </resources>

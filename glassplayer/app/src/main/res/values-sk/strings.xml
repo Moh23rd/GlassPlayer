@@ -40,12 +40,12 @@
     <string name="ui_0041">Odstrániť zoznam skladieb</string>
     <string name="ui_0042">Upravte inteligentný zoznam skladieb a rozšírte jeho pravidlá.</string>
     <string name="ui_0043">Koniec aktuálnej skladby</string>
-    <string name="ui_0044">Preskúmajte</string>
+    <string name="ui_0044">Objavovať</string>
     <string name="ui_0045">Pred pozastavením časovača znížte hlasitosť</string>
     <string name="ui_0046">Obľúbení umelci</string>
     <string name="ui_0047">Nájdite svoju hudbu</string>
     <string name="ui_0049">Sledujte telefón</string>
-    <string name="ui_0050">Čerstvé výbery každý deň</string>
+    <string name="ui_0050">Nové výbery každý deň</string>
     <string name="ui_0051">Žánre</string>
     <string name="ui_0052">Prejdite do albumu</string>
     <string name="ui_0053">Prejsť na umelca</string>
@@ -62,7 +62,7 @@
     <string name="ui_0064">Jazyk</string>
     <string name="ui_0065">Knižnica</string>
     <string name="ui_0066">Svetlý</string>
-    <string name="ui_0067">Páči sa mi pesnička alebo si pustite nejakú hudbu a mix sa naplní.</string>
+    <string name="ui_0067">Označte si pesničky srdiečkom alebo si pustite hudbu a mix sa naplní.</string>
     <string name="ui_0069">Obľúbené skladby</string>
     <string name="ui_0071">Obľúbená stanica</string>
     <string name="ui_0072">Štatistiky počúvania</string>
@@ -281,7 +281,7 @@
     <string name="ui_0289">Haptická odozva</string>
     <string name="ui_0290">Jemné zachvenie pri klepnutí a gestách</string>
     <string name="ui_0291">Späť do prehrávača</string>
-    <string name="ui_0292">Čerstvé výbery každý deň, naladené na váš vkus</string>
+    <string name="ui_0292">Nové výbery každý deň, ladené podľa vášho vkusu</string>
     <string name="ui_0293">Vaše lajky, prehrávania a obľúbené pesničky, ktoré opakujete</string>
     <string name="ui_0294">Na opakovaní</string>
     <string name="ui_0295">Pesničky, ktoré stále znova púšťate</string>
@@ -289,14 +289,14 @@
     <string name="ui_0297">Pesničky, ktoré ste mali radi a dlho ste ich nepočuli</string>
     <string name="ui_0298">Obľúbené navždy</string>
     <string name="ui_0299">Pesničky, ktoré dopočúvate znova a znova</string>
-    <string name="ui_0300">Čerstvé výbery</string>
+    <string name="ui_0300">Nové výbery</string>
     <string name="ui_0301">Pesničky od umelcov, ktorých máte radi a ešte ste ich nepustili</string>
     <string name="ui_0302">Odporúčané pre vás</string>
     <string name="ui_0303">Vybrané podľa vašich zvykov počúvania</string>
     <string name="ui_0304">V poslednom čase na opakovaní</string>
     <string name="ui_0305">Späť vo vašej rotácii</string>
     <string name="ui_0306">Tá, ktorú máte radi</string>
-    <string name="ui_0307">Čerstvý výber pre vás</string>
+    <string name="ui_0307">Nový výber pre vás</string>
     <string name="ui_0308">Hraná znova a znova</string>
     <string name="ui_0309">Obľúbená, ale dlho nepočutá</string>
     <string name="ui_0310">Dopočutá znova a znova</string>
@@ -309,7 +309,7 @@
     <string name="ui_0317">Pesničky, ktoré ste mali radi a dlho ste ich nepočuli, sa objavia tu.</string>
     <string name="ui_0318">Zatiaľ nič obľúbené navždy</string>
     <string name="ui_0319">Dopočúvajte pesničky znova a znova a objavia sa tu.</string>
-    <string name="ui_0320">Zatiaľ žiadne čerstvé výbery</string>
+    <string name="ui_0320">Zatiaľ žiadne nové výbery</string>
     <string name="ui_0321">Pesničky od umelcov, ktorých máte radi a ešte ste ich nepustili, sa objavia tu.</string>
     <string name="ui_0322">Zatiaľ žiadne odporúčania</string>
     <string name="ui_0323">Púšťajte a lajkujte pesničky a vaše osobné výbery sa tu nazbierajú.</string>
@@ -421,4 +421,11 @@
     <string name="ui_0389">Odkazy na domovskej obrazovke pre hľadanie, náhodné prehrávanie a prehrávač.</string>
     <string name="ui_0390">Odznak kvality zvuku</string>
     <string name="ui_0391">Zobraziť FLAC, MP3 a Lossless pod ukazovateľom priebehu</string>
+    <string name="ui_0392">Nedávne</string>
+    <string name="ui_0393">Obľúbené</string>
+    <string name="ui_0394">Vaše obľúbené skladby</string>
+    <string name="ui_0395">najnovšie prvé</string>
+    <string name="ui_0396">najčastejšie prehrávané prvé</string>
+    <string name="ui_0397">Zabudnuté obľúbené</string>
+    <string name="ui_0398">Vaše návyky</string>
 </resources>
