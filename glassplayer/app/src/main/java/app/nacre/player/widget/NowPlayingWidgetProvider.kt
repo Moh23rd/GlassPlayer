@@ -14,6 +14,7 @@ import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import app.nacre.player.playback.PlaybackService
 import app.nacre.player.system.SystemCommands
+import kotlin.concurrent.thread
 
 /**
  * The home screen widget provider. The system asks it for the initial views
@@ -26,16 +27,33 @@ import app.nacre.player.system.SystemCommands
  */
 class NowPlayingWidgetProvider : AppWidgetProvider() {
     override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
-        NowPlayingWidget.refreshFromSaved(context, appWidgetIds)
+        refreshOffMain(context, appWidgetIds)
     }
 
     override fun onEnabled(context: Context) {
-        NowPlayingWidget.refreshFromSaved(context)
+        refreshOffMain(context)
     }
 
     override fun onAppWidgetOptionsChanged(context: Context, appWidgetManager: AppWidgetManager, appWidgetId: Int, newOptions: Bundle) {
         // A new size can mean a new layout (compact, wide, pillar or tall), so build it again.
-        NowPlayingWidget.refreshFromSaved(context, intArrayOf(appWidgetId))
+        refreshOffMain(context, intArrayOf(appWidgetId))
+    }
+
+    /**
+     * Rebuilds the widgets on a worker thread: these callbacks run on the main thread, and
+     * reading and decoding the cover for the new size is blocking work. goAsync keeps the
+     * process alive until the new views are pushed.
+     */
+    private fun refreshOffMain(context: Context, ids: IntArray? = null) {
+        val pending = runCatching { goAsync() }.getOrNull()
+        val app = context.applicationContext
+        thread(name = "nacre-widget-refresh") {
+            try {
+                NowPlayingWidget.refreshFromSaved(app, ids)
+            } finally {
+                runCatching { pending?.finish() }
+            }
+        }
     }
 
     override fun onReceive(context: Context, intent: Intent) {

@@ -284,11 +284,21 @@ fun decideUpdate(installedVersionCode: Int, manifest: UpdateManifest, assets: Li
     return UpdateCheck.Available(manifest, apkUrl, manifest.notes)
 }
 
-/** Download URLs must use https, or the same local feed when a test points the updater at one. */
+/**
+ * Download URLs must stay on the update feed: the feed itself (a local test server over http,
+ * or the GitHub API repository), or the GitHub repository's own release files, where the
+ * feed's assets link to. Any other address is refused before the download starts.
+ */
 fun isAllowedDownloadUrl(url: String, feedBaseUrl: String): Boolean {
-    if (url.startsWith("https://")) return true
     val base = feedBaseUrl.trimEnd('/')
-    return base.startsWith("http://") && url.startsWith("$base/")
+    if (url.startsWith("$base/")) return base.startsWith("http://") || url.startsWith("https://")
+    // GitHub release assets link to the repository's web address, not to the API host.
+    val api = "https://api.github.com/repos/"
+    if (base.startsWith(api)) {
+        val repo = base.removePrefix(api)
+        if (repo.length > 2 && repo.count { it == '/' } == 1) return url.startsWith("https://github.com/$repo/releases/")
+    }
+    return false
 }
 
 // --- Download checks ----------------------------------------------------------------

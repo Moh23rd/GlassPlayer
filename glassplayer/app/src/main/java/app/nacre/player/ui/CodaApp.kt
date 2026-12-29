@@ -493,11 +493,36 @@ internal data class CodaNav(
  * the launcher resets it (see MainActivity).
  */
 internal object CodaNavSession {
+    private const val KEY_TAB = "coda_nav_tab"
+    private const val KEY_DETAILS = "coda_nav_details"
+    private const val KEY_NOW_PLAYING = "coda_nav_now_playing"
+    private const val KEY_SETTINGS = "coda_nav_settings"
+
     var nav by mutableStateOf(CodaNav())
 
     /** Back to Home, for a fresh launch. */
     fun reset() {
         nav = CodaNav()
+    }
+
+    /** Writes the place into the saved state, so a restore after process death returns to it. */
+    fun save(out: android.os.Bundle) {
+        val place = nav
+        out.putString(KEY_TAB, place.tab)
+        out.putStringArrayList(KEY_DETAILS, ArrayList(place.details))
+        out.putBoolean(KEY_NOW_PLAYING, place.nowPlaying)
+        out.putBoolean(KEY_SETTINGS, place.settings)
+    }
+
+    /** Reads back the place [save] wrote, when the saved state has one. */
+    fun restore(saved: android.os.Bundle) {
+        val tab = saved.getString(KEY_TAB) ?: return
+        nav = CodaNav(
+            tab = tab,
+            details = saved.getStringArrayList(KEY_DETAILS)?.toList().orEmpty(),
+            nowPlaying = saved.getBoolean(KEY_NOW_PLAYING, false),
+            settings = saved.getBoolean(KEY_SETTINGS, false),
+        )
     }
 }
 

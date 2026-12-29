@@ -346,11 +346,18 @@ private class PlaybackSessionCallback(
     ): MediaSession.ConnectionResult {
         val sessionCommands = MediaSession.ConnectionResult.DEFAULT_SESSION_COMMANDS
             .buildUpon()
-            .addSessionCommands(SleepTimerCommands.all)
-            .addSessionCommands(PlaybackToolsCommands.all)
-            .addSessionCommands(EqualizerCommands.all)
-            .addSessionCommands(SystemCommands.all)
-            .addSessionCommands(NotificationCommands.all)
+            .apply {
+                // Only the app's own controllers (the UI, the notification, the tiles and the
+                // widget) get the app's session commands. Another app that binds the session
+                // gets the standard transport and seek commands only.
+                if (controller.isTrusted) {
+                    addSessionCommands(SleepTimerCommands.all)
+                    addSessionCommands(PlaybackToolsCommands.all)
+                    addSessionCommands(EqualizerCommands.all)
+                    addSessionCommands(SystemCommands.all)
+                    addSessionCommands(NotificationCommands.all)
+                }
+            }
             .build()
         return MediaSession.ConnectionResult.AcceptedResultBuilder(session, controller)
             .setAvailableSessionCommands(sessionCommands)
@@ -368,6 +375,9 @@ private class PlaybackSessionCallback(
         customCommand: SessionCommand,
         args: Bundle,
     ): ListenableFuture<SessionResult> {
+        // The app's own commands change the app's state, so only a trusted controller
+        // (this app, or the system) may run them; another app is refused here as well.
+        if (!controller.isTrusted) return Futures.immediateFuture(SessionResult(SessionError.ERROR_NOT_SUPPORTED))
         when {
             customCommand.customAction == SystemCommands.ACTION_RELOAD_SETTINGS -> {
                 // A backup restore replaced the saved settings while the service

@@ -73,8 +73,8 @@ class MainActivity : ComponentActivity() {
         }
 
         // A fresh launch starts at Home; a screen re-created by a rotation or a restore
-        // comes back to the page the listener was on.
-        if (savedInstanceState == null) CodaNavSession.reset()
+        // after process death comes back to the page the listener was on.
+        if (savedInstanceState == null) CodaNavSession.reset() else CodaNavSession.restore(savedInstanceState)
 
         // A widget tap or launcher shortcut asks for a page (player, search, shuffle all).
         // Read it only on a fresh launch: a screen re-created by a rotation or a restore
@@ -156,6 +156,11 @@ class MainActivity : ComponentActivity() {
         setIntent(intent)
         val action = intent.action?.takeIf { it in LaunchActions.all }
         if (action != null) launchAction.value = action
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        CodaNavSession.save(outState)
     }
 
     override fun onDestroy() {

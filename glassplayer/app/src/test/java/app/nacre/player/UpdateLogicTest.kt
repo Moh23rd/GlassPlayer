@@ -236,6 +236,11 @@ class UpdateLogicTest {
         val github = "https://api.github.com/repos/Moh23rd/GlassPlayer"
         assertTrue(isAllowedDownloadUrl("https://github.com/Moh23rd/GlassPlayer/releases/download/v1.4/nacre-1.4.apk", github))
         assertFalse(isAllowedDownloadUrl("http://github.com/Moh23rd/GlassPlayer/releases/download/v1.4/nacre-1.4.apk", github))
+        assertTrue(isAllowedDownloadUrl("https://api.github.com/repos/Moh23rd/GlassPlayer/releases/assets/42", github))
+        assertFalse(isAllowedDownloadUrl("https://evil.example/nacre-1.4.apk", github))
+        assertFalse(isAllowedDownloadUrl("https://github.com/Other/GlassPlayer/releases/download/v1.4/nacre-1.4.apk", github))
+        assertFalse(isAllowedDownloadUrl("https://github.com/Moh23rd/GlassPlayer-evil/releases/download/v1.4/nacre-1.4.apk", github))
+        assertFalse(isAllowedDownloadUrl("https://api.github.com/repos/Other/GlassPlayer/releases/assets/42", github))
         assertFalse(isAllowedDownloadUrl("file:///sdcard/evil.apk", github))
         assertFalse(isAllowedDownloadUrl("http://10.0.2.2:8765/update.json", github))
         val local = "http://10.0.2.2:8765"
