@@ -6,7 +6,7 @@
     <string name="ui_0005">1 песня</string>
     <string name="ui_0006">Локальный музыкальный проигрыватель для аудиофайлов на этом телефоне. Плейлисты, отметки «Нравится», тексты песен, статистика и настройки остаются на устройстве.</string>
     <string name="ui_0007">О</string>
-    <string name="ui_0008">О Nacre</string>
+    <string name="ui_0008">О {app}</string>
     <string name="ui_0009">Акцентный цвет</string>
     <string name="ui_0010">Активный</string>
     <string name="ui_0011">Добавляйте аудиофайлы на свой телефон, чтобы пополнить библиотеку.</string>
@@ -19,7 +19,7 @@
     <string name="ui_0018">Альбомы</string>
     <string name="ui_0019">Альбомы для вас</string>
     <string name="ui_0021">Разрешить доступ</string>
-    <string name="ui_0022">Разрешите доступ к аудиофайлам, чтобы Nacre мог создать свою библиотеку на этом телефоне.</string>
+    <string name="ui_0022">Разрешите доступ к аудиофайлам, чтобы {app} мог создать свою библиотеку на этом телефоне.</string>
     <string name="ui_0023">Внешний вид</string>
     <string name="ui_0024">Художник не найден</string>
     <string name="ui_0025">Художники</string>
@@ -146,7 +146,7 @@
     <string name="ui_0151">Выключить таймер</string>
     <string name="ui_0153">Неизвестный художник</string>
     <string name="ui_0155">Пока играет музыка</string>
-    <string name="ui_0156">Включить доступ к музыке можно в Настройки Android › Приложения › Nacre › Разрешения.</string>
+    <string name="ui_0156">Включить доступ к музыке можно в Настройки Android › Приложения › {app} › Разрешения.</string>
     <string name="ui_0157">Ваши лайки и прослушивания</string>
     <string name="ui_0158">Ваш микс</string>
     <string name="ui_0159">Ваши самые прослушиваемые</string>
@@ -179,8 +179,8 @@
     <string name="ui_0187">Кодовая фраза неверна или файл резервной копии повреждён.</string>
     <string name="ui_0188">Эта резервная копия защищена. Введите её кодовую фразу и импортируйте снова.</string>
     <string name="ui_0189">Эта резервная копия использует версию формата, которую приложение не может прочитать.</string>
-    <string name="ui_0190">Этот файл не является резервной копией Nacre.</string>
-    <string name="ui_0191">Этот файл не является действительной резервной копией Nacre.</string>
+    <string name="ui_0190">Этот файл не является резервной копией {app}.</string>
+    <string name="ui_0191">Этот файл не является действительной резервной копией {app}.</string>
     <string name="ui_0192">Переходы</string>
     <string name="ui_0193">Что содержит резервная копия</string>
     <string name="ui_0194">Выполняется…</string>
@@ -393,7 +393,7 @@
     <string name="ui_0365">Приостановить таймер сна</string>
     <string name="ui_0366">Возобновить таймер сна</string>
     <string name="ui_0367">+5 мин</string>
-    <string name="ui_0368">Добро пожаловать в Nacre</string>
+    <string name="ui_0368">Добро пожаловать в {app}</string>
     <string name="ui_0369">Ваша музыка остаётся у вас</string>
     <string name="ui_0370">Сделайте по-своему</string>
     <string name="ui_0371">Добавьте свою музыку</string>
@@ -448,7 +448,7 @@
     <string name="ui_0420">Загрузка обновления…</string>
     <string name="ui_0421">Обновление готово. Android попросит подтвердить установку.</string>
     <string name="ui_0422">Разрешить установку</string>
-    <string name="ui_0423">Android должен разрешить Nacre устанавливать обновления. Разрешите это в Настройках и вернитесь сюда.</string>
+    <string name="ui_0423">Android должен разрешить {app} устанавливать обновления. Разрешите это в Настройках и вернитесь сюда.</string>
     <string name="ui_0424">Не удалось обновить</string>
     <string name="ui_0425">Повторить</string>
     <string name="ui_0426">Готово</string>
@@ -456,9 +456,9 @@
     <string name="ui_0428">Продолжить</string>
     <string name="ui_0429">В этом жанре нет песен</string>
     <string name="ui_0430">Здесь появятся песни с этим жанром.</string>
-    <string name="ui_t_update_on_phone">На этом телефоне установлен Nacre %1$s.</string>
-    <string name="ui_t_update_latest">Nacre %1$s — последняя версия.</string>
-    <string name="ui_t_update_installed">Nacre %1$s установлен. Если приложение не перезапустится само, откройте его снова.</string>
+    <string name="ui_t_update_on_phone">На этом телефоне установлен {app} %1$s.</string>
+    <string name="ui_t_update_latest">{app} %1$s — последняя версия.</string>
+    <string name="ui_t_update_installed">{app} %1$s установлен. Если приложение не перезапустится само, откройте его снова.</string>
     <string name="ui_t_update_available">Доступно обновление %1$s</string>
     <string name="ui_t_update_downloading">Загрузка… %1$s</string>
     <string name="ui_t_no_results_for">Нет результатов по запросу «%1$s»</string>

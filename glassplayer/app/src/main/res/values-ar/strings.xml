@@ -6,7 +6,7 @@
     <string name="ui_0005">1 أغنية</string>
     <string name="ui_0006">مشغل موسيقى محلي للملفات الصوتية الموجودة على هذا الهاتف. تبقى قوائم التشغيل والإعجابات وكلمات الأغاني والإحصائيات والإعدادات على الجهاز.</string>
     <string name="ui_0007">حول</string>
-    <string name="ui_0008">حول Nacre</string>
+    <string name="ui_0008">حول {app}</string>
     <string name="ui_0009">لون مميز</string>
     <string name="ui_0010">نشط</string>
     <string name="ui_0011">أضف ملفات صوتية إلى هاتفك لملء المكتبة.</string>
@@ -19,7 +19,7 @@
     <string name="ui_0018">الألبومات</string>
     <string name="ui_0019">ألبومات لك</string>
     <string name="ui_0021">السماح بالوصول</string>
-    <string name="ui_0022">السماح بالوصول إلى الملفات الصوتية حتى يتمكن Nacre من إنشاء مكتبتك على هذا الهاتف.</string>
+    <string name="ui_0022">السماح بالوصول إلى الملفات الصوتية حتى يتمكن {app} من إنشاء مكتبتك على هذا الهاتف.</string>
     <string name="ui_0023">المظهر</string>
     <string name="ui_0024">لم يتم العثور على الفنان</string>
     <string name="ui_0025">الفنانين</string>
@@ -146,7 +146,7 @@
     <string name="ui_0151">قم بإيقاف تشغيل الموقت</string>
     <string name="ui_0153">فنان غير معروف</string>
     <string name="ui_0155">أثناء تشغيل الموسيقى</string>
-    <string name="ui_0156">يمكنك تشغيل الوصول إلى الموسيقى في إعدادات Android › التطبيقات › Nacre › الأذونات.</string>
+    <string name="ui_0156">يمكنك تشغيل الوصول إلى الموسيقى في إعدادات Android › التطبيقات › {app} › الأذونات.</string>
     <string name="ui_0157">إعجاباتك وتشغيلاتك</string>
     <string name="ui_0158">المزيج الخاص بك</string>
     <string name="ui_0159">الأكثر تشغيلًا لديك</string>
@@ -179,8 +179,8 @@
     <string name="ui_0187">عبارة المرور خاطئة أو أن ملف النسخة الاحتياطية تالف.</string>
     <string name="ui_0188">هذه النسخة الاحتياطية محمية. أدخل عبارة المرور الخاصة بها واستوردها مرة أخرى.</string>
     <string name="ui_0189">تستخدم هذه النسخة الاحتياطية إصدار تنسيق لا يستطيع التطبيق قراءته.</string>
-    <string name="ui_0190">هذا الملف ليس نسخة احتياطية من Nacre.</string>
-    <string name="ui_0191">هذا الملف ليس نسخة احتياطية صالحة من Nacre.</string>
+    <string name="ui_0190">هذا الملف ليس نسخة احتياطية من {app}.</string>
+    <string name="ui_0191">هذا الملف ليس نسخة احتياطية صالحة من {app}.</string>
     <string name="ui_0192">الانتقالات</string>
     <string name="ui_0193">محتويات هذه النسخة الاحتياطية</string>
     <string name="ui_0194">جارٍ العمل…</string>
@@ -393,7 +393,7 @@
     <string name="ui_0365">إيقاف مؤقت لمؤقت النوم</string>
     <string name="ui_0366">استئناف مؤقت النوم</string>
     <string name="ui_0367">+5 د</string>
-    <string name="ui_0368">مرحبًا بك في Nacre</string>
+    <string name="ui_0368">مرحبًا بك في {app}</string>
     <string name="ui_0369">موسيقاك تبقى لك</string>
     <string name="ui_0370">اجعله على ذوقك</string>
     <string name="ui_0371">أضف موسيقاك</string>
@@ -448,7 +448,7 @@
     <string name="ui_0420">جارٍ تنزيل التحديث…</string>
     <string name="ui_0421">التحديث جاهز. سيطلب Android منك تأكيد التثبيت.</string>
     <string name="ui_0422">السماح بالتثبيت</string>
-    <string name="ui_0423">يجب أن يسمح Android لـ Nacre بتثبيت التحديثات. اسمح بذلك في الإعدادات ثم عد إلى هنا.</string>
+    <string name="ui_0423">يجب أن يسمح Android لـ {app} بتثبيت التحديثات. اسمح بذلك في الإعدادات ثم عد إلى هنا.</string>
     <string name="ui_0424">تعذّر التحديث</string>
     <string name="ui_0425">حاول مجددًا</string>
     <string name="ui_0426">تم</string>
@@ -456,9 +456,9 @@
     <string name="ui_0428">متابعة</string>
     <string name="ui_0429">لا توجد أغانٍ في هذا النوع</string>
     <string name="ui_0430">تظهر هنا الأغاني المصنفة بهذا النوع.</string>
-    <string name="ui_t_update_on_phone">Nacre %1$s مثبَّت على هذا الهاتف.</string>
-    <string name="ui_t_update_latest">Nacre %1$s هو أحدث إصدار.</string>
-    <string name="ui_t_update_installed">تم تثبيت Nacre %1$s. إذا لم يُعد التطبيق تشغيل نفسه، فافتحه مرة أخرى.</string>
+    <string name="ui_t_update_on_phone">{app} %1$s مثبَّت على هذا الهاتف.</string>
+    <string name="ui_t_update_latest">{app} %1$s هو أحدث إصدار.</string>
+    <string name="ui_t_update_installed">تم تثبيت {app} %1$s. إذا لم يُعد التطبيق تشغيل نفسه، فافتحه مرة أخرى.</string>
     <string name="ui_t_update_available">الإصدار %1$s متاح</string>
     <string name="ui_t_update_downloading">جارٍ التنزيل… %1$s</string>
     <string name="ui_t_no_results_for">لا نتائج عن “%1$s”</string>

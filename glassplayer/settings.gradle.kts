@@ -19,5 +19,6 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "Nacre"
+// The app name lives in gradle.properties (app.name); the project name follows it.
+rootProject.name = providers.gradleProperty("app.name").get()
 include(":app")

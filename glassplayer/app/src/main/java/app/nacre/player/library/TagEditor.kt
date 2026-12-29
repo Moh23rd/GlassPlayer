@@ -1,5 +1,6 @@
 package app.nacre.player.library
 
+import app.nacre.player.Brand
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.IOException
@@ -529,7 +530,7 @@ object TagEditor {
         lyrics: String,
         cover: CoverChange,
     ): ByteArray {
-        var vendor = "Nacre"
+        var vendor = Brand.NAME
         val comments = mutableListOf<String>()
         val blocks = mutableListOf<FlacBlock>()
         for (block in sourceBlocks) {

@@ -1,5 +1,7 @@
 package app.nacre.player.info
 
+import app.nacre.player.Brand
+
 /**
  * Pure Segment 17 info logic: the in-app changelog, What's New version
  * matching and the open-source licence list. No Android types, so all of it
@@ -94,7 +96,7 @@ data class LicenceEntry(
  * glass (RuneBackdrop).
  */
 val APP_LICENCES: List<LicenceEntry> = listOf(
-    LicenceEntry("Nacre", LicenceKind.Mit, "Copyright (c) 2026 MOH23RD"),
+    LicenceEntry(Brand.NAME, LicenceKind.Mit, "Copyright (c) 2026 MOH23RD"),
     LicenceEntry("AndroidX and Jetpack Compose", LicenceKind.Apache, "Android Open Source Project"),
     LicenceEntry("AndroidX Media3", LicenceKind.Apache, "Android Open Source Project"),
     LicenceEntry("Kotlin", LicenceKind.Apache, "JetBrains"),

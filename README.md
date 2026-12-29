@@ -4,6 +4,8 @@ Nacre is a local music player for Android. It plays the audio files on your phon
 
 The app is written in Kotlin with Jetpack Compose and AndroidX Media3. The Android project lives in the [`glassplayer/`](glassplayer) folder (the folder keeps the repository's first name).
 
+The app name lives in one place: `app.name` in [`glassplayer/gradle.properties`](glassplayer/gradle.properties). The build makes the launcher label, the shortcut label, every screen text (through the `{app}` placeholder in the translations) and the release file names from it. After a change, run the unit tests: `AppNameTest` fails if the old name is still in any user-facing text. Keep the package `app.nacre.player`, saved-data keys and file names that start with `nacre_` or `nacre-`, the `nacre-backup` markers and the keystore alias as they are, so installed apps keep their data and can still update.
+
 ## Features
 
 - Local library from the phone's audio files: songs, albums, artists, genres, playlists and smart playlists.

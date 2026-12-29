@@ -1,5 +1,6 @@
 package app.nacre.player.update
 
+import app.nacre.player.Brand
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -132,7 +133,7 @@ internal object UpdateClient {
         connection.instanceFollowRedirects = true
         connection.useCaches = false
         connection.setRequestProperty("Accept", accept)
-        connection.setRequestProperty("User-Agent", "Nacre")
+        connection.setRequestProperty("User-Agent", Brand.NAME)
         return connection
     }
 }

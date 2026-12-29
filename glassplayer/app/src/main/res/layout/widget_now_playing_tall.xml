@@ -58,7 +58,7 @@
             android:text="@string/ui_0381"
             android:textColor="#FFFFFFFF"
             android:textFontWeight="690"
-            android:textSize="18sp" />
+            android:textSize="11sp" />
 
         <TextView
             android:id="@+id/widget_artist"
@@ -71,7 +71,7 @@
             android:text="@string/ui_0382"
             android:textColor="#E0FFFFFF"
             android:textFontWeight="480"
-            android:textSize="12sp" />
+            android:textSize="9sp" />
 
         <FrameLayout
             android:id="@+id/widget_controls_gap"

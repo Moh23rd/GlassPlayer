@@ -5,6 +5,7 @@ import android.content.Context
 import android.net.Uri
 import android.os.Environment
 import android.provider.MediaStore
+import app.nacre.player.Brand
 import app.nacre.player.data.Track
 
 /**
@@ -18,8 +19,8 @@ import app.nacre.player.data.Track
  * the songs by that URI first, then by title and artist.
  */
 object M3uFiles {
-    /** The folder inside Downloads that holds the M3U8 copies. */
-    const val FOLDER = "Nacre"
+    /** The folder inside Downloads that holds the M3U8 copies, named after the app. */
+    val FOLDER: String = Brand.NAME
 
     private const val MIME_M3U8 = "audio/x-mpegurl"
 

@@ -17,6 +17,12 @@ plugins {
 // update. Debug and release builds use the same key for that reason.
 val releaseKeystore: String? = System.getenv("GLASS_PLAYER_KEYSTORE")?.takeIf { it.isNotBlank() }
 
+// The app's public name, from app.name in gradle.properties (the one place to change it).
+// resValue makes it the app_name string resource (launcher label, shortcuts) and
+// buildConfigField exposes it to the code as BuildConfig.APP_NAME (Brand.NAME).
+val appName: String = providers.gradleProperty("app.name").get()
+val appNameLiteral: String = appName.replace("\\", "\\\\").replace("\"", "\\\"")
+
 android {
     namespace = "app.nacre.player"
     // 37.1: Compose 1.13 won't compile against less.
@@ -32,6 +38,8 @@ android {
         targetSdk = 37
         versionCode = 4
         versionName = "1.3"
+        resValue("string", "app_name", appName)
+        buildConfigField("String", "APP_NAME", "\"$appNameLiteral\"")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -83,6 +91,9 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
+        // resValue("string", "app_name", ...) in defaultConfig needs this.
+        resValues = true
     }
 }
 

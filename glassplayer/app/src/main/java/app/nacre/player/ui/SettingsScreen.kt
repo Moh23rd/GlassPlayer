@@ -46,6 +46,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import app.nacre.player.Brand
 import app.nacre.player.R
 import app.nacre.player.i18n.AppLocaleStore
 import app.nacre.player.info.APP_CHANGELOG
@@ -160,7 +161,7 @@ fun SettingsScreen(controller: CodaController) {
                     SettingsCard {
                         SettingsRow(label = "Software update", detail = updateRowDetail(context, updatePhase), onClick = { controller.sheet = CodaSheetState.SoftwareUpdate })
                         SettingsDivider()
-                        CollapsibleRow(label = "About Nacre", detail = localizedTemplate(R.string.ui_t_version, versionName), expanded = aboutOpen, onToggle = { aboutOpen = !aboutOpen }) {
+                        CollapsibleRow(label = "About ${Brand.NAME}", detail = localizedTemplate(R.string.ui_t_version, versionName), expanded = aboutOpen, onToggle = { aboutOpen = !aboutOpen }) {
                             CodaText(
                                 "A local music player for the audio files on this phone. Playlists, likes, lyrics, stats and settings stay on the device.",
                                 style = CodaType.Secondary,

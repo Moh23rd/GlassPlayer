@@ -217,13 +217,13 @@ class BackupFlowTest {
 
         port.files["content://docs/a.json"] = "just some text"
         assertFalse(flow.startImport("content://docs/a.json", ""))
-        assertEquals("This file is not a valid Nacre backup.", flow.state().message)
+        assertEquals("This file is not a valid ${Brand.NAME} backup.", flow.state().message)
         assertTrue(flow.state().messageIsError)
         assertNull(flow.state().preview)
 
         port.files["content://docs/b.json"] = "{\"format\":\"other-app\",\"version\":1}"
         assertFalse(flow.startImport("content://docs/b.json", ""))
-        assertEquals("This file is not a Nacre backup.", flow.state().message)
+        assertEquals("This file is not a ${Brand.NAME} backup.", flow.state().message)
 
         port.files["content://docs/c.json"] = "{\"format\":\"nacre-backup\",\"version\":99}"
         assertFalse(flow.startImport("content://docs/c.json", ""))
@@ -873,11 +873,12 @@ class BackupFlowTest {
         }
     }
 
+    /** The English keys of UiTextMap.kt as the app sees them, with the app name filled in. */
     private fun textMapKeys(): Set<String> {
         val mapText = sourceFile("ui/UiTextMap.kt").readText()
         return Regex("^\\s*\"((?:[^\"\\\\]|\\\\.)*)\" to R\\.string\\.ui_\\d+,$", RegexOption.MULTILINE)
             .findAll(mapText)
-            .map { it.groupValues[1].replace("\\\"", "\"") }
+            .map { it.groupValues[1].replace("\\\"", "\"").replace("\${Brand.NAME}", Brand.NAME) }
             .toSet()
     }
 

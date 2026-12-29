@@ -6,7 +6,7 @@
     <string name="ui_0005">1 lagu</string>
     <string name="ui_0006">Pemutar musik lokal untuk file audio di ponsel ini. Daftar putar, suka, lirik, statistik, dan pengaturan tetap ada di perangkat.</string>
     <string name="ui_0007">Tentang</string>
-    <string name="ui_0008">Tentang Nacre</string>
+    <string name="ui_0008">Tentang {app}</string>
     <string name="ui_0009">Warna aksen</string>
     <string name="ui_0010">Aktif</string>
     <string name="ui_0011">Tambahkan file audio ke ponsel Anda untuk mengisi perpustakaan.</string>
@@ -19,7 +19,7 @@
     <string name="ui_0018">Album</string>
     <string name="ui_0019">Album untuk Anda</string>
     <string name="ui_0021">Izinkan akses</string>
-    <string name="ui_0022">Izinkan akses ke file audio sehingga Nacre dapat membangun perpustakaan Anda di ponsel ini.</string>
+    <string name="ui_0022">Izinkan akses ke file audio sehingga {app} dapat membangun perpustakaan Anda di ponsel ini.</string>
     <string name="ui_0023">Penampilan</string>
     <string name="ui_0024">Artis tidak ditemukan</string>
     <string name="ui_0025">Artis</string>
@@ -146,7 +146,7 @@
     <string name="ui_0151">Matikan pengatur waktu</string>
     <string name="ui_0153">Artis tidak dikenal</string>
     <string name="ui_0155">Saat musik diputar</string>
-    <string name="ui_0156">Anda dapat mengaktifkan akses musik di Android Pengaturan › Aplikasi › Nacre › Izin.</string>
+    <string name="ui_0156">Anda dapat mengaktifkan akses musik di Android Pengaturan › Aplikasi › {app} › Izin.</string>
     <string name="ui_0157">Suka dan pemutaran Anda</string>
     <string name="ui_0158">Mix Anda</string>
     <string name="ui_0159">Paling sering Anda putar</string>
@@ -179,8 +179,8 @@
     <string name="ui_0187">Frasa sandi salah atau file cadangan rusak.</string>
     <string name="ui_0188">Cadangan ini dilindungi. Masukkan frasa sandinya lalu impor lagi.</string>
     <string name="ui_0189">Cadangan ini memakai versi format yang tidak dapat dibaca aplikasi ini.</string>
-    <string name="ui_0190">File ini bukan cadangan Nacre.</string>
-    <string name="ui_0191">File ini bukan cadangan Nacre yang valid.</string>
+    <string name="ui_0190">File ini bukan cadangan {app}.</string>
+    <string name="ui_0191">File ini bukan cadangan {app} yang valid.</string>
     <string name="ui_0192">Transisi</string>
     <string name="ui_0193">Isi cadangan ini</string>
     <string name="ui_0194">Memproses…</string>
@@ -393,7 +393,7 @@
     <string name="ui_0365">Jeda pengatur waktu tidur</string>
     <string name="ui_0366">Lanjutkan pengatur waktu tidur</string>
     <string name="ui_0367">+5 mnt</string>
-    <string name="ui_0368">Selamat datang di Nacre</string>
+    <string name="ui_0368">Selamat datang di {app}</string>
     <string name="ui_0369">Musikmu tetap milikmu</string>
     <string name="ui_0370">Sesuaikan seleramu</string>
     <string name="ui_0371">Tambahkan musikmu</string>
@@ -448,7 +448,7 @@
     <string name="ui_0420">Mengunduh pembaruan…</string>
     <string name="ui_0421">Pembaruan siap. Android akan meminta Anda mengonfirmasi pemasangan.</string>
     <string name="ui_0422">Izinkan pemasangan</string>
-    <string name="ui_0423">Android harus mengizinkan Nacre memasang pembaruan. Izinkan di Setelan, lalu kembali ke sini.</string>
+    <string name="ui_0423">Android harus mengizinkan {app} memasang pembaruan. Izinkan di Setelan, lalu kembali ke sini.</string>
     <string name="ui_0424">Gagal memperbarui</string>
     <string name="ui_0425">Coba lagi</string>
     <string name="ui_0426">Selesai</string>
@@ -456,9 +456,9 @@
     <string name="ui_0428">Lanjutkan</string>
     <string name="ui_0429">Tidak ada lagu dalam genre ini</string>
     <string name="ui_0430">Lagu dengan genre ini akan muncul di sini.</string>
-    <string name="ui_t_update_on_phone">Nacre %1$s ada di ponsel ini.</string>
-    <string name="ui_t_update_latest">Nacre %1$s adalah versi terbaru.</string>
-    <string name="ui_t_update_installed">Nacre %1$s sudah terpasang. Jika aplikasi tidak mulai ulang sendiri, buka lagi.</string>
+    <string name="ui_t_update_on_phone">{app} %1$s ada di ponsel ini.</string>
+    <string name="ui_t_update_latest">{app} %1$s adalah versi terbaru.</string>
+    <string name="ui_t_update_installed">{app} %1$s sudah terpasang. Jika aplikasi tidak mulai ulang sendiri, buka lagi.</string>
     <string name="ui_t_update_available">%1$s tersedia</string>
     <string name="ui_t_update_downloading">Mengunduh… %1$s</string>
     <string name="ui_t_no_results_for">Tidak ada hasil untuk “%1$s”</string>

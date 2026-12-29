@@ -6,7 +6,7 @@
     <string name="ui_0005">1 skladba</string>
     <string name="ui_0006">Místní hudební přehrávač pro zvukové soubory v tomto telefonu. Playlisty, lajky, texty, statistiky a nastavení zůstávají v zařízení.</string>
     <string name="ui_0007">O</string>
-    <string name="ui_0008">O Nacre</string>
+    <string name="ui_0008">O {app}</string>
     <string name="ui_0009">Barva přízvuku</string>
     <string name="ui_0010">Aktivní</string>
     <string name="ui_0011">Přidejte zvukové soubory do telefonu a zaplňte knihovnu.</string>
@@ -19,7 +19,7 @@
     <string name="ui_0018">alba</string>
     <string name="ui_0019">Alba pro vás</string>
     <string name="ui_0021">Povolit přístup</string>
-    <string name="ui_0022">Povolte přístup ke zvukovým souborům, aby Nacre mohl vytvořit vaši knihovnu na tomto telefonu.</string>
+    <string name="ui_0022">Povolte přístup ke zvukovým souborům, aby {app} mohl vytvořit vaši knihovnu na tomto telefonu.</string>
     <string name="ui_0023">Vzhled</string>
     <string name="ui_0024">Umělec nenalezen</string>
     <string name="ui_0025">Umělci</string>
@@ -146,7 +146,7 @@
     <string name="ui_0151">Vypnout časovač</string>
     <string name="ui_0153">Neznámý umělec</string>
     <string name="ui_0155">Zatímco hraje hudba</string>
-    <string name="ui_0156">Přístup k hudbě můžete zapnout v Nastavení systému Android › Aplikace › Nacre › Oprávnění.</string>
+    <string name="ui_0156">Přístup k hudbě můžete zapnout v Nastavení systému Android › Aplikace › {app} › Oprávnění.</string>
     <string name="ui_0157">Vaše lajky a přehrávání</string>
     <string name="ui_0158">Váš mix</string>
     <string name="ui_0159">Vaše nejčastěji přehrávané</string>
@@ -179,8 +179,8 @@
     <string name="ui_0187">Přístupová fráze je chybná nebo je soubor zálohy poškozen.</string>
     <string name="ui_0188">Tato záloha je chráněná. Zadejte její přístupovou frázi a importujte ji znovu.</string>
     <string name="ui_0189">Tato záloha používá verzi formátu, kterou tato aplikace nedokáže přečíst.</string>
-    <string name="ui_0190">Tento soubor není zálohou z Nacre.</string>
-    <string name="ui_0191">Tento soubor není platnou zálohou z Nacre.</string>
+    <string name="ui_0190">Tento soubor není zálohou z {app}.</string>
+    <string name="ui_0191">Tento soubor není platnou zálohou z {app}.</string>
     <string name="ui_0192">Přechody</string>
     <string name="ui_0193">Co záloha obsahuje</string>
     <string name="ui_0194">Pracuji…</string>
@@ -393,7 +393,7 @@
     <string name="ui_0365">Pozastavit časovač spánku</string>
     <string name="ui_0366">Obnovit časovač spánku</string>
     <string name="ui_0367">+5 min</string>
-    <string name="ui_0368">Vítejte v Nacre</string>
+    <string name="ui_0368">Vítejte v {app}</string>
     <string name="ui_0369">Vaše hudba zůstává vaše</string>
     <string name="ui_0370">Přizpůsobte si to</string>
     <string name="ui_0371">Přidejte svou hudbu</string>
@@ -448,7 +448,7 @@
     <string name="ui_0420">Stahuji aktualizaci…</string>
     <string name="ui_0421">Aktualizace je připravena. Android se zeptá na potvrzení instalace.</string>
     <string name="ui_0422">Povolit instalace</string>
-    <string name="ui_0423">Android musí povolit aplikaci Nacre instalaci aktualizací. Povolte to v Nastavení a vraťte se sem.</string>
+    <string name="ui_0423">Android musí povolit aplikaci {app} instalaci aktualizací. Povolte to v Nastavení a vraťte se sem.</string>
     <string name="ui_0424">Aktualizace se nezdařila</string>
     <string name="ui_0425">Zkusit znovu</string>
     <string name="ui_0426">Hotovo</string>
@@ -456,9 +456,9 @@
     <string name="ui_0428">Pokračovat</string>
     <string name="ui_0429">V tomto žánru nejsou žádné skladby</string>
     <string name="ui_0430">Zde se objeví skladby označené tímto žánrem.</string>
-    <string name="ui_t_update_on_phone">V tomto telefonu je Nacre %1$s.</string>
-    <string name="ui_t_update_latest">Nacre %1$s je nejnovější verze.</string>
-    <string name="ui_t_update_installed">Nacre %1$s je nainstalován. Pokud se aplikace sama nespustí, otevřete ji znovu.</string>
+    <string name="ui_t_update_on_phone">V tomto telefonu je {app} %1$s.</string>
+    <string name="ui_t_update_latest">{app} %1$s je nejnovější verze.</string>
+    <string name="ui_t_update_installed">{app} %1$s je nainstalován. Pokud se aplikace sama nespustí, otevřete ji znovu.</string>
     <string name="ui_t_update_available">K dispozici %1$s</string>
     <string name="ui_t_update_downloading">Stahuji… %1$s</string>
     <string name="ui_t_no_results_for">Žádné výsledky pro „%1$s“</string>

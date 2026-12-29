@@ -6,7 +6,7 @@
     <string name="ui_0005">1 sang</string>
     <string name="ui_0006">En lokal musikkspiller for lydfilene på denne telefonen. Spillelister, likes, tekster, statistikk og innstillinger forblir på enheten.</string>
     <string name="ui_0007">Om</string>
-    <string name="ui_0008">Om Nacre</string>
+    <string name="ui_0008">Om {app}</string>
     <string name="ui_0009">Aksentfarge</string>
     <string name="ui_0010">Aktiv</string>
     <string name="ui_0011">Legg til lydfiler på telefonen for å fylle biblioteket.</string>
@@ -19,7 +19,7 @@
     <string name="ui_0018">Album</string>
     <string name="ui_0019">Album for deg</string>
     <string name="ui_0021">Tillat tilgang</string>
-    <string name="ui_0022">Gi tilgang til lydfiler slik at Nacre kan bygge biblioteket ditt på denne telefonen.</string>
+    <string name="ui_0022">Gi tilgang til lydfiler slik at {app} kan bygge biblioteket ditt på denne telefonen.</string>
     <string name="ui_0023">Utseende</string>
     <string name="ui_0024">Artist ikke funnet</string>
     <string name="ui_0025">Kunstnere</string>
@@ -146,7 +146,7 @@
     <string name="ui_0151">Slå av timeren</string>
     <string name="ui_0153">Ukjent artist</string>
     <string name="ui_0155">Mens musikken spilles</string>
-    <string name="ui_0156">Du kan slå på musikktilgang i Android-innstillinger › Apper › Nacre › Tillatelser.</string>
+    <string name="ui_0156">Du kan slå på musikktilgang i Android-innstillinger › Apper › {app} › Tillatelser.</string>
     <string name="ui_0157">Dine liker og avspillinger</string>
     <string name="ui_0158">Din miks</string>
     <string name="ui_0159">Din mest spilte</string>
@@ -179,8 +179,8 @@
     <string name="ui_0187">Passfrasen er feil, eller sikkerhetskopifilen er skadet.</string>
     <string name="ui_0188">Denne sikkerhetskopien er beskyttet. Skriv inn passfrasen og importer den på nytt.</string>
     <string name="ui_0189">Denne sikkerhetskopien bruker en formatversjon som denne appen ikke kan lese.</string>
-    <string name="ui_0190">Denne filen er ikke en Nacre-sikkerhetskopi.</string>
-    <string name="ui_0191">Denne filen er ikke en gyldig Nacre-sikkerhetskopi.</string>
+    <string name="ui_0190">Denne filen er ikke en {app}-sikkerhetskopi.</string>
+    <string name="ui_0191">Denne filen er ikke en gyldig {app}-sikkerhetskopi.</string>
     <string name="ui_0192">Overganger</string>
     <string name="ui_0193">Dette inneholder sikkerhetskopien</string>
     <string name="ui_0194">Jobber…</string>
@@ -393,7 +393,7 @@
     <string name="ui_0365">Sett sleep-timeren på pause</string>
     <string name="ui_0366">Fortsett sleep-timeren</string>
     <string name="ui_0367">+5 min</string>
-    <string name="ui_0368">Velkommen til Nacre</string>
+    <string name="ui_0368">Velkommen til {app}</string>
     <string name="ui_0369">Musikken din forblir din</string>
     <string name="ui_0370">Gjør det til ditt</string>
     <string name="ui_0371">Legg til musikken din</string>
@@ -448,7 +448,7 @@
     <string name="ui_0420">Laster ned oppdateringen…</string>
     <string name="ui_0421">Oppdateringen er klar. Android ber deg bekrefte installasjonen.</string>
     <string name="ui_0422">Tillat installasjoner</string>
-    <string name="ui_0423">Android må la Nacre installere oppdateringer. Tillat det i Innstillinger, og kom tilbake hit.</string>
+    <string name="ui_0423">Android må la {app} installere oppdateringer. Tillat det i Innstillinger, og kom tilbake hit.</string>
     <string name="ui_0424">Kunne ikke oppdatere</string>
     <string name="ui_0425">Prøv igjen</string>
     <string name="ui_0426">Ferdig</string>
@@ -456,9 +456,9 @@
     <string name="ui_0428">Fortsett</string>
     <string name="ui_0429">Ingen sanger i denne sjangeren</string>
     <string name="ui_0430">Sanger merket med denne sjangeren vises her.</string>
-    <string name="ui_t_update_on_phone">Nacre %1$s er på denne telefonen.</string>
-    <string name="ui_t_update_latest">Nacre %1$s er den nyeste versjonen.</string>
-    <string name="ui_t_update_installed">Nacre %1$s er installert. Hvis appen ikke starter på nytt av seg selv, åpne den igjen.</string>
+    <string name="ui_t_update_on_phone">{app} %1$s er på denne telefonen.</string>
+    <string name="ui_t_update_latest">{app} %1$s er den nyeste versjonen.</string>
+    <string name="ui_t_update_installed">{app} %1$s er installert. Hvis appen ikke starter på nytt av seg selv, åpne den igjen.</string>
     <string name="ui_t_update_available">%1$s tilgjengelig</string>
     <string name="ui_t_update_downloading">Laster ned… %1$s</string>
     <string name="ui_t_no_results_for">Ingen treff for «%1$s»</string>

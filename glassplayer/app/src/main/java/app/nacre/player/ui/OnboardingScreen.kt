@@ -50,6 +50,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import app.nacre.player.Brand
 import app.nacre.player.R
 import app.nacre.player.settings.AppSettings
 import app.nacre.player.ui.theme.CodaAccent
@@ -61,10 +62,10 @@ import kotlinx.coroutines.launch
 
 /** Pages of the welcome tour, in order. */
 private enum class OnboardingPage(val title: String, val body: String) {
-    Welcome("Welcome to Nacre", "A calm, offline music player for the songs on your phone."),
+    Welcome("Welcome to ${Brand.NAME}", "A calm, offline music player for the songs on your phone."),
     Private("Your music stays yours", "No accounts, no ads and no tracking. Playlists, likes, lyrics and stats stay on this device."),
     Style("Make it yours", "Pick a theme and an accent colour. You can change them any time in Settings."),
-    Library("Bring in your music", "Allow access to audio files so Nacre can build your library on this phone."),
+    Library("Bring in your music", "Allow access to audio files so ${Brand.NAME} can build your library on this phone."),
 }
 
 /**
@@ -109,7 +110,7 @@ fun OnboardingScreen(
         ) {
             BrandMark(size = 24.dp, glyphSize = 14.dp)
             Spacer(Modifier.width(8.dp))
-            CodaText("Nacre", style = CodaType.CardTitle.sized(17f), maxLines = 1, modifier = Modifier.weight(1f))
+            CodaText(Brand.NAME, style = CodaType.CardTitle.sized(17f), maxLines = 1, modifier = Modifier.weight(1f))
             AnimatedVisibility(
                 visible = !onLast,
                 enter = fadeIn(tween(CodaMotion.NORMAL)),

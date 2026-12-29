@@ -54,6 +54,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
+import app.nacre.player.Brand
 import app.nacre.player.LaunchActions
 import app.nacre.player.data.Track
 import app.nacre.player.library.ArtistParsing
@@ -243,7 +244,7 @@ class CodaController(
             throw e
         } catch (e: Exception) {
             // Keep what was loaded before.
-            android.util.Log.w("NacreLibrary", "Library load failed", e)
+            android.util.Log.w("${Brand.NAME}Library", "Library load failed", e)
         } finally {
             loading = false
         }

@@ -6,7 +6,7 @@
     <string name="ui_0005">1 首歌曲</string>
     <string name="ui_0006">用于播放此手机上的音频文件的本地音乐播放器。播放列表、喜欢、歌词、统计数据和设置保留在设备上。</string>
     <string name="ui_0007">关于</string>
-    <string name="ui_0008">关于 Nacre</string>
+    <string name="ui_0008">关于 {app}</string>
     <string name="ui_0009">强调色</string>
     <string name="ui_0010">活跃</string>
     <string name="ui_0011">将音频文件添加到您的手机以填充库。</string>
@@ -19,7 +19,7 @@
     <string name="ui_0018">专辑</string>
     <string name="ui_0019">为你准备的专辑</string>
     <string name="ui_0021">允许访问</string>
-    <string name="ui_0022">允许访问音频文件，以便 Nacre 可以在此手机上构建您的音乐库。</string>
+    <string name="ui_0022">允许访问音频文件，以便 {app} 可以在此手机上构建您的音乐库。</string>
     <string name="ui_0023">外观</string>
     <string name="ui_0024">未找到艺术家</string>
     <string name="ui_0025">艺术家</string>
@@ -146,7 +146,7 @@
     <string name="ui_0151">关闭定时器</string>
     <string name="ui_0153">未知艺术家</string>
     <string name="ui_0155">当音乐响起时</string>
-    <string name="ui_0156">您可以在 Android 设置 › 应用程序 › Nacre › 权限中打开音乐访问权限。</string>
+    <string name="ui_0156">您可以在 Android 设置 › 应用程序 › {app} › 权限中打开音乐访问权限。</string>
     <string name="ui_0157">你的喜欢和播放记录</string>
     <string name="ui_0158">你的 Mix</string>
     <string name="ui_0159">你最常播放的</string>
@@ -179,8 +179,8 @@
     <string name="ui_0187">口令错误或备份文件已损坏。</string>
     <string name="ui_0188">此备份受保护。请输入口令后重新导入。</string>
     <string name="ui_0189">此备份使用的格式版本无法被此应用读取。</string>
-    <string name="ui_0190">此文件不是 Nacre 备份。</string>
-    <string name="ui_0191">此文件不是有效的 Nacre 备份。</string>
+    <string name="ui_0190">此文件不是 {app} 备份。</string>
+    <string name="ui_0191">此文件不是有效的 {app} 备份。</string>
     <string name="ui_0192">过渡</string>
     <string name="ui_0193">此备份包含的内容</string>
     <string name="ui_0194">正在处理…</string>
@@ -393,7 +393,7 @@
     <string name="ui_0365">暂停睡眠定时器</string>
     <string name="ui_0366">继续睡眠定时器</string>
     <string name="ui_0367">+5 分钟</string>
-    <string name="ui_0368">欢迎使用 Nacre</string>
+    <string name="ui_0368">欢迎使用 {app}</string>
     <string name="ui_0369">你的音乐只属于你</string>
     <string name="ui_0370">打造你的风格</string>
     <string name="ui_0371">导入你的音乐</string>
@@ -448,7 +448,7 @@
     <string name="ui_0420">正在下载更新…</string>
     <string name="ui_0421">更新已就绪。Android 会请你确认安装。</string>
     <string name="ui_0422">允许安装</string>
-    <string name="ui_0423">Android 必须允许 Nacre 安装更新。请在设置中允许，然后回到这里。</string>
+    <string name="ui_0423">Android 必须允许 {app} 安装更新。请在设置中允许，然后回到这里。</string>
     <string name="ui_0424">无法更新</string>
     <string name="ui_0425">重试</string>
     <string name="ui_0426">完成</string>
@@ -456,9 +456,9 @@
     <string name="ui_0428">继续</string>
     <string name="ui_0429">此流派中没有歌曲</string>
     <string name="ui_0430">带有此流派标签的歌曲会显示在这里。</string>
-    <string name="ui_t_update_on_phone">此手机上是 Nacre %1$s。</string>
-    <string name="ui_t_update_latest">Nacre %1$s 是最新版本。</string>
-    <string name="ui_t_update_installed">Nacre %1$s 已安装。如果应用没有自行重启，请重新打开。</string>
+    <string name="ui_t_update_on_phone">此手机上是 {app} %1$s。</string>
+    <string name="ui_t_update_latest">{app} %1$s 是最新版本。</string>
+    <string name="ui_t_update_installed">{app} %1$s 已安装。如果应用没有自行重启，请重新打开。</string>
     <string name="ui_t_update_available">有 %1$s 可用</string>
     <string name="ui_t_update_downloading">正在下载… %1$s</string>
     <string name="ui_t_no_results_for">没有找到“%1$s”的结果</string>

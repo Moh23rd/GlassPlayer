@@ -5,6 +5,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import app.nacre.player.Brand
 import app.nacre.player.R
 
 /** English UI text to the string resource that holds its translation. Generated from the UI text; do not edit by hand. */
@@ -30,7 +31,7 @@ internal val uiTextIds: Map<String, Int> = mapOf(
     "A new welcome tour with theme and accent picks on the first launch." to R.string.ui_0385,
     "A What's new sheet after each update shows what changed." to R.string.ui_0434,
     "About" to R.string.ui_0007,
-    "About Nacre" to R.string.ui_0008,
+    "About ${Brand.NAME}" to R.string.ui_0008,
     "Accent colour" to R.string.ui_0009,
     "Active" to R.string.ui_0010,
     "Active days" to R.string.ui_0336,
@@ -50,13 +51,13 @@ internal val uiTextIds: Map<String, Int> = mapOf(
     "All time" to R.string.ui_0331,
     "All your songs, around your taste" to R.string.ui_0312,
     "Allow access" to R.string.ui_0021,
-    "Allow access to audio files so Nacre can build your library on this phone." to R.string.ui_0022,
+    "Allow access to audio files so ${Brand.NAME} can build your library on this phone." to R.string.ui_0022,
     "Allow installs" to R.string.ui_0422,
     "Analyse missing songs now" to R.string.ui_0198,
     "Analyse songs while the phone charges" to R.string.ui_0199,
     "Analyse while charging" to R.string.ui_0200,
     "Analysing loudness…" to R.string.ui_0201,
-    "Android must allow Nacre to install updates. Allow it in Settings, then come back here." to R.string.ui_0423,
+    "Android must allow ${Brand.NAME} to install updates. Allow it in Settings, then come back here." to R.string.ui_0423,
     "App updates only" to R.string.ui_0408,
     "Appearance" to R.string.ui_0023,
     "Artist" to R.string.ui_0202,
@@ -389,8 +390,8 @@ internal val uiTextIds: Map<String, Int> = mapOf(
     "Theme" to R.string.ui_0145,
     "This backup is protected. Enter its passphrase and import it again." to R.string.ui_0188,
     "This backup uses a format version this app cannot read." to R.string.ui_0189,
-    "This file is not a Nacre backup." to R.string.ui_0190,
-    "This file is not a valid Nacre backup." to R.string.ui_0191,
+    "This file is not a ${Brand.NAME} backup." to R.string.ui_0190,
+    "This file is not a valid ${Brand.NAME} backup." to R.string.ui_0191,
     "This phone" to R.string.ui_0146,
     "This phone has no system equaliser." to R.string.ui_0256,
     "Title" to R.string.ui_0257,
@@ -417,7 +418,7 @@ internal val uiTextIds: Map<String, Int> = mapOf(
     "Update finished" to R.string.ui_0413,
     "Update now" to R.string.ui_0419,
     "Volume" to R.string.ui_0282,
-    "Welcome to Nacre" to R.string.ui_0368,
+    "Welcome to ${Brand.NAME}" to R.string.ui_0368,
     "What this backup holds" to R.string.ui_0193,
     "What you get" to R.string.ui_0417,
     "What's new" to R.string.ui_0427,
@@ -425,7 +426,7 @@ internal val uiTextIds: Map<String, Int> = mapOf(
     "While music plays" to R.string.ui_0155,
     "Working…" to R.string.ui_0194,
     "Works offline" to R.string.ui_0403,
-    "You can turn on music access in Android Settings › Apps › Nacre › Permissions." to R.string.ui_0156,
+    "You can turn on music access in Android Settings › Apps › ${Brand.NAME} › Permissions." to R.string.ui_0156,
     "You're up to date" to R.string.ui_0415,
     "Your files stay on this phone" to R.string.ui_0404,
     "Your habits" to R.string.ui_0398,
@@ -506,9 +507,9 @@ internal val uiPhrasePatterns: List<Pair<Regex, Int>> = listOf(
     Regex("^Best day: (.+)$") to R.string.ui_t_best_day,
     Regex("^(\\d+) h (\\d\\d) min$") to R.string.ui_t_hours_min,
     Regex("^(\\d+)%$") to R.string.ui_t_percent,
-    Regex("^Nacre (.+) is on this phone\\.$") to R.string.ui_t_update_on_phone,
-    Regex("^Nacre (.+) is the latest version\\.$") to R.string.ui_t_update_latest,
-    Regex("^Nacre (.+) is installed\\. If the app does not restart by itself, open it again\\.$") to R.string.ui_t_update_installed,
+    Regex("^${Regex.escape(Brand.NAME)} (.+) is on this phone\\.$") to R.string.ui_t_update_on_phone,
+    Regex("^${Regex.escape(Brand.NAME)} (.+) is the latest version\\.$") to R.string.ui_t_update_latest,
+    Regex("^${Regex.escape(Brand.NAME)} (.+) is installed\\. If the app does not restart by itself, open it again\\.$") to R.string.ui_t_update_installed,
     Regex("^([\\d.]+) available$") to R.string.ui_t_update_available,
     Regex("^Downloading… ([\\d.]+%)$") to R.string.ui_t_update_downloading,
     Regex("^No results for “(.*)”$") to R.string.ui_t_no_results_for,
@@ -518,7 +519,8 @@ internal val uiPhrasePatterns: List<Pair<Regex, Int>> = listOf(
  * Shows [text] in the language picked in Settings. Text that is not in the
  * generated map stays as written; "a · b" details translate each part, count
  * phrases ("12 songs") use the translated "%d songs" template, and rule
- * phrases ("Artist: Rock") use the translated phrase template.
+ * phrases ("Artist: Rock") use the translated phrase template. A translated
+ * text with the {app} placeholder gets the current app name ([Brand.fill]).
  */
 @Composable
 internal fun localizedText(text: String): String {
@@ -537,11 +539,11 @@ internal fun localizedText(text: String): String {
 internal fun localizedTemplate(id: Int, arg: String): String {
     val context = LocalContext.current
     val config = LocalConfiguration.current
-    return remember(id, arg, config) { runCatching { context.getString(id, arg) }.getOrDefault(arg) }
+    return remember(id, arg, config) { Brand.fill(runCatching { context.getString(id, arg) }.getOrDefault(arg)) }
 }
 
 private fun translateUiText(context: Context, text: String): String {
-    uiTextIds[text]?.let { id -> return runCatching { context.getString(id) }.getOrDefault(text) }
+    uiTextIds[text]?.let { id -> return Brand.fill(runCatching { context.getString(id) }.getOrDefault(text)) }
     if (" \u00b7 " in text) {
         val parts = text.split(" \u00b7 ")
         val translated = parts.map { part -> translateUiText(context, part) }
@@ -557,14 +559,14 @@ private fun translateUiText(context: Context, text: String): String {
             val form = runCatching {
                 context.resources.getQuantityString(plural, count.toInt(), count)
             }.getOrNull()
-            if (form != null) return form
+            if (form != null) return Brand.fill(form)
         }
-        return runCatching { context.getString(id, count) }.getOrDefault(text)
+        return Brand.fill(runCatching { context.getString(id, count) }.getOrDefault(text))
     }
     for ((pattern, id) in uiPhrasePatterns) {
         val match = pattern.matchEntire(text) ?: continue
         val args = match.groupValues.drop(1).toTypedArray()
-        return runCatching { context.getString(id, *args) }.getOrDefault(text)
+        return Brand.fill(runCatching { context.getString(id, *args) }.getOrDefault(text))
     }
     return text
 }

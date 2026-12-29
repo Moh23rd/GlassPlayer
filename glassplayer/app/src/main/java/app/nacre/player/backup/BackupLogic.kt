@@ -1,5 +1,6 @@
 package app.nacre.player.backup
 
+import app.nacre.player.Brand
 import app.nacre.player.data.Track
 import app.nacre.player.lyrics.decodeImportedLyrics
 import app.nacre.player.lyrics.encodeImportedLyrics
@@ -122,8 +123,8 @@ class BackupException(val error: BackupError, cause: Throwable? = null) : Except
 
 /** A short English message for [BackupError]. */
 fun backupErrorMessage(error: BackupError): String = when (error) {
-    BackupError.InvalidFormat -> "This file is not a valid Nacre backup."
-    BackupError.NotBackup -> "This file is not a Nacre backup."
+    BackupError.InvalidFormat -> "This file is not a valid ${Brand.NAME} backup."
+    BackupError.NotBackup -> "This file is not a ${Brand.NAME} backup."
     BackupError.UnsupportedVersion -> "This backup uses a format version this app cannot read."
     BackupError.PassphraseRequired -> "This backup is protected. Enter its passphrase and import it again."
     BackupError.WrongPassphraseOrDamaged -> "The passphrase is wrong or the backup file is damaged."

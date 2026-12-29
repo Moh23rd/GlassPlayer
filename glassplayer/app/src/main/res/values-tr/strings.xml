@@ -6,7 +6,7 @@
     <string name="ui_0005">1 şarkı</string>
     <string name="ui_0006">Bu telefondaki ses dosyaları için yerel bir müzik çalar. Çalma listeleri, beğeniler, şarkı sözleri, istatistikler ve ayarlar cihazda kalır.</string>
     <string name="ui_0007">Hakkında</string>
-    <string name="ui_0008">Nacre Hakkında</string>
+    <string name="ui_0008">{app} Hakkında</string>
     <string name="ui_0009">Vurgu rengi</string>
     <string name="ui_0010">Aktif</string>
     <string name="ui_0011">Kitaplığı doldurmak için telefonunuza ses dosyaları ekleyin.</string>
@@ -19,7 +19,7 @@
     <string name="ui_0018">Albümler</string>
     <string name="ui_0019">Size Özel Albümler</string>
     <string name="ui_0021">Erişime izin ver</string>
-    <string name="ui_0022">Nacre\'nin bu telefonda kitaplığınızı oluşturabilmesi için ses dosyalarına erişime izin verin.</string>
+    <string name="ui_0022">{app}\'nin bu telefonda kitaplığınızı oluşturabilmesi için ses dosyalarına erişime izin verin.</string>
     <string name="ui_0023">Görünüm</string>
     <string name="ui_0024">Sanatçı bulunamadı</string>
     <string name="ui_0025">Sanatçılar</string>
@@ -146,7 +146,7 @@
     <string name="ui_0151">Zamanlayıcıyı kapat</string>
     <string name="ui_0153">Bilinmeyen sanatçı</string>
     <string name="ui_0155">Müzik çalarken</string>
-    <string name="ui_0156">Müzik erişimini Android Ayarlar › Uygulamalar › Nacre › İzinler bölümünden açabilirsiniz.</string>
+    <string name="ui_0156">Müzik erişimini Android Ayarlar › Uygulamalar › {app} › İzinler bölümünden açabilirsiniz.</string>
     <string name="ui_0157">Beğenileriniz ve dinlemeleriniz</string>
     <string name="ui_0158">Mix\'iniz</string>
     <string name="ui_0159">En çok çaldıklarınız</string>
@@ -179,8 +179,8 @@
     <string name="ui_0187">Parola ifadesi yanlış veya yedek dosyası hasarlı.</string>
     <string name="ui_0188">Bu yedek korumalı. Parola ifadesini girip yeniden içe aktarın.</string>
     <string name="ui_0189">Bu yedek, bu uygulamanın okuyamadığı bir biçim sürümü kullanıyor.</string>
-    <string name="ui_0190">Bu dosya bir Nacre yedeği değil.</string>
-    <string name="ui_0191">Bu dosya geçerli bir Nacre yedeği değil.</string>
+    <string name="ui_0190">Bu dosya bir {app} yedeği değil.</string>
+    <string name="ui_0191">Bu dosya geçerli bir {app} yedeği değil.</string>
     <string name="ui_0192">Geçişler</string>
     <string name="ui_0193">Bu yedekte neler var</string>
     <string name="ui_0194">Çalışıyor…</string>
@@ -393,7 +393,7 @@
     <string name="ui_0365">Uyku zamanlayıcısını duraklat</string>
     <string name="ui_0366">Uyku zamanlayıcısını sürdür</string>
     <string name="ui_0367">+5 dk</string>
-    <string name="ui_0368">Nacre\'ye hoş geldiniz</string>
+    <string name="ui_0368">{app}\'ye hoş geldiniz</string>
     <string name="ui_0369">Müziğiniz sizde kalır</string>
     <string name="ui_0370">Kendinize göre yapın</string>
     <string name="ui_0371">Müziğinizi ekleyin</string>
@@ -448,7 +448,7 @@
     <string name="ui_0420">Güncelleme indiriliyor…</string>
     <string name="ui_0421">Güncelleme hazır. Android yüklemeyi onaylamanızı isteyecek.</string>
     <string name="ui_0422">Yüklemeye izin ver</string>
-    <string name="ui_0423">Android, Nacre\'nin güncelleme yüklemesine izin vermeli. Ayarlar\'dan izin verin ve buraya dönün.</string>
+    <string name="ui_0423">Android, {app}\'nin güncelleme yüklemesine izin vermeli. Ayarlar\'dan izin verin ve buraya dönün.</string>
     <string name="ui_0424">Güncellenemedi</string>
     <string name="ui_0425">Yeniden dene</string>
     <string name="ui_0426">Tamam</string>
@@ -456,9 +456,9 @@
     <string name="ui_0428">Devam</string>
     <string name="ui_0429">Bu türde şarkı yok</string>
     <string name="ui_0430">Bu türle etiketlenen şarkılar burada görünür.</string>
-    <string name="ui_t_update_on_phone">Bu telefonda Nacre %1$s var.</string>
-    <string name="ui_t_update_latest">Nacre %1$s en son sürüm.</string>
-    <string name="ui_t_update_installed">Nacre %1$s kuruldu. Uygulama kendiliğinden yeniden başlamazsa yeniden açın.</string>
+    <string name="ui_t_update_on_phone">Bu telefonda {app} %1$s var.</string>
+    <string name="ui_t_update_latest">{app} %1$s en son sürüm.</string>
+    <string name="ui_t_update_installed">{app} %1$s kuruldu. Uygulama kendiliğinden yeniden başlamazsa yeniden açın.</string>
     <string name="ui_t_update_available">%1$s hazır</string>
     <string name="ui_t_update_downloading">İndiriliyor… %1$s</string>
     <string name="ui_t_no_results_for">“%1$s” için sonuç yok</string>

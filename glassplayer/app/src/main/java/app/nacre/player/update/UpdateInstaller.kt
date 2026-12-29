@@ -7,6 +7,7 @@ import android.content.pm.PackageInfo
 import android.content.pm.PackageInstaller
 import android.content.pm.PackageManager
 import android.app.PendingIntent
+import app.nacre.player.Brand
 import java.io.File
 import java.security.MessageDigest
 
@@ -86,7 +87,7 @@ internal object UpdateInstaller {
         PackageInstaller.STATUS_FAILURE_CONFLICT -> "The update conflicts with the installed app. Try again later."
         PackageInstaller.STATUS_FAILURE_INVALID -> "The update file is not valid, so it was refused."
         PackageInstaller.STATUS_FAILURE_INCOMPATIBLE -> "This update is not compatible with this phone."
-        PackageInstaller.STATUS_FAILURE_BLOCKED -> "Android blocked the install. Allow Nacre to install apps in Settings, then try again."
+        PackageInstaller.STATUS_FAILURE_BLOCKED -> "Android blocked the install. Allow ${Brand.NAME} to install apps in Settings, then try again."
         else -> "The update could not be installed. Try again."
     }
 }

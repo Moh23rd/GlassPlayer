@@ -24,6 +24,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import app.nacre.player.Brand
 import app.nacre.player.R
 import app.nacre.player.info.releaseFor
 import app.nacre.player.ui.theme.CodaTheme
@@ -49,7 +50,7 @@ fun SoftwareUpdateSheet(controller: CodaController) {
     LaunchedEffect(Unit) { UpdateManager.refresh(context) }
 
     SheetTitle("Software update")
-    SheetNote("Nacre $installedName is on this phone.")
+    SheetNote("${Brand.NAME} $installedName is on this phone.")
 
     when (val state = phase) {
         UpdatePhase.Idle, UpdatePhase.Checking -> {
@@ -62,7 +63,7 @@ fun SoftwareUpdateSheet(controller: CodaController) {
         }
 
         UpdatePhase.UpToDate -> {
-            UpdateText("You're up to date", "Nacre $installedName is the latest version.")
+            UpdateText("You're up to date", "${Brand.NAME} $installedName is the latest version.")
             UpdateTextAction("Check again", Modifier.padding(start = 12.dp, top = 4.dp)) { UpdateManager.refresh(context, force = true) }
         }
 
@@ -117,7 +118,7 @@ fun SoftwareUpdateSheet(controller: CodaController) {
         is UpdatePhase.NeedsPermission -> {
             UpdateText(
                 "Allow installs",
-                "Android must allow Nacre to install updates. Allow it in Settings, then come back here.",
+                "Android must allow ${Brand.NAME} to install updates. Allow it in Settings, then come back here.",
             )
             Box(Modifier.height(18.dp))
             PlayPill(
@@ -152,7 +153,7 @@ fun SoftwareUpdateSheet(controller: CodaController) {
         is UpdatePhase.Installed -> {
             UpdateText(
                 "Update finished",
-                "Nacre ${state.versionName} is installed. If the app does not restart by itself, open it again.",
+                "${Brand.NAME} ${state.versionName} is installed. If the app does not restart by itself, open it again.",
             )
             Box(Modifier.height(18.dp))
             PlayPill(
@@ -173,7 +174,7 @@ fun SoftwareUpdateSheet(controller: CodaController) {
 fun WhatsNewSheet(controller: CodaController, version: String) {
     val entry = remember(version) { releaseFor(version) }
     SheetTitle("What's new")
-    SheetNote("Nacre ${entry.version} · ${entry.date}")
+    SheetNote("${Brand.NAME} ${entry.version} · ${entry.date}")
     Box(Modifier.height(8.dp))
     UpdateNotes(entry.highlights)
     Box(Modifier.height(22.dp))

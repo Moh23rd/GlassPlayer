@@ -6,7 +6,7 @@
     <string name="ui_0005">1 bài hát</string>
     <string name="ui_0006">Trình phát nhạc cục bộ cho các tệp âm thanh trên điện thoại này. Danh sách phát, lượt thích, lời bài hát, số liệu thống kê và cài đặt vẫn còn trên thiết bị.</string>
     <string name="ui_0007">Giới thiệu</string>
-    <string name="ui_0008">Giới thiệu về Nacre</string>
+    <string name="ui_0008">Giới thiệu về {app}</string>
     <string name="ui_0009">Màu nhấn</string>
     <string name="ui_0010">Đang hoạt động</string>
     <string name="ui_0011">Thêm tập tin âm thanh vào điện thoại của bạn để lấp đầy thư viện.</string>
@@ -19,7 +19,7 @@
     <string name="ui_0018">Album</string>
     <string name="ui_0019">Album dành cho bạn</string>
     <string name="ui_0021">Cho phép truy cập</string>
-    <string name="ui_0022">Cho phép truy cập vào các tệp âm thanh để Nacre có thể xây dựng thư viện của bạn trên điện thoại này.</string>
+    <string name="ui_0022">Cho phép truy cập vào các tệp âm thanh để {app} có thể xây dựng thư viện của bạn trên điện thoại này.</string>
     <string name="ui_0023">Ngoại hình</string>
     <string name="ui_0024">Không tìm thấy nghệ sĩ</string>
     <string name="ui_0025">nghệ sĩ</string>
@@ -146,7 +146,7 @@
     <string name="ui_0151">Tắt hẹn giờ</string>
     <string name="ui_0153">Nghệ sĩ vô danh</string>
     <string name="ui_0155">Trong khi nhạc đang phát</string>
-    <string name="ui_0156">Bạn có thể bật quyền truy cập nhạc trong Cài đặt Android &gt; Ứng dụng &gt; Nacre &gt; Quyền.</string>
+    <string name="ui_0156">Bạn có thể bật quyền truy cập nhạc trong Cài đặt Android &gt; Ứng dụng &gt; {app} &gt; Quyền.</string>
     <string name="ui_0157">Lượt thích và lượt nghe của bạn</string>
     <string name="ui_0158">Mix của bạn</string>
     <string name="ui_0159">Nghe nhiều nhất</string>
@@ -179,8 +179,8 @@
     <string name="ui_0187">Cụm mật khẩu sai hoặc tệp sao lưu bị hỏng.</string>
     <string name="ui_0188">Bản sao lưu này được bảo vệ. Nhập cụm mật khẩu rồi nhập lại.</string>
     <string name="ui_0189">Bản sao lưu này dùng phiên bản định dạng mà ứng dụng này không đọc được.</string>
-    <string name="ui_0190">Tệp này không phải bản sao lưu Nacre.</string>
-    <string name="ui_0191">Tệp này không phải bản sao lưu Nacre hợp lệ.</string>
+    <string name="ui_0190">Tệp này không phải bản sao lưu {app}.</string>
+    <string name="ui_0191">Tệp này không phải bản sao lưu {app} hợp lệ.</string>
     <string name="ui_0192">Chuyển tiếp</string>
     <string name="ui_0193">Bản sao lưu này có gì</string>
     <string name="ui_0194">Đang xử lý…</string>
@@ -393,7 +393,7 @@
     <string name="ui_0365">Tạm dừng hẹn giờ ngủ</string>
     <string name="ui_0366">Tiếp tục hẹn giờ ngủ</string>
     <string name="ui_0367">+5 phút</string>
-    <string name="ui_0368">Chào mừng đến với Nacre</string>
+    <string name="ui_0368">Chào mừng đến với {app}</string>
     <string name="ui_0369">Nhạc của bạn vẫn là của bạn</string>
     <string name="ui_0370">Tùy chỉnh theo ý bạn</string>
     <string name="ui_0371">Thêm nhạc của bạn</string>
@@ -448,7 +448,7 @@
     <string name="ui_0420">Đang tải bản cập nhật…</string>
     <string name="ui_0421">Bản cập nhật đã sẵn sàng. Android sẽ hỏi bạn xác nhận cài đặt.</string>
     <string name="ui_0422">Cho phép cài đặt</string>
-    <string name="ui_0423">Android phải cho phép Nacre cài đặt bản cập nhật. Hãy cho phép trong Cài đặt rồi quay lại đây.</string>
+    <string name="ui_0423">Android phải cho phép {app} cài đặt bản cập nhật. Hãy cho phép trong Cài đặt rồi quay lại đây.</string>
     <string name="ui_0424">Không cập nhật được</string>
     <string name="ui_0425">Thử lại</string>
     <string name="ui_0426">Xong</string>
@@ -456,9 +456,9 @@
     <string name="ui_0428">Tiếp tục</string>
     <string name="ui_0429">Không có bài hát trong thể loại này</string>
     <string name="ui_0430">Bài hát được gắn thể loại này sẽ hiện ở đây.</string>
-    <string name="ui_t_update_on_phone">Nacre %1$s đang có trên điện thoại này.</string>
-    <string name="ui_t_update_latest">Nacre %1$s là phiên bản mới nhất.</string>
-    <string name="ui_t_update_installed">Nacre %1$s đã được cài đặt. Nếu ứng dụng không tự khởi động lại, hãy mở lại.</string>
+    <string name="ui_t_update_on_phone">{app} %1$s đang có trên điện thoại này.</string>
+    <string name="ui_t_update_latest">{app} %1$s là phiên bản mới nhất.</string>
+    <string name="ui_t_update_installed">{app} %1$s đã được cài đặt. Nếu ứng dụng không tự khởi động lại, hãy mở lại.</string>
     <string name="ui_t_update_available">Đã có %1$s</string>
     <string name="ui_t_update_downloading">Đang tải… %1$s</string>
     <string name="ui_t_no_results_for">Không có kết quả cho “%1$s”</string>

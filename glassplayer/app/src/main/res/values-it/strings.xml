@@ -6,7 +6,7 @@
     <string name="ui_0005">1 canzone</string>
     <string name="ui_0006">Un lettore musicale locale per i file audio su questo telefono. Playlist, Mi piace, testi, statistiche e impostazioni rimangono sul dispositivo.</string>
     <string name="ui_0007">Circa</string>
-    <string name="ui_0008">Informazioni su Nacre</string>
+    <string name="ui_0008">Informazioni su {app}</string>
     <string name="ui_0009">Colore accento</string>
     <string name="ui_0010">Attivo</string>
     <string name="ui_0011">Aggiungi file audio al tuo telefono per riempire la libreria.</string>
@@ -19,7 +19,7 @@
     <string name="ui_0018">Album</string>
     <string name="ui_0019">Album per te</string>
     <string name="ui_0021">Consenti l\'accesso</string>
-    <string name="ui_0022">Consenti l\'accesso ai file audio in modo che Nacre possa creare la tua libreria su questo telefono.</string>
+    <string name="ui_0022">Consenti l\'accesso ai file audio in modo che {app} possa creare la tua libreria su questo telefono.</string>
     <string name="ui_0023">Aspetto</string>
     <string name="ui_0024">Artista non trovato</string>
     <string name="ui_0025">Artisti</string>
@@ -146,7 +146,7 @@
     <string name="ui_0151">Disattiva il timer</string>
     <string name="ui_0153">Artista sconosciuto</string>
     <string name="ui_0155">Mentre la musica suona</string>
-    <string name="ui_0156">Puoi attivare l\'accesso alla musica in Impostazioni Android › App › Nacre › Autorizzazioni.</string>
+    <string name="ui_0156">Puoi attivare l\'accesso alla musica in Impostazioni Android › App › {app} › Autorizzazioni.</string>
     <string name="ui_0157">I tuoi Mi piace e ascolti</string>
     <string name="ui_0158">Il tuo Mix</string>
     <string name="ui_0159">I più riprodotti</string>
@@ -179,8 +179,8 @@
     <string name="ui_0187">La frase d\'accesso è sbagliata o il file di copia di sicurezza è danneggiato.</string>
     <string name="ui_0188">Questa copia di sicurezza è protetta. Inserisci la sua frase d\'accesso e importala di nuovo.</string>
     <string name="ui_0189">Questa copia di sicurezza usa una versione del formato che questa app non può leggere.</string>
-    <string name="ui_0190">Questo file non è una copia di sicurezza di Nacre.</string>
-    <string name="ui_0191">Questo file non è una copia di sicurezza valida di Nacre.</string>
+    <string name="ui_0190">Questo file non è una copia di sicurezza di {app}.</string>
+    <string name="ui_0191">Questo file non è una copia di sicurezza valida di {app}.</string>
     <string name="ui_0192">Transizioni</string>
     <string name="ui_0193">Cosa contiene questa copia di sicurezza</string>
     <string name="ui_0194">Lavoro in corso…</string>
@@ -393,7 +393,7 @@
     <string name="ui_0365">Metti in pausa il temporizzatore di sonno</string>
     <string name="ui_0366">Riprendi il temporizzatore di sonno</string>
     <string name="ui_0367">+5 min</string>
-    <string name="ui_0368">Benvenuto in Nacre</string>
+    <string name="ui_0368">Benvenuto in {app}</string>
     <string name="ui_0369">La tua musica resta tua</string>
     <string name="ui_0370">Fallo tuo</string>
     <string name="ui_0371">Aggiungi la tua musica</string>
@@ -448,7 +448,7 @@
     <string name="ui_0420">Scaricamento aggiornamento…</string>
     <string name="ui_0421">L\'aggiornamento è pronto. Android ti chiederà di confermare l\'installazione.</string>
     <string name="ui_0422">Consenti installazioni</string>
-    <string name="ui_0423">Android deve consentire a Nacre di installare aggiornamenti. Consentilo nelle Impostazioni e torna qui.</string>
+    <string name="ui_0423">Android deve consentire a {app} di installare aggiornamenti. Consentilo nelle Impostazioni e torna qui.</string>
     <string name="ui_0424">Aggiornamento non riuscito</string>
     <string name="ui_0425">Riprova</string>
     <string name="ui_0426">Fatto</string>
@@ -456,9 +456,9 @@
     <string name="ui_0428">Continua</string>
     <string name="ui_0429">Nessun brano in questo genere</string>
     <string name="ui_0430">Qui compaiono i brani con questo genere.</string>
-    <string name="ui_t_update_on_phone">Nacre %1$s è su questo telefono.</string>
-    <string name="ui_t_update_latest">Nacre %1$s è la versione più recente.</string>
-    <string name="ui_t_update_installed">Nacre %1$s è installato. Se l\'app non si riavvia da sola, aprila di nuovo.</string>
+    <string name="ui_t_update_on_phone">{app} %1$s è su questo telefono.</string>
+    <string name="ui_t_update_latest">{app} %1$s è la versione più recente.</string>
+    <string name="ui_t_update_installed">{app} %1$s è installato. Se l\'app non si riavvia da sola, aprila di nuovo.</string>
     <string name="ui_t_update_available">%1$s disponibile</string>
     <string name="ui_t_update_downloading">Download… %1$s</string>
     <string name="ui_t_no_results_for">Nessun risultato per “%1$s”</string>

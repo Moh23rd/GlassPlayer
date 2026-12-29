@@ -70,7 +70,7 @@
                     android:text="@string/ui_0381"
                     android:textColor="#FFFFFFFF"
                     android:textFontWeight="690"
-                    android:textSize="17sp" />
+                    android:textSize="11sp" />
 
                 <TextView
                     android:id="@+id/widget_artist"
@@ -83,7 +83,7 @@
                     android:text="@string/ui_0382"
                     android:textColor="#E0FFFFFF"
                     android:textFontWeight="480"
-                    android:textSize="11.5sp" />
+                    android:textSize="8.5sp" />
             </LinearLayout>
 
             <ImageView

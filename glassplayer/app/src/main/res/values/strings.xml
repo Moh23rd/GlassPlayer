@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name" translatable="false">Nacre</string>
     <string name="tile_play_music" translatable="false">Play music</string>
     <string name="tile_shuffle_all" translatable="false">Shuffle all</string>
     <string name="tile_last_queue" translatable="false">Last queue</string>
@@ -17,7 +16,7 @@
     <string name="ui_0005">1 song</string>
     <string name="ui_0006">A local music player for the audio files on this phone. Playlists, likes, lyrics, stats and settings stay on the device.</string>
     <string name="ui_0007">About</string>
-    <string name="ui_0008">About Nacre</string>
+    <string name="ui_0008">About {app}</string>
     <string name="ui_0009">Accent colour</string>
     <string name="ui_0010">Active</string>
     <string name="ui_0011">Add audio files to your phone to fill the library.</string>
@@ -30,7 +29,7 @@
     <string name="ui_0018">Albums</string>
     <string name="ui_0019">Albums for You</string>
     <string name="ui_0021">Allow access</string>
-    <string name="ui_0022">Allow access to audio files so Nacre can build your library on this phone.</string>
+    <string name="ui_0022">Allow access to audio files so {app} can build your library on this phone.</string>
     <string name="ui_0023">Appearance</string>
     <string name="ui_0024">Artist not found</string>
     <string name="ui_0025">Artists</string>
@@ -157,7 +156,7 @@
     <string name="ui_0151">Turn off timer</string>
     <string name="ui_0153">Unknown artist</string>
     <string name="ui_0155">While music plays</string>
-    <string name="ui_0156">You can turn on music access in Android Settings › Apps › Nacre › Permissions.</string>
+    <string name="ui_0156">You can turn on music access in Android Settings › Apps › {app} › Permissions.</string>
     <string name="ui_0157">Your likes and plays</string>
     <string name="ui_0158">Your Mix</string>
     <string name="ui_0159">Your most played</string>
@@ -190,8 +189,8 @@
     <string name="ui_0187">The passphrase is wrong or the backup file is damaged.</string>
     <string name="ui_0188">This backup is protected. Enter its passphrase and import it again.</string>
     <string name="ui_0189">This backup uses a format version this app cannot read.</string>
-    <string name="ui_0190">This file is not a Nacre backup.</string>
-    <string name="ui_0191">This file is not a valid Nacre backup.</string>
+    <string name="ui_0190">This file is not a {app} backup.</string>
+    <string name="ui_0191">This file is not a valid {app} backup.</string>
     <string name="ui_0192">Transitions</string>
     <string name="ui_0193">What this backup holds</string>
     <string name="ui_0194">Working…</string>
@@ -404,7 +403,7 @@
     <string name="ui_0365">Pause sleep timer</string>
     <string name="ui_0366">Resume sleep timer</string>
     <string name="ui_0367">+5 min</string>
-    <string name="ui_0368">Welcome to Nacre</string>
+    <string name="ui_0368">Welcome to {app}</string>
     <string name="ui_0369">Your music stays yours</string>
     <string name="ui_0370">Make it yours</string>
     <string name="ui_0371">Bring in your music</string>
@@ -459,7 +458,7 @@
     <string name="ui_0420">Downloading the update…</string>
     <string name="ui_0421">The update is ready. Android will ask you to confirm the install.</string>
     <string name="ui_0422">Allow installs</string>
-    <string name="ui_0423">Android must allow Nacre to install updates. Allow it in Settings, then come back here.</string>
+    <string name="ui_0423">Android must allow {app} to install updates. Allow it in Settings, then come back here.</string>
     <string name="ui_0424">Could not update</string>
     <string name="ui_0425">Try again</string>
     <string name="ui_0426">Done</string>
@@ -467,9 +466,9 @@
     <string name="ui_0428">Continue</string>
     <string name="ui_0429">No songs in this genre</string>
     <string name="ui_0430">Songs tagged with this genre show up here.</string>
-    <string name="ui_t_update_on_phone">Nacre %1$s is on this phone.</string>
-    <string name="ui_t_update_latest">Nacre %1$s is the latest version.</string>
-    <string name="ui_t_update_installed">Nacre %1$s is installed. If the app does not restart by itself, open it again.</string>
+    <string name="ui_t_update_on_phone">{app} %1$s is on this phone.</string>
+    <string name="ui_t_update_latest">{app} %1$s is the latest version.</string>
+    <string name="ui_t_update_installed">{app} %1$s is installed. If the app does not restart by itself, open it again.</string>
     <string name="ui_t_update_available">%1$s available</string>
     <string name="ui_t_update_downloading">Downloading… %1$s</string>
     <string name="ui_t_no_results_for">No results for “%1$s”</string>

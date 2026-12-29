@@ -15,7 +15,9 @@ import android.graphics.Path
 import android.graphics.Rect
 import android.graphics.RectF
 import android.graphics.Shader
+import android.graphics.Typeface
 import android.os.Bundle
+import android.text.TextPaint
 import android.util.LruCache
 import android.util.TypedValue
 import android.view.View
@@ -49,6 +51,9 @@ import kotlin.math.roundToInt
  * with no shape behind them. Text size, padding and glyph sizes follow the
  * card's size, so every shape and every resize stays in proportion. Text is
  * sized in dp, never in sp, so a large system font size never blows up the card.
+ * The song and artist start small and are fit to the card with the real font:
+ * a long text shrinks and wraps to more lines until the whole title and the
+ * whole artist name are shown, at every widget size.
  * Each glyph is smaller than its touch box (the icon has inner padding), and the
  * play / pause glyph stays close to the skip glyphs instead of filling the card.
  *
@@ -89,6 +94,9 @@ object NowPlayingWidget {
     /** The four shapes of the widget. */
     private enum class Kind { Compact, Pillar, Wide, Tall }
 
+    /** Room for the widget texts in dp: the column width both share and the height share of each. */
+    private data class TextRoom(val columnDp: Float, val titleHeightDp: Float, val artistHeightDp: Float)
+
     /** Sizes of one card, all in dp, worked out from the card's size in dp. */
     private class Metrics(
         val padDp: Float,
@@ -106,6 +114,21 @@ object NowPlayingWidget {
 
     /** Share of the play / pause box that stays empty around the glyph. */
     private const val GLYPH_PAD = 0.22f
+
+    /** Weight of the song title and the artist line, as in the widget layouts. */
+    private const val TITLE_WEIGHT = 690
+    private const val ARTIST_WEIGHT = 480
+
+    /** Smallest text size a long song or artist shrinks to, in dp. */
+    private const val TITLE_MIN_DP = 7.5f
+    private const val ARTIST_MIN_DP = 7f
+
+    /** Share of the free height the title may take; the artist gets the rest. */
+    private const val TITLE_SHARE = 0.60f
+
+    /** Gap between the text column and the play / pause glyph, as in the compact and wide layouts. */
+    private const val COMPACT_TOGGLE_GAP_DP = 6f
+    private const val WIDE_TOGGLE_GAP_DP = 8f
 
     /** Generated backdrops, capped at 24 MB. */
     private val bitmaps = object : LruCache<String, Bitmap>(24 * 1024) {
@@ -255,8 +278,8 @@ object NowPlayingWidget {
             Metrics(
                 padDp = (s * 0.095f).coerceIn(10f, 16f),
                 brandDp = (s * 0.085f).coerceIn(10f, 14f),
-                titleDp = (s * 0.100f).coerceIn(12f, 17f),
-                artistDp = (s * 0.074f).coerceIn(9.5f, 12.5f),
+                titleDp = (s * 0.080f).coerceIn(9.5f, 12.5f),
+                artistDp = (s * 0.062f).coerceIn(8.5f, 10.5f),
                 toggleDp = (s * 0.22f).coerceIn(26f, 38f),
                 gapDp = 0f,
                 skipDp = 0f,
@@ -269,8 +292,8 @@ object NowPlayingWidget {
             Metrics(
                 padDp = (h * 0.105f).coerceIn(11f, 20f),
                 brandDp = (h * 0.115f).coerceIn(12f, 20f),
-                titleDp = min(w * 0.068f, h * 0.145f).coerceIn(13f, 25f),
-                artistDp = min(w * 0.044f, h * 0.095f).coerceIn(10f, 16f),
+                titleDp = min(w * 0.048f, h * 0.105f).coerceIn(10.5f, 15f),
+                artistDp = min(w * 0.034f, h * 0.075f).coerceIn(8.5f, 11f),
                 toggleDp = (h * 0.30f).coerceIn(30f, 50f),
                 gapDp = 0f,
                 skipDp = 0f,
@@ -284,8 +307,8 @@ object NowPlayingWidget {
             Metrics(
                 padDp = (w * 0.095f).coerceIn(10f, 18f),
                 brandDp = (w * 0.095f).coerceIn(10f, 16f),
-                titleDp = (w * 0.125f).coerceIn(12f, 21f),
-                artistDp = (w * 0.088f).coerceIn(10f, 14.5f),
+                titleDp = (w * 0.092f).coerceIn(9.5f, 14f),
+                artistDp = (w * 0.068f).coerceIn(8.5f, 10.5f),
                 toggleDp = toggle,
                 gapDp = (toggle * 0.26f).coerceIn(6f, 12f),
                 skipDp = skip,
@@ -299,13 +322,73 @@ object NowPlayingWidget {
             Metrics(
                 padDp = (s * 0.070f).coerceIn(12f, 24f),
                 brandDp = (s * 0.068f).coerceIn(12f, 20f),
-                titleDp = min(widthDp * 0.076f, heightDp * 0.066f).coerceIn(15f, 26f),
-                artistDp = min(widthDp * 0.050f, heightDp * 0.044f).coerceIn(11f, 17f),
+                titleDp = min(widthDp * 0.048f, heightDp * 0.060f).coerceIn(10.5f, 15f),
+                artistDp = min(widthDp * 0.034f, heightDp * 0.042f).coerceIn(8.5f, 11f),
                 toggleDp = toggle,
                 gapDp = (toggle * 0.28f).coerceIn(7f, 14f),
                 skipDp = skip,
                 skipPadDp = skip * 0.22f,
             )
+        }
+    }
+
+    /**
+     * The space the song and artist texts get, in dp, on a card of [widthDp] by [heightDp]:
+     * the column beside the play / pause glyph on compact and wide cards, or the full
+     * content width on pillar and tall cards; and the free height left above the controls,
+     * with 60% for the title and 40% for the artist.
+     */
+    private fun textRoomFor(kind: Kind, widthDp: Int, heightDp: Int, m: Metrics): TextRoom {
+        val w = widthDp.toFloat()
+        val h = heightDp.toFloat()
+        val columnDp = when (kind) {
+            Kind.Compact -> w - 2 * m.padDp - m.toggleDp - COMPACT_TOGGLE_GAP_DP
+            Kind.Wide -> w - 2 * m.padDp - m.toggleDp - WIDE_TOGGLE_GAP_DP
+            Kind.Pillar, Kind.Tall -> w - 2 * m.padDp
+        }.coerceAtLeast(16f)
+        val freeDp = when (kind) {
+            Kind.Compact, Kind.Wide -> h - 2 * m.padDp - m.brandDp
+            Kind.Pillar, Kind.Tall -> h - 2 * m.padDp - m.brandDp - m.gapDp - m.toggleDp
+        }.coerceAtLeast(16f)
+        return TextRoom(
+            columnDp = columnDp,
+            titleHeightDp = freeDp * TITLE_SHARE,
+            artistHeightDp = freeDp * (1f - TITLE_SHARE),
+        )
+    }
+
+    /**
+     * Picks the size and line count for one widget text with the real font, so the whole
+     * text fits its column and its height share: the base size, or smaller for a long
+     * text, wrapped to as many lines as it needs. The title's negative letter spacing is
+     * left out of the measure, which only makes the measured width a little wider than
+     * the drawn text, so the fit stays on the safe side.
+     */
+    private fun fitTextFor(
+        app: Context,
+        text: String,
+        weight: Int,
+        baseDp: Float,
+        minDp: Float,
+        widthDp: Float,
+        maxHeightDp: Float,
+    ): WidgetTextFit {
+        val density = app.resources.displayMetrics.density
+        val paint = TextPaint(Paint.ANTI_ALIAS_FLAG)
+        val font = runCatching { app.resources.getFont(R.font.allo_variable) }.getOrNull()
+        paint.typeface = if (font != null) {
+            Typeface.create(font, weight, false)
+        } else {
+            Typeface.create(Typeface.DEFAULT, if (weight >= 600) Typeface.BOLD else Typeface.NORMAL)
+        }
+        paint.textSize = baseDp * density
+        val fm = paint.fontMetrics
+        // Line height as a share of the text size, read from the font itself.
+        val lineHeight = ((fm.descent - fm.ascent + fm.leading) / paint.textSize).coerceIn(1.05f, 1.8f)
+        val fitWidthDp = (widthDp - 1f).coerceAtLeast(8f)
+        return fitWidgetText(text, baseDp, minDp, fitWidthDp, maxHeightDp, lineHeight) { s, sizeDp ->
+            paint.textSize = sizeDp * density
+            paint.measureText(s) / density
         }
     }
 
@@ -342,12 +425,21 @@ object NowPlayingWidget {
             ?: backdropBitmap(widthPx, heightPx, CORNER_DP * density, art, baseTone).also { bitmaps.put(backdropKey, it) }
         views.setImageViewBitmap(R.id.widget_backdrop, backdrop)
 
-        // Song and artist (or the idle invitation), sized to the card. The sizes are in
-        // dp, not sp, so the system font size never changes the widget's layout.
-        views.setTextViewText(R.id.widget_title, if (hasTrack) widgetTitleLabel(snapshot.title) else app.getString(R.string.ui_0381))
-        views.setTextViewText(R.id.widget_artist, if (hasTrack) widgetArtistLabel(snapshot.artist) else app.getString(R.string.ui_0382))
-        views.setTextViewTextSize(R.id.widget_title, TypedValue.COMPLEX_UNIT_DIP, metrics.titleDp)
-        views.setTextViewTextSize(R.id.widget_artist, TypedValue.COMPLEX_UNIT_DIP, metrics.artistDp)
+        // Song and artist (or the idle invitation). The base sizes are small and in dp, not
+        // sp, so the system font size never changes the widget's layout. Each text is then
+        // fit to the room that is left: it shrinks and, when it must, wraps to more lines,
+        // so the whole title and the whole artist name show on every card size.
+        val titleText = if (hasTrack) widgetTitleLabel(snapshot.title) else app.getString(R.string.ui_0381)
+        val artistText = if (hasTrack) widgetArtistLabel(snapshot.artist) else app.getString(R.string.ui_0382)
+        val room = textRoomFor(kind, widthDp, heightDp, metrics)
+        val titleFit = fitTextFor(app, titleText, TITLE_WEIGHT, metrics.titleDp, TITLE_MIN_DP, room.columnDp, room.titleHeightDp)
+        val artistFit = fitTextFor(app, artistText, ARTIST_WEIGHT, metrics.artistDp, ARTIST_MIN_DP, room.columnDp, room.artistHeightDp)
+        views.setTextViewText(R.id.widget_title, titleText)
+        views.setTextViewText(R.id.widget_artist, artistText)
+        views.setTextViewTextSize(R.id.widget_title, TypedValue.COMPLEX_UNIT_DIP, titleFit.sizeDp)
+        views.setTextViewTextSize(R.id.widget_artist, TypedValue.COMPLEX_UNIT_DIP, artistFit.sizeDp)
+        views.setInt(R.id.widget_title, "setMaxLines", titleFit.lines)
+        views.setInt(R.id.widget_artist, "setMaxLines", artistFit.lines)
 
         // Padding around the content, the app note in the top right corner and its size.
         val padPx = (metrics.padDp * density).roundToInt()

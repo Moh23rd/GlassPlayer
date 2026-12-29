@@ -6,7 +6,7 @@
     <string name="ui_0005">노래 1곡</string>
     <string name="ui_0006">이 휴대폰의 오디오 파일을 위한 로컬 음악 플레이어입니다. 재생 목록, 좋아요, 가사, 통계 및 설정은 장치에 유지됩니다.</string>
     <string name="ui_0007">소개</string>
-    <string name="ui_0008">Nacre 소개</string>
+    <string name="ui_0008">{app} 소개</string>
     <string name="ui_0009">악센트 색상</string>
     <string name="ui_0010">활성</string>
     <string name="ui_0011">라이브러리를 채우려면 휴대폰에 오디오 파일을 추가하세요.</string>
@@ -19,7 +19,7 @@
     <string name="ui_0018">앨범</string>
     <string name="ui_0019">당신을 위한 앨범</string>
     <string name="ui_0021">액세스 허용</string>
-    <string name="ui_0022">Nacre가 이 휴대폰에 라이브러리를 구축할 수 있도록 오디오 파일에 대한 액세스를 허용하세요.</string>
+    <string name="ui_0022">{app}가 이 휴대폰에 라이브러리를 구축할 수 있도록 오디오 파일에 대한 액세스를 허용하세요.</string>
     <string name="ui_0023">외관</string>
     <string name="ui_0024">아티스트를 찾을 수 없습니다.</string>
     <string name="ui_0025">아티스트</string>
@@ -146,7 +146,7 @@
     <string name="ui_0151">타이머 끄기</string>
     <string name="ui_0153">알 수 없는 아티스트</string>
     <string name="ui_0155">음악이 재생되는 동안</string>
-    <string name="ui_0156">Android 설정 &gt; 앱 &gt; Nacre &gt; 권한에서 음악 액세스를 켜실 수 있습니다.</string>
+    <string name="ui_0156">Android 설정 &gt; 앱 &gt; {app} &gt; 권한에서 음악 액세스를 켜실 수 있습니다.</string>
     <string name="ui_0157">좋아요와 재생 기록</string>
     <string name="ui_0158">당신의 믹스</string>
     <string name="ui_0159">가장 많이 재생한 곡</string>
@@ -179,8 +179,8 @@
     <string name="ui_0187">암호 문구가 틀리거나 백업 파일이 손상되었습니다.</string>
     <string name="ui_0188">이 백업은 보호되어 있습니다. 암호 문구를 입력한 뒤 다시 가져오세요.</string>
     <string name="ui_0189">이 백업은 이 앱이 읽을 수 없는 형식 버전을 사용합니다.</string>
-    <string name="ui_0190">이 파일은 Nacre 백업이 아닙니다.</string>
-    <string name="ui_0191">이 파일은 올바른 Nacre 백업이 아닙니다.</string>
+    <string name="ui_0190">이 파일은 {app} 백업이 아닙니다.</string>
+    <string name="ui_0191">이 파일은 올바른 {app} 백업이 아닙니다.</string>
     <string name="ui_0192">전환</string>
     <string name="ui_0193">이 백업에 담긴 항목</string>
     <string name="ui_0194">작업 중…</string>
@@ -393,7 +393,7 @@
     <string name="ui_0365">취침 타이머 일시정지</string>
     <string name="ui_0366">취침 타이머 다시 시작</string>
     <string name="ui_0367">+5분</string>
-    <string name="ui_0368">Nacre에 오신 것을 환영합니다</string>
+    <string name="ui_0368">{app}에 오신 것을 환영합니다</string>
     <string name="ui_0369">당신의 음악은 당신의 것입니다</string>
     <string name="ui_0370">내 취향대로</string>
     <string name="ui_0371">음악 가져오기</string>
@@ -448,7 +448,7 @@
     <string name="ui_0420">업데이트 다운로드 중…</string>
     <string name="ui_0421">업데이트가 준비되었습니다. Android에서 설치를 확인합니다.</string>
     <string name="ui_0422">설치 허용</string>
-    <string name="ui_0423">Android에서 Nacre의 업데이트 설치를 허용해야 합니다. 설정에서 허용한 뒤 여기로 돌아오세요.</string>
+    <string name="ui_0423">Android에서 {app}의 업데이트 설치를 허용해야 합니다. 설정에서 허용한 뒤 여기로 돌아오세요.</string>
     <string name="ui_0424">업데이트할 수 없음</string>
     <string name="ui_0425">다시 시도</string>
     <string name="ui_0426">완료</string>
@@ -456,9 +456,9 @@
     <string name="ui_0428">계속</string>
     <string name="ui_0429">이 장르에 노래가 없습니다</string>
     <string name="ui_0430">이 장르로 태그된 노래가 여기 표시됩니다.</string>
-    <string name="ui_t_update_on_phone">이 휴대폰에 Nacre %1$s이 있습니다.</string>
-    <string name="ui_t_update_latest">Nacre %1$s이 최신 버전입니다.</string>
-    <string name="ui_t_update_installed">Nacre %1$s이 설치되었습니다. 앱이 저절로 다시 시작되지 않으면 다시 열어 주세요.</string>
+    <string name="ui_t_update_on_phone">이 휴대폰에 {app} %1$s이 있습니다.</string>
+    <string name="ui_t_update_latest">{app} %1$s이 최신 버전입니다.</string>
+    <string name="ui_t_update_installed">{app} %1$s이 설치되었습니다. 앱이 저절로 다시 시작되지 않으면 다시 열어 주세요.</string>
     <string name="ui_t_update_available">%1$s 사용 가능</string>
     <string name="ui_t_update_downloading">다운로드 중… %1$s</string>
     <string name="ui_t_no_results_for">“%1$s”에 대한 검색 결과 없음</string>

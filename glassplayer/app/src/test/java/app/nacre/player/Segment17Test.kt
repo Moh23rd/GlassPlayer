@@ -316,7 +316,7 @@ class Segment17Test {
     fun licencesCoverTheProjectsAndKinds() {
         assertEquals(7, APP_LICENCES.size)
         val byName = APP_LICENCES.associateBy { it.name }
-        assertEquals(LicenceKind.Mit, byName["Nacre"]?.licence)
+        assertEquals(LicenceKind.Mit, byName[Brand.NAME]?.licence)
         assertEquals(LicenceKind.Mit, byName["Phosphor Icons"]?.licence)
         assertEquals(LicenceKind.Apache, byName["AndroidX Media3"]?.licence)
         assertEquals(LicenceKind.Apache, byName["Kotlin"]?.licence)

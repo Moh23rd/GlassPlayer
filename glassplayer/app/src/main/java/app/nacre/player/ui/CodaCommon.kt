@@ -35,6 +35,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import app.nacre.player.Brand
 import app.nacre.player.data.Track
 import app.nacre.player.library.AlbumGroup
 import app.nacre.player.library.ArtistGroup
@@ -231,7 +232,7 @@ fun LibraryEmptyState(controller: CodaController, modifier: Modifier = Modifier)
         !controller.hasPermission -> EmptyState(
             icon = CodaIcons.Waveform,
             title = "Your music, offline",
-            subtitle = "Allow access to audio files so Nacre can build your library on this phone.",
+            subtitle = "Allow access to audio files so ${Brand.NAME} can build your library on this phone.",
             modifier = modifier,
             action = { PlayPill("Allow access", onClick = { controller.requestPermission() }) },
         )
@@ -251,7 +252,7 @@ fun LibraryEmptyState(controller: CodaController, modifier: Modifier = Modifier)
     }
     if (controller.denied && !controller.hasPermission) {
         CodaText(
-            "You can turn on music access in Android Settings › Apps › Nacre › Permissions.",
+            "You can turn on music access in Android Settings › Apps › ${Brand.NAME} › Permissions.",
             style = CodaType.Caption,
             color = colors.textSecondary,
             textAlign = TextAlign.Center,
