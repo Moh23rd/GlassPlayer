@@ -12,6 +12,7 @@ import android.service.quicksettings.TileService
 import androidx.core.content.ContextCompat
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
+import androidx.media3.common.Timeline
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionCommand
 import androidx.media3.session.SessionToken
@@ -24,9 +25,18 @@ import app.nacre.player.sleep.SleepTimerCommands
 import app.nacre.player.sleep.SleepTimerSession
 import app.nacre.player.sleep.SleepTimerState
 import app.nacre.player.sleep.sleepCountdownRemainingMs
+import java.util.concurrent.atomic.AtomicBoolean
 
 /** How long a tile keeps its controller bound after sending a command, so it is delivered. */
 private const val COMMAND_HOLD_MS = 1_500L
+
+/**
+ * How long a tile keeps its controller bound at most after sending a command that
+ * starts playback. The bound controller keeps PlaybackService alive while it reads
+ * the library and checks the saved queue before loading it, which can take a few
+ * seconds when the library is big or the app process was gone.
+ */
+private const val START_HOLD_MS = 30_000L
 
 /** Delay before a tile refreshes its state after a click (the command reaches the service in between). */
 private const val CLICK_REFRESH_MS = 600L
@@ -53,11 +63,48 @@ private fun connectController(
     return future
 }
 
-/** Sends a custom session command from a tile, then lets the short-lived controller go. */
-private fun sendCommand(context: Context, command: SessionCommand, extras: Bundle = Bundle.EMPTY) {
+/**
+ * Sends a custom session command from a tile, then lets the short-lived controller go.
+ * With [startsPlayback] the controller stays bound until the queue is loaded or
+ * playback starts (else for [START_HOLD_MS] at most), so the playback service
+ * stays alive while it checks the queue against the library before it starts it.
+ */
+private fun sendCommand(
+    context: Context,
+    command: SessionCommand,
+    extras: Bundle = Bundle.EMPTY,
+    startsPlayback: Boolean = false,
+) {
     connectController(context) { controller ->
         runCatching { controller.sendCustomCommand(command, extras) }
-        Handler(Looper.getMainLooper()).postDelayed({ runCatching { controller.release() } }, COMMAND_HOLD_MS)
+        val handler = Handler(Looper.getMainLooper())
+        val released = AtomicBoolean(false)
+        lateinit var listener: Player.Listener
+        val release = Runnable {
+            if (released.compareAndSet(false, true)) {
+                runCatching { controller.removeListener(listener) }
+                runCatching { controller.release() }
+            }
+        }
+        // The restore has loaded the queue or tried to play: the bound controller is no longer needed.
+        val releaseSoon: () -> Unit = {
+            if (startsPlayback) handler.postDelayed(release, COMMAND_HOLD_MS)
+        }
+        listener = object : Player.Listener {
+            override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+                if (playWhenReady) releaseSoon()
+            }
+
+            override fun onPlaybackStateChanged(playbackState: Int) {
+                if (playbackState != Player.STATE_IDLE) releaseSoon()
+            }
+
+            override fun onTimelineChanged(timeline: Timeline, reason: Int) {
+                if (controller.mediaItemCount > 0) releaseSoon()
+            }
+        }
+        controller.addListener(listener)
+        handler.postDelayed(release, if (startsPlayback) START_HOLD_MS else COMMAND_HOLD_MS)
     }
 }
 
@@ -125,8 +172,8 @@ class PlayMusicTileService : TileService() {
         super.onClick()
         val connected = controller
         when {
-            connected == null -> sendCommand(this, SystemCommands.tilePlayMusic)
-            connected.mediaItemCount == 0 -> sendCommand(this, SystemCommands.tilePlayMusic)
+            connected == null -> sendCommand(this, SystemCommands.tilePlayMusic, startsPlayback = true)
+            connected.mediaItemCount == 0 -> sendCommand(this, SystemCommands.tilePlayMusic, startsPlayback = true)
             connected.playbackState == Player.STATE_ENDED -> {
                 connected.seekTo(connected.currentMediaItemIndex.coerceAtLeast(0), 0L)
                 connected.play()
@@ -162,7 +209,7 @@ class ShuffleAllTileService : TileService() {
     override fun onClick() {
         super.onClick()
         if (!MediaStoreSource.hasPermission(this)) return
-        sendCommand(this, SystemCommands.tileShuffleAll)
+        sendCommand(this, SystemCommands.tileShuffleAll, startsPlayback = true)
     }
 
     private fun updateTile() {
@@ -185,7 +232,7 @@ class LastQueueTileService : TileService() {
         super.onClick()
         val snapshot = AppSettings.lastQueue(this) ?: return
         if (snapshot.items.isEmpty()) return
-        sendCommand(this, SystemCommands.tileLastQueue)
+        sendCommand(this, SystemCommands.tileLastQueue, startsPlayback = true)
     }
 
     private fun updateTile() {

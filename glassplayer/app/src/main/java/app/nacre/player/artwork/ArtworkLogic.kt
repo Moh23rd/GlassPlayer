@@ -90,10 +90,14 @@ fun pickBestCoverFile(names: List<String>): String? =
  * letters and digits separated by single spaces, so "Don't Stop!" and
  * "dont stop" match.
  */
+// Compiled once: these run for every song when cover art is resolved.
+private val APOSTROPHE = Regex("['\u2019]")
+private val NON_WORD = Regex("[^\\p{L}\\p{N}]+")
+
 fun normaliseArtworkKey(text: String): String =
     text.lowercase(Locale.ROOT)
-        .replace(Regex("['\u2019]"), "")
-        .replace(Regex("[^\\p{L}\\p{N}]+"), " ")
+        .replace(APOSTROPHE, "")
+        .replace(NON_WORD, " ")
         .trim()
 
 /** The last folder of a relative path ("Music/Album" gives "album"). */

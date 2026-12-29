@@ -32,8 +32,8 @@ object PlaylistStore {
 
     /** Reads the saved playlists. Call once when the app starts. */
     fun load(context: Context) {
-        val savedRegular = decodePlaylists(AppSettings.playlistsText(context))
-        val savedSmart = decodeSmartPlaylists(AppSettings.smartPlaylistsText(context))
+        val savedRegular = decodePlaylists(AppSettings.playlistsText(context)).distinctBy { it.id }
+        val savedSmart = decodeSmartPlaylists(AppSettings.smartPlaylistsText(context)).distinctBy { it.id }
         val (regular, smart) = repairDuplicateNames(savedRegular, savedSmart)
         playlists = regular
         smartPlaylists = smart
@@ -66,11 +66,13 @@ object PlaylistStore {
 
     /** Replaces every regular and smart playlist (after a backup restore) and saves both lists. */
     fun replaceAll(context: Context, regular: List<Playlist>, smart: List<SmartPlaylist>) {
-        val (fixedRegular, fixedSmart) = repairDuplicateNames(regular, smart)
+        val (fixedRegular, fixedSmart) = repairDuplicateNames(regular.distinctBy { it.id }, smart.distinctBy { it.id })
         playlists = fixedRegular
         smartPlaylists = fixedSmart
         AppSettings.setPlaylistsText(context, encodePlaylists(fixedRegular))
         AppSettings.setSmartPlaylistsText(context, encodeSmartPlaylists(fixedSmart))
+        // Restored playlists keep their linked M3U8 URI, so refresh those files too.
+        fixedRegular.filter { it.m3uUri.isNotEmpty() }.forEach { syncM3u(context, it.id) }
     }
 
     private fun savePlaylists(context: Context, updated: List<Playlist>) {

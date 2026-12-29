@@ -10,10 +10,12 @@ import android.os.Handler
 import android.os.Looper
 import androidx.core.content.ContextCompat
 import androidx.media3.common.Player
+import androidx.media3.common.Timeline
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import app.nacre.player.playback.PlaybackService
 import app.nacre.player.system.SystemCommands
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.concurrent.thread
 
 /**
@@ -72,6 +74,14 @@ internal object WidgetControls {
     /** How long the controller stays bound after a command, so it is delivered. */
     private const val HOLD_MS = 1_500L
 
+    /**
+     * How long the controller stays bound at most after a command that starts
+     * playback from an empty player. The bound controller keeps PlaybackService
+     * alive while it reads the library and checks the saved queue before loading
+     * it, the same way the Quick Settings tiles hold theirs.
+     */
+    private const val START_HOLD_MS = 30_000L
+
     /** Longest wait for the session's queue and play state to reach a fresh controller. */
     private const val STATE_WAIT_MS = 800L
 
@@ -93,6 +103,7 @@ internal object WidgetControls {
                         sent = true
                         main.removeCallbacksAndMessages(null)
                         runCatching { controller.removeListener(listener) }
+                        val startsPlayback = controller.mediaItemCount == 0
                         runCatching {
                             when (action) {
                                 NowPlayingWidget.ACTION_TOGGLE -> toggle(controller)
@@ -100,7 +111,11 @@ internal object WidgetControls {
                                 NowPlayingWidget.ACTION_PREVIOUS -> skip(controller, forward = false)
                             }
                         }
-                        main.postDelayed({ runCatching { controller.release() } }, HOLD_MS)
+                        if (startsPlayback) {
+                            holdUntilRestored(controller, main)
+                        } else {
+                            main.postDelayed({ runCatching { controller.release() } }, HOLD_MS)
+                        }
                     }
                 }
                 listener = object : Player.Listener {
@@ -117,6 +132,38 @@ internal object WidgetControls {
             },
             ContextCompat.getMainExecutor(app),
         )
+    }
+
+    /**
+     * Keeps [controller] bound until the restore has loaded the queue or tried
+     * to start (then [HOLD_MS] more), or for [START_HOLD_MS] at most when the
+     * saved queue turned out empty.
+     */
+    private fun holdUntilRestored(controller: MediaController, main: Handler) {
+        val released = AtomicBoolean(false)
+        lateinit var listener: Player.Listener
+        val release = Runnable {
+            if (released.compareAndSet(false, true)) {
+                runCatching { controller.removeListener(listener) }
+                runCatching { controller.release() }
+            }
+        }
+        val releaseSoon: () -> Unit = { main.postDelayed(release, HOLD_MS) }
+        listener = object : Player.Listener {
+            override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+                if (playWhenReady) releaseSoon()
+            }
+
+            override fun onPlaybackStateChanged(playbackState: Int) {
+                if (playbackState != Player.STATE_IDLE) releaseSoon()
+            }
+
+            override fun onTimelineChanged(timeline: Timeline, reason: Int) {
+                if (controller.mediaItemCount > 0) releaseSoon()
+            }
+        }
+        controller.addListener(listener)
+        main.postDelayed(release, START_HOLD_MS)
     }
 
     private fun toggle(controller: MediaController) {

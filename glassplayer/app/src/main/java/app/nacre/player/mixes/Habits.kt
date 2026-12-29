@@ -686,10 +686,10 @@ fun tasteStation(
     if (pool.isEmpty() || limit <= 0) return emptyList()
     val profile = tasteProfile(pool, stats, likedIds, nowSec)
     val remaining = pool.map { it to stationWeight(it, profile) }.toMutableList()
+    var total = remaining.sumOf { it.second }
     val out = ArrayList<Track>(minOf(limit, pool.size))
     val want = minOf(limit, pool.size)
     while (out.size < want && remaining.isNotEmpty()) {
-        val total = remaining.sumOf { it.second }
         var roll = random.nextDouble() * total
         var index = remaining.lastIndex
         for (i in remaining.indices) {
@@ -699,7 +699,12 @@ fun tasteStation(
                 break
             }
         }
-        out += remaining.removeAt(index).first
+        val picked = remaining[index]
+        out += picked.first
+        total -= picked.second
+        // Swap-remove: the order of the pool does not matter for the next draw.
+        val last = remaining.removeAt(remaining.lastIndex)
+        if (index != remaining.size) remaining[index] = last
     }
     return spreadByArtist(out)
 }

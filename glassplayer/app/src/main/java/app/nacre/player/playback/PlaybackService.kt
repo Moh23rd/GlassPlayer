@@ -410,8 +410,5 @@ private class PlaybackSessionCallback(
         session: MediaSession,
         controller: MediaSession.ControllerInfo,
         isForPlayback: Boolean,
-    ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> {
-        val request = system.resumptionRequest() ?: return Futures.immediateFuture(null)
-        return Futures.immediateFuture(request)
-    }
+    ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> = system.resumptionRequest()
 }

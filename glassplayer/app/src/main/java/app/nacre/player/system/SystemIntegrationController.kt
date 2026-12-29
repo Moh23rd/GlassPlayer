@@ -1,5 +1,3 @@
-@file:OptIn(androidx.media3.common.util.UnstableApi::class)
-
 package app.nacre.player.system
 
 import android.content.Context
@@ -12,6 +10,7 @@ import android.os.Looper
 import android.os.SystemClock
 import androidx.media3.common.Player
 import androidx.media3.session.MediaSession
+import app.nacre.player.data.Track
 import app.nacre.player.library.LibraryCache
 import app.nacre.player.library.MediaStoreSource
 import app.nacre.player.playback.CrossfadePlayer
@@ -19,16 +18,24 @@ import app.nacre.player.playback.EqualizerController
 import app.nacre.player.playlist.Playlist
 import app.nacre.player.playlist.decodePlaylists
 import app.nacre.player.playlist.playlistTracks
+import app.nacre.player.player.CheckedSnapshot
 import app.nacre.player.player.PlaybackSync
 import app.nacre.player.player.QueueSnapshot
+import app.nacre.player.player.QueueState
 import app.nacre.player.player.TrackMediaItem
+import app.nacre.player.player.checkSnapshotWithLibrary
 import app.nacre.player.player.effectiveRepeatMode
 import app.nacre.player.player.shuffleAllQueue
 import app.nacre.player.player.startQueue
 import app.nacre.player.player.toPlayerRepeatMode
 import app.nacre.player.settings.AppSettings
+import com.google.common.util.concurrent.Futures
+import com.google.common.util.concurrent.ListenableFuture
+import com.google.common.util.concurrent.SettableFuture
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.random.Random
@@ -76,6 +83,12 @@ class SystemIntegrationController(
     private var preferredDeviceId: Int? = null
     private var lastOutputs: List<AudioDeviceInfo> = emptyList()
     private var headsetState = HeadsetResumeState()
+
+    /** The running library check and start of the saved queue from a tile or Bluetooth. */
+    private var restoreJob: Job? = null
+
+    /** The running start of the chosen playlist or the shuffled library from a tile or Bluetooth. */
+    private var playJob: Job? = null
 
     private val mediaAttributes: android.media.AudioAttributes =
         android.media.AudioAttributes.Builder()
@@ -138,25 +151,55 @@ class SystemIntegrationController(
 
     /**
      * The last saved queue as Media3 playback resumption wants it (media
-     * items and start position), or null when there is none. The repeat,
-     * circular queue and shuffle choices saved with it are applied first.
+     * items and start position), or null when no saved song is left. The saved
+     * queue is checked against the library first, like the queue the app
+     * restores: a song whose file is gone is left out and a song whose file
+     * came back under a new MediaStore id plays from the library copy, so the
+     * player never tries to load a missing song. The library is read off the
+     * main thread. The repeat, circular queue and shuffle choices saved with
+     * the queue are applied first.
      */
-    fun resumptionRequest(): MediaSession.MediaItemsWithStartPosition? {
-        val snapshot = AppSettings.lastQueue(context) ?: return null
-        if (snapshot.items.isEmpty()) return null
-        applySnapshotModes(snapshot)
-        PlaybackSync.publishActivePlaylistId(null)
-        equalizer.setOverride(null, null)
-        val items = snapshot.items.map(TrackMediaItem::from)
-        val index = snapshot.currentIndex.coerceIn(0, items.lastIndex)
-        val trackDuration = snapshot.items.getOrNull(index)?.durationMs ?: 0L
-        val savedPosition = snapshot.positionMs.coerceAtLeast(0L)
-        val startPosition = if (trackDuration > 0L && savedPosition >= trackDuration) 0L else savedPosition
+    @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
+    fun resumptionRequest(): ListenableFuture<MediaSession.MediaItemsWithStartPosition> {
+        val snapshot = AppSettings.lastQueue(context) ?: return Futures.immediateFuture(null)
+        if (snapshot.items.isEmpty()) return Futures.immediateFuture(null)
+        val result = SettableFuture.create<MediaSession.MediaItemsWithStartPosition>()
+        // UNDISPATCHED so the body (and its finally) still runs when the scope is already cancelled.
+        scope.launch(start = CoroutineStart.UNDISPATCHED) {
+            var request: MediaSession.MediaItemsWithStartPosition? = null
+            try {
+                val library = libraryForQueueCheck()
+                if (!released) request = resumptionFor(snapshot, library)
+            } catch (e: Exception) {
+                request = null
+            } finally {
+                // Media3 waits for this future: always complete it, unless it was cancelled.
+                if (!result.isCancelled) runCatching { result.set(request) }
+            }
+        }
+        return result
+    }
+
+    /** The resumption request for [snapshot] once it is checked against [library]. */
+    @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
+    private fun resumptionFor(
+        snapshot: QueueSnapshot,
+        library: List<Track>,
+    ): MediaSession.MediaItemsWithStartPosition? {
+        val checked = checkedQueue(snapshot, library)
+        val queue = checked.queue
+        if (queue.isEmpty) {
+            // No saved song is left in the library, so the stale saved queue is dropped.
+            AppSettings.clearLastQueue(context)
+            return null
+        }
+        applyPlaybackModes(snapshot, queue)
+        val items = queue.items.map(TrackMediaItem::from)
         PlaybackSync.notifyChanged()
         return MediaSession.MediaItemsWithStartPosition(
             items,
-            index,
-            startPosition,
+            queue.currentIndex,
+            checked.positionMs,
         )
     }
 
@@ -164,6 +207,10 @@ class SystemIntegrationController(
     fun release() {
         if (released) return
         released = true
+        restoreJob?.cancel()
+        restoreJob = null
+        playJob?.cancel()
+        playJob = null
         player.removeListener(playerListener)
         val manager = audioManager
         if (manager != null && watchedOutputs) {
@@ -326,13 +373,27 @@ class SystemIntegrationController(
     }
 
     /**
+     * What the player's queue looks like now, to tell whether something else
+     * replaced it while a start was waiting for the library read.
+     */
+    private data class QueueToken(val count: Int, val currentId: String?, val index: Int)
+
+    private fun queueToken(): QueueToken =
+        QueueToken(player.mediaItemCount, player.currentMediaItem?.mediaId, player.currentMediaItemIndex)
+
+    /**
      * Starts the chosen playlist in its song order, with the playlist's own
      * equaliser when it has one. Loads the library first when the app has not
      * read it yet in this process.
      */
     private fun playChosenPlaylist() {
         val playlist = chosenPlaylist() ?: return
-        scope.launch {
+        // A newer start replaces one that is still reading the library.
+        restoreJob?.cancel()
+        restoreJob = null
+        playJob?.cancel()
+        val token = queueToken()
+        playJob = scope.launch {
             val loaded = withContext(Dispatchers.IO) {
                 val cached = LibraryCache.tracks
                 if (cached.isNotEmpty()) {
@@ -341,7 +402,7 @@ class SystemIntegrationController(
                     runCatching { MediaStoreSource.load(context) }.getOrDefault(emptyList())
                 }
             }
-            if (released || loaded.isEmpty()) return@launch
+            if (released || queueToken() != token || loaded.isEmpty()) return@launch
             if (LibraryCache.tracks.isEmpty()) LibraryCache.tracks = loaded
             if (LibraryCache.allTracks.isEmpty()) LibraryCache.allTracks = loaded
             val tracks = playlistTracks(playlist, loaded)
@@ -388,34 +449,88 @@ class SystemIntegrationController(
         }
     }
 
-    /** Loads the saved last queue into the player and plays it from its saved position. */
+    /**
+     * Loads the saved last queue into the player and plays it from its saved
+     * position, after the library check: a saved song whose file is gone leaves
+     * the queue and a song whose file came back under a new MediaStore id takes
+     * the library copy, so the player never tries to load a missing song. The
+     * library is read off the main thread while the tile's bound controller keeps
+     * the service alive. Returns false when there is no saved queue; true when
+     * its check and start are under way.
+     */
     private fun restoreLastQueueAndPlay(): Boolean {
         val snapshot = AppSettings.lastQueue(context) ?: return false
         if (snapshot.items.isEmpty()) return false
-        applySnapshotModes(snapshot)
-        PlaybackSync.publishActivePlaylistId(null)
-        equalizer.setOverride(null, null)
-        val items = snapshot.items.map(TrackMediaItem::from)
-        val index = snapshot.currentIndex.coerceIn(0, items.lastIndex)
-        val savedPosition = snapshot.positionMs.coerceAtLeast(0L)
-        val trackDuration = snapshot.items.getOrNull(index)?.durationMs ?: 0L
-        val startPosition = if (trackDuration > 0L && savedPosition >= trackDuration) 0L else savedPosition
-        player.setMediaItems(items, index, startPosition)
-        player.prepare()
-        player.play()
-        PlaybackSync.notifyChanged()
+        if (restoreJob?.isActive == true) return true
+        // A newer start replaces one that is still reading the library.
+        playJob?.cancel()
+        playJob = null
+        val token = queueToken()
+        restoreJob = scope.launch {
+            val library = libraryForQueueCheck()
+            if (released || queueToken() != token) return@launch
+            val checked = checkedQueue(snapshot, library)
+            val queue = checked.queue
+            if (queue.isEmpty) {
+                // No saved song is left in the library, so the stale saved queue is dropped.
+                AppSettings.clearLastQueue(context)
+                return@launch
+            }
+            applyPlaybackModes(snapshot, queue)
+            val items = queue.items.map(TrackMediaItem::from)
+            player.setMediaItems(items, queue.currentIndex, checked.positionMs)
+            player.prepare()
+            player.play()
+            PlaybackSync.notifyChanged()
+        }
         return true
     }
 
+    /**
+     * [snapshot] checked against [library], with the shuffle rule that applies
+     * now: the saved shuffle stays only while Persistent shuffle is on.
+     */
+    private fun checkedQueue(snapshot: QueueSnapshot, library: List<Track>): CheckedSnapshot =
+        checkSnapshotWithLibrary(
+            snapshot = snapshot,
+            library = library,
+            shuffled = AppSettings.shufflePersistent(context) && snapshot.shuffled,
+        )
+
+    /**
+     * The songs MediaStore has now, for the library check of a saved queue.
+     * Blocking work runs off the main thread. A failed read gives an empty
+     * list, which keeps the saved queue as it is.
+     */
+    private suspend fun libraryForQueueCheck(): List<Track> {
+        val loaded = withContext(Dispatchers.IO) {
+            runCatching { MediaStoreSource.load(context) }.getOrDefault(emptyList())
+        }
+        if (loaded.isNotEmpty()) {
+            if (LibraryCache.tracks.isEmpty()) LibraryCache.tracks = loaded
+            LibraryCache.allTracks = loaded
+        }
+        return loaded
+    }
+
+    /** Applies the saved modes and the checked queue's shuffle order, and clears the playlist override. */
+    private fun applyPlaybackModes(snapshot: QueueSnapshot, queue: QueueState) {
+        applySnapshotModes(snapshot, queue.originalOrder?.map { it.id }.orEmpty())
+        PlaybackSync.publishActivePlaylistId(null)
+        equalizer.setOverride(null, null)
+    }
+
     /** Applies the repeat, circular queue and shuffle choices saved with [snapshot]. */
-    private fun applySnapshotModes(snapshot: QueueSnapshot) {
+    private fun applySnapshotModes(
+        snapshot: QueueSnapshot,
+        originalIds: List<Long> = snapshot.originalOrder?.map { it.id }.orEmpty(),
+    ) {
         AppSettings.setRepeatMode(context, snapshot.repeatMode)
         AppSettings.setCircularQueue(context, snapshot.circularQueue)
         player.repeatMode = effectiveRepeatMode(snapshot.repeatMode, snapshot.circularQueue).toPlayerRepeatMode()
         player.shuffleModeEnabled = false
         val persistent = AppSettings.shufflePersistent(context)
         val shuffled = persistent && snapshot.shuffled
-        val originalIds = snapshot.originalOrder?.map { it.id }.orEmpty()
         if (persistent) {
             AppSettings.setShuffleEnabled(context, snapshot.shuffled)
             AppSettings.setShuffleOriginalOrder(context, originalIds)
@@ -425,7 +540,12 @@ class SystemIntegrationController(
 
     /** Shuffles the phone's library with the saved shuffle rules and plays it from the top. */
     private fun shuffleLibraryAndPlay() {
-        scope.launch {
+        // A newer start replaces one that is still reading the library.
+        restoreJob?.cancel()
+        restoreJob = null
+        playJob?.cancel()
+        val token = queueToken()
+        playJob = scope.launch {
             val loaded = withContext(Dispatchers.IO) {
                 val cached = LibraryCache.tracks
                 if (cached.isNotEmpty()) {
@@ -434,7 +554,7 @@ class SystemIntegrationController(
                     runCatching { MediaStoreSource.load(context) }.getOrDefault(emptyList())
                 }
             }
-            if (released || loaded.isEmpty()) return@launch
+            if (released || queueToken() != token || loaded.isEmpty()) return@launch
             if (LibraryCache.tracks.isEmpty()) LibraryCache.tracks = loaded
             if (LibraryCache.allTracks.isEmpty()) LibraryCache.allTracks = loaded
             val queue = shuffleAllQueue(

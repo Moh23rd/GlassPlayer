@@ -55,6 +55,7 @@ object TagEditor {
     private val LYRIC_KEYS = setOf("LYRICS", "UNSYNCEDLYRICS", "SYNCEDLYRICS")
     private val VORBIS_REPLACED = setOf("TITLE", "ARTIST", "ALBUM", "LYRICS", "UNSYNCEDLYRICS", "SYNCEDLYRICS")
     private const val ID3_PADDING = 256
+    private const val MAX_TEXT_FRAME_BYTES = 1_048_576L
 
     private const val ATOM_NAM = "\u00A9nam"
     private const val ATOM_ART = "\u00A9ART"
@@ -378,6 +379,12 @@ object TagEditor {
                 cover = true
                 if (!skipFully(input, size)) break
             } else if (id == "TIT2" || id == "TPE1" || id == "TALB" || id == "USLT" || id == "TXXX") {
+                if (size > MAX_TEXT_FRAME_BYTES) {
+                    // An oversized text frame is skipped instead of loaded into memory.
+                    if (!skipFully(input, size)) break
+                    remaining -= size
+                    continue
+                }
                 val data = readExactly(input, size)
                 if (data.size.toLong() != size) break
                 val frame = Id3Frame(id, 0, data)

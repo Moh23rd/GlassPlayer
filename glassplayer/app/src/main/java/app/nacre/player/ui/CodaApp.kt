@@ -659,7 +659,9 @@ fun CodaApp(
         if (controller.tracks.isNotEmpty()) {
             pendingShuffleAll = false
             controller.shuffle(controller.tracks)
-        } else if (!controller.loading && !controller.hasPermission) {
+        } else if (!controller.loading) {
+            // The library is known (empty, or no access): an old shortcut tap must not
+            // start shuffling later, once songs appear.
             pendingShuffleAll = false
         }
     }
@@ -772,6 +774,9 @@ private fun CodaPages(controller: CodaController, player: PlayerController) {
     // readers must not land on the controls behind it.
     val covered = controller.showSearch || controller.showSettings || controller.showNowPlaying || controller.sheet != null
     val coveredModifier = if (covered) Modifier.semantics { hideFromAccessibility() } else Modifier
+    // Search, Settings and Now Playing stay composed under an open sheet; hide them from
+    // screen readers then too, so TalkBack cannot reach the controls behind the sheet.
+    val sheetCoveredModifier = if (controller.sheet != null) Modifier.semantics { hideFromAccessibility() } else Modifier
     Box(Modifier.fillMaxSize().background(colors.background)) {
         // Pages: tabs cross-fade calmly; pushed pages drift in from the side.
         Box(Modifier.fillMaxSize().runeSource(backdrop).then(coveredModifier)) {
@@ -841,11 +846,13 @@ private fun CodaPages(controller: CodaController, player: PlayerController) {
 
         AnimatedVisibility(
             visible = controller.showSearch,
+            modifier = Modifier.then(sheetCoveredModifier),
             enter = CodaMotion.riseEnter(fraction = 20f),
             exit = CodaMotion.sinkExit(fraction = 28f, duration = 240),
         ) { SearchScreen(controller) }
         AnimatedVisibility(
             visible = controller.showSettings,
+            modifier = Modifier.then(sheetCoveredModifier),
             enter = CodaMotion.slideInFrom(fraction = 10f),
             exit = CodaMotion.slideOutTo(fraction = 12f),
         ) { SettingsScreen(controller) }
@@ -858,6 +865,7 @@ private fun CodaPages(controller: CodaController, player: PlayerController) {
         // soft shadow), so the visibility wrapper adds no fade or slide of its own.
         AnimatedVisibility(
             visible = controller.showNowPlaying,
+            modifier = Modifier.then(sheetCoveredModifier),
             enter = EnterTransition.None,
             exit = ExitTransition.None,
         ) {

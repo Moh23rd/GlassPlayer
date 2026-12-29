@@ -102,9 +102,10 @@ object UpdateManager {
         val p = prefs(app)
         val now = System.currentTimeMillis()
         if (!shouldCheckOnLaunch(now, p.getLong(KEY_LAST_CHECK, 0L))) return
-        p.edit().putLong(KEY_LAST_CHECK, now).apply()
         checkJob = scope.launch {
             val result = runCheck(app, manual = false)
+            // A failed check (for example offline) does not count, so the next launch asks again.
+            if (result !is UpdateCheck.Failed) p.edit().putLong(KEY_LAST_CHECK, System.currentTimeMillis()).apply()
             if (result is UpdateCheck.Available) {
                 val dismissed = p.getInt(KEY_DISMISSED, 0)
                 if (shouldPromptUpdate(installedVersionCode(app), result.manifest.versionCode, dismissed)) onUpdate(result)
@@ -190,7 +191,11 @@ object UpdateManager {
             try {
                 val dir = File(app.cacheDir, APK_DIR)
                 val file = File(dir, offer.manifest.apk)
-                val cached = readyFile == file && file.isFile && sameSha256(sha256Hex(file), offer.manifest.sha256)
+                val cached = if (readyFile == file && file.isFile) {
+                    sameSha256(withContext(Dispatchers.IO) { sha256Hex(file) }, offer.manifest.sha256)
+                } else {
+                    false
+                }
                 if (!cached) {
                     dir.listFiles()?.forEach { if (it != file) it.delete() }
                     dir.mkdirs()
@@ -200,7 +205,8 @@ object UpdateManager {
                         if (workToken == token) _phase.value = UpdatePhase.Downloading(versionName, downloadFraction(done, total))
                     }
                     if (workToken != token) return@launch
-                    if (!sameSha256(sha256Hex(file), offer.manifest.sha256)) {
+                    val digest = withContext(Dispatchers.IO) { sha256Hex(file) }
+                    if (!sameSha256(digest, offer.manifest.sha256)) {
                         file.delete()
                         _phase.value = UpdatePhase.Failed(versionName, "The downloaded file did not pass its safety check. Try again.")
                         return@launch
@@ -216,7 +222,7 @@ object UpdateManager {
                     return@launch
                 }
                 _phase.value = UpdatePhase.Installing(versionName)
-                if (!UpdateInstaller.install(app, file, versionName)) {
+                if (!withContext(Dispatchers.IO) { UpdateInstaller.install(app, file, versionName) }) {
                     _phase.value = UpdatePhase.Failed(versionName, "Android did not accept the update. Try again.")
                 }
             } catch (e: CancellationException) {

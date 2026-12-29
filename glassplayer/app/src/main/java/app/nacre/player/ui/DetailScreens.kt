@@ -548,7 +548,16 @@ fun PlaylistScreen(controller: CodaController, id: String) {
             listState = state,
             firstRowItem = PLAYLIST_HEADER_ITEMS,
             onStep = { CodaHaptics.step(view) },
-            onDrop = { from, to -> PlaylistStore.moveTrack(context, playlist.id, from, to) },
+            onDrop = { from, to ->
+                // [entries] is already in the new order: the moved song sits at [to], and the
+                // neighbour it passed sits on the side it came from. The saved playlist can
+                // hold songs that are not in the library, so move by song ids, not row numbers.
+                val moved = entries.getOrNull(to)?.track?.id
+                val neighbour = entries.getOrNull(if (from < to) to - 1 else to + 1)?.track?.id
+                if (moved != null && neighbour != null) {
+                    PlaylistStore.moveTrackNextTo(context, playlist.id, moved, neighbour)
+                }
+            },
         )
     }
     val dragging = reorder.draggingKey != null

@@ -133,6 +133,55 @@ fun reconcileTracksWithLibrary(tracks: List<Track>, library: List<Track>): List<
     return tracks.mapNotNull(finder::find)
 }
 
+/** A saved queue after the library check, ready to be loaded into the player. */
+data class CheckedSnapshot(
+    val queue: QueueState,
+    /** Where playback starts in the current song, in ms. 0 when the saved current song is gone. */
+    val positionMs: Long,
+)
+
+/**
+ * The saved last queue checked against the [library] before a tile, Bluetooth
+ * or the system starts it. It follows the same rules as the queue the app
+ * restores: a saved song whose file is gone leaves the queue, and a saved song
+ * whose file came back under a new MediaStore id takes the library copy, so the
+ * player never tries to load a missing song. When the saved current song is
+ * gone, the next song that is still there (else the one before) takes over from
+ * 0 ms. Otherwise playback starts at the saved position, moved to 0 when it is
+ * at or past the end of the song. An empty [library] (no permission, or the
+ * load failed) keeps the saved queue and position as they are. [shuffled] is
+ * true when the shuffle saved with the queue applies now (Persistent shuffle
+ * on); the original order follows the library then. The queue is empty when no
+ * saved song is left.
+ */
+fun checkSnapshotWithLibrary(
+    snapshot: QueueSnapshot,
+    library: List<Track>,
+    shuffled: Boolean,
+): CheckedSnapshot {
+    val saved = queueFromSnapshot(snapshot)
+    if (saved.isEmpty) return CheckedSnapshot(saved, 0L)
+    val state = if (shuffled) {
+        saved.copy(shuffled = true, originalOrder = saved.originalOrder ?: saved.items)
+    } else {
+        saved.copy(shuffled = false, originalOrder = null)
+    }
+    val reconciled = if (library.isEmpty()) {
+        ReconciledQueue(state, changed = false, currentDropped = false)
+    } else {
+        reconcileQueue(state, library)
+    }
+    val queue = reconciled.queue
+    val current = queue.current ?: return CheckedSnapshot(queue, 0L)
+    val savedPosition = snapshot.positionMs.coerceAtLeast(0L)
+    val position = when {
+        reconciled.currentDropped -> 0L
+        current.durationMs > 0L && savedPosition >= current.durationMs -> 0L
+        else -> savedPosition
+    }
+    return CheckedSnapshot(queue, position)
+}
+
 /** Finds the library copy of a saved track: same id, same URI, or same file. */
 private class LibraryFinder(library: List<Track>) {
     private val byId = library.associateBy { it.id }

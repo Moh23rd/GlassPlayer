@@ -21,7 +21,10 @@ internal fun writeSquarePhoto(resolver: ContentResolver, uri: Uri, target: File,
     val options = BitmapFactory.Options().apply { inSampleSize = sample }
     val decoded = resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, options) } ?: return false
     val side = minOf(decoded.width, decoded.height)
-    if (side <= 0) return false
+    if (side <= 0) {
+        decoded.recycle()
+        return false
+    }
     val square = Bitmap.createBitmap(decoded, (decoded.width - side) / 2, (decoded.height - side) / 2, side, side)
     val saved = runCatching {
         FileOutputStream(target).use { out -> square.compress(Bitmap.CompressFormat.JPEG, 90, out) }

@@ -214,6 +214,8 @@ object MetadataWriter {
         }
 
         tempFile.delete()
+        // The backup copy is only needed for a rollback; drop it once the save is verified.
+        runCatching { backupFile.delete() }
         LibraryEvents.requestReload()
         SaveResult.Saved
     }

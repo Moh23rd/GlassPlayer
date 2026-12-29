@@ -14,6 +14,7 @@ import app.nacre.player.playlist.PlaylistStore
 import app.nacre.player.settings.AppSettings
 import app.nacre.player.settings.LikedStore
 import app.nacre.player.stats.StatsStore
+import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.util.Locale
 
@@ -31,6 +32,9 @@ import java.util.Locale
 object BackupStore {
     private const val PREFS = "nacre_backup"
     private const val KEY_HISTORY = "restore_history"
+
+    /** Backup files hold text only; anything larger is not a backup. */
+    private const val MAX_BACKUP_BYTES = 32 * 1024 * 1024
 
     /** The app's version name, or "" when the package manager has none. */
     private fun appVersionName(context: Context): String = runCatching {
@@ -137,7 +141,20 @@ object BackupStore {
     fun readText(context: Context, uri: Uri): String {
         val stream = context.contentResolver.openInputStream(uri)
             ?: throw IOException("The backup file could not be opened")
-        return stream.use { input -> input.bufferedReader(Charsets.UTF_8).use { it.readText() } }
+        return stream.use { input ->
+            // Read with a cap so a picked non-backup file cannot exhaust memory.
+            val out = ByteArrayOutputStream()
+            val buffer = ByteArray(16 * 1024)
+            var total = 0
+            while (true) {
+                val n = input.read(buffer)
+                if (n < 0) break
+                total += n
+                if (total > MAX_BACKUP_BYTES) throw IOException("The backup file is too large")
+                out.write(buffer, 0, n)
+            }
+            out.toString(Charsets.UTF_8.name())
+        }
     }
 
     /** Writes [text] as UTF-8 to a backup file the listener picked. */

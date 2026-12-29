@@ -10,7 +10,7 @@
     <string name="ui_0009">Colore accento</string>
     <string name="ui_0010">Attivo</string>
     <string name="ui_0011">Aggiungi file audio al tuo telefono per riempire la libreria.</string>
-    <string name="ui_0012">Aggiungi file audio al telefono, quindi trascina per aggiornare la libreria.</string>
+    <string name="ui_0012">Aggiungi file audio al telefono, quindi tocca Aggiorna libreria.</string>
     <string name="ui_0013">Aggiungi ai brani preferiti</string>
     <string name="ui_0014">Aggiungi alla playlist</string>
     <string name="ui_0015">Aggiungi alla coda</string>

@@ -10,7 +10,7 @@
     <string name="ui_0009">Aksentfarge</string>
     <string name="ui_0010">Aktiv</string>
     <string name="ui_0011">Legg til lydfiler på telefonen for å fylle biblioteket.</string>
-    <string name="ui_0012">Legg til lydfiler på telefonen, og trekk deretter for å oppdatere biblioteket.</string>
+    <string name="ui_0012">Legg til lydfiler på telefonen, og trykk deretter på Oppdater biblioteket.</string>
     <string name="ui_0013">Legg til likte sanger</string>
     <string name="ui_0014">Legg til spilleliste</string>
     <string name="ui_0015">Legg til i kø</string>
@@ -471,7 +471,7 @@
     <string name="ui_0438">Sikkerhetskopi og gjenoppretting av innstillinger, spillelister, liker, tekster og statistikk.</string>
     <string name="ui_0439">Crossfade-regler for hvert sangpar og smart crossfade justert etter takter.</string>
     <string name="ui_0440">15 språk med en velger i appen og riktige flertallsformer.</string>
-    <string name="ui_0441">Fortatt helt offline: ingen nettverkskode og ingen internett-tillatelse.</string>
+    <string name="ui_0441">Fortsatt helt offline: ingen nettverkskode og ingen internett-tillatelse.</string>
     <string name="ui_0442">Første utgivelse med avspilling av musikk offline, spillelister, tekster, statistikk og mikser.</string>
     <string name="ui_0443">Equalizer, ReplayGain-styrke, sleep timer og avspillingsverktøy.</string>
     <string name="ui_0444">Lokalt bibliotek, lokale omslag og lokale tekster.</string>

@@ -10,7 +10,7 @@
     <string name="ui_0009">强调色</string>
     <string name="ui_0010">活跃</string>
     <string name="ui_0011">将音频文件添加到您的手机以填充库。</string>
-    <string name="ui_0012">将音频文件添加到您的手机，然后拉动以刷新库。</string>
+    <string name="ui_0012">将音频文件添加到您的手机，然后点按“刷新库”。</string>
     <string name="ui_0013">添加到喜欢的歌曲</string>
     <string name="ui_0014">添加到播放列表</string>
     <string name="ui_0015">添加到队列</string>

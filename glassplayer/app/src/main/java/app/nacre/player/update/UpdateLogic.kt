@@ -258,12 +258,15 @@ fun parseManifest(json: String): UpdateManifest? = runCatching {
 
 // --- Notes and versions -------------------------------------------------------------
 
+private val NOTE_BULLET = Regex("^[-–—*•]+\\s*")
+private val NOTE_SPACES = Regex("\\s+")
+
 /** Tidies the release notes: trims each line, drops bullet marks and empty lines, and caps the count. */
 fun cleanNotes(raw: List<String>, max: Int = 12): List<String> {
     val out = ArrayList<String>()
     for (line in raw) {
         // Drop any leading bullet mark (one or more, with or without a space), then squeeze spaces.
-        val clean = line.trim().replace(Regex("^[-–—*•]+\\s*"), "").replace(Regex("\\s+"), " ").trim()
+        val clean = line.trim().replace(NOTE_BULLET, "").replace(NOTE_SPACES, " ").trim()
         if (clean.isEmpty()) continue
         if (out.any { it.equals(clean, ignoreCase = true) }) continue
         out.add(clean)

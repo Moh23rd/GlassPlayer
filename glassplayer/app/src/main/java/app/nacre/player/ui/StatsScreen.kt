@@ -50,10 +50,13 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-/** "MMM d" for the day labels under the listening chart, e.g. "Dec 24". */
-private val DayFormat = DateTimeFormatter.ofPattern("MMM d", Locale.getDefault())
-
-private fun dayLabel(day: LocalDate): String = DayFormat.format(day)
+/**
+ * "MMM d" for the day labels under the listening chart, e.g. "Dec 24". The formatter is
+ * built with the current locale on each call, so the in-app language picker takes
+ * effect at once instead of keeping the language of the process start.
+ */
+private fun dayLabel(day: LocalDate): String =
+    DateTimeFormatter.ofPattern("MMM d", Locale.getDefault()).format(day)
 
 private fun timesLabel(count: Int): String = if (count == 1) "1 time" else "$count times"
 

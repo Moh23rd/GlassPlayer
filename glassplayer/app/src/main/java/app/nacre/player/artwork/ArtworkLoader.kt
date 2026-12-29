@@ -28,11 +28,25 @@ object ArtworkLoader {
     /** Decoded covers, capped at 24 MB of bitmap memory. */
     private val memory = object : LruCache<String, Bitmap>(24 * 1024) {
         override fun sizeOf(key: String, value: Bitmap): Int = max(1, value.byteCount / 1024)
+
+        override fun entryRemoved(evicted: Boolean, key: String, oldValue: Bitmap, newValue: Bitmap?) {
+            if (!evicted) return
+            val at = key.lastIndexOf('@')
+            if (at <= 0) return
+            val base = key.substring(0, at)
+            val size = key.substring(at + 1).toIntOrNull() ?: return
+            synchronized(cachedSizes) {
+                val sizes = cachedSizes[base] ?: return
+                sizes.remove(size)
+                if (sizes.isEmpty()) cachedSizes.remove(base)
+            }
+        }
     }
 
     /** Drops every decoded cover from memory. */
     fun clearMemory() {
         runCatching { memory.evictAll() }
+        synchronized(cachedSizes) { cachedSizes.clear() }
     }
 
     /** Sizes held per track cache key, so a small slot can reuse a cover decoded for a larger one. */

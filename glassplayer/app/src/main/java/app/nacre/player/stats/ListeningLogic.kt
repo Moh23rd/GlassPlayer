@@ -2,6 +2,7 @@ package app.nacre.player.stats
 
 import app.nacre.player.data.Track
 import java.util.Locale
+import java.util.TreeSet
 
 /**
  * The listening stats rules: what counts as a play, a skip and a completion,
@@ -202,12 +203,35 @@ fun smartMix(
 
 /** Reorders [tracks] so a song by the same artist as the previous one is picked only when no other is left. */
 fun spreadByArtist(tracks: List<Track>): List<Track> {
-    val remaining = tracks.toMutableList()
-    val result = ArrayList<Track>(tracks.size)
-    while (remaining.isNotEmpty()) {
-        val last = result.lastOrNull()?.let { it.artist.trim().lowercase(Locale.ROOT) }
-        val index = remaining.indexOfFirst { it.artist.trim().lowercase(Locale.ROOT) != last }
-        result.add(remaining.removeAt(if (index >= 0) index else 0))
+    val count = tracks.size
+    if (count < 2) return tracks
+    // One queue of list positions per artist (each in list order) and a sorted set
+    // holding the next position of every queue. The next song is the first
+    // remaining one by another artist, or the first remaining one when only the
+    // previous artist is left. The sorted heads find it without rescanning the
+    // list, which keeps the order the same as a scan and costs O(n log n).
+    val positions = HashMap<String, ArrayDeque<Int>>()
+    val keys = arrayOfNulls<String>(count)
+    for (index in 0 until count) {
+        val key = tracks[index].artist.trim().lowercase(Locale.ROOT)
+        keys[index] = key
+        positions.getOrPut(key) { ArrayDeque() }.addLast(index)
+    }
+    if (positions.size == 1) return tracks
+    val heads = TreeSet<Int>()
+    for (queue in positions.values) heads.add(queue.first())
+    val result = ArrayList<Track>(count)
+    var last: String? = null
+    while (heads.isNotEmpty()) {
+        val first = heads.first()
+        val pick = if (keys[first] != last) first else (heads.higher(first) ?: first)
+        val key = keys[pick]!!
+        result.add(tracks[pick])
+        val queue = positions.getValue(key)
+        queue.removeFirst()
+        heads.remove(pick)
+        if (queue.isNotEmpty()) heads.add(queue.first())
+        last = key
     }
     return result
 }

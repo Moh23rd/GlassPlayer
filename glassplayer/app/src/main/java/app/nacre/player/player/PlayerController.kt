@@ -209,6 +209,9 @@ class PlayerController(private val player: MediaController, context: Context) {
                     history = emptyList()
                     radioSeed = null
                     radioPool = emptyList()
+                    // Nothing is waiting to be checked any more: the queue is empty.
+                    awaitingLibrary = false
+                    playWhenLibraryReady = false
                 }
             } else if (queue.items.isNotEmpty() && (count != queue.items.size || playerHasDifferentSongs())) {
                 // A new queue replaced the old one from outside the app. Finish
@@ -347,7 +350,10 @@ class PlayerController(private val player: MediaController, context: Context) {
         }
         // The same file keeps its position; a new current song starts at 0 ms.
         val position = if (reconciled.currentDropped) 0L else player.currentPosition.coerceAtLeast(0L)
-        val shouldPlay = if (waiting) playWhenLibraryReady else player.playWhenReady
+        // While a restored queue waits for the check, play was asked for by the
+        // check itself; a play that already started from outside the app (a tile
+        // or the widget) stays on.
+        val shouldPlay = if (waiting) playWhenLibraryReady || player.playWhenReady else player.playWhenReady
         awaitingLibrary = false
         playWhenLibraryReady = false
         queue = updated
@@ -356,9 +362,20 @@ class PlayerController(private val player: MediaController, context: Context) {
         if (!itemsSame) {
             player.setMediaItems(updated.items.map(TrackMediaItem::from), updated.currentIndex, position)
         }
-        player.prepare()
+        preparePlayer()
         player.playWhenReady = shouldPlay
         refreshProgress()
+    }
+
+    /**
+     * The only way the controller prepares the player. While a restored queue
+     * still waits for the library check, nothing is prepared: preparing would try
+     * to load a saved song that may be gone. [reconcileWithLibrary] clears the wait
+     * and prepares the checked queue.
+     */
+    private fun preparePlayer() {
+        if (awaitingLibrary) return
+        player.prepare()
     }
 
     /** Restored tracks that lost their file facts (old snapshots) borrow them from the library. */
@@ -565,7 +582,7 @@ class PlayerController(private val player: MediaController, context: Context) {
             arrive(if (index > from) SongSide.Right else SongSide.Left)
         }
         player.seekTo(index, 0L)
-        player.play()
+        requestPlay()
         restartListeningClock()
         refreshProgress()
         extendQueueIfNeeded()
@@ -584,7 +601,7 @@ class PlayerController(private val player: MediaController, context: Context) {
         awaitingLibrary = false
         playWhenLibraryReady = false
         player.setMediaItems(state.items.map(TrackMediaItem::from), state.currentIndex, 0L)
-        player.prepare()
+        preparePlayer()
         player.play()
         restartListeningClock()
         refreshProgress()
@@ -633,8 +650,10 @@ class PlayerController(private val player: MediaController, context: Context) {
         history = emptyList()
         persistShuffleState()
         sendEqualizerOverride(null)
+        awaitingLibrary = false
+        playWhenLibraryReady = false
         player.setMediaItems(items.map(TrackMediaItem::from), 0, 0L)
-        player.prepare()
+        preparePlayer()
         player.play()
         restartListeningClock()
         refreshProgress()
@@ -923,7 +942,14 @@ class PlayerController(private val player: MediaController, context: Context) {
         queue = updated
         persistShuffleState()
         player.setMediaItems(updated.items.map(TrackMediaItem::from), updated.currentIndex, position)
-        player.prepare()
+        if (awaitingLibrary) {
+            // The restored queue still waits for the library check: the new order is
+            // loaded into the player without preparing it, so the check prepares it.
+            if (wasPlaying) playWhenLibraryReady = true
+            refreshProgress()
+            return
+        }
+        preparePlayer()
         player.playWhenReady = wasPlaying
         refreshProgress()
     }

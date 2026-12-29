@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<lint>
+    <!--
+        The count phrases (ui_p_*) use the app's own count-phrase system, which always
+        picks the "other" item of the plural (see the comment above the plurals in the
+        values-*/strings.xml files). The quantity forms of each locale are not used,
+        so their absence is intentional.
+    -->
+    <issue id="MissingQuantity" severity="ignore" />
+</lint>

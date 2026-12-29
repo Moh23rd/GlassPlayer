@@ -245,7 +245,7 @@ fun LibraryEmptyState(controller: CodaController, modifier: Modifier = Modifier)
         else -> EmptyState(
             icon = CodaIcons.MusicNote,
             title = "No music yet",
-            subtitle = "Add audio files to your phone, then pull to refresh the library.",
+            subtitle = "Add audio files to your phone, then tap Refresh library.",
             modifier = modifier,
             action = { PillButton("Refresh library", onClick = { controller.requestLibrary() }, icon = CodaIcons.History) },
         )

@@ -2,6 +2,7 @@ package app.nacre.player.system
 
 import android.content.Context
 import androidx.media3.common.Player
+import app.nacre.player.data.Track
 import app.nacre.player.library.LibraryCache
 import app.nacre.player.library.withLibraryFacts
 import app.nacre.player.player.QueueSnapshot
@@ -36,6 +37,8 @@ class LastQueueKeeper(
     private val context = context.applicationContext
     private var released = false
     private var sawQueue = false
+    private var knownSource: List<Track>? = null
+    private var knownById: Map<Long, Track> = emptyMap()
 
     private val listener = object : Player.Listener {
         override fun onEvents(player: Player, events: Player.Events) {
@@ -78,7 +81,13 @@ class LastQueueKeeper(
             return
         }
         // Songs restored from an old saved queue can miss their file facts; the library copy has them.
-        val known = LibraryCache.tracks.associateBy { it.id }
+        // The lookup map is rebuilt only when the library list changes, not on every save.
+        val library = LibraryCache.tracks
+        if (library !== knownSource) {
+            knownSource = library
+            knownById = library.associateBy { it.id }
+        }
+        val known = knownById
         val items = (0 until count).mapNotNull { index -> TrackMediaItem.toTrack(player.getMediaItemAt(index)) }
             .map { it.withLibraryFacts(known::get) }
         if (items.isEmpty()) return

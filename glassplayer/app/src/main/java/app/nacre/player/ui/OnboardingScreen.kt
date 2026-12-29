@@ -16,7 +16,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -30,8 +32,10 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
@@ -210,16 +214,25 @@ private fun OnboardingPageBody(
     requestPermission: () -> Unit,
 ) {
     val colors = CodaTheme.colors
-    Column(Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 8.dp)) {
-        Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-            when (page) {
-                OnboardingPage.Welcome -> WelcomeHero()
-                OnboardingPage.Private -> PrivateHero()
-                OnboardingPage.Style -> StyleHero()
-                OnboardingPage.Library -> LibraryHero(hasPermission = hasPermission)
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        // Short windows (a phone on its side, split screen) get smaller pictures and a
+        // scrolling page, so the picture never draws over the words and the pickers and
+        // every control stays reachable.
+        val compact = maxHeight < 460.dp
+        val content: @Composable ColumnScope.() -> Unit = {
+            Box(
+                modifier = (if (compact) Modifier.padding(vertical = 10.dp) else Modifier.weight(1f))
+                    .fillMaxWidth(),
+                contentAlignment = Alignment.Center,
+            ) {
+                when (page) {
+                    OnboardingPage.Welcome -> WelcomeHero(small = compact)
+                    OnboardingPage.Private -> PrivateHero(small = compact)
+                    OnboardingPage.Style -> StyleHero(small = compact)
+                    OnboardingPage.Library -> LibraryHero(hasPermission = hasPermission, small = compact)
+                }
             }
-        }
-        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
             CodaText(
                 page.title,
                 style = CodaType.PageTitle.copy(fontSize = 28.sp, lineHeight = 34.sp),
@@ -269,29 +282,41 @@ private fun OnboardingPageBody(
                     }
                 }
             }
+            }
+        }
+        if (compact) {
+            Column(
+                modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 8.dp),
+                content = content,
+            )
+        } else {
+            Column(
+                modifier = Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 8.dp),
+                content = content,
+            )
         }
     }
 }
 
 /** Page 1: the app tile resting on a plain surface tile. Two flat tones, one note. */
 @Composable
-private fun WelcomeHero() {
+private fun WelcomeHero(small: Boolean = false) {
     val colors = CodaTheme.colors
-    val outer = RoundedCornerShape(44.dp)
-    val inner = RoundedCornerShape(30.dp)
+    val outer = RoundedCornerShape(if (small) 22.dp else 44.dp)
+    val inner = RoundedCornerShape(if (small) 15.dp else 30.dp)
     Box(
-        modifier = Modifier.size(188.dp).clip(outer).background(colors.surface),
+        modifier = Modifier.size(if (small) 96.dp else 188.dp).clip(outer).background(colors.surface),
         contentAlignment = Alignment.Center,
     ) {
         Box(
-            modifier = Modifier.size(112.dp).clip(inner).background(colors.accent),
+            modifier = Modifier.size(if (small) 56.dp else 112.dp).clip(inner).background(colors.accent),
             contentAlignment = Alignment.Center,
         ) {
             Image(
                 painter = painterResource(R.drawable.ic_notification),
                 contentDescription = null,
                 colorFilter = ColorFilter.tint(Color.White),
-                modifier = Modifier.size(66.dp),
+                modifier = Modifier.size(if (small) 34.dp else 66.dp),
             )
         }
     }
@@ -299,13 +324,14 @@ private fun WelcomeHero() {
 
 /** Page 2: the three promises of the app, written as a plain list like the Settings pages. */
 @Composable
-private fun PrivateHero() {
+private fun PrivateHero(small: Boolean = false) {
     val colors = CodaTheme.colors
     val rows = listOf(
         Triple(CodaIcons.User, "No account", "Nothing to sign up for"),
         Triple(CodaIcons.Close, "No ads", "Nothing to skip or dismiss"),
         Triple(CodaIcons.DownloadSimple, "Works offline", "Your files stay on this phone"),
     )
+    val iconBox = if (small) 28.dp else 36.dp
     Column(
         modifier = Modifier
             .widthIn(max = 330.dp)
@@ -316,18 +342,18 @@ private fun PrivateHero() {
     ) {
         rows.forEachIndexed { index, (icon, title, note) ->
             if (index > 0) {
-                Box(Modifier.fillMaxWidth().padding(start = 62.dp).height(1.dp).background(colors.separator))
+                Box(Modifier.fillMaxWidth().padding(start = if (small) 54.dp else 62.dp).height(1.dp).background(colors.separator))
             }
             Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 11.dp),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = if (small) 6.dp else 11.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Box(
-                    modifier = Modifier.size(36.dp).clip(RoundedCornerShape(10.dp)).background(colors.background),
+                    modifier = Modifier.size(iconBox).clip(RoundedCornerShape(if (small) 8.dp else 10.dp)).background(colors.background),
                     contentAlignment = Alignment.Center,
                 ) {
-                    CodaIcon(icon, colors.accent, size = 19.dp)
+                    CodaIcon(icon, colors.accent, size = if (small) 16.dp else 19.dp)
                 }
                 Column(Modifier.weight(1f)) {
                     CodaText(title, style = CodaType.TrackTitle.copy(fontWeight = FontWeight.SemiBold), color = colors.text, maxLines = 1)
@@ -341,7 +367,7 @@ private fun PrivateHero() {
 
 /** Page 3: theme and accent pickers that recolor the app on the spot. */
 @Composable
-private fun StyleHero() {
+private fun StyleHero(small: Boolean = false) {
     val colors = CodaTheme.colors
     val context = androidx.compose.ui.platform.LocalContext.current
     val track = if (colors.dark) colors.background else colors.surfaceStrong
@@ -352,8 +378,8 @@ private fun StyleHero() {
             .fillMaxWidth()
             .clip(card)
             .background(colors.surface)
-            .padding(horizontal = 16.dp, vertical = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+            .padding(horizontal = 16.dp, vertical = if (small) 10.dp else 16.dp),
+        verticalArrangement = Arrangement.spacedBy(if (small) 6.dp else 10.dp),
     ) {
         CodaText(
             localizedText("Theme"),
@@ -435,7 +461,7 @@ private fun StyleHero() {
 
 /** Page 4: a flat equaliser tile that fills with the accent colour once music access is on. */
 @Composable
-private fun LibraryHero(hasPermission: Boolean) {
+private fun LibraryHero(hasPermission: Boolean, small: Boolean = false) {
     val colors = CodaTheme.colors
     val tile by animateColorAsState(
         targetValue = if (hasPermission) colors.accent else colors.surface,
@@ -443,14 +469,15 @@ private fun LibraryHero(hasPermission: Boolean) {
         label = "libraryTile",
     )
     val levels = listOf(0.44f, 0.82f, 0.60f, 1f, 0.52f, 0.72f)
-    val tileShape = RoundedCornerShape(44.dp)
+    val tileShape = RoundedCornerShape(if (small) 22.dp else 44.dp)
+    val barArea = if (small) 48 else 96
     Box(
-        modifier = Modifier.size(188.dp).clip(tileShape).background(tile),
+        modifier = Modifier.size(if (small) 96.dp else 188.dp).clip(tileShape).background(tile),
         contentAlignment = Alignment.Center,
     ) {
         Row(
-            modifier = Modifier.height(96.dp),
-            horizontalArrangement = Arrangement.spacedBy(9.dp),
+            modifier = Modifier.height(barArea.dp),
+            horizontalArrangement = Arrangement.spacedBy(if (small) 5.dp else 9.dp),
             verticalAlignment = Alignment.Bottom,
         ) {
             levels.forEachIndexed { i, level ->
@@ -463,8 +490,8 @@ private fun LibraryHero(hasPermission: Boolean) {
                 }
                 Box(
                     Modifier
-                        .width(11.dp)
-                        .height((96f * level).dp)
+                        .width(if (small) 6.dp else 11.dp)
+                        .height((barArea * level).dp)
                         .clip(CircleShape)
                         .background(barColor),
                 )

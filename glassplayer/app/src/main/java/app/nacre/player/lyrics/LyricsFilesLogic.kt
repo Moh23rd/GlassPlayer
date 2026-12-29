@@ -18,6 +18,8 @@ data class LyricsMatchResult(
 
 // "01 - ", "01. ", "1." or "01 " at the start of a file name: a track number before the title.
 private val TRACK_NUMBER_PREFIX = Regex("^\\s*\\d{1,3}(?:\\s*[-_)]\\s*|\\.\\s+|\\.(?=\\S)|\\s+)")
+private val APOSTROPHE = Regex("['\u2019]")
+private val NON_WORD = Regex("[^\\p{L}\\p{N}]+")
 
 /** The file name of a lyrics file without its folder and `.lrc` or `.ttml` extension. */
 fun lyricsFileStem(fileName: String): String {
@@ -36,8 +38,8 @@ fun lyricsFileStem(fileName: String): String {
  */
 fun normaliseLyricsKey(text: String): String =
     text.lowercase(Locale.ROOT)
-        .replace(Regex("['\u2019]"), "")
-        .replace(Regex("[^\\p{L}\\p{N}]+"), " ")
+        .replace(APOSTROPHE, "")
+        .replace(NON_WORD, " ")
         .trim()
 
 /**

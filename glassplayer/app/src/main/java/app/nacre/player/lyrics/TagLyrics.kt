@@ -114,15 +114,18 @@ object TagLyrics {
         var pos = start
         if (pos + 4 > end) return null
         val vendorLength = le32(b, pos)
+        // Checked as Long so a corrupt value cannot overflow past the bounds check.
+        if (vendorLength < 0 || 4L + vendorLength > (end - pos).toLong()) return null
         pos += 4 + vendorLength
         if (pos + 4 > end) return null
         val count = le32(b, pos)
+        if (count < 0) return null
         pos += 4
         repeat(count) {
             if (pos + 4 > end) return null
             val length = le32(b, pos)
             pos += 4
-            if (length < 0 || pos + length > end) return null
+            if (length < 0 || length > end - pos) return null
             val comment = String(b, pos, length, Charsets.UTF_8)
             pos += length
             val eq = comment.indexOf('=')

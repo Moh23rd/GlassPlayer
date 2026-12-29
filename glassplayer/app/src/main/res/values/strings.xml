@@ -20,7 +20,7 @@
     <string name="ui_0009">Accent colour</string>
     <string name="ui_0010">Active</string>
     <string name="ui_0011">Add audio files to your phone to fill the library.</string>
-    <string name="ui_0012">Add audio files to your phone, then pull to refresh the library.</string>
+    <string name="ui_0012">Add audio files to your phone, then tap Refresh library.</string>
     <string name="ui_0013">Add to Liked Songs</string>
     <string name="ui_0014">Add to playlist</string>
     <string name="ui_0015">Add to queue</string>

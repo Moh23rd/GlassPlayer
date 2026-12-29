@@ -324,4 +324,98 @@ class LastQueueLogicTest {
         assertEquals(emptyList<Track>(), reconcileTracksWithLibrary(listOf(gone), listOf(a)))
         assertEquals(listOf(a), reconcileTracksWithLibrary(listOf(a), emptyList()))
     }
+
+    @Test
+    fun checkedSnapshotKeepsQueueAndPositionWhenSongsExist() {
+        val a = fileTrack(1, name = "a.mp3")
+        val b = fileTrack(2, name = "b.mp3")
+        val snapshot = QueueSnapshot(items = listOf(a, b), currentIndex = 1, positionMs = 42_000L)
+        val checked = checkSnapshotWithLibrary(snapshot, listOf(a, b), shuffled = false)
+        assertEquals(listOf(a, b), checked.queue.items)
+        assertEquals(1, checked.queue.currentIndex)
+        assertEquals(42_000L, checked.positionMs)
+        assertFalse(checked.queue.shuffled)
+        assertNull(checked.queue.originalOrder)
+    }
+
+    @Test
+    fun checkedSnapshotTakesTheLibraryCopyOfACopiedBackFileAndKeepsShuffle() {
+        val a = fileTrack(1, name = "a.mp3")
+        val bSaved = fileTrack(100, name = "b.mp3")
+        val bLive = fileTrack(200, name = "b.mp3")
+        val snapshot = QueueSnapshot(
+            items = listOf(bSaved, a),
+            currentIndex = 0,
+            positionMs = 7_500L,
+            shuffled = true,
+            originalOrder = listOf(a, bSaved),
+        )
+        val checked = checkSnapshotWithLibrary(snapshot, listOf(a, bLive), shuffled = true)
+        assertEquals(listOf(bLive, a), checked.queue.items)
+        assertEquals(0, checked.queue.currentIndex)
+        assertEquals(7_500L, checked.positionMs)
+        assertTrue(checked.queue.shuffled)
+        assertEquals(listOf(a, bLive), checked.queue.originalOrder)
+    }
+
+    @Test
+    fun checkedSnapshotDropsTheGoneCurrentSongAndStartsTheNextAtZero() {
+        val a = fileTrack(1, name = "a.mp3")
+        val b = fileTrack(2, name = "b.mp3")
+        val c = fileTrack(3, name = "c.mp3")
+        val snapshot = QueueSnapshot(items = listOf(a, b, c), currentIndex = 1, positionMs = 30_000L)
+        val checked = checkSnapshotWithLibrary(snapshot, listOf(a, c), shuffled = false)
+        assertEquals(listOf(a, c), checked.queue.items)
+        assertEquals(c, checked.queue.current)
+        assertEquals(1, checked.queue.currentIndex)
+        assertEquals(0L, checked.positionMs)
+    }
+
+    @Test
+    fun checkedSnapshotWithNoSongLeftIsEmpty() {
+        val snapshot = QueueSnapshot(
+            items = listOf(fileTrack(1), fileTrack(2)),
+            currentIndex = 0,
+            positionMs = 5_000L,
+        )
+        val checked = checkSnapshotWithLibrary(snapshot, listOf(fileTrack(9)), shuffled = false)
+        assertTrue(checked.queue.isEmpty)
+        assertEquals(0L, checked.positionMs)
+    }
+
+    @Test
+    fun checkedSnapshotWithAnEmptyLibraryKeepsTheSavedQueueAsItIs() {
+        val a = fileTrack(100, name = "a.mp3")
+        val b = fileTrack(200, name = "b.mp3")
+        val snapshot = QueueSnapshot(items = listOf(a, b), currentIndex = 1, positionMs = 12_345L)
+        val checked = checkSnapshotWithLibrary(snapshot, emptyList(), shuffled = false)
+        assertEquals(listOf(a, b), checked.queue.items)
+        assertEquals(1, checked.queue.currentIndex)
+        assertEquals(12_345L, checked.positionMs)
+    }
+
+    @Test
+    fun checkedSnapshotDropsShuffleWhenPersistentShuffleIsOff() {
+        val a = fileTrack(1, name = "a.mp3")
+        val b = fileTrack(2, name = "b.mp3")
+        val snapshot = QueueSnapshot(
+            items = listOf(b, a),
+            currentIndex = 0,
+            positionMs = 1_000L,
+            shuffled = true,
+            originalOrder = listOf(a, b),
+        )
+        val checked = checkSnapshotWithLibrary(snapshot, listOf(a, b), shuffled = false)
+        assertEquals(listOf(b, a), checked.queue.items)
+        assertFalse(checked.queue.shuffled)
+        assertNull(checked.queue.originalOrder)
+    }
+
+    @Test
+    fun checkedSnapshotResetsAPositionPastTheEndOfTheSong() {
+        val a = fileTrack(1, name = "a.mp3")
+        val snapshot = QueueSnapshot(items = listOf(a), currentIndex = 0, positionMs = 500_000L)
+        val checked = checkSnapshotWithLibrary(snapshot, listOf(a), shuffled = false)
+        assertEquals(0L, checked.positionMs)
+    }
 }

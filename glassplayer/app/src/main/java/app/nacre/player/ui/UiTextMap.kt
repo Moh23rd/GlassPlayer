@@ -5,6 +5,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import app.nacre.player.Brand
 import app.nacre.player.R
 
@@ -36,7 +37,7 @@ internal val uiTextIds: Map<String, Int> = mapOf(
     "Active" to R.string.ui_0010,
     "Active days" to R.string.ui_0336,
     "Add audio files to your phone to fill the library." to R.string.ui_0011,
-    "Add audio files to your phone, then pull to refresh the library." to R.string.ui_0012,
+    "Add audio files to your phone, then tap Refresh library." to R.string.ui_0012,
     "Add to Liked Songs" to R.string.ui_0013,
     "Add to playlist" to R.string.ui_0014,
     "Add to queue" to R.string.ui_0015,
@@ -537,9 +538,9 @@ internal fun localizedText(text: String): String {
  */
 @Composable
 internal fun localizedTemplate(id: Int, arg: String): String {
-    val context = LocalContext.current
+    val resources = LocalResources.current
     val config = LocalConfiguration.current
-    return remember(id, arg, config) { Brand.fill(runCatching { context.getString(id, arg) }.getOrDefault(arg)) }
+    return remember(id, arg, config) { Brand.fill(runCatching { resources.getString(id, arg) }.getOrDefault(arg)) }
 }
 
 private fun translateUiText(context: Context, text: String): String {
