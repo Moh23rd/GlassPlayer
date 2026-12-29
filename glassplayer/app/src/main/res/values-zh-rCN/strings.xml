@@ -467,4 +467,18 @@
     <string name="ui_t_update_downloading">正在下载… %1$s</string>
     <string name="ui_t_no_results_for">没有找到“%1$s”的结果</string>
     <string name="ui_0431">无账户、无广告、无跟踪。播放列表、喜欢、歌词和统计都保留在此设备上。</string>
+    <string name="ui_0432">全新的“正在播放”小组件，提供四种尺寸，显示歌曲封面，控制按钮会随尺寸调整而变化。</string>
+    <string name="ui_0433">应用内更新：先看新版本带来哪些变化，再直接下载并安装，无需打开 GitHub。</string>
+    <string name="ui_0434">每次更新后会弹出“新功能”面板，说明改了什么。</string>
+    <string name="ui_0435">全局动画更流畅，跳变更少，欢迎引导更从容。</string>
+    <string name="ui_0436">现在下滑时，队列和歌词会顺势滑向“正在播放”屏幕。</string>
+    <string name="ui_0437">节奏触感：手机支持时，会随节拍振动。</string>
+    <string name="ui_0438">支持备份和恢复设置、播放列表、喜欢、歌词与统计。</string>
+    <string name="ui_0439">每两首歌可设交叉淡入淡出规则，智能交叉淡入淡出会对齐小节。</string>
+    <string name="ui_0440">15 种语言，应用内可切换，复数形式正确。</string>
+    <string name="ui_0441">依然完全离线：没有网络代码，也没有联网权限。</string>
+    <string name="ui_0442">首个版本：离线音乐播放、播放列表、歌词、统计和 Mix。</string>
+    <string name="ui_0443">均衡器、ReplayGain 响度、睡眠定时器和播放工具。</string>
+    <string name="ui_0444">本地媒体库、本地封面和本地歌词。</string>
+    <string name="ui_0445">无账户、无广告、无分析。</string>
 </resources>

@@ -467,4 +467,18 @@
     <string name="ui_t_update_downloading">Téléchargement… %1$s</string>
     <string name="ui_t_no_results_for">Aucun résultat pour « %1$s »</string>
     <string name="ui_0431">Sans compte, sans publicité et sans suivi. Playlists, likes, paroles et statistiques restent sur cet appareil.</string>
+    <string name="ui_0432">Un nouveau widget Lecture en cours en quatre tailles, avec la pochette du morceau et des commandes qui s\'adaptent quand on change sa taille.</string>
+    <string name="ui_0433">Mises à jour dans l\'app : lisez ce qu\'apporte une nouvelle version, puis téléchargez-la et installez-la sans ouvrir GitHub.</string>
+    <string name="ui_0434">Un panneau Nouveautés après chaque mise à jour montre ce qui a changé.</string>
+    <string name="ui_0435">Des animations plus fluides dans toute l\'app, moins de sauts et une visite de bienvenue plus calme.</string>
+    <string name="ui_0436">La file d\'attente et les paroles glissent maintenant vers l\'écran Lecture en cours quand vous balayez vers le bas.</string>
+    <string name="ui_0437">Haptique rythmique : le téléphone vibre en rythme quand il le permet.</string>
+    <string name="ui_0438">Sauvegarde et restauration des réglages, playlists, likes, paroles et statistiques.</string>
+    <string name="ui_0439">Des règles de fondu enchaîné pour chaque paire de morceaux et un fondu intelligent calé sur les mesures.</string>
+    <string name="ui_0440">15 langues avec un sélecteur dans l\'app et des pluriels corrects.</string>
+    <string name="ui_0441">Toujours entièrement hors ligne : aucun code réseau et aucune permission internet.</string>
+    <string name="ui_0442">Première version avec lecture de musique hors ligne, playlists, paroles, statistiques et mixes.</string>
+    <string name="ui_0443">Égaliseur, sonie ReplayGain, minuterie de mise en veille et outils de lecture.</string>
+    <string name="ui_0444">Bibliothèque locale, pochettes locales et paroles locales.</string>
+    <string name="ui_0445">Sans compte, sans publicité et sans analyse.</string>
 </resources>

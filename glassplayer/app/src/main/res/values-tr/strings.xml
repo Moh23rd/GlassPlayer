@@ -467,4 +467,18 @@
     <string name="ui_t_update_downloading">İndiriliyor… %1$s</string>
     <string name="ui_t_no_results_for">“%1$s” için sonuç yok</string>
     <string name="ui_0431">Hesap, reklam ve izleme yok. Çalma listeleri, beğeniler, şarkı sözleri ve istatistikler bu cihazda kalır.</string>
+    <string name="ui_0432">Dört boyutlu yeni bir \'Şimdi çalıyor\' widget\'ı: şarkının kapağı ve boyutunu değiştirdikçe uyarlanan kontroller.</string>
+    <string name="ui_0433">Uygulama içi güncellemeler: yeni sürümün neler getirdiğini okuyun, ardından GitHub\'ı açmadan indirip kurun.</string>
+    <string name="ui_0434">Her güncellemeden sonra bir \'Yenilikler\' paneli nelerin değiştiğini gösterir.</string>
+    <string name="ui_0435">Uygulama genelinde daha akıcı hareket, daha az sıçrama ve daha sakin bir karşılama turu.</string>
+    <string name="ui_0436">Sıra ve şarkı sözleri artık aşağı kaydırdığınızda \'Şimdi çalıyor\' ekranına doğru iniyor.</string>
+    <string name="ui_0437">Ritim titreşimi: telefon destekliyorsa ritimle birlikte titrer.</string>
+    <string name="ui_0438">Ayarlar, çalma listeleri, beğeniler, şarkı sözleri ve istatistikler için yedekleme ve geri yükleme.</string>
+    <string name="ui_0439">Her şarkı çifti için çapraz geçiş kuralları ve ölçülere hizalı akıllı çapraz geçiş.</string>
+    <string name="ui_0440">Uygulama içi seçiciyle 15 dil ve doğru çoğul biçimleri.</string>
+    <string name="ui_0441">Hâlâ tamamen çevrimdışı: ağ kodu yok, internet izni yok.</string>
+    <string name="ui_0442">Çevrimdışı müzik çalma, çalma listeleri, şarkı sözleri, istatistikler ve mix\'lerle ilk sürüm.</string>
+    <string name="ui_0443">Ekolayzer, ReplayGain ses düzeyi, uyku zamanlayıcısı ve oynatma araçları.</string>
+    <string name="ui_0444">Yerel kütüphane, yerel kapak resimleri ve yerel şarkı sözleri.</string>
+    <string name="ui_0445">Hesap yok, reklam yok, analiz yok.</string>
 </resources>

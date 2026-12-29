@@ -467,4 +467,18 @@
     <string name="ui_t_update_downloading">Stahuji… %1$s</string>
     <string name="ui_t_no_results_for">Žádné výsledky pro „%1$s“</string>
     <string name="ui_0431">Žádné účty, žádné reklamy a žádné sledování. Playlisty, oblíbené, texty a statistiky zůstávají v tomto zařízení.</string>
+    <string name="ui_0432">Nový widget Právě hraje ve čtyřech velikostech s obalem skladby a ovládáním, které se mění při změně velikosti.</string>
+    <string name="ui_0433">Aktualizace přímo v aplikaci: přečtěte si, co nová verze přináší, a stáhněte a nainstalujte ji bez otevírání GitHubu.</string>
+    <string name="ui_0434">Panel Co je nového se po každé aktualizaci ukáže, co se změnilo.</string>
+    <string name="ui_0435">Plynulejší pohyb v celé aplikaci, méně skoků a klidnější uvítací prohlídka.</string>
+    <string name="ui_0436">Fronta a texty písní teď při přejetí dolů sjedou na obrazovku Právě hraje.</string>
+    <string name="ui_0437">Rytmická haptika: telefon vibruje do rytmu, pokud to podporuje.</string>
+    <string name="ui_0438">Záloha a obnovení nastavení, playlistů, oblíbených, textů a statistik.</string>
+    <string name="ui_0439">Pravidla prolínání pro každou dvojici skladeb a chytré prolínání zarovnané na takty.</string>
+    <string name="ui_0440">15 jazyků s výběrem přímo v aplikaci a správnými tvary množného čísla.</string>
+    <string name="ui_0441">Stále plně offline: žádný síťový kód a žádné oprávnění k internetu.</string>
+    <string name="ui_0442">První verze s offline přehráváním hudby, playlisty, texty, statistikami a mixy.</string>
+    <string name="ui_0443">Ekvalizér, hlasitost ReplayGain, časovač spánku a nástroje přehrávání.</string>
+    <string name="ui_0444">Místní knihovna, místní obaly a místní texty písní.</string>
+    <string name="ui_0445">Žádné účty, žádné reklamy a žádná analytika.</string>
 </resources>

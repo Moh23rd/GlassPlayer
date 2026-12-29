@@ -467,4 +467,18 @@
     <string name="ui_t_update_downloading">Descargando… %1$s</string>
     <string name="ui_t_no_results_for">Sin resultados para “%1$s”</string>
     <string name="ui_0431">Sin cuentas, sin anuncios y sin rastreo. Listas, me gusta, letras y estadísticas se quedan en este dispositivo.</string>
+    <string name="ui_0432">Un nuevo widget de Reproduciendo ahora en cuatro tamaños, con la portada de la canción y controles que cambian al redimensionarlo.</string>
+    <string name="ui_0433">Actualizaciones en la app: lee lo que trae una nueva versión y descárgala e instálala sin abrir GitHub.</string>
+    <string name="ui_0434">Una hoja de Novedades después de cada actualización muestra qué cambió.</string>
+    <string name="ui_0435">Movimiento más fluido en toda la app, con menos saltos y un recorrido de bienvenida más tranquilo.</string>
+    <string name="ui_0436">La cola y las letras ahora bajan deslizando a la pantalla Reproduciendo ahora al deslizar hacia abajo.</string>
+    <string name="ui_0437">Vibración rítmica: el teléfono vibra al ritmo cuando lo admite.</string>
+    <string name="ui_0438">Copia de seguridad y restauración de ajustes, listas, me gusta, letras y estadísticas.</string>
+    <string name="ui_0439">Reglas de fundido cruzado por cada par de canciones y fundido inteligente alineado con los compases.</string>
+    <string name="ui_0440">15 idiomas con selector en la app y formas plurales correctas.</string>
+    <string name="ui_0441">Sigue siendo totalmente offline: sin código de red y sin permiso de internet.</string>
+    <string name="ui_0442">Primera versión con reproducción de música sin conexión, listas, letras, estadísticas y mixes.</string>
+    <string name="ui_0443">Ecualizador, sonoridad ReplayGain, temporizador de sueño y herramientas de reproducción.</string>
+    <string name="ui_0444">Biblioteca local, portadas locales y letras locales.</string>
+    <string name="ui_0445">Sin cuentas, sin anuncios y sin analítica.</string>
 </resources>

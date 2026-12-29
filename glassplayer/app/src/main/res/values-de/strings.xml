@@ -467,4 +467,18 @@
     <string name="ui_t_update_downloading">Lade herunter… %1$s</string>
     <string name="ui_t_no_results_for">Keine Ergebnisse für „%1$s“</string>
     <string name="ui_0431">Keine Konten, keine Werbung und kein Tracking. Playlists, Likes, Liedtexte und Statistiken bleiben auf diesem Gerät.</string>
+    <string name="ui_0432">Ein neues Widget für die aktuelle Wiedergabe in vier Größen: mit dem Cover des Songs und Steuerung, die sich mit der Größe ändert.</string>
+    <string name="ui_0433">Updates in der App: Lies, was eine neue Version bringt, und lade sie herunter und installiere sie, ohne GitHub zu öffnen.</string>
+    <string name="ui_0434">Ein „Was ist neu“-Fenster nach jedem Update zeigt, was sich geändert hat.</string>
+    <string name="ui_0435">Ruckelfreiere Bewegung in der ganzen App, weniger Sprünge und eine ruhigere Begrüßungstour.</string>
+    <string name="ui_0436">Warteschlange und Liedtexte gleiten jetzt beim Herunterwischen zum Bildschirm der aktuellen Wiedergabe.</string>
+    <string name="ui_0437">Rhythmus-Haptik: Das Handy vibriert im Takt, wenn es das unterstützt.</string>
+    <string name="ui_0438">Sichern und Wiederherstellen von Einstellungen, Playlists, Likes, Liedtexten und Statistiken.</string>
+    <string name="ui_0439">Überblend-Regeln für jedes Songpaar und intelligentes Überblenden, das an Takten ausgerichtet ist.</string>
+    <string name="ui_0440">15 Sprachen mit einer Auswahl in der App und korrekten Pluralformen.</string>
+    <string name="ui_0441">Weiterhin voll offline: kein Netzwerkcode und keine Internet-Berechtigung.</string>
+    <string name="ui_0442">Erste Version mit Offline-Musikwiedergabe, Playlists, Liedtexten, Statistiken und Mixen.</string>
+    <string name="ui_0443">Equalizer, ReplayGain-Lautheit, Sleep-Timer und Wiedergabe-Tools.</string>
+    <string name="ui_0444">Lokale Bibliothek, lokale Cover und lokale Liedtexte.</string>
+    <string name="ui_0445">Keine Konten, keine Werbung und keine Analyse.</string>
 </resources>

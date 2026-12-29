@@ -467,4 +467,18 @@
     <string name="ui_t_update_downloading">Mengunduh… %1$s</string>
     <string name="ui_t_no_results_for">Tidak ada hasil untuk “%1$s”</string>
     <string name="ui_0431">Tanpa akun, tanpa iklan, dan tanpa pelacakan. Daftar putar, suka, lirik, dan statistik tetap di perangkat ini.</string>
+    <string name="ui_0432">Widget Sedang diputar baru dalam empat ukuran, berisi sampul lagu dan kontrol yang berubah saat ukurannya diubah.</string>
+    <string name="ui_0433">Pembaruan dalam aplikasi: baca apa yang dibawa versi baru, lalu unduh dan pasang tanpa membuka GitHub.</string>
+    <string name="ui_0434">Panel Yang baru muncul setelah setiap pembaruan dan menunjukkan apa yang berubah.</string>
+    <string name="ui_0435">Gerakan lebih mulus di seluruh aplikasi, lebih sedikit lompatan, dan tur sambutan yang lebih tenang.</string>
+    <string name="ui_0436">Antrian dan lirik kini meluncur turun ke layar Sedang diputar saat Anda menggeser ke bawah.</string>
+    <string name="ui_0437">Haptik irama: ponsel bergetar mengikuti ketukan bila didukung.</string>
+    <string name="ui_0438">Cadangkan dan pulihkan pengaturan, daftar putar, suka, lirik, dan statistik.</string>
+    <string name="ui_0439">Aturan memudar silang untuk setiap pasang lagu dan pudar pintar yang selaras dengan birama.</string>
+    <string name="ui_0440">15 bahasa dengan pemilih di dalam aplikasi dan bentuk jamak yang benar.</string>
+    <string name="ui_0441">Tetap sepenuhnya offline: tanpa kode jaringan dan tanpa izin internet.</string>
+    <string name="ui_0442">Rilis pertama dengan pemutaran musik offline, daftar putar, lirik, statistik, dan mix.</string>
+    <string name="ui_0443">Equalizer, kenyaringan ReplayGain, pengatur waktu tidur, dan alat pemutaran.</string>
+    <string name="ui_0444">Perpustakaan lokal, sampul lokal, dan lirik lokal.</string>
+    <string name="ui_0445">Tanpa akun, tanpa iklan, dan tanpa analitik.</string>
 </resources>

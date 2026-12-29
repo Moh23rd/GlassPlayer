@@ -467,4 +467,18 @@
     <string name="ui_t_update_downloading">Đang tải… %1$s</string>
     <string name="ui_t_no_results_for">Không có kết quả cho “%1$s”</string>
     <string name="ui_0431">Không tài khoản, không quảng cáo và không theo dõi. Danh sách phát, lượt thích, lời bài hát và thống kê ở lại thiết bị này.</string>
+    <string name="ui_0432">Tiện ích \'Đang phát\' mới với bốn kích cỡ, có bìa bài hát và các nút điều khiển thay đổi khi bạn đổi kích cỡ.</string>
+    <string name="ui_0433">Cập nhật trong ứng dụng: xem bản mới có gì, rồi tải xuống và cài đặt mà không cần mở GitHub.</string>
+    <string name="ui_0434">Bảng \'Có gì mới\' sau mỗi lần cập nhật cho biết những gì đã thay đổi.</string>
+    <string name="ui_0435">Chuyển động mượt hơn trong toàn ứng dụng, ít giật hơn và chuyến tham quan chào mừng nhẹ nhàng hơn.</string>
+    <string name="ui_0436">Hàng đợi và lời bài hát giờ trượt xuống màn hình Đang phát khi bạn vuốt xuống.</string>
+    <string name="ui_0437">Phản hồi rung theo nhịp: điện thoại rung theo nhịp khi máy hỗ trợ.</string>
+    <string name="ui_0438">Sao lưu và khôi phục cài đặt, danh sách phát, lượt thích, lời bài hát và thống kê.</string>
+    <string name="ui_0439">Quy tắc chuyển mượt cho từng cặp bài hát và chuyển mượt thông minh khớp với nhịp.</string>
+    <string name="ui_0440">15 ngôn ngữ với trình chọn trong ứng dụng và dạng số nhiều chính xác.</string>
+    <string name="ui_0441">Vẫn hoàn toàn ngoại tuyến: không có mã mạng và không cần quyền internet.</string>
+    <string name="ui_0442">Bản đầu tiên với phát nhạc ngoại tuyến, danh sách phát, lời bài hát, thống kê và mix.</string>
+    <string name="ui_0443">Bộ chỉnh âm, độ to ReplayGain, hẹn giờ ngủ và công cụ phát.</string>
+    <string name="ui_0444">Thư viện, bìa và lời bài hát ngay trên máy.</string>
+    <string name="ui_0445">Không tài khoản, không quảng cáo, không phân tích.</string>
 </resources>

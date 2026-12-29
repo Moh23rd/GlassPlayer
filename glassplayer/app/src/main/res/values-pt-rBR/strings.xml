@@ -467,4 +467,18 @@
     <string name="ui_t_update_downloading">Baixando… %1$s</string>
     <string name="ui_t_no_results_for">Nenhum resultado para “%1$s”</string>
     <string name="ui_0431">Sem contas, sem anúncios e sem rastreamento. Listas, curtidas, letras e estatísticas ficam neste aparelho.</string>
+    <string name="ui_0432">Um novo widget Tocando agora em quatro tamanhos, com a capa da música e controles que mudam quando você redimensiona.</string>
+    <string name="ui_0433">Atualizações no app: leia o que uma nova versão traz e depois baixe e instale sem abrir o GitHub.</string>
+    <string name="ui_0434">Uma janela Novidades depois de cada atualização mostra o que mudou.</string>
+    <string name="ui_0435">Movimento mais suave em todo o app, com menos saltos e uma apresentação mais calma.</string>
+    <string name="ui_0436">A fila e as letras agora deslizam até a tela Tocando agora quando você desliza para baixo.</string>
+    <string name="ui_0437">Vibração rítmica: o celular vibra no ritmo quando há suporte.</string>
+    <string name="ui_0438">Cópia de segurança e restauração de configurações, listas, curtidas, letras e estatísticas.</string>
+    <string name="ui_0439">Regras de crossfade para cada par de músicas e crossfade inteligente alinhado aos compassos.</string>
+    <string name="ui_0440">15 idiomas com seletor no app e formas de plural corretas.</string>
+    <string name="ui_0441">Continua totalmente offline: sem código de rede e sem permissão de internet.</string>
+    <string name="ui_0442">Primeira versão com reprodução de música offline, listas, letras, estatísticas e mixes.</string>
+    <string name="ui_0443">Equalizador, volume ReplayGain, temporizador de sono e ferramentas de reprodução.</string>
+    <string name="ui_0444">Biblioteca local, capas locais e letras locais.</string>
+    <string name="ui_0445">Sem contas, sem anúncios e sem análise.</string>
 </resources>

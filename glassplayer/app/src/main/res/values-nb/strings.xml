@@ -467,4 +467,18 @@
     <string name="ui_t_update_downloading">Laster ned… %1$s</string>
     <string name="ui_t_no_results_for">Ingen treff for «%1$s»</string>
     <string name="ui_0431">Ingen kontoer, ingen reklame og ingen sporing. Spillelister, liker, tekster og statistikk blir på denne enheten.</string>
+    <string name="ui_0432">En ny «Spiller nå»-widget i fire størrelser, med sangens omslag og kontroller som endrer seg når du endrer størrelsen.</string>
+    <string name="ui_0433">Oppdateringer i appen: les hva en ny versjon byr på, og last den ned og installer den uten å åpne GitHub.</string>
+    <string name="ui_0434">Et Hva er nytt-panel etter hver oppdatering viser hva som er endret.</string>
+    <string name="ui_0435">Mykere bevegelse i hele appen, med færre hopp og en roligere velkomsttur.</string>
+    <string name="ui_0436">Kø og tekster glir nå ned til Spiller nå-skjermen når du sveiper ned.</string>
+    <string name="ui_0437">Rytmehaptikk: telefonen vibrerer til takten når den støtter det.</string>
+    <string name="ui_0438">Sikkerhetskopi og gjenoppretting av innstillinger, spillelister, liker, tekster og statistikk.</string>
+    <string name="ui_0439">Crossfade-regler for hvert sangpar og smart crossfade justert etter takter.</string>
+    <string name="ui_0440">15 språk med en velger i appen og riktige flertallsformer.</string>
+    <string name="ui_0441">Fortatt helt offline: ingen nettverkskode og ingen internett-tillatelse.</string>
+    <string name="ui_0442">Første utgivelse med avspilling av musikk offline, spillelister, tekster, statistikk og mikser.</string>
+    <string name="ui_0443">Equalizer, ReplayGain-styrke, sleep timer og avspillingsverktøy.</string>
+    <string name="ui_0444">Lokalt bibliotek, lokale omslag og lokale tekster.</string>
+    <string name="ui_0445">Ingen kontoer, ingen reklame og ingen analyse.</string>
 </resources>
