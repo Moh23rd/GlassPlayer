@@ -34,11 +34,13 @@ import app.nacre.player.playback.PlaybackService
 import app.nacre.player.player.PlayerController
 import app.nacre.player.playlist.PlaylistStore
 import app.nacre.player.settings.AppSettings
+import app.nacre.player.mixes.MixStore
 import app.nacre.player.settings.LikedStore
 import app.nacre.player.settings.LoudnessStore
 import app.nacre.player.settings.ProfileStore
 import app.nacre.player.stats.StatsStore
 import app.nacre.player.ui.CodaApp
+import app.nacre.player.ui.CodaNavSession
 import app.nacre.player.ui.CodaMotion
 import app.nacre.player.ui.CodaSplash
 import app.nacre.player.ui.theme.CodaTheme
@@ -70,6 +72,10 @@ class MainActivity : ComponentActivity() {
             layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
         }
 
+        // A fresh launch starts at Home; a screen re-created by a rotation or a restore
+        // comes back to the page the listener was on.
+        if (savedInstanceState == null) CodaNavSession.reset()
+
         // A widget tap or launcher shortcut asks for a page (player, search, shuffle all).
         launchAction.value = intent?.action?.takeIf { it in LaunchActions.all }
 
@@ -78,6 +84,7 @@ class MainActivity : ComponentActivity() {
         ProfileStore.load(applicationContext)
         ArtCache.configure(applicationContext)
         LikedStore.load(applicationContext)
+        MixStore.load(applicationContext)
         PlaylistStore.load(applicationContext)
         LoudnessStore.load(applicationContext)
         LoudnessAnalysis.setChargingWatch(applicationContext, AppSettings.analyzeWhileCharging(applicationContext))

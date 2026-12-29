@@ -2,7 +2,7 @@
 <resources>
     <string name="ui_0001">1 álbum</string>
     <string name="ui_0003">1 hora</string>
-    <string name="ui_0004">1 peça</string>
+    <string name="ui_0004">1 reprodução</string>
     <string name="ui_0005">1 música</string>
     <string name="ui_0006">Um reprodutor de música local para os arquivos de áudio deste telefone. Listas de reprodução, curtidas, letras, estatísticas e configurações permanecem no dispositivo.</string>
     <string name="ui_0007">Sobre</string>
@@ -84,8 +84,8 @@
     <string name="ui_0088">Nenhuma música corresponde às regras</string>
     <string name="ui_0089">Ainda não há músicas</string>
     <string name="ui_0090">Nada nesta mistura ainda</string>
-    <string name="ui_0091">Nada jogado ainda</string>
-    <string name="ui_0092">AGORA JOGANDO</string>
+    <string name="ui_0091">Nada reproduzido ainda</string>
+    <string name="ui_0092">TOCANDO AGORA</string>
     <string name="ui_0093">Desligado</string>
     <string name="ui_0094">Somente off-line</string>
     <string name="ui_0095">Ligado</string>
@@ -95,15 +95,15 @@
     <string name="ui_0099">Laranja</string>
     <string name="ui_0100">Escolha onde a música toca.</string>
     <string name="ui_0101">Rosa</string>
-    <string name="ui_0102">Jogar</string>
+    <string name="ui_0102">Reproduzir</string>
     <string name="ui_0103">Toque uma música e ela aparecerá nesta lista.</string>
-    <string name="ui_0104">Reproduzir e pausar fade</string>
-    <string name="ui_0105">Jogue a seguir</string>
+    <string name="ui_0104">Fade ao reproduzir e pausar</string>
+    <string name="ui_0105">Reproduzir a seguir</string>
     <string name="ui_0106">Toque músicas para construir seu gráfico</string>
     <string name="ui_0107">Reprodução</string>
     <string name="ui_0108">Velocidade de reprodução</string>
     <string name="ui_0109">Ferramentas de reprodução</string>
-    <string name="ui_0110">JOGANDO · EMbaralhado</string>
+    <string name="ui_0110">TOCANDO · ALEATÓRIO</string>
     <string name="ui_0111">Nome da lista de reprodução</string>
     <string name="ui_0112">Lista de reprodução não encontrada</string>
     <string name="ui_0113">Listas de reprodução</string>
@@ -112,7 +112,7 @@
     <string name="ui_0116">Lendo sua biblioteca…</string>
     <string name="ui_0117">Pesquisas recentes</string>
     <string name="ui_0118">Adicionado recentemente</string>
-    <string name="ui_0119">Jogado recentemente</string>
+    <string name="ui_0119">Tocado recentemente</string>
     <string name="ui_0120">Vermelho</string>
     <string name="ui_0121">Atualizar biblioteca</string>
     <string name="ui_0122">Remover das músicas favoritas</string>
@@ -121,9 +121,9 @@
     <string name="ui_0125">Pesquisar no álbum</string>
     <string name="ui_0126">Pesquisar na lista de reprodução</string>
     <string name="ui_0127">Configurações</string>
-    <string name="ui_0128">Embaralhar</string>
+    <string name="ui_0128">Aleatório</string>
     <string name="ui_0129">Álbum aleatório</string>
-    <string name="ui_0130">O Shuffle permanece ativado após reiniciar</string>
+    <string name="ui_0130">O modo aleatório permanece ativado após reiniciar</string>
     <string name="ui_0131">Pular silêncio</string>
     <string name="ui_0132">O sono desaparece</string>
     <string name="ui_0133">Temporizador</string>
@@ -150,7 +150,7 @@
     <string name="ui_0156">Você pode ativar o acesso à música em Configurações do Android › Aplicativos › Nacre › Permissões.</string>
     <string name="ui_0157">Suas curtidas e reproduções</string>
     <string name="ui_0158">Sua mistura</string>
-    <string name="ui_0159">Seu mais jogado</string>
+    <string name="ui_0159">Suas mais tocadas</string>
     <string name="ui_0160">Sua música, off-line</string>
     <string name="ui_0161">Sua estação</string>
     <string name="ui_0162">Cópia de segurança</string>
@@ -355,7 +355,7 @@
     <string name="ui_t_songs">%d músicas</string>
     <string name="ui_t_albums">%d álbuns</string>
     <string name="ui_t_artists">%d artistas</string>
-    <string name="ui_t_plays">%d peças</string>
+    <string name="ui_t_plays">%d reproduções</string>
     <string name="ui_t_minutes">%d minutos</string>
     <string name="ui_t_min">%d minutos</string>
     <string name="ui_t_channels">%d canais</string>
@@ -419,4 +419,6 @@
     <string name="ui_0387">Uma nova barra de abas fosca com granulado fino e toques simples.</string>
     <string name="ui_0388">Títulos e artistas que deslizam suavemente quando são longos demais.</string>
     <string name="ui_0389">Atalhos na tela inicial para Busca, Tocar tudo aleatório e o player.</string>
+    <string name="ui_0390">Selo de qualidade de áudio</string>
+    <string name="ui_0391">Mostrar FLAC, MP3 e Lossless abaixo da barra de progresso</string>
 </resources>

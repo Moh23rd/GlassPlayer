@@ -24,9 +24,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
@@ -38,8 +40,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.listSaver
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -65,14 +65,18 @@ import app.nacre.player.library.trackArtistLinks
 import app.nacre.player.library.visibleTracks
 import app.nacre.player.mixes.FOR_YOU_SIZE
 import app.nacre.player.mixes.ForYouPick
+import app.nacre.player.mixes.ForYouReason
 import app.nacre.player.mixes.HABIT_MIX_SIZE
+import app.nacre.player.mixes.MixExclusions
 import app.nacre.player.mixes.RECOMMENDED_MIX_SIZE
 import app.nacre.player.mixes.TasteProfile
 import app.nacre.player.mixes.backInRotationTracks
 import app.nacre.player.mixes.dailyMix
 import app.nacre.player.mixes.forYouTracks
 import app.nacre.player.mixes.freshPickTracks
+import app.nacre.player.mixes.isExcluded
 import app.nacre.player.mixes.lovedTracks
+import app.nacre.player.mixes.mixRotationStart
 import app.nacre.player.mixes.onRepeatTracks
 import app.nacre.player.mixes.recommendedMix
 import app.nacre.player.mixes.tasteProfile
@@ -85,6 +89,7 @@ import app.nacre.player.playlist.PlaylistStore
 import app.nacre.player.playlist.SmartPlaylist as SmartPlaylistModel
 import app.nacre.player.settings.AppSettings
 import app.nacre.player.settings.LikedStore
+import app.nacre.player.mixes.MixStore
 import app.nacre.player.stats.ListeningStats
 import app.nacre.player.stats.StatsStore
 import app.nacre.player.ui.glass.LocalGlassBackdrop
@@ -179,7 +184,16 @@ class CodaController(
     private var returnLayers by mutableStateOf<List<ReturnLayer>>(emptyList())
     var showSearch by mutableStateOf(false)
     var showSettings by mutableStateOf(false)
-    var showNowPlaying by mutableStateOf(false)
+    /**
+     * Whether the Now Playing layer is open. It lives in [NowPlayingResume], outside this
+     * controller, so rotating the phone with the player open keeps the player on screen.
+     */
+    var showNowPlaying: Boolean
+        get() = NowPlayingResume.open
+        set(value) {
+            NowPlayingResume.open = value
+            if (!value) NowPlayingResume.mode = NowPlayingMode.Player
+        }
     var sheet by mutableStateOf<CodaSheetState?>(null)
     var searchQuery by mutableStateOf("")
     /** Every song MediaStore returned, including songs in hidden folders. */
@@ -242,23 +256,57 @@ class CodaController(
         LibraryCache.tracks = visible
     }
 
-    /** Daily Mix from the current likes, history and library. */
-    fun dailyMixTracks(): List<Track> = dailyMix(
-        tracks = tracks,
-        stats = stats,
-        likedIds = liked,
-        exclusions = AppSettings.mixExclusionsState,
-        limit = 30,
-    )
+    /**
+     * The rotation in force now (it turns over once a day at [MIX_ROTATION_HOUR] local
+     * time). Every personal mix keeps its songs for the whole rotation.
+     */
+    private fun mixPeriod(): Long = mixRotationStart(System.currentTimeMillis())
 
-    /** Your Mix from the current likes, history and library. */
-    fun yourMixTracks(): List<Track> = yourMix(
-        tracks = tracks,
-        stats = stats,
-        likedIds = liked,
-        exclusions = AppSettings.mixExclusionsState,
-        limit = 30,
-    )
+    /** The songs of [tracks] that are not excluded and still in the library, by id. */
+    private fun mixPool(exclusions: MixExclusions): Map<Long, Track> =
+        tracks.filter { !isExcluded(it, exclusions) }.associateBy { it.id }
+
+    /**
+     * One personal mix, held steady for the current rotation: the first call builds it and
+     * saves its songs; later calls in the same rotation give back those same songs, minus
+     * any the listener excluded or removed from the library. It is built again when the
+     * rotation turns over or when nothing of the saved mix is left.
+     */
+    private fun rotatedMix(key: String, compute: () -> List<Track>): List<Track> {
+        val period = mixPeriod()
+        val exclusions = AppSettings.mixExclusionsState
+        val pool = mixPool(exclusions)
+        val saved = MixStore.get(context, key, period)
+        if (saved != null) {
+            val kept = saved.split(',').mapNotNull { part -> pool[part.trim().toLongOrNull() ?: return@mapNotNull null] }
+            if (kept.isNotEmpty()) return kept
+        }
+        val fresh = compute()
+        MixStore.put(context, key, period, fresh.joinToString(",") { it.id.toString() })
+        return fresh
+    }
+
+    /** Daily Mix of the current rotation. */
+    fun dailyMixTracks(): List<Track> = rotatedMix("daily") {
+        dailyMix(
+            tracks = tracks,
+            stats = stats,
+            likedIds = liked,
+            exclusions = AppSettings.mixExclusionsState,
+            limit = 30,
+        )
+    }
+
+    /** Your Mix of the current rotation. */
+    fun yourMixTracks(): List<Track> = rotatedMix("yours") {
+        yourMix(
+            tracks = tracks,
+            stats = stats,
+            likedIds = liked,
+            exclusions = AppSettings.mixExclusionsState,
+            limit = 30,
+        )
+    }
 
     /** The taste learned from the current history and likes. */
     fun taste(): TasteProfile = tasteProfile(
@@ -268,24 +316,42 @@ class CodaController(
         nowSec = System.currentTimeMillis() / 1000L,
     )
 
-    /** The Home "Recommended for You" picks with their reasons. */
-    fun forYouPicks(): List<ForYouPick> = forYouTracks(
-        tracks = tracks,
-        stats = stats,
-        likedIds = liked,
-        exclusions = AppSettings.mixExclusionsState,
-        limit = FOR_YOU_SIZE,
-    )
+    /** The Home "Recommended for You" picks of the current rotation, with their reasons. */
+    fun forYouPicks(): List<ForYouPick> {
+        val period = mixPeriod()
+        val exclusions = AppSettings.mixExclusionsState
+        val pool = mixPool(exclusions)
+        val saved = MixStore.get(context, "forYou", period)
+        if (saved != null) {
+            val picks = saved.split(',').mapNotNull { entry ->
+                val cut = entry.indexOf(':')
+                if (cut <= 0) return@mapNotNull null
+                val track = pool[entry.substring(0, cut).trim().toLongOrNull() ?: return@mapNotNull null] ?: return@mapNotNull null
+                val reason = ForYouReason.entries.firstOrNull { it.name == entry.substring(cut + 1).trim() } ?: return@mapNotNull null
+                ForYouPick(track, reason, 0.0)
+            }
+            if (picks.isNotEmpty()) return picks
+        }
+        val fresh = forYouTracks(
+            tracks = tracks,
+            stats = stats,
+            likedIds = liked,
+            exclusions = exclusions,
+            limit = FOR_YOU_SIZE,
+        )
+        MixStore.put(context, "forYou", period, fresh.joinToString(",") { "${it.track.id}:${it.reason.name}" })
+        return fresh
+    }
 
-    /** The songs of any [MixKind] mix, built from the current habits. */
+    /** The songs of any [MixKind] mix of the current rotation. */
     fun mixTracks(kind: MixKind): List<Track> = when (kind) {
         MixKind.Daily -> dailyMixTracks()
         MixKind.Yours -> yourMixTracks()
-        MixKind.OnRepeat -> onRepeatTracks(tracks, stats, liked, AppSettings.mixExclusionsState, limit = HABIT_MIX_SIZE)
-        MixKind.Forgotten -> backInRotationTracks(tracks, stats, liked, AppSettings.mixExclusionsState, limit = HABIT_MIX_SIZE)
-        MixKind.Loved -> lovedTracks(tracks, stats, liked, AppSettings.mixExclusionsState, limit = HABIT_MIX_SIZE)
-        MixKind.Fresh -> freshPickTracks(tracks, stats, liked, AppSettings.mixExclusionsState, limit = HABIT_MIX_SIZE)
-        MixKind.Recommended -> recommendedMix(tracks, stats, liked, AppSettings.mixExclusionsState, limit = RECOMMENDED_MIX_SIZE)
+        MixKind.OnRepeat -> rotatedMix("onRepeat") { onRepeatTracks(tracks, stats, liked, AppSettings.mixExclusionsState, limit = HABIT_MIX_SIZE) }
+        MixKind.Forgotten -> rotatedMix("forgotten") { backInRotationTracks(tracks, stats, liked, AppSettings.mixExclusionsState, limit = HABIT_MIX_SIZE) }
+        MixKind.Loved -> rotatedMix("loved") { lovedTracks(tracks, stats, liked, AppSettings.mixExclusionsState, limit = HABIT_MIX_SIZE) }
+        MixKind.Fresh -> rotatedMix("fresh") { freshPickTracks(tracks, stats, liked, AppSettings.mixExclusionsState, limit = HABIT_MIX_SIZE) }
+        MixKind.Recommended -> rotatedMix("recommended") { recommendedMix(tracks, stats, liked, AppSettings.mixExclusionsState, limit = RECOMMENDED_MIX_SIZE) }
     }
 
     /** A station order for [list] weighted by the listener's taste: loved songs come up earlier, every song still plays. */
@@ -413,19 +479,27 @@ private data class ReturnLayer(val overlay: CodaOverlay, val depth: Int)
  * The visible page, kept across a screen recreation: a system theme switch, a
  * font size change, rotation or a restore after process death.
  */
-private data class CodaNav(
+internal data class CodaNav(
     val tab: String = CodaTab.Home.name,
     val details: List<String> = emptyList(),
     val nowPlaying: Boolean = false,
     val settings: Boolean = false,
 )
 
-private val CodaNavSaver = listSaver<CodaNav, String>(
-    save = { nav -> listOf(nav.tab, flag(nav.nowPlaying), flag(nav.settings)) + nav.details },
-    restore = { saved -> CodaNav(tab = saved[0], details = saved.drop(3), nowPlaying = saved[1] == "1", settings = saved[2] == "1") },
-)
+/**
+ * The app's place in its pages (tab, pushed pages, open layers), kept outside the screen
+ * composition. A rotation, theme switch or language switch re-creates the screen; the app
+ * then comes back to the same page instead of starting again at Home. A fresh launch from
+ * the launcher resets it (see MainActivity).
+ */
+internal object CodaNavSession {
+    var nav by mutableStateOf(CodaNav())
 
-private fun flag(value: Boolean): String = if (value) "1" else "0"
+    /** Back to Home, for a fresh launch. */
+    fun reset() {
+        nav = CodaNav()
+    }
+}
 
 /** Pushed pages as plain strings, so the stack can go into the saved state. */
 private fun encodeDetail(detail: CodaDetail): String {
@@ -476,24 +550,25 @@ fun CodaApp(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    var nav by rememberSaveable(stateSaver = CodaNavSaver) { mutableStateOf(CodaNav()) }
+    val nav = CodaNavSession.nav
     val controller = remember(player) {
         CodaController(context.applicationContext, player, scope).apply {
             tab = CodaTab.entries.firstOrNull { it.name == nav.tab } ?: CodaTab.Home
             detailStack = nav.details.mapNotNull(::decodeDetail)
-            showNowPlaying = nav.nowPlaying && player.currentTrack != null
+            showNowPlaying = nav.nowPlaying
             showSettings = nav.settings
         }
     }
-    // Keep the saved copy in step with the pages, for the next recreation.
-    SideEffect {
-        nav = CodaNav(
-            tab = controller.tab.name,
-            details = controller.detailStack.map(::encodeDetail),
-            nowPlaying = controller.showNowPlaying,
-            settings = controller.showSettings,
-        )
-    }
+    // Keep the session copy in step with the pages, for the next recreation of the screen.
+    // The values are read here, in the app's own scope, so every change of tab, page or
+    // layer recomposes the app and writes the new place into the session.
+    val place = CodaNav(
+        tab = controller.tab.name,
+        details = controller.detailStack.map(::encodeDetail),
+        nowPlaying = controller.showNowPlaying,
+        settings = controller.showSettings,
+    )
+    SideEffect { CodaNavSession.nav = place }
     val colors = CodaTheme.colors
 
     // --- First launch: the welcome tour, before the tabs -------------------------
@@ -704,6 +779,12 @@ private fun CodaPages(controller: CodaController, player: PlayerController) {
             }
         }
 
+        // Bottom gradient scrim: scrolled page content fades into the page colour above the
+        // navigation bar. It is drawn behind the floating chrome (so the tab bar and mini
+        // player are never washed out) and above the navigation bar itself (so the bar stays
+        // a clean, flat page colour). The Search and Settings layers carry the same scrim.
+        BottomScrim(Modifier.align(Alignment.BottomCenter))
+
         val showChrome = !controller.showSearch && !controller.showSettings && !controller.showNowPlaying
         AnimatedVisibility(
             visible = showChrome,
@@ -724,22 +805,6 @@ private fun CodaPages(controller: CodaController, player: PlayerController) {
             }
         }
 
-        // Bottom gradient scrim: a clean fade into the page colour under the floating chrome
-        // and the system navigation bar, so scrolled content never runs under the gesture bar.
-        Box(
-            Modifier
-                .align(Alignment.BottomCenter)
-                .fillMaxWidth()
-                .height(44.dp + navigationBarHeight())
-                .background(
-                    Brush.verticalGradient(
-                        0f to colors.background.copy(alpha = 0f),
-                        0.5f to colors.background.copy(alpha = 0.86f),
-                        1f to colors.background,
-                    ),
-                ),
-        )
-
         AnimatedVisibility(
             visible = controller.showSearch,
             enter = CodaMotion.riseEnter(fraction = 20f),
@@ -752,19 +817,7 @@ private fun CodaPages(controller: CodaController, player: PlayerController) {
         ) { SettingsScreen(controller) }
         // The full-page layers carry the same bottom fade as the tabs.
         if (controller.showSearch || controller.showSettings) {
-            Box(
-                Modifier
-                    .align(Alignment.BottomCenter)
-                    .fillMaxWidth()
-                    .height(44.dp + navigationBarHeight())
-                    .background(
-                        Brush.verticalGradient(
-                            0f to colors.background.copy(alpha = 0f),
-                            0.5f to colors.background.copy(alpha = 0.86f),
-                            1f to colors.background,
-                        ),
-                    ),
-            )
+            BottomScrim(Modifier.align(Alignment.BottomCenter))
         }
 
         // The player sheet runs its own enter and exit motion (slide, rounded top corners,
@@ -778,6 +831,33 @@ private fun CodaPages(controller: CodaController, player: PlayerController) {
         }
 
         SheetLayer(controller, Modifier.align(Alignment.BottomCenter))
+    }
+}
+
+/**
+ * Bottom fade above the system navigation bar: page content fades into the page
+ * colour over the last 44 dp, and the navigation bar itself shows that flat
+ * colour. Nothing is drawn over the navigation bar's icons or gesture pill.
+ */
+@Composable
+private fun BottomScrim(modifier: Modifier = Modifier) {
+    val colors = CodaTheme.colors
+    Column(modifier.fillMaxWidth()) {
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .height(44.dp)
+                .background(
+                    Brush.verticalGradient(
+                        0f to colors.background.copy(alpha = 0f),
+                        0.55f to colors.background.copy(alpha = 0.86f),
+                        0.82f to colors.background,
+                        1f to colors.background,
+                    ),
+                ),
+        )
+        // Flat page colour behind the navigation bar (zero height when there is no bar).
+        Spacer(Modifier.fillMaxWidth().background(colors.background).navigationBarsPadding())
     }
 }
 

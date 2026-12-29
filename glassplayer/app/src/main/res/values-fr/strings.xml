@@ -2,7 +2,7 @@
 <resources>
     <string name="ui_0001">1 album</string>
     <string name="ui_0003">1 heure</string>
-    <string name="ui_0004">1 pièce</string>
+    <string name="ui_0004">1 écoute</string>
     <string name="ui_0005">1 chanson</string>
     <string name="ui_0006">Un lecteur de musique local pour les fichiers audio de ce téléphone. Les listes de lecture, les likes, les paroles, les statistiques et les paramètres restent sur l\'appareil.</string>
     <string name="ui_0007">À propos</string>
@@ -58,11 +58,11 @@
     <string name="ui_0060">Il a peut-être été déplacé ou supprimé de votre bibliothèque.</string>
     <string name="ui_0061">Sauter par-dessus les zones calmes</string>
     <string name="ui_0062">Gardez l\'écran éveillé</string>
-    <string name="ui_0063">Gardez les chansons jouées dans la file d\'attente</string>
+    <string name="ui_0063">Gardez les chansons lues dans la file d\'attente</string>
     <string name="ui_0064">Langue</string>
     <string name="ui_0065">Bibliothèque</string>
     <string name="ui_0066">Clair</string>
-    <string name="ui_0067">Aimez des chansons ou jouez de la musique et le mix se remplit.</string>
+    <string name="ui_0067">Aimez des chansons ou écoutez de la musique et le mix se remplit.</string>
     <string name="ui_0069">Chansons aimées</string>
     <string name="ui_0071">Station aimée</string>
     <string name="ui_0072">Statistiques d\'écoute</string>
@@ -84,8 +84,8 @@
     <string name="ui_0088">Aucune chanson ne correspond aux règles</string>
     <string name="ui_0089">Pas encore de chansons</string>
     <string name="ui_0090">Rien dans ce mix pour l\'instant</string>
-    <string name="ui_0091">Rien n\'a encore été joué</string>
-    <string name="ui_0092">MAINTENANT JOUER</string>
+    <string name="ui_0091">Rien n\'a encore été écouté</string>
+    <string name="ui_0092">LECTURE EN COURS</string>
     <string name="ui_0093">Désactivé</string>
     <string name="ui_0094">Hors ligne uniquement</string>
     <string name="ui_0095">Sur</string>
@@ -93,17 +93,17 @@
     <string name="ui_0097">Licences open source</string>
     <string name="ui_0098">Opus</string>
     <string name="ui_0099">Orange</string>
-    <string name="ui_0100">Choisissez où la musique joue.</string>
+    <string name="ui_0100">Choisissez où la musique est lue.</string>
     <string name="ui_0101">Rose</string>
-    <string name="ui_0102">Jouer</string>
-    <string name="ui_0103">Jouez une chanson et elle apparaît dans cette liste.</string>
-    <string name="ui_0104">Lecture et pause du fondu</string>
-    <string name="ui_0105">Jouer ensuite</string>
-    <string name="ui_0106">Jouez des chansons pour construire votre classement</string>
+    <string name="ui_0102">Lire</string>
+    <string name="ui_0103">Écoutez une chanson et elle apparaît dans cette liste.</string>
+    <string name="ui_0104">Fondu à la lecture et à la pause</string>
+    <string name="ui_0105">Lire ensuite</string>
+    <string name="ui_0106">Écoutez des chansons pour construire votre classement</string>
     <string name="ui_0107">Lecture</string>
     <string name="ui_0108">Vitesse de lecture</string>
     <string name="ui_0109">Outils de lecture</string>
-    <string name="ui_0110">JOUER · SHUFFLE</string>
+    <string name="ui_0110">LECTURE · ALÉATOIRE</string>
     <string name="ui_0111">Nom de la liste de lecture</string>
     <string name="ui_0112">Liste de lecture introuvable</string>
     <string name="ui_0113">Listes de lecture</string>
@@ -112,7 +112,7 @@
     <string name="ui_0116">Lire votre bibliothèque…</string>
     <string name="ui_0117">Recherches récentes</string>
     <string name="ui_0118">Récemment ajouté</string>
-    <string name="ui_0119">Joué récemment</string>
+    <string name="ui_0119">Écoutés récemment</string>
     <string name="ui_0120">Rouge</string>
     <string name="ui_0121">Actualiser la bibliothèque</string>
     <string name="ui_0122">Supprimer des chansons aimées</string>
@@ -121,8 +121,8 @@
     <string name="ui_0125">Rechercher dans l\'album</string>
     <string name="ui_0126">Rechercher dans la playlist</string>
     <string name="ui_0127">Paramètres</string>
-    <string name="ui_0128">Mélanger</string>
-    <string name="ui_0129">Mélanger l\'album</string>
+    <string name="ui_0128">Aléatoire</string>
+    <string name="ui_0129">Lire l\'album en aléatoire</string>
     <string name="ui_0130">La lecture aléatoire reste activée après le redémarrage</string>
     <string name="ui_0131">Passer le silence</string>
     <string name="ui_0132">Le sommeil s\'estompe</string>
@@ -146,11 +146,11 @@
     <string name="ui_0150">Essayez une autre recherche dans cette playlist.</string>
     <string name="ui_0151">Éteindre la minuterie</string>
     <string name="ui_0153">Artiste inconnu</string>
-    <string name="ui_0155">Pendant que la musique joue</string>
+    <string name="ui_0155">Pendant la lecture de musique</string>
     <string name="ui_0156">Vous pouvez activer l\'accès à la musique dans Paramètres Android &gt; Applications &gt; Nacre &gt; Autorisations.</string>
     <string name="ui_0157">Vos likes et écoutes</string>
     <string name="ui_0158">Votre mélange</string>
-    <string name="ui_0159">Votre jeu le plus joué</string>
+    <string name="ui_0159">Vos plus écoutées</string>
     <string name="ui_0160">Votre musique, hors ligne</string>
     <string name="ui_0161">Votre gare</string>
     <string name="ui_0162">Sauvegarde</string>
@@ -313,7 +313,7 @@
     <string name="ui_0321">Les chansons d\'artistes que vous aimez et que vous n\'avez pas écoutées apparaissent ici.</string>
     <string name="ui_0322">Pas encore de recommandations</string>
     <string name="ui_0323">Écoutez et aimez des chansons et vos choix personnels se construisent ici.</string>
-    <string name="ui_0324">Construit les meilleures chansons, les récemment jouées et vos mélanges personnels</string>
+    <string name="ui_0324">Construit les meilleures chansons, les écoutes récentes et vos mélanges personnels</string>
     <string name="ui_0325">Vos statistiques d\'écoute</string>
     <string name="ui_0326">Meilleures chansons, artistes et habitudes</string>
     <string name="ui_0327">Pas encore d\'historique d\'écoute</string>
@@ -321,7 +321,7 @@
     <string name="ui_0329">4 semaines</string>
     <string name="ui_0330">6 mois</string>
     <string name="ui_0331">Depuis le début</string>
-    <string name="ui_0332">Rien n\'a encore été joué sur cette période. Essayez une période plus longue.</string>
+    <string name="ui_0332">Rien n\'a encore été écouté sur cette période. Essayez une période plus longue.</string>
     <string name="ui_0333">TEMPS D\'ÉCOUTE · 4 SEMAINES</string>
     <string name="ui_0334">TEMPS D\'ÉCOUTE · 6 MOIS</string>
     <string name="ui_0335">TEMPS D\'ÉCOUTE · DEPUIS LE DÉBUT</string>
@@ -355,7 +355,7 @@
     <string name="ui_t_songs">%d chansons</string>
     <string name="ui_t_albums">%d albums</string>
     <string name="ui_t_artists">%d artistes</string>
-    <string name="ui_t_plays">%d pièces</string>
+    <string name="ui_t_plays">%d écoutes</string>
     <string name="ui_t_minutes">%d minutes</string>
     <string name="ui_t_min">%d minutes</string>
     <string name="ui_t_channels">%d canaux</string>
@@ -419,4 +419,6 @@
     <string name="ui_0387">Une nouvelle barre d\'onglets givrée avec un grain fin et des appuis simples.</string>
     <string name="ui_0388">Les titres et artistes défilent en douceur lorsqu\'ils sont trop longs.</string>
     <string name="ui_0389">Des raccourcis d\'accueil pour Rechercher, Tout lire en aléatoire et le lecteur.</string>
+    <string name="ui_0390">Badge de qualité audio</string>
+    <string name="ui_0391">Afficher FLAC, MP3 et Lossless sous la barre de progression</string>
 </resources>

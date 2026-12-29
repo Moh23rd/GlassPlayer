@@ -85,7 +85,7 @@
     <string name="ui_0089">Zatím žádné písničky</string>
     <string name="ui_0090">V tomto mixu zatím nic</string>
     <string name="ui_0091">Ještě se nic nehrálo</string>
-    <string name="ui_0092">NYNÍ HRANÍ</string>
+    <string name="ui_0092">NYNÍ SE PŘEHRÁVÁ</string>
     <string name="ui_0093">Vypnuto</string>
     <string name="ui_0094">Pouze offline</string>
     <string name="ui_0095">Zapnuto</string>
@@ -95,15 +95,15 @@
     <string name="ui_0099">Oranžová</string>
     <string name="ui_0100">Vyberte, kde hraje hudba.</string>
     <string name="ui_0101">Růžová</string>
-    <string name="ui_0102">hrát</string>
+    <string name="ui_0102">Přehrát</string>
     <string name="ui_0103">Přehrajte skladbu a zobrazí se v tomto seznamu.</string>
-    <string name="ui_0104">Přehrávání a pauza mizí</string>
-    <string name="ui_0105">Hrát dál</string>
+    <string name="ui_0104">Prolnutí při spuštění a pozastavení</string>
+    <string name="ui_0105">Přehrát jako další</string>
     <string name="ui_0106">Přehrávejte písně a vytvořte si svůj žebříček</string>
     <string name="ui_0107">Přehrávání</string>
     <string name="ui_0108">Rychlost přehrávání</string>
     <string name="ui_0109">Nástroje pro přehrávání</string>
-    <string name="ui_0110">HRANÍ · ZAMĚNĚNO</string>
+    <string name="ui_0110">PŘEHRÁVÁ SE · NÁHODNĚ</string>
     <string name="ui_0111">Název seznamu skladeb</string>
     <string name="ui_0112">Playlist nenalezen</string>
     <string name="ui_0113">Playlisty</string>
@@ -112,7 +112,7 @@
     <string name="ui_0116">Čtení vaší knihovny…</string>
     <string name="ui_0117">Nedávná vyhledávání</string>
     <string name="ui_0118">Nedávno přidané</string>
-    <string name="ui_0119">Nedávno hrané</string>
+    <string name="ui_0119">Nedávno přehrané</string>
     <string name="ui_0120">Červená</string>
     <string name="ui_0121">Obnovit knihovnu</string>
     <string name="ui_0122">Odebrat z oblíbených skladeb</string>
@@ -121,8 +121,8 @@
     <string name="ui_0125">Hledat v albu</string>
     <string name="ui_0126">Hledat v seznamu skladeb</string>
     <string name="ui_0127">Nastavení</string>
-    <string name="ui_0128">Zamíchat</string>
-    <string name="ui_0129">Zamíchat album</string>
+    <string name="ui_0128">Náhodně</string>
+    <string name="ui_0129">Přehrát album náhodně</string>
     <string name="ui_0130">Náhodné přehrávání zůstane zapnuté i po restartu</string>
     <string name="ui_0131">Přeskočte ticho</string>
     <string name="ui_0132">Spánek mizí</string>
@@ -150,7 +150,7 @@
     <string name="ui_0156">Přístup k hudbě můžete zapnout v Nastavení systému Android › Aplikace › Nacre › Oprávnění.</string>
     <string name="ui_0157">Vaše lajky a přehrávání</string>
     <string name="ui_0158">Váš mix</string>
-    <string name="ui_0159">Vaše nejhranější</string>
+    <string name="ui_0159">Vaše nejčastěji přehrávané</string>
     <string name="ui_0160">Vaše hudba offline</string>
     <string name="ui_0161">Vaše stanice</string>
     <string name="ui_0162">Záloha</string>
@@ -419,4 +419,6 @@
     <string name="ui_0387">Nový matný panel karet s jemným zrnem a jednoduchým klepnutím.</string>
     <string name="ui_0388">Názvy skladeb a interpreti plynule kloužou, když jsou příliš dlouhé.</string>
     <string name="ui_0389">Zástupci na ploše pro hledání, náhodné přehrávání a přehrávač.</string>
+    <string name="ui_0390">Odznak kvality zvuku</string>
+    <string name="ui_0391">Zobrazit FLAC, MP3 a Lossless pod ukazatelem průběhu</string>
 </resources>

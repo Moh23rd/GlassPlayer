@@ -108,6 +108,7 @@ import app.nacre.player.player.swipeForward
 import app.nacre.player.player.swipeNeighbour
 import app.nacre.player.ui.theme.CodaTheme
 import app.nacre.player.ui.theme.CodaType
+import app.nacre.player.ui.theme.sized
 import app.nacre.player.ui.glass.GlassSwitch
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -286,9 +287,13 @@ class SongSwipe internal constructor(internal val motion: DragMotion, private va
  * screen, or once when [part] is built fresh after the change (the player page
  * back from the queue or the lyrics, the pill when the player closes). Each
  * window slides a change in once, so a later rebuild shows the song at rest.
+ *
+ * While [hold] is true the part is not on screen (the player sits under the
+ * lyrics or queue page): a song that changes meanwhile keeps its slide unplayed,
+ * and it slides in the moment [hold] turns false, as the part comes back.
  */
 @Composable
-fun rememberSongSwipe(player: PlayerController, trackId: Long, part: SongSlidePart): SongSwipe {
+fun rememberSongSwipe(player: PlayerController, trackId: Long, part: SongSlidePart, hold: Boolean = false): SongSwipe {
     val motion = rememberDragMotion()
     val swipe = remember(motion, player) { SongSwipe(motion, player) }
     // The player makes a new arrival for every song change, so the key sees even
@@ -299,9 +304,23 @@ fun rememberSongSwipe(player: PlayerController, trackId: Long, part: SongSlidePa
         if (swipedIn) swipe.swipedToId = null
         songEntrance(arrival, trackId, swipedIn, part)
     }
-    swipe.enter = remember(arrival) { Animatable(entrance) }
-    LaunchedEffect(arrival) {
-        if (swipe.enter.value != 0f) swipe.enter.animateTo(0f, tween(CodaMotion.NORMAL, easing = CodaMotion.Ease))
+    // The slide that waits for the part to come back on screen; 0 when none waits.
+    var waiting by remember(arrival) { mutableFloatStateOf(if (hold) entrance else 0f) }
+    swipe.enter = remember(arrival) { Animatable(if (hold) 0f else entrance) }
+    LaunchedEffect(arrival, hold) {
+        if (hold) {
+            // Covered: rest in place, and hold back a slide that has not played yet.
+            if (swipe.enter.value != 0f) {
+                swipe.enter.snapTo(0f)
+                waiting = 0f
+            }
+        } else {
+            if (waiting != 0f) {
+                swipe.enter.snapTo(waiting)
+                waiting = 0f
+            }
+            if (swipe.enter.value != 0f) swipe.enter.animateTo(0f, tween(CodaMotion.NORMAL, easing = CodaMotion.Ease))
+        }
     }
     return swipe
 }
@@ -567,7 +586,7 @@ fun SearchField(
     ) {
         CodaIcon(CodaIcons.Search, placeholderColor, size = 18.dp)
         if (onTap != null) {
-            CodaText(placeholder, style = CodaType.Body.copy(fontSize = 16.sp), color = placeholderColor, maxLines = 1, modifier = Modifier.weight(1f))
+            CodaText(placeholder, style = CodaType.Body.sized(16f), color = placeholderColor, maxLines = 1, modifier = Modifier.weight(1f))
         } else {
             val spokenLabel = localizedText(label ?: placeholder)
             Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
@@ -575,7 +594,7 @@ fun SearchField(
                 if (value.isEmpty()) {
                     CodaText(
                         placeholder,
-                        style = CodaType.Body.copy(fontSize = 16.sp),
+                        style = CodaType.Body.sized(16f),
                         color = placeholderColor,
                         maxLines = 1,
                         modifier = Modifier.semantics { hideFromAccessibility() },
@@ -727,8 +746,8 @@ fun SheetAction(
         horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         CodaIcon(icon, tint, size = 21.dp)
-        CodaText(label, style = CodaType.Body.copy(fontSize = 17.sp), color = if (destructive) colors.accent else tint, modifier = Modifier.weight(1f), maxLines = 1)
-        if (detail != null) CodaText(detail, style = CodaType.Body.copy(fontSize = 16.sp), color = colors.textSecondary, maxLines = 1)
+        CodaText(label, style = CodaType.Body.sized(17f), color = if (destructive) colors.accent else tint, modifier = Modifier.weight(1f), maxLines = 1)
+        if (detail != null) CodaText(detail, style = CodaType.Body.sized(16f), color = colors.textSecondary, maxLines = 1)
     }
 }
 

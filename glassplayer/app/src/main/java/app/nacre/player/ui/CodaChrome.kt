@@ -55,6 +55,7 @@ import app.nacre.player.ui.glass.grainOverlay
 import app.nacre.player.ui.glass.rememberGrain
 import app.nacre.player.ui.theme.CodaTheme
 import app.nacre.player.ui.theme.CodaType
+import app.nacre.player.ui.theme.sized
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -81,10 +82,10 @@ fun trackSubtitle(track: Track): String {
 fun chromeClearance(hasMiniPlayer: Boolean): Dp = (if (hasMiniPlayer) 160.dp else 100.dp) + navigationBarHeight()
 
 /**
- * One song row: optional rank number or cover, title, "artist - album" line and
- * the duration. A press and hold on the row opens the song's options menu (the
- * same one [onMore] opens), so no ellipsis button is needed. Used by the home
- * lists, collection pages and search results.
+ * One song row: optional rank number or cover, title, "artist - album" line,
+ * the ellipsis button and the duration. The ellipsis and a press and hold on the
+ * row both open the song's options menu. Used by the home lists, collection
+ * pages and search results.
  */
 @Composable
 fun TrackRow(
@@ -132,7 +133,14 @@ fun TrackRow(
             val sub = subtitle ?: trackSubtitle(track)
             if (sub.isNotEmpty()) CodaText(sub, style = CodaType.Secondary, color = colors.textSecondary, maxLines = 1)
         }
-        CodaText(formatTime(track.durationMs), style = CodaType.Secondary, color = colors.textSecondary, maxLines = 1)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+            if (onMore != null) {
+                Box(Modifier.size(30.dp).clip(CircleShape).tap(onMore), contentAlignment = Alignment.Center) {
+                    CodaIcon(CodaIcons.More, colors.textSecondary, size = 18.dp, contentDescription = "More options")
+                }
+            }
+            CodaText(formatTime(track.durationMs), style = CodaType.Secondary, color = colors.textSecondary, maxLines = 1)
+        }
     }
 }
 
@@ -214,9 +222,12 @@ private fun MiniPlayerSlide(track: Track, offsetX: () -> Float, hidden: Boolean 
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         ArtworkImage(art, Modifier.size(46.dp), corner = 14.dp, seed = track.album.ifBlank { track.title }, glyph = CodaIcons.MusicNote, glyphSize = 19.dp)
+        // On the light glass the normal secondary grey is too faint to read, so the artist
+        // line uses the inactive-tab grey: the app's secondary colour on floating glass in light mode.
+        val artistColor = if (colors.dark) colors.textSecondary else colors.floatingInactive
         Column(Modifier.weight(1f)) {
-            MarqueeText(track.title, modifier = Modifier.fillMaxWidth(), style = CodaType.CardTitle.copy(fontSize = 15.sp), color = colors.text, fadeEdge = 10.dp, gap = 36.dp)
-            MarqueeText(track.artist.ifBlank { "Unknown artist" }, modifier = Modifier.fillMaxWidth(), style = CodaType.Secondary, color = colors.textSecondary, fadeEdge = 10.dp, gap = 36.dp)
+            MarqueeText(track.title, modifier = Modifier.fillMaxWidth(), style = CodaType.CardTitle.sized(15f), color = colors.text, fadeEdge = 10.dp, gap = 36.dp)
+            MarqueeText(track.artist.ifBlank { "Unknown artist" }, modifier = Modifier.fillMaxWidth(), style = CodaType.Secondary, color = artistColor, fadeEdge = 10.dp, gap = 36.dp)
         }
     }
 }

@@ -15,6 +15,7 @@ import app.nacre.player.mixes.encodeMixExclusions
 import app.nacre.player.mixes.isExcluded
 import app.nacre.player.mixes.keepPlayingAdditions
 import app.nacre.player.mixes.mixAlbumKey
+import app.nacre.player.mixes.mixRotationStart
 import app.nacre.player.mixes.mixScore
 import app.nacre.player.mixes.nextRadioBatch
 import app.nacre.player.mixes.radioQueue
@@ -23,6 +24,7 @@ import app.nacre.player.mixes.similarTracks
 import app.nacre.player.mixes.similarityScore
 import app.nacre.player.mixes.whyThisSong
 import app.nacre.player.mixes.yourMix
+import java.time.ZonedDateTime
 import app.nacre.player.stats.ListeningStats
 import app.nacre.player.stats.TrackStat
 import app.nacre.player.stats.recordListen
@@ -555,5 +557,19 @@ class MixLogicTest {
         assertTrue(reasons.any { it.kind == WhyKind.Mix && it.text == "Excluded from Daily Mix and Your Mix" })
         assertTrue(reasons.any { it.kind == WhyKind.Library && it.text == "A song from your library" })
         assertTrue(reasons.none { it.kind == WhyKind.Liked || it.kind == WhyKind.Plays || it.kind == WhyKind.Mix && it.text.startsWith("In your") })
+    }
+
+    @Test
+    fun mixRotationTurnsOverOnceADayAtFiveLocalTime() {
+        val zone = java.time.ZoneId.of("Europe/Berlin")
+        fun at(text: String) = ZonedDateTime.of(java.time.LocalDateTime.parse(text), zone).toInstant().toEpochMilli()
+        // Before 05:00 the rotation that started yesterday at 05:00 is still in force.
+        assertEquals(at("2026-12-27T05:00"), mixRotationStart(at("2026-12-28T04:59"), zone))
+        // At 05:00 sharp the new rotation starts, and it lasts the whole day.
+        assertEquals(at("2026-12-28T05:00"), mixRotationStart(at("2026-12-28T05:00"), zone))
+        assertEquals(at("2026-12-28T05:00"), mixRotationStart(at("2026-12-28T23:59"), zone))
+        // Two moments on the same day are in the same rotation, so a mix does not change between them.
+        assertEquals(mixRotationStart(at("2026-12-28T09:00"), zone), mixRotationStart(at("2026-12-28T22:00"), zone))
+        assertEquals(86_400_000L, at("2026-12-28T05:00") - at("2026-12-27T05:00"))
     }
 }

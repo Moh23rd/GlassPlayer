@@ -8,7 +8,9 @@ import app.nacre.player.stats.smartMix
 import app.nacre.player.stats.spreadByArtist
 import java.net.URLDecoder
 import java.net.URLEncoder
+import java.time.Instant
 import java.time.LocalDate
+import java.time.ZoneId
 import java.util.Locale
 import kotlin.random.Random
 
@@ -36,6 +38,23 @@ const val DAILY_MIX_SIZE = 40
 
 /** The most songs Your Mix holds (four 3 x 3 collage pages). */
 const val YOUR_MIX_SIZE = 36
+
+/** The hour of the day (local time) at which the personal mixes pick their songs again. */
+const val MIX_ROTATION_HOUR = 5
+
+/**
+ * The start of the mix rotation in force at [nowMillis]: the latest [MIX_ROTATION_HOUR]
+ * o'clock local time that is not after [nowMillis]. Every personal mix (Daily Mix, Your
+ * Mix, the habit mixes and the recommendations) keeps its songs from one rotation start to
+ * the next, so it only changes once a day and the algorithm has time to learn. [zone]
+ * defaults to the phone's time zone.
+ */
+fun mixRotationStart(nowMillis: Long, zone: ZoneId = ZoneId.systemDefault()): Long {
+    val local = Instant.ofEpochMilli(nowMillis).atZone(zone).toLocalDateTime()
+    var start = local.toLocalDate().atTime(MIX_ROTATION_HOUR, 0)
+    if (local.isBefore(start)) start = start.minusDays(1)
+    return start.atZone(zone).toInstant().toEpochMilli()
+}
 
 /** A play in the last 14 days adds to a mix score. */
 const val MIX_RECENT_SEC = 14L * 24L * 3600L

@@ -82,6 +82,7 @@ import app.nacre.player.stats.topSongs
 import app.nacre.player.ui.theme.CodaLikeRed
 import app.nacre.player.ui.theme.CodaTheme
 import app.nacre.player.ui.theme.CodaType
+import app.nacre.player.ui.theme.sized
 import kotlinx.coroutines.launch
 
 /** Top row of a detail page: back button, an optional trailing action and an in-page search field. */
@@ -190,7 +191,7 @@ private fun PhotoMenuRow(icon: ImageVector, label: String, tint: Color, onClick:
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         CodaIcon(icon, tint, size = 19.dp)
-        CodaText(label, style = CodaType.Body.copy(fontSize = 16.sp), color = tint, maxLines = 1)
+        CodaText(label, style = CodaType.Body.sized(16f), color = tint, maxLines = 1)
     }
 }
 
@@ -666,9 +667,9 @@ fun PlaylistScreen(controller: CodaController, id: String) {
 
 /**
  * One song row of the playlist page: its number, title and "artist - album" line,
- * the length and, when [reorderable], the drag handle. A tap on the row plays the
- * song; a press and hold on the row opens the same song menu (there is no ellipsis
- * button); a drag on the handle moves the row.
+ * the ellipsis button, the length and, when [reorderable], the drag handle. A tap
+ * on the row plays the song; the ellipsis or a press and hold on the row opens the
+ * same song menu; a drag on the handle moves the row.
  */
 @Composable
 private fun PlaylistRow(
@@ -702,7 +703,7 @@ private fun PlaylistRow(
                 .weight(1f)
                 .fillMaxHeight()
                 .tap(onClick, onLongClick = onMore)
-                .padding(start = 8.dp, end = 10.dp),
+                .padding(start = 8.dp, end = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -719,7 +720,12 @@ private fun PlaylistRow(
                 val sub = trackSubtitle(track)
                 if (sub.isNotEmpty()) CodaText(sub, style = CodaType.Secondary, color = colors.textSecondary, maxLines = 1)
             }
-            CodaText(formatTime(track.durationMs), style = CodaType.Secondary, color = colors.textSecondary, maxLines = 1)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                Box(Modifier.size(30.dp).clip(CircleShape).tap(onMore), contentAlignment = Alignment.Center) {
+                    CodaIcon(CodaIcons.More, colors.textSecondary, size = 18.dp, contentDescription = "More options")
+                }
+                CodaText(formatTime(track.durationMs), style = CodaType.Secondary, color = colors.textSecondary, maxLines = 1)
+            }
         }
         if (reorderable) {
             ReorderHandle(
@@ -978,7 +984,7 @@ fun CollectionScreen(controller: CodaController, kind: CollectionKind) {
                             ArtworkImage(rememberArtistArt(artist.name, artist.tracks.firstOrNull(), 160), Modifier.size(56.dp), shape = CircleShape, seed = artist.name, glyph = CodaIcons.User, glyphSize = 22.dp)
                             Column(Modifier.weight(1f)) {
                                 CodaText(artist.name, style = CodaType.CardTitle, maxLines = 1)
-                                CodaText("${songsLabel(artist.tracks.size)} · ${albumsLabel(artist.albumCount)}", style = CodaType.Secondary.copy(fontSize = 13.sp), color = colors.textSecondary, maxLines = 1)
+                                CodaText("${songsLabel(artist.tracks.size)} · ${albumsLabel(artist.albumCount)}", style = CodaType.Secondary.sized(13f), color = colors.textSecondary, maxLines = 1)
                             }
                             CodaIcon(CodaIcons.ChevronRight, colors.textTertiary, size = 18.dp)
                         }

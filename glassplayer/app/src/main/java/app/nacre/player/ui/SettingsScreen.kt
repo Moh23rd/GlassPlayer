@@ -61,6 +61,7 @@ import app.nacre.player.system.rhythmHapticsState
 import app.nacre.player.ui.theme.CodaTheme
 import app.nacre.player.ui.theme.CodaThemeMode
 import app.nacre.player.ui.theme.CodaType
+import app.nacre.player.ui.theme.sized
 import app.nacre.player.update.UpdateManager
 
 /** Settings page: profile, appearance, playback, library actions and the about block, each in its own card. */
@@ -179,11 +180,11 @@ fun SettingsScreen(controller: CodaController) {
                             )
                             Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                                 CodaText("No accounts, no ads", style = CodaType.Body, modifier = Modifier.weight(1f))
-                                CodaText("No tracking", style = CodaType.Body.copy(fontSize = 15.sp), color = colors.textSecondary)
+                                CodaText("No tracking", style = CodaType.Body.sized(15f), color = colors.textSecondary)
                             }
                             Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                                 CodaText("Network use", style = CodaType.Body, modifier = Modifier.weight(1f))
-                                CodaText("App updates only", style = CodaType.Body.copy(fontSize = 15.sp), color = colors.textSecondary)
+                                CodaText("App updates only", style = CodaType.Body.sized(15f), color = colors.textSecondary)
                             }
                         }
                         SettingsDivider()
@@ -265,7 +266,7 @@ private fun ProfileCard(controller: CodaController) {
         Column(Modifier.weight(1f)) {
             CodaText(
                 name.ifBlank { "Your name" },
-                style = CodaType.SectionTitle.copy(fontSize = 20.sp),
+                style = CodaType.SectionTitle.sized(20f),
                 color = if (name.isBlank()) colors.textSecondary else colors.text,
                 maxLines = 1,
             )
@@ -343,7 +344,7 @@ private fun CollapsibleRow(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             CodaText(label, style = CodaType.Body, modifier = Modifier.weight(1f), maxLines = 1)
-            if (detail != null) CodaText(detail, style = CodaType.Body.copy(fontSize = 15.sp), color = colors.textSecondary, maxLines = 1)
+            if (detail != null) CodaText(detail, style = CodaType.Body.sized(15f), color = colors.textSecondary, maxLines = 1)
             Box(Modifier.padding(start = 6.dp).graphicsLayer { rotationZ = turn }) {
                 CodaIcon(CodaIcons.ChevronRight, colors.textTertiary, size = 18.dp)
             }
@@ -436,7 +437,7 @@ private fun SettingsRow(label: String, detail: String? = null, onClick: (() -> U
             // both do not fit, so the row label is never cut to "Sou…".
             CodaText(
                 detail,
-                style = CodaType.Body.copy(fontSize = 15.sp),
+                style = CodaType.Body.sized(15f),
                 color = CodaTheme.colors.textSecondary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,

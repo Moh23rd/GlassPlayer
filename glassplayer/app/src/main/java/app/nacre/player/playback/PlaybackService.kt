@@ -160,8 +160,9 @@ class PlaybackService : MediaSessionService() {
         // Saves the last queue for the system resume card and the tiles.
         lastQueueKeeper = LastQueueKeeper(this, fadePlayer, serviceScope)
         // Keeps the home screen widget in step with playback, all in this one process.
-        widgetSync = WidgetSync(this, fadePlayer, serviceScope) { uri ->
-            ArtworkLoader.loadBitmapForUri(this, uri, 360)
+        // The cover is loaded at the size of the largest placed widget, so it stays sharp.
+        widgetSync = WidgetSync(this, fadePlayer, serviceScope) { uri, size ->
+            ArtworkLoader.loadBitmapForUri(this, uri, size)
         }
         // The sleep timer fades the same logical volume the play/pause fader
         // rests at, and routes its pause-at-end hold through the crossfade

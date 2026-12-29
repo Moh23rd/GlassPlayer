@@ -1156,6 +1156,12 @@ class CodaUiFlowTest {
         complete(songs[2], nowSec - 3 * day)
         val before = StatsStore.stats
         StatsStore.replaceAll(context, seeded)
+        // Mix picks are kept for the day (MixStore), so the saved picks are dropped to let
+        // the seeded listening history build the Recommended row and its mix fresh.
+        fun clearSavedMixes() {
+            context.getSharedPreferences("nacre_mixes", Context.MODE_PRIVATE).edit().clear().commit()
+        }
+        clearSavedMixes()
         try {
             rule.mainClock.autoAdvance = false
             pump(10)
@@ -1185,6 +1191,8 @@ class CodaUiFlowTest {
             pumpPauseFromThePill()
         } finally {
             StatsStore.replaceAll(context, before)
+            // Leave no picks built from the seeded history for the tests that follow.
+            clearSavedMixes()
         }
     }
 

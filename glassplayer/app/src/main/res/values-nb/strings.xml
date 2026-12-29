@@ -2,7 +2,7 @@
 <resources>
     <string name="ui_0001">1 album</string>
     <string name="ui_0003">1 time</string>
-    <string name="ui_0004">1 spill</string>
+    <string name="ui_0004">1 avspilling</string>
     <string name="ui_0005">1 sang</string>
     <string name="ui_0006">En lokal musikkspiller for lydfilene på denne telefonen. Spillelister, likes, tekster, statistikk og innstillinger forblir på enheten.</string>
     <string name="ui_0007">Om</string>
@@ -95,15 +95,15 @@
     <string name="ui_0099">Oransje</string>
     <string name="ui_0100">Velg hvor musikken spilles.</string>
     <string name="ui_0101">Rosa</string>
-    <string name="ui_0102">Spill</string>
+    <string name="ui_0102">Spill av</string>
     <string name="ui_0103">Spill en sang og den vises i denne listen.</string>
-    <string name="ui_0104">Spill av og pause fade</string>
-    <string name="ui_0105">Spill neste</string>
+    <string name="ui_0104">Overtoning ved avspilling og pause</string>
+    <string name="ui_0105">Spill av neste</string>
     <string name="ui_0106">Spill sanger for å bygge diagrammet ditt</string>
     <string name="ui_0107">Avspilling</string>
     <string name="ui_0108">Avspillingshastighet</string>
     <string name="ui_0109">Avspillingsverktøy</string>
-    <string name="ui_0110">SPILLER · STOKLET</string>
+    <string name="ui_0110">SPILLER AV · TILFELDIG</string>
     <string name="ui_0111">Spillelistenavn</string>
     <string name="ui_0112">Finner ikke spilleliste</string>
     <string name="ui_0113">Spillelister</string>
@@ -121,9 +121,9 @@
     <string name="ui_0125">Søk i album</string>
     <string name="ui_0126">Søk i spilleliste</string>
     <string name="ui_0127">Innstillinger</string>
-    <string name="ui_0128">Bland</string>
-    <string name="ui_0129">Bland albumet</string>
-    <string name="ui_0130">Shuffle forblir på etter omstart</string>
+    <string name="ui_0128">Tilfeldig</string>
+    <string name="ui_0129">Spill albumet tilfeldig</string>
+    <string name="ui_0130">Tilfeldig avspilling forblir på etter omstart</string>
     <string name="ui_0131">Hopp over stillheten</string>
     <string name="ui_0132">Søvnen forsvinner</string>
     <string name="ui_0133">Sleep timer</string>
@@ -355,7 +355,7 @@
     <string name="ui_t_songs">%d sanger</string>
     <string name="ui_t_albums">%d album</string>
     <string name="ui_t_artists">%d artister</string>
-    <string name="ui_t_plays">%d skuespill</string>
+    <string name="ui_t_plays">%d avspillinger</string>
     <string name="ui_t_minutes">%d minutter</string>
     <string name="ui_t_min">%d min</string>
     <string name="ui_t_channels">%d kanaler</string>
@@ -419,4 +419,6 @@
     <string name="ui_0387">En ny frostet faneleiste med fin korn og enkle trykk.</string>
     <string name="ui_0388">Sangtitler og artister glir mykt når de er for lange.</string>
     <string name="ui_0389">Startskjermsnarveier for Søk, Tilfeldig alle og spilleren.</string>
+    <string name="ui_0390">Merke for lydkvalitet</string>
+    <string name="ui_0391">Vis FLAC, MP3 og Lossless under framdriftslinjen</string>
 </resources>

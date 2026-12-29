@@ -2,7 +2,7 @@
 <resources>
     <string name="ui_0001">1 album</string>
     <string name="ui_0003">1 hodina</string>
-    <string name="ui_0004">1 hra</string>
+    <string name="ui_0004">1 prehratie</string>
     <string name="ui_0005">1 skladba</string>
     <string name="ui_0006">Miestny prehrávač hudby pre zvukové súbory v tomto telefóne. Zoznamy skladieb, lajky, texty, štatistiky a nastavenia zostanú v zariadení.</string>
     <string name="ui_0007">O</string>
@@ -95,15 +95,15 @@
     <string name="ui_0099">Oranžová</string>
     <string name="ui_0100">Vyberte, kde hrá hudba.</string>
     <string name="ui_0101">Ružová</string>
-    <string name="ui_0102">Hrať</string>
+    <string name="ui_0102">Prehrať</string>
     <string name="ui_0103">Prehrajte skladbu a zobrazí sa v tomto zozname.</string>
-    <string name="ui_0104">Prehrávanie a pauza miznú</string>
-    <string name="ui_0105">Hrať ďalej</string>
+    <string name="ui_0104">Prelínanie pri prehrávaní a pauze</string>
+    <string name="ui_0105">Prehrať ako ďalšie</string>
     <string name="ui_0106">Prehrávajte skladby a vytvorte si svoj graf</string>
     <string name="ui_0107">Prehrávanie</string>
     <string name="ui_0108">Rýchlosť prehrávania</string>
     <string name="ui_0109">Nástroje na prehrávanie</string>
-    <string name="ui_0110">PREHRÁVA SA · ZAMIAHNUTÉ</string>
+    <string name="ui_0110">PREHRÁVA SA · NÁHODNE</string>
     <string name="ui_0111">Názov zoznamu skladieb</string>
     <string name="ui_0112">Zoznam skladieb sa nenašiel</string>
     <string name="ui_0113">Zoznamy skladieb</string>
@@ -112,7 +112,7 @@
     <string name="ui_0116">Číta sa vaša knižnica…</string>
     <string name="ui_0117">Nedávne vyhľadávania</string>
     <string name="ui_0118">Nedávno pridané</string>
-    <string name="ui_0119">Nedávno hrané</string>
+    <string name="ui_0119">Nedávno prehrané</string>
     <string name="ui_0120">Červená</string>
     <string name="ui_0121">Obnoviť knižnicu</string>
     <string name="ui_0122">Odstrániť z obľúbených skladieb</string>
@@ -121,7 +121,7 @@
     <string name="ui_0125">Hľadať v albume</string>
     <string name="ui_0126">Vyhľadajte v zozname skladieb</string>
     <string name="ui_0127">Nastavenia</string>
-    <string name="ui_0128">Zamiešať</string>
+    <string name="ui_0128">Náhodne</string>
     <string name="ui_0129">Náhodné prehrávanie albumu</string>
     <string name="ui_0130">Náhodné prehrávanie zostane zapnuté aj po reštarte</string>
     <string name="ui_0131">Preskočiť ticho</string>
@@ -150,7 +150,7 @@
     <string name="ui_0156">Prístup k hudbe môžete zapnúť v Nastaveniach systému Android › Aplikácie › Nacre › Povolenia.</string>
     <string name="ui_0157">Vaše lajky a prehrávania</string>
     <string name="ui_0158">Váš mix</string>
-    <string name="ui_0159">Vaša najhranejšia</string>
+    <string name="ui_0159">Vaše najčastejšie prehrávané</string>
     <string name="ui_0160">Vaša hudba offline</string>
     <string name="ui_0161">Vaša stanica</string>
     <string name="ui_0162">Záloha</string>
@@ -419,4 +419,6 @@
     <string name="ui_0387">Nový matný panel kariet s jemným zrnom a jednoduchým ťuknutím.</string>
     <string name="ui_0388">Názvy skladieb a interpreti plynulo kĺžu, keď sú príliš dlhé.</string>
     <string name="ui_0389">Odkazy na domovskej obrazovke pre hľadanie, náhodné prehrávanie a prehrávač.</string>
+    <string name="ui_0390">Odznak kvality zvuku</string>
+    <string name="ui_0391">Zobraziť FLAC, MP3 a Lossless pod ukazovateľom priebehu</string>
 </resources>

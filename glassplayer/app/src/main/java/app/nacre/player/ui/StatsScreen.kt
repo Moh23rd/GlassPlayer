@@ -45,6 +45,7 @@ import app.nacre.player.stats.rangeStats
 import app.nacre.player.stats.songsLabel
 import app.nacre.player.ui.theme.CodaTheme
 import app.nacre.player.ui.theme.CodaType
+import app.nacre.player.ui.theme.sized
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -130,7 +131,7 @@ fun StatsScreen(controller: CodaController) {
                     maxLines = 1,
                 )
                 Spacer(Modifier.height(4.dp))
-                CodaText(formatListenTime(summary.listenedMs), style = CodaType.PageTitle.copy(fontSize = 34.sp), maxLines = 1)
+                CodaText(formatListenTime(summary.listenedMs), style = CodaType.PageTitle.sized(34f), maxLines = 1)
                 Spacer(Modifier.height(4.dp))
                 CodaText(
                     "${playsLabel(summary.plays)} · ${songsLabel(summary.songs)}",
@@ -383,7 +384,7 @@ private fun StatCard(label: String, value: String, modifier: Modifier = Modifier
             .background(colors.surface)
             .padding(horizontal = 16.dp, vertical = 13.dp),
     ) {
-        CodaText(value, style = CodaType.SectionTitle.copy(fontSize = 24.sp), maxLines = 1)
+        CodaText(value, style = CodaType.SectionTitle.sized(24f), maxLines = 1)
         Spacer(Modifier.height(2.dp))
         CodaText(label, style = CodaType.Secondary, color = colors.textSecondary, maxLines = 1)
     }

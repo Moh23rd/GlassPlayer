@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Now Playing widget, tall (4 x 3 and taller, and large square shapes): the
-  song's artwork fills the card, blurred and darkened. Header at the top; song,
-  artist, the thin progress line and previous / flower play-pause / next at
-  the bottom, with a wide gap that opens over the artwork as the card grows.
+  Now Playing widget, tall (4 x 3 and larger, including large squares): the song's artwork fills the card in full colour and
+  full sharpness, with only a soft shade toward the bottom so the white text reads.
+  The app note sits alone in the top right corner; the song and artist sit above the previous, play / pause and next glyphs at the bottom. The white play / pause glyph sits alone with no badge behind it. The
+  provider sizes the text, padding and glyphs to the card's current size.
 -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widget_root"
@@ -21,51 +21,26 @@
         android:src="@drawable/widget_card_fallback" />
 
     <LinearLayout
+        android:id="@+id/widget_content"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:orientation="vertical"
         android:padding="16dp">
 
-        <LinearLayout
+        <FrameLayout
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
-
-            <ImageView
-                android:id="@+id/widget_bars"
-                android:layout_width="15dp"
-                android:layout_height="15dp"
-                android:importantForAccessibility="no"
-                android:src="@drawable/ic_widget_bars" />
-
-            <TextView
-                android:id="@+id/widget_header"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="6dp"
-                android:fontFamily="@font/allo_variable"
-                android:letterSpacing="0.09"
-                android:maxLines="1"
-                android:text="@string/ui_0380"
-                android:textAllCaps="true"
-                android:textColor="#F5FFFFFF"
-                android:textFontWeight="680"
-                android:textSize="12sp" />
-
-            <FrameLayout
-                android:layout_width="0dp"
-                android:layout_height="1dp"
-                android:layout_weight="1" />
+            android:layout_height="wrap_content">
 
             <ImageView
                 android:id="@+id/widget_brand"
-                android:layout_width="16dp"
-                android:layout_height="16dp"
+                android:layout_width="15dp"
+                android:layout_height="15dp"
+                android:layout_gravity="end|top"
                 android:importantForAccessibility="no"
                 android:src="@drawable/ic_notification" />
-        </LinearLayout>
+        </FrameLayout>
 
+        <!-- RemoteViews does not allow android.widget.Space; an empty view holds the gap. -->
         <FrameLayout
             android:layout_width="match_parent"
             android:layout_height="0dp"
@@ -93,27 +68,13 @@
             android:fontFamily="@font/allo_variable"
             android:maxLines="1"
             android:text="@string/ui_0382"
-            android:textColor="#D9FFFFFF"
+            android:textColor="#E0FFFFFF"
             android:textFontWeight="480"
-            android:textSize="14sp" />
+            android:textSize="15sp" />
 
         <FrameLayout
             android:layout_width="match_parent"
             android:layout_height="12dp" />
-
-        <ProgressBar
-            android:id="@+id/widget_progress"
-            style="?android:attr/progressBarStyleHorizontal"
-            android:layout_width="match_parent"
-            android:layout_height="3dp"
-            android:importantForAccessibility="no"
-            android:max="1000"
-            android:progress="380"
-            android:progressDrawable="@drawable/widget_progress" />
-
-        <FrameLayout
-            android:layout_width="match_parent"
-            android:layout_height="8dp" />
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -145,7 +106,7 @@
                 android:contentDescription="@string/ui_0102"
                 android:padding="0dp"
                 android:scaleType="fitCenter"
-                android:src="@drawable/widget_toggle_fallback" />
+                android:src="@drawable/ic_widget_play" />
 
             <FrameLayout
                 android:layout_width="0dp"

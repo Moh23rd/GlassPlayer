@@ -8,24 +8,23 @@ import app.nacre.player.player.TrackMediaItem
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
  * Keeps the home screen widget in step with [player] inside PlaybackService.
  *
- * Every change of song, queue, play state or position publishes a fresh
- * [WidgetSnapshot] to the widget at once; the cover follows from a background
- * read. While music plays, a one-second tick moves only the progress line.
+ * Every change of song, queue or play state publishes a fresh [WidgetSnapshot]
+ * to the widget at once; the cover follows from a background read, sharp and in
+ * full colour. There is no clock ticker: the widget shows no progress line, so
+ * nothing on the card changes between songs except a play or pause tap.
  * When the service goes away the last song stays on the card, shown as paused.
  */
 class WidgetSync(
     context: Context,
     private val player: Player,
     private val scope: CoroutineScope,
-    private val loadCover: (String) -> Bitmap?,
+    private val loadCover: (String, Int) -> Bitmap?,
 ) {
     private val context = context.applicationContext
     private var coverTrackId = -1L
@@ -46,15 +45,6 @@ class WidgetSync(
                 )
             ) {
                 publish()
-            }
-        }
-    }
-
-    private val ticker: Job = scope.launch {
-        while (isActive) {
-            delay(1_000L)
-            if (!released && player.isPlaying) {
-                NowPlayingWidget.updateProgress(context, player.currentPosition, durationOf())
             }
         }
     }
@@ -101,7 +91,8 @@ class WidgetSync(
             return
         }
         if (snapshot.trackId != coverTrackId) {
-            // Show the new song's text and controls first; the cover follows from disk.
+            // Show the new song's text and controls first; the cover follows from disk at the
+            // size of the largest placed widget, so it stays sharp on every card.
             coverTrackId = snapshot.trackId
             cover = null
             NowPlayingWidget.updateAll(context, snapshot, null)
@@ -109,7 +100,9 @@ class WidgetSync(
             val uri = snapshot.uri
             val trackId = snapshot.trackId
             coverJob = scope.launch {
-                val bitmap = withContext(Dispatchers.IO) { runCatching { loadCover(uri) }.getOrNull() }
+                val bitmap = withContext(Dispatchers.IO) {
+                    runCatching { loadCover(uri, NowPlayingWidget.coverSizePx(context)) }.getOrNull()
+                }
                 if (released || coverTrackId != trackId) return@launch
                 cover = bitmap
                 lastSnapshot?.let { NowPlayingWidget.updateAll(context, it, bitmap) }
@@ -117,7 +110,6 @@ class WidgetSync(
         } else {
             NowPlayingWidget.updateAll(context, snapshot, cover)
         }
-        NowPlayingWidget.updateProgress(context, snapshot.positionMs, snapshot.durationMs)
     }
 
     /** Stops watching the player, leaving the last song on the card as paused. */
@@ -125,7 +117,6 @@ class WidgetSync(
         if (released) return
         released = true
         player.removeListener(listener)
-        ticker.cancel()
         coverJob?.cancel()
         val snapshot = lastSnapshot ?: return
         val stopped = snapshot.copy(

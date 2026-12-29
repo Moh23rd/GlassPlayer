@@ -16,19 +16,6 @@ data class WidgetSnapshot(
     val positionMs: Long = 0L,
 )
 
-/** The widget's progress bar runs from 0 to this. */
-const val WIDGET_PROGRESS_MAX = 1000
-
-/**
- * The progress bar position in per-mille for [positionMs] of a [durationMs] song,
- * or null when the bar cannot show a position (no song, or an unknown length).
- */
-fun widgetProgressPerMille(positionMs: Long, durationMs: Long): Int? {
-    if (durationMs <= 0L) return null
-    val fraction = positionMs.coerceIn(0L, durationMs).toDouble() / durationMs.toDouble()
-    return (fraction * WIDGET_PROGRESS_MAX).toInt().coerceIn(0, WIDGET_PROGRESS_MAX)
-}
-
 /** "artist" as the widget shows it: a blank artist becomes "Unknown artist". */
 fun widgetArtistLabel(artist: String): String = artist.trim().ifEmpty { "Unknown artist" }
 

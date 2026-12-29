@@ -43,6 +43,7 @@ import app.nacre.player.library.searchLibrary
 import app.nacre.player.settings.AppSettings
 import app.nacre.player.ui.theme.CodaTheme
 import app.nacre.player.ui.theme.CodaType
+import app.nacre.player.ui.theme.sized
 
 /** Top bar of the search page: back button and the field. */
 private const val HEADER_HEIGHT = 50
@@ -184,7 +185,7 @@ fun SearchScreen(controller: CodaController) {
                                     ArtworkImage(rememberArtistArt(artist.name, artist.tracks.firstOrNull(), 160), Modifier.size(52.dp), shape = CircleShape, seed = artist.name, glyph = CodaIcons.User, glyphSize = 20.dp)
                                     Column(Modifier.weight(1f)) {
                                         CodaText(artist.name, style = CodaType.CardTitle, maxLines = 1)
-                                        CodaText("${songsLabel(artist.tracks.size)} · ${albumsLabel(artist.albumCount)}", style = CodaType.Secondary.copy(fontSize = 13.sp), color = colors.textSecondary, maxLines = 1)
+                                        CodaText("${songsLabel(artist.tracks.size)} · ${albumsLabel(artist.albumCount)}", style = CodaType.Secondary.sized(13f), color = colors.textSecondary, maxLines = 1)
                                     }
                                     CodaIcon(CodaIcons.ChevronRight, colors.textTertiary, size = 18.dp)
                                 }

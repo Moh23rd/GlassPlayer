@@ -3,9 +3,10 @@
   The home screen Now Playing widget. It is placed at 4 x 2 cells and can be
   resized in both directions: compact (2 x 2), wide (4 x 2 and wider), pillar
   (narrow and tall, about 2 x 4) or tall (4 x 3 and taller, and large square
-  shapes). The provider picks the layout from the current size: the wide and
-  compact cards carry the flower play / pause badge, the pillar and tall cards
-  add the progress line and the previous / next buttons.
+  shapes). The provider picks the layout from the current size and scales its
+  text, padding and glyphs to it: the wide and compact cards carry the play /
+  pause glyph beside the song, the pillar and tall cards add the previous and
+  next glyphs under it.
 -->
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
     android:description="@string/ui_0383"

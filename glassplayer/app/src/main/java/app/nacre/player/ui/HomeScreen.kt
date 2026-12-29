@@ -39,6 +39,7 @@ import app.nacre.player.stats.recentlyPlayed
 import app.nacre.player.stats.topSongs
 import app.nacre.player.ui.theme.CodaTheme
 import app.nacre.player.ui.theme.CodaType
+import app.nacre.player.ui.theme.sized
 
 /** Top Picks poster: a tall cover with the title over a dark chin. Its art, fallback colours and glyph match the page it opens. */
 private data class HomePick(
@@ -365,7 +366,7 @@ fun HomeScreen(controller: CodaController) {
         // --- Favorite Artists: played artists first, then the rest of the library. ---
         if (favoriteArtists.isNotEmpty()) {
             SectionHeader(title = "Favorite Artists")
-            ShelfRow(spacing = 4.dp, contentPadding = PaddingValues(horizontal = 14.dp)) {
+            ShelfRow(spacing = 10.dp, contentPadding = PaddingValues(start = 13.dp, end = 20.dp)) {
                 items(favoriteArtists, key = { it.name }) { artist ->
                     ArtistBubble(
                         name = artist.name,
@@ -425,9 +426,9 @@ private fun TopPickCard(pick: HomePick) {
                 ),
         )
         Column(Modifier.align(Alignment.BottomStart).padding(start = 16.dp, end = 16.dp, bottom = 16.dp)) {
-            CodaText(pick.title, style = CodaType.SectionTitle.copy(fontSize = 22.sp), color = Color.White, maxLines = 1)
+            CodaText(pick.title, style = CodaType.SectionTitle.sized(22f), color = Color.White, maxLines = 1)
             Spacer(Modifier.height(2.dp))
-            CodaText(pick.subtitle, style = CodaType.Secondary.copy(fontSize = 14.sp), color = Color.White.copy(alpha = 0.82f), maxLines = 1)
+            CodaText(pick.subtitle, style = CodaType.Secondary.sized(14f), color = Color.White.copy(alpha = 0.82f), maxLines = 1)
         }
     }
 }

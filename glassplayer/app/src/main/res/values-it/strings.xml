@@ -2,7 +2,7 @@
 <resources>
     <string name="ui_0001">1 album</string>
     <string name="ui_0003">1 ora</string>
-    <string name="ui_0004">1 gioco</string>
+    <string name="ui_0004">1 riproduzione</string>
     <string name="ui_0005">1 canzone</string>
     <string name="ui_0006">Un lettore musicale locale per i file audio su questo telefono. Playlist, Mi piace, testi, statistiche e impostazioni rimangono sul dispositivo.</string>
     <string name="ui_0007">Circa</string>
@@ -85,7 +85,7 @@
     <string name="ui_0089">Nessuna canzone ancora</string>
     <string name="ui_0090">Ancora niente in questo mix</string>
     <string name="ui_0091">Non è stato ancora riprodotto nulla</string>
-    <string name="ui_0092">ORA GIOCANDO</string>
+    <string name="ui_0092">IN RIPRODUZIONE ORA</string>
     <string name="ui_0093">Spento</string>
     <string name="ui_0094">Solo offline</string>
     <string name="ui_0095">Su</string>
@@ -95,15 +95,15 @@
     <string name="ui_0099">Arancione</string>
     <string name="ui_0100">Scegli dove riprodurre la musica.</string>
     <string name="ui_0101">Rosa</string>
-    <string name="ui_0102">Gioca</string>
+    <string name="ui_0102">Riproduci</string>
     <string name="ui_0103">Riproduci un brano e verrà visualizzato in questo elenco.</string>
-    <string name="ui_0104">Riproduci e metti in pausa la dissolvenza</string>
-    <string name="ui_0105">Gioca dopo</string>
+    <string name="ui_0104">Dissolvenza a riproduzione e pausa</string>
+    <string name="ui_0105">Riproduci dopo</string>
     <string name="ui_0106">Riproduci brani per costruire la tua classifica</string>
     <string name="ui_0107">Riproduzione</string>
     <string name="ui_0108">Velocità di riproduzione</string>
     <string name="ui_0109">Strumenti di riproduzione</string>
-    <string name="ui_0110">GIOCARE · MISCHIATO</string>
+    <string name="ui_0110">IN RIPRODUZIONE · CASUALE</string>
     <string name="ui_0111">Nome della playlist</string>
     <string name="ui_0112">Playlist non trovata</string>
     <string name="ui_0113">Playlist</string>
@@ -112,7 +112,7 @@
     <string name="ui_0116">Leggendo la tua libreria...</string>
     <string name="ui_0117">Ricerche recenti</string>
     <string name="ui_0118">Aggiunto di recente</string>
-    <string name="ui_0119">Giocato di recente</string>
+    <string name="ui_0119">Riprodotti di recente</string>
     <string name="ui_0120">Rosso</string>
     <string name="ui_0121">Aggiorna libreria</string>
     <string name="ui_0122">Rimuovi dai brani preferiti</string>
@@ -121,7 +121,7 @@
     <string name="ui_0125">Cerca nell\'album</string>
     <string name="ui_0126">Cerca nella playlist</string>
     <string name="ui_0127">Impostazioni</string>
-    <string name="ui_0128">Mescola</string>
+    <string name="ui_0128">Casuale</string>
     <string name="ui_0129">Album casuale</string>
     <string name="ui_0130">La riproduzione casuale rimane attiva dopo il riavvio</string>
     <string name="ui_0131">Salta il silenzio</string>
@@ -150,7 +150,7 @@
     <string name="ui_0156">Puoi attivare l\'accesso alla musica in Impostazioni Android › App › Nacre › Autorizzazioni.</string>
     <string name="ui_0157">I tuoi Mi piace e ascolti</string>
     <string name="ui_0158">La tua miscela</string>
-    <string name="ui_0159">Il tuo più giocato</string>
+    <string name="ui_0159">I più riprodotti</string>
     <string name="ui_0160">La tua musica, offline</string>
     <string name="ui_0161">La tua stazione</string>
     <string name="ui_0162">Copia di sicurezza</string>
@@ -355,7 +355,7 @@
     <string name="ui_t_songs">%d canzoni</string>
     <string name="ui_t_albums">%d album</string>
     <string name="ui_t_artists">%d artisti</string>
-    <string name="ui_t_plays">%d spettacoli</string>
+    <string name="ui_t_plays">%d riproduzioni</string>
     <string name="ui_t_minutes">%d minuti</string>
     <string name="ui_t_min">%d minuti</string>
     <string name="ui_t_channels">%d canali</string>
@@ -419,4 +419,6 @@
     <string name="ui_0387">Una nuova barra delle schede smerigliata con grana fine e tocchi semplici.</string>
     <string name="ui_0388">Titoli e artisti che scorrono con fluidità quando sono troppo lunghi.</string>
     <string name="ui_0389">Scorciatoie per Ricerca, Riproduci tutto casualmente e il lettore.</string>
+    <string name="ui_0390">Badge qualità audio</string>
+    <string name="ui_0391">Mostra FLAC, MP3 e Lossless sotto la barra di avanzamento</string>
 </resources>

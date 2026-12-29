@@ -28,6 +28,7 @@ import app.nacre.player.stats.playsLabel
 import app.nacre.player.stats.topSongs
 import app.nacre.player.ui.theme.CodaTheme
 import app.nacre.player.ui.theme.CodaType
+import app.nacre.player.ui.theme.sized
 
 /** Tab 2 · Explore: search, genres, the song chart, mixes and shelves of albums and artists. */
 @OptIn(ExperimentalLayoutApi::class)
@@ -128,7 +129,7 @@ fun ExploreScreen(controller: CodaController) {
         val artists = remember(tracks, parsing) { groupArtists(tracks, parsing) }
         if (artists.isNotEmpty()) {
             SectionHeader(title = "Artists", onClick = { controller.open(CodaDetail.Collection(CollectionKind.Artists)) })
-            ShelfRow(spacing = 4.dp, contentPadding = PaddingValues(horizontal = 14.dp)) {
+            ShelfRow(spacing = 10.dp, contentPadding = PaddingValues(start = 13.dp, end = 20.dp)) {
                 items(artists, key = { it.name }) { artist ->
                     ArtistBubble(artist.name, artist.tracks.firstOrNull(), onClick = { controller.open(CodaDetail.Artist(artist.name)) })
                 }
@@ -158,7 +159,7 @@ private fun ChartRow(index: Int, track: Track, plays: Int, isActive: Boolean, on
         Column(horizontalAlignment = Alignment.End) {
             CodaText(
                 "${index + 1}",
-                style = CodaType.CardTitle.copy(fontSize = 18.sp),
+                style = CodaType.CardTitle.sized(18f),
                 color = if (index < 3) colors.accent else colors.textSecondary,
             )
             if (plays > 0) {

@@ -246,3 +246,15 @@ object CodaType {
     val TabLabel = alloStyle(11f, 14f, FontWeight.SemiBold, tracking = 0.2f, roundness = AlloRound.Label)
     val Button = alloStyle(16f, 21f, FontWeight.SemiBold, tracking = 0.1f, roundness = AlloRound.Label)
 }
+
+/**
+ * This style at another font size, with its line height in proportion (1.34x). Every script
+ * (Latin, Arabic, Cyrillic, CJK, Thai, ...) gets the room its taller glyphs and descenders
+ * need, whatever size a screen asks for, and an optional other [weight].
+ */
+fun TextStyle.sized(fontSize: Float, weight: FontWeight? = null, lineHeight: Float = fontSize * 1.34f): TextStyle =
+    copy(
+        fontSize = fontSize.sp,
+        lineHeight = lineHeight.sp,
+        fontWeight = weight ?: fontWeight,
+    )

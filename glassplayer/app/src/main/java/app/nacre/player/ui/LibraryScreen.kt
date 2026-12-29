@@ -39,6 +39,7 @@ import app.nacre.player.settings.AppSettings
 import app.nacre.player.settings.ProfileStore
 import app.nacre.player.ui.theme.CodaTheme
 import app.nacre.player.ui.theme.CodaType
+import app.nacre.player.ui.theme.sized
 
 private data class LibraryCell(
     val title: String,
@@ -85,7 +86,7 @@ fun LibraryScreen(controller: CodaController) {
         ) {
             ProfileAvatar(56.dp)
             Column(Modifier.weight(1f)) {
-                CodaText(ProfileStore.name.ifBlank { "Local Library" }, style = CodaType.CardTitle.copy(fontSize = 19.sp), maxLines = 1)
+                CodaText(ProfileStore.name.ifBlank { "Local Library" }, style = CodaType.CardTitle.sized(19f), maxLines = 1)
                 CodaText(
                     "${songsLabel(tracks.size)} · ${albumsLabel(albums.size)}",
                     style = CodaType.Secondary,
@@ -266,7 +267,7 @@ fun LibraryScreen(controller: CodaController) {
 
         if (artists.isNotEmpty()) {
             SectionHeader(title = "Artists", onClick = { controller.open(CodaDetail.Collection(CollectionKind.Artists)) })
-            ShelfRow(spacing = 4.dp, contentPadding = PaddingValues(horizontal = 14.dp)) {
+            ShelfRow(spacing = 10.dp, contentPadding = PaddingValues(start = 13.dp, end = 20.dp)) {
                 items(artists, key = { it.name }) { artist ->
                     ArtistBubble(artist.name, artist.tracks.firstOrNull(), onClick = { controller.open(CodaDetail.Artist(artist.name)) })
                 }
@@ -311,7 +312,7 @@ fun AlbumGridCell(album: AlbumGroup, onClick: () -> Unit, modifier: Modifier = M
         Spacer(Modifier.height(8.dp))
         CodaText(album.title, style = CodaType.CardTitle, maxLines = 1, modifier = Modifier.padding(horizontal = 2.dp))
         Spacer(Modifier.height(2.dp))
-        CodaText(album.artist, style = CodaType.Secondary.copy(fontSize = 13.sp), color = colors.textSecondary, maxLines = 1, modifier = Modifier.padding(horizontal = 2.dp))
+        CodaText(album.artist, style = CodaType.Secondary.sized(13f), color = colors.textSecondary, maxLines = 1, modifier = Modifier.padding(horizontal = 2.dp))
         Spacer(Modifier.height(4.dp))
     }
 }

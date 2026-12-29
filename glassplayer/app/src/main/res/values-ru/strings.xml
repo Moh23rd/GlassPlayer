@@ -2,7 +2,7 @@
 <resources>
     <string name="ui_0001">1 альбом</string>
     <string name="ui_0003">1 час</string>
-    <string name="ui_0004">1 игра</string>
+    <string name="ui_0004">1 воспроизведение</string>
     <string name="ui_0005">1 песня</string>
     <string name="ui_0006">Локальный музыкальный проигрыватель для аудиофайлов на этом телефоне. Плейлисты, отметки «Нравится», тексты песен, статистика и настройки остаются на устройстве.</string>
     <string name="ui_0007">О</string>
@@ -84,7 +84,7 @@
     <string name="ui_0088">Ни одна песня не соответствует правилам</string>
     <string name="ui_0089">Пока нет песен</string>
     <string name="ui_0090">В этом миксе пока ничего нет</string>
-    <string name="ui_0091">Еще ничего не играло</string>
+    <string name="ui_0091">Ещё ничего не воспроизводилось</string>
     <string name="ui_0092">СЕЙЧАС ИГРАЕТ</string>
     <string name="ui_0093">Выкл.</string>
     <string name="ui_0094">Только офлайн</string>
@@ -95,15 +95,15 @@
     <string name="ui_0099">Оранжевый</string>
     <string name="ui_0100">Выберите, где играет музыка.</string>
     <string name="ui_0101">Розовый</string>
-    <string name="ui_0102">Играть</string>
+    <string name="ui_0102">Воспроизвести</string>
     <string name="ui_0103">Включите песню, и она появится в этом списке.</string>
-    <string name="ui_0104">Воспроизведение и пауза исчезают</string>
-    <string name="ui_0105">Играть дальше</string>
+    <string name="ui_0104">Затухание при воспроизведении и паузе</string>
+    <string name="ui_0105">Воспроизвести следующим</string>
     <string name="ui_0106">Слушайте песни, чтобы построить свой чарт</string>
     <string name="ui_0107">Воспроизведение</string>
     <string name="ui_0108">Скорость воспроизведения</string>
     <string name="ui_0109">Инструменты воспроизведения</string>
-    <string name="ui_0110">ИГРАЕМ · ПЕРЕТАСАНО</string>
+    <string name="ui_0110">ИГРАЕТ · ПЕРЕМЕШАНО</string>
     <string name="ui_0111">Название плейлиста</string>
     <string name="ui_0112">Плейлист не найден</string>
     <string name="ui_0113">Плейлисты</string>
@@ -112,7 +112,7 @@
     <string name="ui_0116">Читаю вашу библиотеку…</string>
     <string name="ui_0117">Недавние поиски</string>
     <string name="ui_0118">Недавно добавлено</string>
-    <string name="ui_0119">Недавно играл</string>
+    <string name="ui_0119">Недавно прослушанные</string>
     <string name="ui_0120">Красный</string>
     <string name="ui_0121">Обновить библиотеку</string>
     <string name="ui_0122">Удалить из понравившихся песен</string>
@@ -121,7 +121,7 @@
     <string name="ui_0125">Искать в альбоме</string>
     <string name="ui_0126">Искать в плейлисте</string>
     <string name="ui_0127">Настройки</string>
-    <string name="ui_0128">Перетасовать</string>
+    <string name="ui_0128">Перемешать</string>
     <string name="ui_0129">Перемешать альбом</string>
     <string name="ui_0130">Перемешивание остается включенным после перезапуска</string>
     <string name="ui_0131">Пропустить тишину</string>
@@ -150,7 +150,7 @@
     <string name="ui_0156">Включить доступ к музыке можно в Настройки Android › Приложения › Nacre › Разрешения.</string>
     <string name="ui_0157">Ваши лайки и прослушивания</string>
     <string name="ui_0158">Ваш микс</string>
-    <string name="ui_0159">Ваш самый популярный</string>
+    <string name="ui_0159">Ваши самые прослушиваемые</string>
     <string name="ui_0160">Ваша музыка в автономном режиме</string>
     <string name="ui_0161">Ваша станция</string>
     <string name="ui_0162">Резервная копия</string>
@@ -313,7 +313,7 @@
     <string name="ui_0321">Песни исполнителей, которые вам нравятся и которых вы ещё не слушали, появятся здесь.</string>
     <string name="ui_0322">Рекомендаций пока нет</string>
     <string name="ui_0323">Слушайте и отмечайте песни, и здесь накопится ваша личная подборка.</string>
-    <string name="ui_0324">Создает лучшие песни, недавно сыгранные и ваши личные миксы</string>
+    <string name="ui_0324">Создает лучшие песни, недавно прослушанные и ваши личные миксы</string>
     <string name="ui_0325">Ваша статистика прослушивания</string>
     <string name="ui_0326">Лучшие песни, исполнители и привычки</string>
     <string name="ui_0327">Истории прослушивания пока нет</string>
@@ -355,7 +355,7 @@
     <string name="ui_t_songs">%d песен</string>
     <string name="ui_t_albums">%d альбомов</string>
     <string name="ui_t_artists">%d художников</string>
-    <string name="ui_t_plays">%d пьес</string>
+    <string name="ui_t_plays">%d воспроизведений</string>
     <string name="ui_t_minutes">%d минут</string>
     <string name="ui_t_min">%d мин.</string>
     <string name="ui_t_channels">%d каналов</string>
@@ -419,4 +419,6 @@
     <string name="ui_0387">Новая матовая панель вкладок с мелким зерном и простыми нажатиями.</string>
     <string name="ui_0388">Названия песен и исполнители плавно прокручиваются, если не помещаются.</string>
     <string name="ui_0389">Ярлыки на главном экране для поиска, перемешивания и плеера.</string>
+    <string name="ui_0390">Значок качества звука</string>
+    <string name="ui_0391">Показывать FLAC, MP3 и Lossless под полосой прогресса</string>
 </resources>

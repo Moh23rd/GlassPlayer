@@ -2,7 +2,7 @@
 <resources>
     <string name="ui_0001">1 ألبوم</string>
     <string name="ui_0003">1 ساعة</string>
-    <string name="ui_0004">1 مسرحية</string>
+    <string name="ui_0004">تشغيل واحد</string>
     <string name="ui_0005">1 أغنية</string>
     <string name="ui_0006">مشغل موسيقى محلي للملفات الصوتية الموجودة على هذا الهاتف. تبقى قوائم التشغيل والإعجابات وكلمات الأغاني والإحصائيات والإعدادات على الجهاز.</string>
     <string name="ui_0007">حول</string>
@@ -84,8 +84,8 @@
     <string name="ui_0088">لا توجد أغاني تتطابق مع القواعد</string>
     <string name="ui_0089">لا توجد أغاني بعد</string>
     <string name="ui_0090">لا شيء في هذا المزيج حتى الآن</string>
-    <string name="ui_0091">لم يتم لعب أي شيء حتى الآن</string>
-    <string name="ui_0092">العب الآن</string>
+    <string name="ui_0091">لم يُشغَّل شيء بعد</string>
+    <string name="ui_0092">قيد التشغيل الآن</string>
     <string name="ui_0093">إيقاف</string>
     <string name="ui_0094">غير متصل فقط</string>
     <string name="ui_0095">على</string>
@@ -95,15 +95,15 @@
     <string name="ui_0099">برتقالي</string>
     <string name="ui_0100">اختر مكان تشغيل الموسيقى.</string>
     <string name="ui_0101">وردي</string>
-    <string name="ui_0102">العب</string>
+    <string name="ui_0102">تشغيل</string>
     <string name="ui_0103">قم بتشغيل أغنية وستظهر في هذه القائمة.</string>
-    <string name="ui_0104">اللعب والتوقف تتلاشى</string>
-    <string name="ui_0105">العب بعد ذلك</string>
+    <string name="ui_0104">تلاشٍ عند التشغيل والإيقاف المؤقت</string>
+    <string name="ui_0105">تشغيل التالي</string>
     <string name="ui_0106">قم بتشغيل الأغاني لبناء المخطط الخاص بك</string>
     <string name="ui_0107">التشغيل</string>
     <string name="ui_0108">سرعة التشغيل</string>
     <string name="ui_0109">أدوات التشغيل</string>
-    <string name="ui_0110">اللعب · خلطا</string>
+    <string name="ui_0110">قيد التشغيل · عشوائي</string>
     <string name="ui_0111">اسم قائمة التشغيل</string>
     <string name="ui_0112">لم يتم العثور على قائمة التشغيل</string>
     <string name="ui_0113">قوائم التشغيل</string>
@@ -112,7 +112,7 @@
     <string name="ui_0116">قراءة مكتبتك...</string>
     <string name="ui_0117">عمليات البحث الأخيرة</string>
     <string name="ui_0118">أضيفت مؤخرا</string>
-    <string name="ui_0119">لعبت مؤخرا</string>
+    <string name="ui_0119">شُغِّلت مؤخرًا</string>
     <string name="ui_0120">أحمر</string>
     <string name="ui_0121">تحديث المكتبة</string>
     <string name="ui_0122">إزالة من الأغاني التي أعجبتني</string>
@@ -121,8 +121,8 @@
     <string name="ui_0125">البحث في الألبوم</string>
     <string name="ui_0126">البحث في قائمة التشغيل</string>
     <string name="ui_0127">الإعدادات</string>
-    <string name="ui_0128">خلط ورق اللعب</string>
-    <string name="ui_0129">خلط الألبوم</string>
+    <string name="ui_0128">عشوائي</string>
+    <string name="ui_0129">تشغيل الألبوم عشوائيًا</string>
     <string name="ui_0130">يستمر التشغيل العشوائي بعد إعادة التشغيل</string>
     <string name="ui_0131">تخطي الصمت</string>
     <string name="ui_0132">النوم يتلاشى</string>
@@ -146,11 +146,11 @@
     <string name="ui_0150">حاول إجراء بحث آخر في قائمة التشغيل هذه.</string>
     <string name="ui_0151">قم بإيقاف تشغيل الموقت</string>
     <string name="ui_0153">فنان غير معروف</string>
-    <string name="ui_0155">بينما تلعب الموسيقى</string>
+    <string name="ui_0155">أثناء تشغيل الموسيقى</string>
     <string name="ui_0156">يمكنك تشغيل الوصول إلى الموسيقى في إعدادات Android › التطبيقات › Nacre › الأذونات.</string>
     <string name="ui_0157">إعجاباتك وتشغيلاتك</string>
     <string name="ui_0158">المزيج الخاص بك</string>
-    <string name="ui_0159">الأكثر لعبًا لديك</string>
+    <string name="ui_0159">الأكثر تشغيلًا لديك</string>
     <string name="ui_0160">الموسيقى الخاصة بك، دون اتصال بالإنترنت</string>
     <string name="ui_0161">محطتك</string>
     <string name="ui_0162">نسخة احتياطية</string>
@@ -355,7 +355,7 @@
     <string name="ui_t_songs">%d أغنية</string>
     <string name="ui_t_albums">%d البوم</string>
     <string name="ui_t_artists">%d فنانا</string>
-    <string name="ui_t_plays">%d مسرحية</string>
+    <string name="ui_t_plays">%d مرات تشغيل</string>
     <string name="ui_t_minutes">%d دقيقة</string>
     <string name="ui_t_min">%d دقيقة</string>
     <string name="ui_t_channels">%d قنوات</string>
@@ -419,4 +419,6 @@
     <string name="ui_0387">شريط تنقل جديد بضباب ناعم وحبيبات دقيقة ونقر بسيط.</string>
     <string name="ui_0388">عناوين الأغاني وأسماء الفنانين تتحرك بنعومة عندما تكون طويلة.</string>
     <string name="ui_0389">اختصارات على الشاشة الرئيسية للبحث والتشغيل العشوائي والمشغّل.</string>
+    <string name="ui_0390">شارة جودة الصوت</string>
+    <string name="ui_0391">إظهار FLAC وMP3 وLossless أسفل شريط التقدم</string>
 </resources>

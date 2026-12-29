@@ -2,7 +2,7 @@
 <resources>
     <string name="ui_0001">1 Album</string>
     <string name="ui_0003">1 Stunde</string>
-    <string name="ui_0004">1 Stück</string>
+    <string name="ui_0004">1 Wiedergabe</string>
     <string name="ui_0005">1 Lied</string>
     <string name="ui_0006">Ein lokaler Musikplayer für die Audiodateien auf diesem Telefon. Playlists, Likes, Liedtexte, Statistiken und Einstellungen bleiben auf dem Gerät.</string>
     <string name="ui_0007">Über</string>
@@ -95,15 +95,15 @@
     <string name="ui_0099">Orange</string>
     <string name="ui_0100">Wähle, wo die Musik abgespielt wird.</string>
     <string name="ui_0101">Rosa</string>
-    <string name="ui_0102">Spielen</string>
+    <string name="ui_0102">Abspielen</string>
     <string name="ui_0103">Spielen Sie ein Lied ab und es wird in dieser Liste angezeigt.</string>
     <string name="ui_0104">Überblenden bei Play/Pause</string>
-    <string name="ui_0105">Als Nächstes spielen</string>
+    <string name="ui_0105">Als Nächstes abspielen</string>
     <string name="ui_0106">Spielen Sie Lieder ab, um Ihr Diagramm zu erstellen</string>
     <string name="ui_0107">Wiedergabe</string>
     <string name="ui_0108">Wiedergabegeschwindigkeit</string>
     <string name="ui_0109">Wiedergabe-Tools</string>
-    <string name="ui_0110">SPIELT · GEMISCHT</string>
+    <string name="ui_0110">WIEDERGABE · ZUFALL</string>
     <string name="ui_0111">Name der Wiedergabeliste</string>
     <string name="ui_0112">Playlist nicht gefunden</string>
     <string name="ui_0113">Wiedergabelisten</string>
@@ -112,7 +112,7 @@
     <string name="ui_0116">Lesen Sie Ihre Bibliothek…</string>
     <string name="ui_0117">Aktuelle Suchanfragen</string>
     <string name="ui_0118">Kürzlich hinzugefügt</string>
-    <string name="ui_0119">Kürzlich gespielt</string>
+    <string name="ui_0119">Zuletzt wiedergegeben</string>
     <string name="ui_0120">Rot</string>
     <string name="ui_0121">Bibliothek aktualisieren</string>
     <string name="ui_0122">Aus „Gefällt mir“-Songs entfernen</string>
@@ -121,8 +121,8 @@
     <string name="ui_0125">Im Album suchen</string>
     <string name="ui_0126">In der Playlist suchen</string>
     <string name="ui_0127">Einstellungen</string>
-    <string name="ui_0128">Mischen</string>
-    <string name="ui_0129">Album mischen</string>
+    <string name="ui_0128">Zufallswiedergabe</string>
+    <string name="ui_0129">Album zufällig abspielen</string>
     <string name="ui_0130">Die Zufallswiedergabe bleibt nach dem Neustart aktiviert</string>
     <string name="ui_0131">Stille überspringen</string>
     <string name="ui_0132">Ausblenden</string>
@@ -355,7 +355,7 @@
     <string name="ui_t_songs">%d Lieder</string>
     <string name="ui_t_albums">%d Alben</string>
     <string name="ui_t_artists">%d Künstler</string>
-    <string name="ui_t_plays">%d Stücke</string>
+    <string name="ui_t_plays">%d Wiedergaben</string>
     <string name="ui_t_minutes">%d Minuten</string>
     <string name="ui_t_min">%d Min</string>
     <string name="ui_t_channels">%d Kanäle</string>
@@ -419,4 +419,6 @@
     <string name="ui_0387">Eine neue matte Tab-Leiste mit feiner Körnung und einfachem Tippen.</string>
     <string name="ui_0388">Songtitel und Interpreten, die sanft gleiten, wenn sie zu lang sind.</string>
     <string name="ui_0389">Startverknüpfungen für Suche, Zufallswiedergabe und den Player.</string>
+    <string name="ui_0390">Audioqualitätsabzeichen</string>
+    <string name="ui_0391">FLAC, MP3 und Lossless unter dem Fortschrittsbalken anzeigen</string>
 </resources>

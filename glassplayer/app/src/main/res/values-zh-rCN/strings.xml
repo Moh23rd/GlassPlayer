@@ -2,7 +2,7 @@
 <resources>
     <string name="ui_0001">1 张专辑</string>
     <string name="ui_0003">1小时</string>
-    <string name="ui_0004">1 场比赛</string>
+    <string name="ui_0004">1 次播放</string>
     <string name="ui_0005">1 首歌曲</string>
     <string name="ui_0006">用于播放此手机上的音频文件的本地音乐播放器。播放列表、喜欢、歌词、统计数据和设置保留在设备上。</string>
     <string name="ui_0007">关于</string>
@@ -95,7 +95,7 @@
     <string name="ui_0099">橙色</string>
     <string name="ui_0100">选择音乐播放的位置。</string>
     <string name="ui_0101">粉色</string>
-    <string name="ui_0102">玩</string>
+    <string name="ui_0102">播放</string>
     <string name="ui_0103">播放一首歌曲，它就会显示在此列表中。</string>
     <string name="ui_0104">播放和暂停淡入淡出</string>
     <string name="ui_0105">播放下一个</string>
@@ -103,7 +103,7 @@
     <string name="ui_0107">回放</string>
     <string name="ui_0108">播放速度</string>
     <string name="ui_0109">播放工具</string>
-    <string name="ui_0110">演奏·洗牌</string>
+    <string name="ui_0110">正在播放 · 随机播放</string>
     <string name="ui_0111">播放列表名称</string>
     <string name="ui_0112">未找到播放列表</string>
     <string name="ui_0113">播放列表</string>
@@ -112,7 +112,7 @@
     <string name="ui_0116">阅读你的图书馆...</string>
     <string name="ui_0117">最近的搜索</string>
     <string name="ui_0118">最近添加</string>
-    <string name="ui_0119">最近玩过</string>
+    <string name="ui_0119">最近播放</string>
     <string name="ui_0120">红色</string>
     <string name="ui_0121">刷新库</string>
     <string name="ui_0122">从喜欢的歌曲中删除</string>
@@ -150,7 +150,7 @@
     <string name="ui_0156">您可以在 Android 设置 › 应用程序 › Nacre › 权限中打开音乐访问权限。</string>
     <string name="ui_0157">你的喜欢和播放记录</string>
     <string name="ui_0158">你的组合</string>
-    <string name="ui_0159">你最常玩的</string>
+    <string name="ui_0159">你最常播放的</string>
     <string name="ui_0160">你的音乐，离线</string>
     <string name="ui_0161">你的车站</string>
     <string name="ui_0162">备份</string>
@@ -355,7 +355,7 @@
     <string name="ui_t_songs">%d首歌曲</string>
     <string name="ui_t_albums">%d 张专辑</string>
     <string name="ui_t_artists">%d位艺术家</string>
-    <string name="ui_t_plays">%d 场演出</string>
+    <string name="ui_t_plays">%d 次播放</string>
     <string name="ui_t_minutes">%d分钟</string>
     <string name="ui_t_min">%d分钟</string>
     <string name="ui_t_channels">%d 个声道</string>
@@ -419,4 +419,6 @@
     <string name="ui_0387">全新的磨砂标签栏，带有细腻颗粒和简单点按操作。</string>
     <string name="ui_0388">歌名和歌手名过长时平滑滚动。</string>
     <string name="ui_0389">搜索、全部随机播放和播放器的主屏幕快捷方式。</string>
+    <string name="ui_0390">音频质量徽章</string>
+    <string name="ui_0391">在进度条下方显示 FLAC、MP3 和 Lossless</string>
 </resources>

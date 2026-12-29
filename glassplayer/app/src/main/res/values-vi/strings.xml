@@ -2,7 +2,7 @@
 <resources>
     <string name="ui_0001">1 album</string>
     <string name="ui_0003">1 giờ</string>
-    <string name="ui_0004">1 lần chơi</string>
+    <string name="ui_0004">1 lượt phát</string>
     <string name="ui_0005">1 bài hát</string>
     <string name="ui_0006">Trình phát nhạc cục bộ cho các tệp âm thanh trên điện thoại này. Danh sách phát, lượt thích, lời bài hát, số liệu thống kê và cài đặt vẫn còn trên thiết bị.</string>
     <string name="ui_0007">Giới thiệu</string>
@@ -62,7 +62,7 @@
     <string name="ui_0064">Ngôn ngữ</string>
     <string name="ui_0065">Thư viện</string>
     <string name="ui_0066">Sáng</string>
-    <string name="ui_0067">Thích các bài hát hoặc chơi một số bản nhạc và bản phối sẽ đầy lên.</string>
+    <string name="ui_0067">Thích các bài hát hoặc phát một số bản nhạc và bản phối sẽ đầy lên.</string>
     <string name="ui_0069">Bài hát thích</string>
     <string name="ui_0071">Đài đã thích</string>
     <string name="ui_0072">Thống kê nghe</string>
@@ -84,8 +84,8 @@
     <string name="ui_0088">Không có bài hát nào phù hợp với quy tắc</string>
     <string name="ui_0089">Chưa có bài hát nào</string>
     <string name="ui_0090">Chưa có gì trong danh sách kết hợp này</string>
-    <string name="ui_0091">Chưa có gì chơi</string>
-    <string name="ui_0092">ĐANG CHƠI</string>
+    <string name="ui_0091">Chưa có gì được phát</string>
+    <string name="ui_0092">ĐANG PHÁT</string>
     <string name="ui_0093">Tắt</string>
     <string name="ui_0094">Chỉ ngoại tuyến</string>
     <string name="ui_0095">Bật</string>
@@ -95,15 +95,15 @@
     <string name="ui_0099">Cam</string>
     <string name="ui_0100">Chọn nơi phát nhạc.</string>
     <string name="ui_0101">Hồng</string>
-    <string name="ui_0102">Chơi</string>
+    <string name="ui_0102">Phát</string>
     <string name="ui_0103">Phát một bài hát và nó sẽ xuất hiện trong danh sách này.</string>
-    <string name="ui_0104">Chơi và tạm dừng mờ dần</string>
-    <string name="ui_0105">Chơi tiếp theo</string>
+    <string name="ui_0104">Hiệu ứng mờ khi phát và tạm dừng</string>
+    <string name="ui_0105">Phát tiếp theo</string>
     <string name="ui_0106">Phát các bài hát để xây dựng biểu đồ của bạn</string>
     <string name="ui_0107">Phát lại</string>
     <string name="ui_0108">Tốc độ phát lại</string>
     <string name="ui_0109">Công cụ phát lại</string>
-    <string name="ui_0110">ĐANG CHƠI · Xáo trộn</string>
+    <string name="ui_0110">ĐANG PHÁT · NGẪU NHIÊN</string>
     <string name="ui_0111">Tên danh sách phát</string>
     <string name="ui_0112">Không tìm thấy danh sách phát</string>
     <string name="ui_0113">Danh sách phát</string>
@@ -112,7 +112,7 @@
     <string name="ui_0116">Đang đọc thư viện của bạn…</string>
     <string name="ui_0117">Tìm kiếm gần đây</string>
     <string name="ui_0118">Đã thêm gần đây</string>
-    <string name="ui_0119">Đã chơi gần đây</string>
+    <string name="ui_0119">Đã phát gần đây</string>
     <string name="ui_0120">Đỏ</string>
     <string name="ui_0121">Làm mới thư viện</string>
     <string name="ui_0122">Xóa khỏi bài hát đã thích</string>
@@ -150,7 +150,7 @@
     <string name="ui_0156">Bạn có thể bật quyền truy cập nhạc trong Cài đặt Android &gt; Ứng dụng &gt; Nacre &gt; Quyền.</string>
     <string name="ui_0157">Lượt thích và lượt nghe của bạn</string>
     <string name="ui_0158">Bản phối của bạn</string>
-    <string name="ui_0159">Bạn chơi nhiều nhất</string>
+    <string name="ui_0159">Nghe nhiều nhất</string>
     <string name="ui_0160">Âm nhạc của bạn, ngoại tuyến</string>
     <string name="ui_0161">Trạm của bạn</string>
     <string name="ui_0162">Bản sao lưu</string>
@@ -355,7 +355,7 @@
     <string name="ui_t_songs">%d bài hát</string>
     <string name="ui_t_albums">%d album</string>
     <string name="ui_t_artists">%d nghệ sĩ</string>
-    <string name="ui_t_plays">%d vở kịch</string>
+    <string name="ui_t_plays">%d lượt phát</string>
     <string name="ui_t_minutes">%d phút</string>
     <string name="ui_t_min">%d phút</string>
     <string name="ui_t_channels">%d kênh</string>
@@ -419,4 +419,6 @@
     <string name="ui_0387">Thanh thẻ mờ mới với hạt mịn và thao tác chạm đơn giản.</string>
     <string name="ui_0388">Tên bài hát và ca sĩ trượt mượt mà khi quá dài.</string>
     <string name="ui_0389">Lối tắt màn hình chính cho Tìm kiếm, Trộn tất cả và trình phát.</string>
+    <string name="ui_0390">Huy hiệu chất lượng âm thanh</string>
+    <string name="ui_0391">Hiển thị FLAC, MP3 và Lossless dưới thanh tiến trình</string>
 </resources>

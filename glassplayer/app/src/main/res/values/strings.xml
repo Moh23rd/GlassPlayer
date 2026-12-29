@@ -430,5 +430,7 @@
     <string name="ui_0387">A new frosted tab bar with fine grain and simple taps.</string>
     <string name="ui_0388">Song titles and artists that glide smoothly when they are too long.</string>
     <string name="ui_0389">Launcher shortcuts for Search, Shuffle all and the player.</string>
+    <string name="ui_0390">Audio quality badge</string>
+    <string name="ui_0391">Show FLAC, MP3 and Lossless under the progress bar</string>
     <!-- ui text end -->
 </resources>

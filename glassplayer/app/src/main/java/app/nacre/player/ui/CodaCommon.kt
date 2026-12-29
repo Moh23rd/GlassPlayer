@@ -24,6 +24,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -39,6 +40,7 @@ import app.nacre.player.library.AlbumGroup
 import app.nacre.player.library.ArtistGroup
 import app.nacre.player.ui.theme.CodaTheme
 import app.nacre.player.ui.theme.CodaType
+import app.nacre.player.ui.theme.sized
 
 /**
  * A vertically scrolling page. It draws edge-to-edge and adds a progressive
@@ -92,11 +94,12 @@ fun ShelfCard(
             ArtworkImage(art, Modifier.fillMaxSize(), corner = corner, seed = seed, glyph = glyph, glyphSize = 42.dp)
         }
         Spacer(Modifier.height(8.dp))
-        CodaText(title, style = CodaType.CardTitle.copy(fontSize = 16.sp), maxLines = 1)
-        if (subtitle.isNotEmpty()) {
-            Spacer(Modifier.height(2.dp))
-            CodaText(subtitle, style = CodaType.Secondary.copy(fontSize = 13.sp), color = colors.textSecondary, maxLines = 1)
-        }
+        CodaText(title, style = CodaType.CardTitle.sized(16f), maxLines = 1)
+        // The second line always takes its space, so every card of a row is the same height
+        // even when an album has no artist name: the row height then never changes while it
+        // scrolls, and the shelves below stay still.
+        Spacer(Modifier.height(2.dp))
+        CodaText(subtitle.ifEmpty { " " }, style = CodaType.Secondary.sized(13f), color = colors.textSecondary, maxLines = 1)
     }
 }
 
@@ -107,16 +110,35 @@ fun AlbumShelfCard(album: AlbumGroup, onClick: () -> Unit, modifier: Modifier = 
     ShelfCard(album.title, album.artist, art, album.title, CodaIcons.Album, onClick, modifier, width, corner)
 }
 
-/** Round artist portrait with the name below. */
+/** Width of one artist cell in an artist shelf. */
+val ArtistCellWidth = 98.dp
+
+/** Diameter of the round artist portrait at the top of a cell. */
+private val ArtistBubbleSize = 84.dp
+
+/**
+ * Round artist portrait with the name below. Every cell has the same fixed size (the name
+ * line keeps its own room at every font size), so an artist shelf is always the same
+ * height, whichever artists are on screen, and the page below never jumps while it scrolls.
+ */
 @Composable
 fun ArtistBubble(name: String, track: Track?, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val art = rememberArtistArt(name, track, 256)
-    Column(modifier.width(92.dp).tap(onClick), horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(Modifier.size(84.dp).clip(CircleShape)) {
+    val density = LocalDensity.current
+    val nameStyle = CodaType.Secondary.sized(13f)
+    // Text room for one line plus a little air, so taller fallback fonts still fit.
+    val nameRoom = with(density) { nameStyle.lineHeight.toDp() } + 4.dp
+    Column(
+        modifier = modifier.width(ArtistCellWidth).height(ArtistBubbleSize + 6.dp + nameRoom).tap(onClick),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Box(Modifier.size(ArtistBubbleSize).clip(CircleShape)) {
             ArtworkImage(art, Modifier.fillMaxSize(), shape = CircleShape, seed = name, glyph = CodaIcons.User, glyphSize = 30.dp)
         }
-        Spacer(Modifier.height(5.dp))
-        CodaText(name, style = CodaType.Secondary.copy(fontSize = 13.sp), maxLines = 1, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+        Spacer(Modifier.height(6.dp))
+        Box(Modifier.fillMaxWidth().height(nameRoom), contentAlignment = Alignment.Center) {
+            CodaText(name, style = nameStyle, maxLines = 1, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+        }
     }
 }
 
@@ -166,7 +188,7 @@ fun PlaylistCover(
             CodaText(title, style = CodaType.CardTitle, maxLines = 1, modifier = Modifier.padding(horizontal = 2.dp))
             if (!subtitle.isNullOrEmpty()) {
                 Spacer(Modifier.height(2.dp))
-                CodaText(subtitle, style = CodaType.Secondary.copy(fontSize = 13.sp), color = colors.textSecondary, maxLines = 1, modifier = Modifier.padding(horizontal = 2.dp))
+                CodaText(subtitle, style = CodaType.Secondary.sized(13f), color = colors.textSecondary, maxLines = 1, modifier = Modifier.padding(horizontal = 2.dp))
             }
         }
     }

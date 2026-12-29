@@ -2,7 +2,7 @@
 <resources>
     <string name="ui_0001">1 album</string>
     <string name="ui_0003">1 jam</string>
-    <string name="ui_0004">1 permainan</string>
+    <string name="ui_0004">1 pemutaran</string>
     <string name="ui_0005">1 lagu</string>
     <string name="ui_0006">Pemutar musik lokal untuk file audio di ponsel ini. Daftar putar, suka, lirik, statistik, dan pengaturan tetap ada di perangkat.</string>
     <string name="ui_0007">Tentang</string>
@@ -62,7 +62,7 @@
     <string name="ui_0064">Bahasa</string>
     <string name="ui_0065">Perpustakaan</string>
     <string name="ui_0066">Ringan</string>
-    <string name="ui_0067">Sukai lagu atau mainkan musik dan campurannya akan terisi.</string>
+    <string name="ui_0067">Sukai lagu atau putar musik dan campurannya akan terisi.</string>
     <string name="ui_0069">Lagu yang Disukai</string>
     <string name="ui_0071">Stasiun yang Disukai</string>
     <string name="ui_0072">Statistik mendengarkan</string>
@@ -84,8 +84,8 @@
     <string name="ui_0088">Tidak ada lagu yang sesuai aturan</string>
     <string name="ui_0089">Belum ada lagu</string>
     <string name="ui_0090">Belum ada apa pun dalam campuran ini</string>
-    <string name="ui_0091">Belum ada yang dimainkan</string>
-    <string name="ui_0092">SEKARANG BERMAIN</string>
+    <string name="ui_0091">Belum ada yang diputar</string>
+    <string name="ui_0092">SEDANG DIPUTAR</string>
     <string name="ui_0093">Mati</string>
     <string name="ui_0094">Hanya offline</string>
     <string name="ui_0095">Aktif</string>
@@ -95,15 +95,15 @@
     <string name="ui_0099">Oranye</string>
     <string name="ui_0100">Pilih di mana musik diputar.</string>
     <string name="ui_0101">Merah Jambu</string>
-    <string name="ui_0102">Mainkan</string>
+    <string name="ui_0102">Putar</string>
     <string name="ui_0103">Putar sebuah lagu dan lagu itu muncul di daftar ini.</string>
-    <string name="ui_0104">Putar dan jeda memudar</string>
-    <string name="ui_0105">Mainkan berikutnya</string>
-    <string name="ui_0106">Mainkan lagu untuk membangun tangga lagu Anda</string>
+    <string name="ui_0104">Pudar saat putar dan jeda</string>
+    <string name="ui_0105">Putar berikutnya</string>
+    <string name="ui_0106">Putar lagu untuk membangun tangga lagu Anda</string>
     <string name="ui_0107">Pemutaran</string>
     <string name="ui_0108">Kecepatan pemutaran</string>
     <string name="ui_0109">Alat pemutaran</string>
-    <string name="ui_0110">BERMAIN · DIAcak</string>
+    <string name="ui_0110">SEDANG DIPUTAR · ACAK</string>
     <string name="ui_0111">Nama daftar putar</string>
     <string name="ui_0112">Daftar putar tidak ditemukan</string>
     <string name="ui_0113">Daftar Putar</string>
@@ -112,7 +112,7 @@
     <string name="ui_0116">Membaca perpustakaan Anda…</string>
     <string name="ui_0117">Pencarian Terbaru</string>
     <string name="ui_0118">Baru Ditambahkan</string>
-    <string name="ui_0119">Baru-baru ini Dimainkan</string>
+    <string name="ui_0119">Baru-baru ini Diputar</string>
     <string name="ui_0120">Merah</string>
     <string name="ui_0121">Segarkan perpustakaan</string>
     <string name="ui_0122">Hapus dari Lagu yang Disukai</string>
@@ -131,7 +131,7 @@
     <string name="ui_0135">Daftar Putar Cerdas</string>
     <string name="ui_0136">Lagu</string>
     <string name="ui_0137">Lagu dalam folder tersembunyi tidak muncul di perpustakaan Anda.</string>
-    <string name="ui_0138">Lagu yang Anda mainkan muncul di sini</string>
+    <string name="ui_0138">Lagu yang Anda putar muncul di sini</string>
     <string name="ui_0139">Lagu, artis, album, playlist</string>
     <string name="ui_0140">Stasiun untuk Anda</string>
     <string name="ui_0141">Sistem</string>
@@ -150,7 +150,7 @@
     <string name="ui_0156">Anda dapat mengaktifkan akses musik di Android Pengaturan › Aplikasi › Nacre › Izin.</string>
     <string name="ui_0157">Suka dan pemutaran Anda</string>
     <string name="ui_0158">Campuran Anda</string>
-    <string name="ui_0159">Anda yang paling sering dimainkan</string>
+    <string name="ui_0159">Paling sering Anda putar</string>
     <string name="ui_0160">Musik Anda, offline</string>
     <string name="ui_0161">Stasiun Anda</string>
     <string name="ui_0162">Cadangan</string>
@@ -313,7 +313,7 @@
     <string name="ui_0321">Lagu dari artis yang Anda sukai yang belum Anda putar muncul di sini.</string>
     <string name="ui_0322">Belum ada rekomendasi</string>
     <string name="ui_0323">Putar dan sukai lagu dan pilihan pribadi Anda terbentuk di sini.</string>
-    <string name="ui_0324">Membuat Lagu Top, Baru Dimainkan, dan campuran pribadi Anda</string>
+    <string name="ui_0324">Membuat Lagu Top, Baru Diputar, dan campuran pribadi Anda</string>
     <string name="ui_0325">Statistik mendengarkan Anda</string>
     <string name="ui_0326">Lagu top, artis, dan kebiasaan</string>
     <string name="ui_0327">Belum ada riwayat mendengarkan</string>
@@ -355,7 +355,7 @@
     <string name="ui_t_songs">%d lagu</string>
     <string name="ui_t_albums">%d album</string>
     <string name="ui_t_artists">%d artis</string>
-    <string name="ui_t_plays">%d drama</string>
+    <string name="ui_t_plays">%d pemutaran</string>
     <string name="ui_t_minutes">%d menit</string>
     <string name="ui_t_min">%d menit</string>
     <string name="ui_t_channels">%d kanal</string>
@@ -419,4 +419,6 @@
     <string name="ui_0387">Bilah tab buram baru dengan butiran halus dan ketukan sederhana.</string>
     <string name="ui_0388">Judul lagu dan artis bergeser mulus saat terlalu panjang.</string>
     <string name="ui_0389">Pintasan layar utama untuk Cari, Acak semua, dan pemutar.</string>
+    <string name="ui_0390">Lencana kualitas audio</string>
+    <string name="ui_0391">Tampilkan FLAC, MP3, dan Lossless di bawah bilah kemajuan</string>
 </resources>

@@ -56,6 +56,7 @@ import app.nacre.player.ui.theme.CodaAccent
 import app.nacre.player.ui.theme.CodaTheme
 import app.nacre.player.ui.theme.CodaThemeMode
 import app.nacre.player.ui.theme.CodaType
+import app.nacre.player.ui.theme.sized
 import kotlinx.coroutines.launch
 
 /** Pages of the welcome tour, in order. */
@@ -108,7 +109,7 @@ fun OnboardingScreen(
         ) {
             BrandMark(size = 24.dp, glyphSize = 14.dp)
             Spacer(Modifier.width(8.dp))
-            CodaText("Nacre", style = CodaType.CardTitle.copy(fontSize = 17.sp), maxLines = 1, modifier = Modifier.weight(1f))
+            CodaText("Nacre", style = CodaType.CardTitle.sized(17f), maxLines = 1, modifier = Modifier.weight(1f))
             AnimatedVisibility(
                 visible = !onLast,
                 enter = fadeIn(tween(CodaMotion.NORMAL)),
@@ -117,7 +118,7 @@ fun OnboardingScreen(
                 CodaText(
                     "Skip",
                     modifier = Modifier.clip(CircleShape).tap(onDone).padding(horizontal = 12.dp, vertical = 10.dp),
-                    style = CodaType.Button.copy(fontSize = 15.sp),
+                    style = CodaType.Button.sized(15f),
                     color = colors.accent,
                     maxLines = 1,
                 )

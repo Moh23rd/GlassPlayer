@@ -2,7 +2,7 @@
 <resources>
     <string name="ui_0001">1 albüm</string>
     <string name="ui_0003">1 saat</string>
-    <string name="ui_0004">1 oyun</string>
+    <string name="ui_0004">1 çalma</string>
     <string name="ui_0005">1 şarkı</string>
     <string name="ui_0006">Bu telefondaki ses dosyaları için yerel bir müzik çalar. Çalma listeleri, beğeniler, şarkı sözleri, istatistikler ve ayarlar cihazda kalır.</string>
     <string name="ui_0007">Hakkında</string>
@@ -84,8 +84,8 @@
     <string name="ui_0088">Hiçbir şarkı kurallara uymuyor</string>
     <string name="ui_0089">Henüz şarkı yok</string>
     <string name="ui_0090">Bu karışımda henüz hiçbir şey yok</string>
-    <string name="ui_0091">Henüz hiçbir şey oynanmadı</string>
-    <string name="ui_0092">ŞİMDİ OYNANIYOR</string>
+    <string name="ui_0091">Henüz hiçbir şey çalınmadı</string>
+    <string name="ui_0092">ŞİMDİ ÇALIYOR</string>
     <string name="ui_0093">Kapalı</string>
     <string name="ui_0094">Yalnızca çevrimdışı</string>
     <string name="ui_0095">Açık</string>
@@ -95,15 +95,15 @@
     <string name="ui_0099">Turuncu</string>
     <string name="ui_0100">Müziğin nerede çalacağını seçin.</string>
     <string name="ui_0101">Pembe</string>
-    <string name="ui_0102">Oyna</string>
+    <string name="ui_0102">Çal</string>
     <string name="ui_0103">Bir şarkı çaldığınızda bu listede görünür.</string>
-    <string name="ui_0104">Oynat ve duraklat</string>
-    <string name="ui_0105">Sıradakini oyna</string>
+    <string name="ui_0104">Çalma ve duraklatma geçişi</string>
+    <string name="ui_0105">Sıradakini çal</string>
     <string name="ui_0106">Grafiğinizi oluşturmak için şarkı çalın</string>
     <string name="ui_0107">Oynatma</string>
     <string name="ui_0108">Oynatma hızı</string>
     <string name="ui_0109">Oynatma araçları</string>
-    <string name="ui_0110">OYNANIYOR · KARIŞTI</string>
+    <string name="ui_0110">ÇALIYOR · KARIŞIK</string>
     <string name="ui_0111">Oynatma listesi adı</string>
     <string name="ui_0112">Oynatma listesi bulunamadı</string>
     <string name="ui_0113">Çalma listeleri</string>
@@ -112,7 +112,7 @@
     <string name="ui_0116">Kitaplığınız okunuyor…</string>
     <string name="ui_0117">Son Aramalar</string>
     <string name="ui_0118">Son Eklenenler</string>
-    <string name="ui_0119">Son Oynananlar</string>
+    <string name="ui_0119">Son Çalınanlar</string>
     <string name="ui_0120">Kırmızı</string>
     <string name="ui_0121">Kitaplığı yenile</string>
     <string name="ui_0122">Beğenilen Şarkılardan Kaldır</string>
@@ -121,7 +121,7 @@
     <string name="ui_0125">Albümde ara</string>
     <string name="ui_0126">Çalma listesinde ara</string>
     <string name="ui_0127">Ayarlar</string>
-    <string name="ui_0128">Karıştır</string>
+    <string name="ui_0128">Karışık çal</string>
     <string name="ui_0129">Albümü karıştır</string>
     <string name="ui_0130">Karıştırma yeniden başlatmanın ardından açık kalıyor</string>
     <string name="ui_0131">Sessizliği atla</string>
@@ -150,7 +150,7 @@
     <string name="ui_0156">Müzik erişimini Android Ayarlar › Uygulamalar › Nacre › İzinler bölümünden açabilirsiniz.</string>
     <string name="ui_0157">Beğenileriniz ve dinlemeleriniz</string>
     <string name="ui_0158">Karışımınız</string>
-    <string name="ui_0159">En çok oynadığınız</string>
+    <string name="ui_0159">En çok çaldıklarınız</string>
     <string name="ui_0160">Müziğiniz çevrimdışı</string>
     <string name="ui_0161">İstasyonunuz</string>
     <string name="ui_0162">Yedek</string>
@@ -355,7 +355,7 @@
     <string name="ui_t_songs">%d şarkı</string>
     <string name="ui_t_albums">%d albüm</string>
     <string name="ui_t_artists">%d sanatçı</string>
-    <string name="ui_t_plays">%d oyun</string>
+    <string name="ui_t_plays">%d çalma</string>
     <string name="ui_t_minutes">%d dakika</string>
     <string name="ui_t_min">%d dakika</string>
     <string name="ui_t_channels">%d kanal</string>
@@ -419,4 +419,6 @@
     <string name="ui_0387">İnce dokulu yeni buzlu sekme çubuğu ve basit dokunuşlar.</string>
     <string name="ui_0388">Çok uzun olduğunda yumuşakça kayan şarkı adları ve sanatçılar.</string>
     <string name="ui_0389">Arama, Tümünü karıştır ve çalar için ana ekran kısayolları.</string>
+    <string name="ui_0390">Ses kalitesi rozeti</string>
+    <string name="ui_0391">FLAC, MP3 ve Lossless\'ı ilerleme çubuğunun altında göster</string>
 </resources>

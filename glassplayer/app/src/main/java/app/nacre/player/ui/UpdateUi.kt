@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.sp
 import app.nacre.player.info.releaseFor
 import app.nacre.player.ui.theme.CodaTheme
 import app.nacre.player.ui.theme.CodaType
+import app.nacre.player.ui.theme.sized
 import app.nacre.player.update.UpdateManager
 import app.nacre.player.update.UpdatePhase
 import app.nacre.player.update.percentLabel
@@ -218,7 +219,7 @@ private fun UpdateTextAction(text: String, modifier: Modifier = Modifier, onClic
     CodaText(
         text,
         modifier = modifier.clip(RoundedCornerShape(50)).tap(onClick).padding(horizontal = 10.dp, vertical = 12.dp),
-        style = CodaType.Button.copy(fontSize = 15.sp),
+        style = CodaType.Button.sized(15f),
         color = CodaTheme.colors.accent,
         maxLines = 1,
         textAlign = TextAlign.Center,
