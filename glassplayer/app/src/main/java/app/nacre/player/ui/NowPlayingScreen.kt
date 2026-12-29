@@ -95,6 +95,9 @@ import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
@@ -226,11 +229,10 @@ fun AnimatedVisibilityScope.NowPlayingOverlay(controller: CodaController) {
     // The page drawn over the player (lyrics or queue); null while the player is alone. In
     // landscape the page sits in the right pane of the player instead, so this stays null.
     var topPage by remember { mutableStateOf<NowPlayingMode?>(null) }
-    // The lyrics or queue page on top hands over a live check of how many pixels its list
-    // can still scroll up (0 while it sits at its top). The swipe-down gesture asks it
-    // directly, so a downward drag that reaches the top pulls the page in the same frame,
-    // without waiting for a recomposition.
-    var topLeft by remember { mutableStateOf<() -> Float>({ 0f }) }
+    // Hands the travel a downward drag makes past the top of the lyrics or queue list to
+    // the page pull. The list passes it on when it has scrolled: the page then follows the
+    // finger, and a swipe the phone delivers as one late move still closes the page.
+    val handover = remember { PullHandover() }
     var pageHeight by remember { mutableIntStateOf(0) }
     var rootSize by remember { mutableStateOf(IntSize.Zero) }
     val density = LocalDensity.current
@@ -351,6 +353,26 @@ fun AnimatedVisibilityScope.NowPlayingOverlay(controller: CodaController) {
         val active = moving()
         if (active.value > closeAt || velocity > flingAt) fallAway(velocity) else settleBack(velocity)
     }
+    // The list on the page hands its unused pull travel here. While the finger is down
+    // the page follows it at once and the gesture below moves it with the rest of the
+    // drag. If the finger has already lifted (the phone delivered the swipe late), the
+    // page takes the travel now and settles: away when it is past the distance or fast
+    // enough, and back to rest when it is not.
+    SideEffect {
+        handover.onExtra = {
+            val extra = handover.take()
+            if (extra > 0f && topPage != null && mode != NowPlayingMode.Player) {
+                pagePull.dragBy(extra, 0f..pageHeight.toFloat())
+                if (handover.fingerDown) {
+                    handover.pulling = true
+                    handover.pullTotal += extra
+                } else {
+                    handover.pulling = false
+                    releaseDrag(handover.liftVelocity)
+                }
+            }
+        }
+    }
     // System Back on the lyrics or queue page goes back to the player first, like the Back
     // button there. A sheet on top takes Back for itself.
     BackHandler(enabled = (mode != NowPlayingMode.Player || topPage != null) && controller.sheet == null) {
@@ -394,73 +416,86 @@ fun AnimatedVisibilityScope.NowPlayingOverlay(controller: CodaController) {
                 } else if (!wide) {
                     awaitEachGesture {
                         val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-                        var pulling = false
-                        // True from the event that crosses the touch slop on: the drag is then
-                        // a downward drag, and it belongs to the page once the list on top
-                        // rests at its top.
-                        var dragStarted = false
+                        // A new touch starts watching for a pull; anything left from the
+                        // touch before is dropped.
+                        handover.begin()
                         var lastY = down.position.y
-                        var total = 0f
-                        var released = true
+                        // The finger's own speed, from the first touch on, so a flick that
+                        // started deep in the list still reports its speed at the lift.
                         tracker.resetTracking()
+                        tracker.addPosition(down.uptimeMillis, down.position)
                         while (true) {
                             val event = awaitPointerEvent(PointerEventPass.Initial)
                             val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                            // The list on the page scrolls on its own (on the main pass).
+                            // Once the handover has started the pull, this gesture takes the
+                            // event first: the page follows the finger and the list beneath
+                            // stays still.
+                            val pulling = handover.pulling
                             if (!change.pressed) {
                                 // Finger lifted: the lift event carries the last travel, which
                                 // matters when the system drops move events on slow frames.
-                                if (pulling && change.position.y - lastY > 0f) dragBy(change.position.y - lastY)
+                                val travel = change.position.y - lastY
+                                tracker.addPosition(change.uptimeMillis, change.position)
+                                val velocity = tracker.calculateVelocity().y
+                                if (pulling) {
+                                    if (travel > 0f) {
+                                        handover.pullTotal += travel
+                                        pagePull.dragBy(travel, 0f..pageHeight.toFloat())
+                                    }
+                                    handover.lift(velocity)
+                                    change.consume()
+                                    handover.pulling = false
+                                    releaseDrag(velocity)
+                                } else if (travel > viewConfiguration.touchSlop && handover.watching) {
+                                    // The whole fast swipe came in the lift event, with no move
+                                    // before it. Do what the drag would have done: scroll the list
+                                    // with the travel first, then give the rest to the page. The
+                                    // consumed lift also keeps the line under the finger from
+                                    // taking the swipe for a tap.
+                                    val used = handover.scrollList?.invoke(travel) ?: 0f
+                                    val dt = change.uptimeMillis - down.uptimeMillis
+                                    val speed = if (dt > 0) maxOf(velocity, travel * 1000f / dt) else velocity
+                                    handover.latePull(travel - used, speed)
+                                    change.consume()
+                                } else {
+                                    handover.lift(velocity)
+                                }
                                 break
                             }
-                            val dy = change.position.y - lastY
-                            val dx = change.position.x - down.position.x
                             if (!pulling) {
-                                if (abs(dx) > viewConfiguration.touchSlop) {
-                                    released = false
+                                // The list is still scrolling on its own. A sideways or
+                                // upward drag is not a pull: leave the rest of it to the list.
+                                if (abs(change.position.x - down.position.x) > viewConfiguration.touchSlop ||
+                                    change.position.y - down.position.y < -viewConfiguration.touchSlop
+                                ) {
+                                    handover.reject()
                                     break
                                 }
-                                val moved = change.position.y - down.position.y
-                                if (dragStarted || abs(moved) > viewConfiguration.touchSlop) {
-                                    if (!dragStarted && moved < 0f) {
-                                        // An upward drag scrolls the list; the page stays put.
-                                        released = false
-                                        break
-                                    }
-                                    // A downward drag. The list on top can still scroll up by
-                                    // [topLeft]; the travel past its top pulls the page down,
-                                    // so one drag that began on a scrolled list scrolls the
-                                    // lyrics or queue back to the top and then pulls the page
-                                    // away, with no second swipe.
-                                    val travel = if (dragStarted) dy else moved
-                                    dragStarted = true
-                                    val past = travel - topLeft()
-                                    if (past > 0f) {
-                                        pulling = true
-                                        total = past
-                                        lastY = change.position.y
-                                        tracker.resetTracking()
-                                        tracker.addPosition(change.uptimeMillis, change.position)
-                                        dragBy(past)
-                                        change.consume()
-                                    } else {
-                                        lastY = change.position.y
-                                    }
-                                } else {
-                                    lastY = change.position.y
-                                }
+                                lastY = change.position.y
+                                tracker.addPosition(change.uptimeMillis, change.position)
                                 continue
                             }
-                            if (dy < 0f && total <= 0f) {
-                                released = false
+                            val dy = change.position.y - lastY
+                            // A drag that comes back up to the top of the page gives the
+                            // gesture up again, and the page rests where it is.
+                            if (dy < 0f && handover.pullTotal <= 0f) {
+                                handover.reject()
+                                releaseDrag(0f)
                                 break
                             }
-                            total += dy
+                            handover.pullTotal += dy
                             lastY = change.position.y
                             tracker.addPosition(change.uptimeMillis, change.position)
-                            dragBy(dy)
+                            pagePull.dragBy(dy, 0f..pageHeight.toFloat())
                             change.consume()
                         }
-                        if (pulling) releaseDrag(if (released) tracker.calculateVelocity().y else 0f)
+                        // The pointer vanished mid-pull (for example a system gesture took
+                        // over): let the page go.
+                        if (handover.pulling) {
+                            handover.pulling = false
+                            releaseDrag(tracker.calculateVelocity().y)
+                        }
                     }
                 }
             },
@@ -522,25 +557,115 @@ fun AnimatedVisibilityScope.NowPlayingOverlay(controller: CodaController) {
                     closeAtPx = closeAt,
                     modifier = Modifier.fillMaxSize(),
                 ) {
-                    BlurBackdrop(backdropArt, palette, Modifier.matchParentSize())
-                    if (page == NowPlayingMode.Lyrics) {
-                        LyricsBody(
-                            controller = controller,
-                            track = track,
-                            coverArt = coverArt,
-                            onBack = closePage,
-                            onDistanceToTop = { topLeft = it },
-                        )
-                    } else {
-                        QueueBody(
-                            controller = controller,
-                            onClose = closePage,
-                            onDistanceToTop = { topLeft = it },
-                        )
+                    // The list under the page reports the travel it cannot scroll to
+                    // [handover], on the same event in which it handled the drag.
+                    Box(Modifier.fillMaxSize().nestedScroll(handover)) {
+                        BlurBackdrop(backdropArt, palette, Modifier.matchParentSize())
+                        if (page == NowPlayingMode.Lyrics) {
+                            LyricsBody(
+                                controller = controller,
+                                track = track,
+                                coverArt = coverArt,
+                                onBack = closePage,
+                                handover = handover,
+                            )
+                        } else {
+                            QueueBody(
+                                controller = controller,
+                                onClose = closePage,
+                                handover = handover,
+                            )
+                        }
                     }
                 }
             }
         }
+    }
+}
+
+/**
+ * Handover between the list on a lyrics or queue page and the page pull.
+ *
+ * The list scrolls on its own, like any list. When a finger drags it down past its top,
+ * the travel it could not scroll arrives in [onPostScroll] with the event that handled
+ * the drag. While the finger is still down, the page takes that travel at once and the
+ * gesture goes on moving the page; if the finger has already lifted (a slow phone can
+ * deliver the whole swipe as one late move, with the lift right behind it), the page
+ * takes the travel then and settles. A swipe that arrives as nothing but a touch down
+ * and a lift is handled by the gesture around the page: it scrolls the list with
+ * [scrollList], then gives the travel past the list top to [latePull]. Plain list
+ * scrolling never reaches this handover, so it is left exactly as it was.
+ */
+private class PullHandover : NestedScrollConnection {
+    /** True while a touch that began on the page may still pull it, or is settling. */
+    var watching = false
+        private set
+    /** True while the finger of that touch is on the screen. */
+    var fingerDown = false
+        private set
+    /** True once the list's unused travel has started the page pull. */
+    var pulling = false
+    /** Page travel pulled by this touch so far, in px. */
+    var pullTotal = 0f
+    /** Downward finger speed at the lift, in px/s. */
+    var liftVelocity = 0f
+    /** Scrolls the list on the page back toward its top by [travel] px; gives back the travel it took. */
+    var scrollList: ((travel: Float) -> Float)? = null
+    private var extra = 0f
+
+    /** Called when [extra] has grown; the page takes it from [take]. */
+    var onExtra: (() -> Unit)? = null
+
+    /** A new touch on the page: watch it for a pull. */
+    fun begin() {
+        watching = true
+        fingerDown = true
+        pulling = false
+        pullTotal = 0f
+        liftVelocity = 0f
+        extra = 0f
+    }
+
+    /** This touch is not a pull (it scrolls the list, or drags sideways). */
+    fun reject() {
+        watching = false
+        fingerDown = false
+        pulling = false
+        extra = 0f
+    }
+
+    /** The finger lifted; a late arrival from the list settles with this speed. */
+    fun lift(velocity: Float) {
+        if (!fingerDown) return
+        fingerDown = false
+        liftVelocity = velocity
+    }
+
+    /**
+     * Travel past the list top that came in the lift event itself, with no move before it:
+     * the page takes it now and settles with [velocity].
+     */
+    fun latePull(travel: Float, velocity: Float) {
+        if (!watching || travel <= 0f) return
+        extra = travel
+        liftVelocity = velocity
+        fingerDown = false
+        onExtra?.invoke()
+    }
+
+    /** Travel past the list top waiting for the page, in px. */
+    fun take(): Float {
+        val value = extra
+        extra = 0f
+        return value
+    }
+
+    override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+        if (!watching || source != NestedScrollSource.UserInput || available.y <= 0f) return Offset.Zero
+        extra += available.y
+        onExtra?.invoke()
+        // Count the travel as taken, so the list does not stretch under the page that moves.
+        return Offset(0f, available.y)
     }
 }
 
@@ -1475,8 +1600,8 @@ private fun LyricsBody(
     track: Track,
     coverArt: ImageBitmap?,
     onBack: () -> Unit,
-    onDistanceToTop: (() -> Float) -> Unit = {},
     inline: Boolean = false,
+    handover: PullHandover? = null,
 ) {
     val player = controller.player
     val liked = track.id in controller.liked
@@ -1501,18 +1626,14 @@ private fun LyricsBody(
     val syncedState = rememberLazyListState()
     val plainScroll = rememberScrollState()
     val synced = current?.synced == true
-    // How far the shown list can still scroll up, in pixels: 0 rests at the top. The swipe
-    // gesture reads this live, so the pull starts the moment the list reaches the top.
-    val distanceToTop: () -> Float = remember(synced, syncedState, plainScroll) {
-        {
-            if (synced) {
-                if (syncedState.firstVisibleItemIndex == 0) syncedState.firstVisibleItemScrollOffset.toFloat() else Float.MAX_VALUE
-            } else {
-                plainScroll.value.toFloat()
-            }
+    // A fast swipe that arrives as one lift scrolls this list back toward its top through
+    // the page handover, the way a drag with move events would.
+    SideEffect {
+        handover?.scrollList = { travel ->
+            val used = if (synced) syncedState.dispatchRawDelta(-travel) else plainScroll.dispatchRawDelta(-travel)
+            -used
         }
     }
-    SideEffect { onDistanceToTop(distanceToTop) }
     // The lines fade up when they arrive instead of popping in.
     val reveal = remember(track.id) { Animatable(0f) }
     LaunchedEffect(track.id, current) {
@@ -1729,24 +1850,24 @@ private fun SyncedLyrics(
             }
         }
     }
-    // Watches for a drag by hand without taking the drag from the list. A drag that moves
-    // the list stops the follow; a pull on the page itself (the list stays at the top)
-    // leaves it on.
+    // Watches for a drag by hand without taking the drag from the list. The follow stops
+    // only when the lines themselves move under the finger: a pull on the page at its top
+    // leaves the list where it is, so the lyrics keep following the song.
     val dragWatch = Modifier.pointerInput(lines) {
         awaitEachGesture {
             val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-            var vertical = 0f
-            var lastY = down.position.y
+            val startIndex = state.firstVisibleItemIndex
+            val startOffset = state.firstVisibleItemScrollOffset
             var dragging = false
             while (true) {
                 val event = awaitPointerEvent(PointerEventPass.Initial)
                 val change = event.changes.firstOrNull { it.id == down.id } ?: break
-                val pressed = change.pressed
-                if (pressed) vertical += change.position.y - lastY
-                lastY = change.position.y
-                if (!dragging && abs(vertical) > viewConfiguration.touchSlop) dragging = true
-                if (dragging && state.isScrollInProgress) following = false
-                if (!pressed) break
+                if (!dragging && abs(change.position.y - down.position.y) > viewConfiguration.touchSlop) dragging = true
+                if (dragging && (state.firstVisibleItemIndex != startIndex || state.firstVisibleItemScrollOffset != startOffset)) {
+                    following = false
+                    break
+                }
+                if (!change.pressed) break
             }
         }
     }
@@ -1834,13 +1955,18 @@ private fun PlainLyrics(lines: List<LyricLine>, scroll: ScrollState, topPad: Dp,
 private fun QueueBody(
     controller: CodaController,
     onClose: () -> Unit,
-    onDistanceToTop: (() -> Float) -> Unit = {},
     inline: Boolean = false,
+    handover: PullHandover? = null,
 ) {
     val player = controller.player
     val queue = player.queue
     val nav = navigationBarHeight()
     val state = rememberLazyListState()
+    // A fast swipe that arrives as one lift scrolls this list back toward its top through
+    // the page handover, the way a drag with move events would.
+    SideEffect {
+        handover?.scrollList = { travel -> -state.dispatchRawDelta(-travel) }
+    }
     val view = LocalView.current
     val density = LocalDensity.current
     // The rows as shown. A drag moves them here at once, so the list follows the finger
@@ -1861,21 +1987,9 @@ private fun QueueBody(
             onDrop = { from, to -> player.moveQueueItem(from, to) },
         )
     }
-    // A held row handle keeps the page from pulling down: the drag belongs to the row.
-    // The hold is told to the page at once on the touch down, before the move that starts
-    // the drag, so the pull gesture never takes the drag over.
-    var handleHeld by remember { mutableStateOf(false) }
-    // How far the queue can still scroll up, in pixels: 0 rests at the top. While a row
-    // handle is held the drag belongs to the row, so the page never pulls. The swipe
-    // gesture reads this live, so the pull starts the moment the list reaches the top.
-    val distanceToTop: () -> Float = remember(state) {
-        {
-            if (handleHeld) Float.MAX_VALUE
-            else if (state.firstVisibleItemIndex == 0) state.firstVisibleItemScrollOffset.toFloat()
-            else Float.MAX_VALUE
-        }
-    }
-    SideEffect { onDistanceToTop(distanceToTop) }
+    // A held row handle keeps the page from pulling down: the handle drag takes the
+    // moves first (on the initial pass), so the list never scrolls under it and the
+    // handover never sees unused travel.
     val dragging = reorder.draggingKey != null
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val compact = maxHeight < 480.dp
@@ -1887,11 +2001,7 @@ private fun QueueBody(
         val side = if (inline) 0.dp else ((maxWidth - 680.dp) / 2).coerceAtLeast(14.dp)
         val scrolled = state.firstVisibleItemIndex > 0 || state.firstVisibleItemScrollOffset > 0
         val heightPx = constraints.maxHeight.toFloat()
-        Box(
-            Modifier.fillMaxSize().reorderHandleDrag(reorder, view) { heldNow ->
-                handleHeld = heldNow
-            },
-        ) {
+        Box(Modifier.fillMaxSize().reorderHandleDrag(reorder, view)) {
             val bottomFade = if (inline) 26.dp else 44.dp + navInset
             ScrollEdgeBlur(visible = scrolled, bandHeight = topPad + 12.dp, modifier = Modifier.fillMaxSize(), tint = Color.Transparent) {
                 LazyColumn(

@@ -189,26 +189,23 @@ internal class ReorderState(
 }
 
 /**
- * Drag gesture of a row handle: hold and drag the row up or down. [onHold] hears
- * when the finger touches a handle and when it lifts, so the page around the
- * list can step back while a row is held.
+ * Drag gesture of a row handle: hold and drag the row up or down.
  *
  * The gesture listens on the list's container, not on the handles. The list moves its rows
  * while a drag runs, and a gesture that lived in a row would end with that row when the list
  * lays it out again. It reads the events on the initial pass and consumes the drag there,
- * before the list's own scroll sees them, so the list stays still under a held row.
+ * before the list's own scroll sees them, so the list stays still under a held row and the
+ * page never pulls down on it.
  */
 internal fun Modifier.reorderHandleDrag(
     reorder: ReorderState,
     view: View,
-    onHold: ((Boolean) -> Unit)? = null,
 ): Modifier = onGloballyPositioned { reorder.onContainerPositioned(it) }
     .pointerInput(reorder) {
         awaitEachGesture {
             val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
             val key = reorder.handleKeyAt(down.position) ?: return@awaitEachGesture
             val downY = down.position.y
-            onHold?.invoke(true)
             var started = false
             try {
                 while (true) {
@@ -230,7 +227,6 @@ internal fun Modifier.reorderHandleDrag(
                     CodaHaptics.gesture(view)
                     reorder.finish()
                 }
-                onHold?.invoke(false)
             }
         }
     }
