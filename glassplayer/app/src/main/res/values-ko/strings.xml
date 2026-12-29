@@ -53,7 +53,6 @@
     <string name="ui_0055">숨겨진 폴더</string>
     <string name="ui_0056">강조 표시, 스위치 및 탭 표시줄</string>
     <string name="ui_0057">홈</string>
-    <string name="ui_0058">Phosphor Icons(MIT 라이센스)의 아이콘입니다.</string>
     <string name="ui_0059">삭제되었을 수도 있습니다.</string>
     <string name="ui_0060">라이브러리에서 이동되었거나 제거되었을 수 있습니다.</string>
     <string name="ui_0061">조용한 부분을 뛰어 넘다</string>
@@ -267,9 +266,6 @@
     <string name="ui_0275">아래로 이동</string>
     <string name="ui_0276">플레이어 열기</string>
     <string name="ui_0277">플레이어 닫기</string>
-    <string name="ui_0278">리듬 햅틱</string>
-    <string name="ui_0279">음악에 맞춰 진동</string>
-    <string name="ui_0280">이 휴대폰에서는 지원되지 않음</string>
     <string name="ui_0281">재생 위치</string>
     <string name="ui_0282">볼륨</string>
     <string name="ui_0283">한 곡 반복</string>
@@ -472,7 +468,6 @@
     <string name="ui_0434">업데이트 후 \'새 소식\' 시트에서 바뀐 점을 보여 줍니다.</string>
     <string name="ui_0435">앱 전체의 움직임이 더 부드러워졌고, 끊김과 환영 투어가 차분해졌습니다.</string>
     <string name="ui_0436">이제 아래로 밀면 대기열과 가사가 \'지금 재생 중\' 화면으로 내려옵니다.</string>
-    <string name="ui_0437">리듬 햅틱: 지원하는 휴대폰에서는 박자에 맞춰 진동합니다.</string>
     <string name="ui_0438">설정, 재생 목록, 좋아요, 가사, 통계의 백업 및 복원.</string>
     <string name="ui_0439">곡 쌍마다 정하는 크로스페이드 규칙과 마디에 맞춘 스마트 크로스페이드.</string>
     <string name="ui_0440">앱 안에서 고르는 15개 언어와 올바른 복수형.</string>

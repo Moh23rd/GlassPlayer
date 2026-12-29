@@ -1087,7 +1087,7 @@ class PlayerController(private val player: MediaController, context: Context) {
     }
 
     // --- System integration --------------------------------------------------------
-    // Audio outputs and rhythm haptics run in PlaybackService (see
+    // Audio outputs and headset resume run in PlaybackService (see
     // SystemIntegrationController). These methods send custom session commands.
 
     /**
@@ -1105,14 +1105,6 @@ class PlayerController(private val player: MediaController, context: Context) {
     /** Lets the phone route audio again (for example to headphones that connect later). */
     fun followSystemOutput() {
         selectAudioOutput(SystemCommands.DEVICE_SYSTEM_DEFAULT)
-    }
-
-    /** Turns rhythm haptics on or off. */
-    fun setRhythmHaptics(enabled: Boolean) {
-        sendSystemCommand(
-            SystemCommands.setHaptics,
-            Bundle().apply { putBoolean(SystemCommands.EXTRA_ENABLED, enabled) },
-        )
     }
 
     /** Turns headset resume on or off; the service clears any pending resume when it is turned off. */

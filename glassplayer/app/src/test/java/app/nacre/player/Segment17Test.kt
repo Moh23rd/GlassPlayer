@@ -307,20 +307,21 @@ class Segment17Test {
         assertEquals(listOf("2026-12-28", "2026-12-28", "2026-12-24", "2026-12-23"), APP_CHANGELOG.map { it.date })
         assertEquals(5, APP_CHANGELOG[0].highlights.size)
         assertEquals(5, APP_CHANGELOG[1].highlights.size)
-        assertEquals(5, APP_CHANGELOG[2].highlights.size)
+        assertEquals(4, APP_CHANGELOG[2].highlights.size)
         assertEquals(4, APP_CHANGELOG[3].highlights.size)
         assertTrue(APP_CHANGELOG.all { entry -> entry.highlights.all { it.isNotBlank() } })
     }
 
     @Test
     fun licencesCoverTheProjectsAndKinds() {
-        assertEquals(6, APP_LICENCES.size)
+        assertEquals(7, APP_LICENCES.size)
         val byName = APP_LICENCES.associateBy { it.name }
         assertEquals(LicenceKind.Mit, byName["Nacre"]?.licence)
         assertEquals(LicenceKind.Mit, byName["Phosphor Icons"]?.licence)
         assertEquals(LicenceKind.Apache, byName["AndroidX Media3"]?.licence)
         assertEquals(LicenceKind.Apache, byName["Kotlin"]?.licence)
         assertEquals(LicenceKind.Apache, byName["LiquidDroid glass (RuneBackdrop)"]?.licence)
+        assertEquals(LicenceKind.Ofl, byName["Allo"]?.licence)
         val allNames = APP_LICENCES.joinToString(" ") { it.name }
         assertTrue(allNames.contains("AndroidX"))
         assertTrue(allNames.contains("Compose"))
@@ -328,6 +329,9 @@ class Segment17Test {
         assertTrue(APP_LICENCES.all { it.name.isNotBlank() && it.copyright.isNotBlank() })
         assertTrue(APP_LICENCES.any { it.licence == LicenceKind.Mit })
         assertTrue(APP_LICENCES.any { it.licence == LicenceKind.Apache })
+        assertTrue(APP_LICENCES.any { it.licence == LicenceKind.Ofl })
+        // The panel shows the short licence name, never the enum name.
+        assertEquals(listOf("MIT", "Apache 2.0", "OFL 1.1"), LicenceKind.entries.map { it.label })
     }
 
     // --- Resources, locales config and manifest -----------------------------------

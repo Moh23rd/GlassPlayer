@@ -77,7 +77,10 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState == null) CodaNavSession.reset()
 
         // A widget tap or launcher shortcut asks for a page (player, search, shuffle all).
-        launchAction.value = intent?.action?.takeIf { it in LaunchActions.all }
+        // Read it only on a fresh launch: a screen re-created by a rotation or a restore
+        // still carries the old intent, and running its action again would open that page
+        // by itself.
+        if (savedInstanceState == null) launchAction.value = intent?.action?.takeIf { it in LaunchActions.all }
 
         // Load the saved feature data the pages read.
         AppSettings.load(applicationContext)
@@ -127,7 +130,12 @@ class MainActivity : ComponentActivity() {
                         CodaApp(
                             player = player,
                             launchAction = launchAction.value,
-                            onLaunchActionHandled = { launchAction.value = null },
+                            onLaunchActionHandled = {
+                                launchAction.value = null
+                                // Drop the launch action from the intent too, so nothing can
+                                // pick it up again later.
+                                intent?.action = null
+                            },
                         )
                     }
                     AnimatedVisibility(

@@ -1124,14 +1124,9 @@ class CrossfadePlayer(
     }
 }
 
-/**
- * The audio attributes of both decks. Haptic channels stay unmuted so the
- * HapticGenerator behind Rhythm haptics can send its haptic data to the
- * phone's haptic motor; music itself carries no haptic channels.
- */
+/** The audio attributes of both decks: music played as media. */
 internal fun deckAudioAttributes(): AudioAttributes =
     AudioAttributes.Builder()
         .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC)
         .setUsage(C.USAGE_MEDIA)
-        .setHapticChannelsMuted(false)
         .build()

@@ -14,7 +14,7 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- Keeps the CPU awake while music plays, so the sleep timer fires on time with the screen off. -->
     <uses-permission android:name="android.permission.WAKE_LOCK" />
-    <!-- Rhythm haptics: the haptic generator follows the music on phones that support it. -->
+    <!-- Gentle haptic ticks on taps and gestures (the Haptic feedback setting). -->
     <uses-permission android:name="android.permission.VIBRATE" />
     <!-- Asks Android to let background playback run without battery optimisation. -->
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />

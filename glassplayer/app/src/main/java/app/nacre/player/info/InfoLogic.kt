@@ -41,7 +41,6 @@ val APP_CHANGELOG: List<ChangelogVersion> = listOf(
         version = "1.1",
         date = "2026-12-24",
         highlights = listOf(
-            "Rhythm haptics: the phone vibrates with the beat when it supports it.",
             "Backup and restore of settings, playlists, likes, lyrics and stats.",
             "Per-pair crossfade rules and bar-aligned smart crossfade.",
             "15 languages with an in-app picker and correct plural forms.",
@@ -74,8 +73,12 @@ fun releaseFor(versionName: String, entries: List<ChangelogVersion> = APP_CHANGE
     return entries.first()
 }
 
-/** The licence families used by Nacre. */
-enum class LicenceKind { Mit, Apache, Isc, Ofl }
+/** The licence families used by Nacre, with the short name shown in the panel. */
+enum class LicenceKind(val label: String) {
+    Mit("MIT"),
+    Apache("Apache 2.0"),
+    Ofl("OFL 1.1"),
+}
 
 /** One open-source project listed in the licences panel. */
 data class LicenceEntry(
@@ -84,12 +87,18 @@ data class LicenceEntry(
     val copyright: String,
 )
 
-/** The open-source projects bundled with or used to build Nacre. */
+/**
+ * The open-source projects bundled with or used to build Nacre. Only what the
+ * app really ships: Nacre itself, AndroidX with Jetpack Compose, AndroidX
+ * Media3, Kotlin, the Allo typeface, the Phosphor icons and the LiquidDroid
+ * glass (RuneBackdrop).
+ */
 val APP_LICENCES: List<LicenceEntry> = listOf(
     LicenceEntry("Nacre", LicenceKind.Mit, "Copyright (c) 2026 MOH23RD"),
     LicenceEntry("AndroidX and Jetpack Compose", LicenceKind.Apache, "Android Open Source Project"),
     LicenceEntry("AndroidX Media3", LicenceKind.Apache, "Android Open Source Project"),
     LicenceEntry("Kotlin", LicenceKind.Apache, "JetBrains"),
+    LicenceEntry("Allo", LicenceKind.Ofl, "Copyright 2026 Josh Puckett. Based on Inter, Copyright (c) 2016 The Inter Project Authors."),
     LicenceEntry("Phosphor Icons", LicenceKind.Mit, "Copyright (c) 2023 Phosphor Icons"),
     LicenceEntry("LiquidDroid glass (RuneBackdrop)", LicenceKind.Apache, "Copyright the LiquidDroid authors"),
 )

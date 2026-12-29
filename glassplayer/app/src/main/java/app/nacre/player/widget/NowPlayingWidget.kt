@@ -76,6 +76,9 @@ object NowPlayingWidget {
     /** The flat ink behind everything: idle cards, and the tone that cards without art are eased into. */
     private val Ink = 0xFF14121A.toInt()
 
+    /** A light, even veil over the cover art (about a tenth of black): just a little dim, never dull. */
+    private val ART_DIM = 0x1A000000
+
     /** Corner radius of the card in dp. */
     private const val CORNER_DP = 24f
 
@@ -330,10 +333,11 @@ object NowPlayingWidget {
         val withControls = kind == Kind.Pillar || kind == Kind.Tall
         val metrics = metricsFor(kind, widthDp, heightDp)
 
-        // Backdrop: the cover itself, centre-cropped and sharp, with only a soft shade toward
+        // Backdrop: the cover itself, centre-cropped and sharp, dimmed a little over the
+        // whole card so the controls stay clear on bright covers, with a soft shade toward
         // the bottom for the text. Without a cover, a plain deep tone fills the card.
         val baseTone = blend(Ink, if (hasTrack) deepArgb else accentArgb, if (hasTrack) 0.34f else 0.12f)
-        val backdropKey = "s1:${snapshot.trackId}:$hasTrack:${if (art != null) 1 else 0}:${widthPx}x$heightPx:$baseTone"
+        val backdropKey = "s2:${snapshot.trackId}:$hasTrack:${if (art != null) 1 else 0}:${widthPx}x$heightPx:$baseTone"
         val backdrop = bitmaps.get(backdropKey)
             ?: backdropBitmap(widthPx, heightPx, CORNER_DP * density, art, baseTone).also { bitmaps.put(backdropKey, it) }
         views.setImageViewBitmap(R.id.widget_backdrop, backdrop)
@@ -462,11 +466,13 @@ object NowPlayingWidget {
     }
 
     /**
-     * The card itself: the artwork in full colour and full sharpness, centre-cropped to
-     * the card, with a soft shade that keeps the top and the middle clear and deepens
-     * toward the bottom under the title and glyphs, so white text reads on any cover.
-     * With no cover the [tone] fills the card. The corners are rounded here, so the
-     * launcher's crop always shows a clean edge.
+     * The card itself: the artwork in full sharpness, centre-cropped to the card, with a
+     * light dim over the whole picture (about a tenth of black) so the controls stay clear
+     * on bright covers, then a soft shade that keeps the middle open and deepens toward
+     * the bottom under the title and glyphs, so white text reads on any cover. The dim is
+     * kept light on purpose: the cover stays bright and colourful. With no cover the
+     * [tone] fills the card. The corners are rounded here, so the launcher's crop always
+     * shows a clean edge.
      */
     private fun backdropBitmap(widthPx: Int, heightPx: Int, cornerPx: Float, cover: Bitmap?, tone: Int): Bitmap {
         val out = Bitmap.createBitmap(widthPx, heightPx, Bitmap.Config.ARGB_8888)
@@ -476,6 +482,10 @@ object NowPlayingWidget {
         val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
         if (cover != null) {
             canvas.drawBitmap(cover, centerCropRect(cover, widthPx, heightPx), RectF(0f, 0f, widthPx.toFloat(), heightPx.toFloat()), paint)
+            // A light even veil over the whole cover: a little dim, never dull.
+            paint.shader = null
+            paint.color = ART_DIM
+            canvas.drawRect(0f, 0f, widthPx.toFloat(), heightPx.toFloat(), paint)
             paint.shader = LinearGradient(
                 0f, 0f, 0f, heightPx.toFloat(),
                 intArrayOf(0x45000000.toInt(), 0x14000000, 0x00000000, 0x33000000, 0x9E000000.toInt()),

@@ -6,7 +6,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Audio outputs, headset resume, Bluetooth auto-play, rhythm haptics and tile rules. */
+/** Audio outputs, headset resume, Bluetooth auto-play and tile rules. */
 class SystemLogicTest {
 
     private fun device(
@@ -268,16 +268,6 @@ class SystemLogicTest {
         assertFalse(shouldAutoPlayOnBluetoothConnect(BluetoothAutoPlay.Playlist, bluetoothConnected = true, playing = false, playWhenReady = false, hasQueue = true, hasPlaylist = false))
         assertFalse(shouldAutoPlayOnBluetoothConnect(BluetoothAutoPlay.Playlist, bluetoothConnected = false, playing = false, playWhenReady = false, hasQueue = false, hasPlaylist = true))
         assertFalse(shouldAutoPlayOnBluetoothConnect(BluetoothAutoPlay.Playlist, bluetoothConnected = true, playing = true, playWhenReady = true, hasQueue = false, hasPlaylist = true))
-    }
-
-    // --- Rhythm haptics ----------------------------------------------------------
-
-    @Test
-    fun rhythmHapticsNeedsAPhoneThatSupportsIt() {
-        assertEquals(RhythmHapticsState.Unsupported, rhythmHapticsState(enabled = true, available = false))
-        assertEquals(RhythmHapticsState.Unsupported, rhythmHapticsState(enabled = false, available = false))
-        assertEquals(RhythmHapticsState.Off, rhythmHapticsState(enabled = false, available = true))
-        assertEquals(RhythmHapticsState.On, rhythmHapticsState(enabled = true, available = true))
     }
 
     // --- Quick Settings tiles ----------------------------------------------------

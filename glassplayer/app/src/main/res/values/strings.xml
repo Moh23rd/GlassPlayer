@@ -64,7 +64,6 @@
     <string name="ui_0055">Hidden folders</string>
     <string name="ui_0056">Highlights, switches and the tab bar</string>
     <string name="ui_0057">Home</string>
-    <string name="ui_0058">Icons from Phosphor Icons (MIT licence).</string>
     <string name="ui_0059">It may have been deleted.</string>
     <string name="ui_0060">It may have been moved or removed from your library.</string>
     <string name="ui_0061">Jump over quiet parts</string>
@@ -278,9 +277,6 @@
     <string name="ui_0275">Move down</string>
     <string name="ui_0276">Open player</string>
     <string name="ui_0277">Close player</string>
-    <string name="ui_0278">Rhythm haptics</string>
-    <string name="ui_0279">Vibrate with the music</string>
-    <string name="ui_0280">Not supported on this phone</string>
     <string name="ui_0281">Playback position</string>
     <string name="ui_0282">Volume</string>
     <string name="ui_0283">Repeat one</string>
@@ -483,7 +479,6 @@
     <string name="ui_0434">A What\'s new sheet after each update shows what changed.</string>
     <string name="ui_0435">Smoother motion across the app, with fewer jumps and a calmer welcome tour.</string>
     <string name="ui_0436">Queue and lyrics now slide down to the Now Playing screen when you swipe down.</string>
-    <string name="ui_0437">Rhythm haptics: the phone vibrates with the beat when it supports it.</string>
     <string name="ui_0438">Backup and restore of settings, playlists, likes, lyrics and stats.</string>
     <string name="ui_0439">Per-pair crossfade rules and bar-aligned smart crossfade.</string>
     <string name="ui_0440">15 languages with an in-app picker and correct plural forms.</string>

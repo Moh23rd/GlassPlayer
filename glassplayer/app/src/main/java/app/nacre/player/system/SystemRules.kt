@@ -158,18 +158,6 @@ fun headsetResumeDecision(
         HeadsetResumeDecision(HeadsetResumeState(), false)
 }
 
-// --- Rhythm haptics ----------------------------------------------------------
-
-/** What the Rhythm haptics switch shows. */
-enum class RhythmHapticsState { Unsupported, Off, On }
-
-/** Rhythm haptics needs the phone's haptic generator; without it the switch is disabled. */
-fun rhythmHapticsState(enabled: Boolean, available: Boolean): RhythmHapticsState = when {
-    !available -> RhythmHapticsState.Unsupported
-    enabled -> RhythmHapticsState.On
-    else -> RhythmHapticsState.Off
-}
-
 // --- Quick Settings tiles ----------------------------------------------------
 
 /** The sleep timer length a tap on the Sleep timer tile starts. */

@@ -53,7 +53,6 @@
     <string name="ui_0055">Folder tersembunyi</string>
     <string name="ui_0056">Sorotan, sakelar, dan bilah tab</string>
     <string name="ui_0057">Rumah</string>
-    <string name="ui_0058">Ikon dari Ikon Fosfor (lisensi MIT).</string>
     <string name="ui_0059">Itu mungkin telah dihapus.</string>
     <string name="ui_0060">Itu mungkin telah dipindahkan atau dihapus dari perpustakaan Anda.</string>
     <string name="ui_0061">Melompati bagian yang sepi</string>
@@ -267,9 +266,6 @@
     <string name="ui_0275">Pindahkan ke bawah</string>
     <string name="ui_0276">Buka pemutar</string>
     <string name="ui_0277">Tutup pemutar</string>
-    <string name="ui_0278">Haptik irama</string>
-    <string name="ui_0279">Bergetar mengikuti musik</string>
-    <string name="ui_0280">Tidak didukung di ponsel ini</string>
     <string name="ui_0281">Posisi pemutaran</string>
     <string name="ui_0282">Volume</string>
     <string name="ui_0283">Ulangi satu lagu</string>
@@ -472,7 +468,6 @@
     <string name="ui_0434">Panel Yang baru muncul setelah setiap pembaruan dan menunjukkan apa yang berubah.</string>
     <string name="ui_0435">Gerakan lebih mulus di seluruh aplikasi, lebih sedikit lompatan, dan tur sambutan yang lebih tenang.</string>
     <string name="ui_0436">Antrian dan lirik kini meluncur turun ke layar Sedang diputar saat Anda menggeser ke bawah.</string>
-    <string name="ui_0437">Haptik irama: ponsel bergetar mengikuti ketukan bila didukung.</string>
     <string name="ui_0438">Cadangkan dan pulihkan pengaturan, daftar putar, suka, lirik, dan statistik.</string>
     <string name="ui_0439">Aturan memudar silang untuk setiap pasang lagu dan pudar pintar yang selaras dengan birama.</string>
     <string name="ui_0440">15 bahasa dengan pemilih di dalam aplikasi dan bentuk jamak yang benar.</string>

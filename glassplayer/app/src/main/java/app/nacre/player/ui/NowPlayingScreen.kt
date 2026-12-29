@@ -226,9 +226,11 @@ fun AnimatedVisibilityScope.NowPlayingOverlay(controller: CodaController) {
     // The page drawn over the player (lyrics or queue); null while the player is alone. In
     // landscape the page sits in the right pane of the player instead, so this stays null.
     var topPage by remember { mutableStateOf<NowPlayingMode?>(null) }
-    // True while the lyrics or queue list sits at its top, so a downward drag there
-    // pulls the page instead of scrolling.
-    var contentTop by remember { mutableStateOf(true) }
+    // The lyrics or queue page on top hands over a live check of how many pixels its list
+    // can still scroll up (0 while it sits at its top). The swipe-down gesture asks it
+    // directly, so a downward drag that reaches the top pulls the page in the same frame,
+    // without waiting for a recomposition.
+    var topLeft by remember { mutableStateOf<() -> Float>({ 0f }) }
     var pageHeight by remember { mutableIntStateOf(0) }
     var rootSize by remember { mutableStateOf(IntSize.Zero) }
     val density = LocalDensity.current
@@ -257,7 +259,6 @@ fun AnimatedVisibilityScope.NowPlayingOverlay(controller: CodaController) {
     val openPage: (NowPlayingMode) -> Unit = { target ->
         if (target != NowPlayingMode.Player && mode == NowPlayingMode.Player) {
             mode = target
-            contentTop = true
             if (!wide) {
                 topPage = target
                 pagePull.stop()
@@ -298,7 +299,6 @@ fun AnimatedVisibilityScope.NowPlayingOverlay(controller: CodaController) {
             pagePull.stop()
             pagePull.jumpTo(0f)
             topPage = mode
-            contentTop = true
         }
     }
     // Swipe down closes Now Playing from the player page, or slides a page on top
@@ -395,6 +395,10 @@ fun AnimatedVisibilityScope.NowPlayingOverlay(controller: CodaController) {
                     awaitEachGesture {
                         val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
                         var pulling = false
+                        // True from the event that crosses the touch slop on: the drag is then
+                        // a downward drag, and it belongs to the page once the list on top
+                        // rests at its top.
+                        var dragStarted = false
                         var lastY = down.position.y
                         var total = 0f
                         var released = true
@@ -416,19 +420,33 @@ fun AnimatedVisibilityScope.NowPlayingOverlay(controller: CodaController) {
                                     break
                                 }
                                 val moved = change.position.y - down.position.y
-                                if (abs(moved) > viewConfiguration.touchSlop) {
-                                    if (moved > 0f && contentTop) {
-                                        pulling = true
-                                        total = moved
-                                        lastY = change.position.y
-                                        tracker.resetTracking()
-                                        tracker.addPosition(change.uptimeMillis, change.position)
-                                        dragBy(moved)
-                                        change.consume()
-                                    } else {
+                                if (dragStarted || abs(moved) > viewConfiguration.touchSlop) {
+                                    if (!dragStarted && moved < 0f) {
+                                        // An upward drag scrolls the list; the page stays put.
                                         released = false
                                         break
                                     }
+                                    // A downward drag. The list on top can still scroll up by
+                                    // [topLeft]; the travel past its top pulls the page down,
+                                    // so one drag that began on a scrolled list scrolls the
+                                    // lyrics or queue back to the top and then pulls the page
+                                    // away, with no second swipe.
+                                    val travel = if (dragStarted) dy else moved
+                                    dragStarted = true
+                                    val past = travel - topLeft()
+                                    if (past > 0f) {
+                                        pulling = true
+                                        total = past
+                                        lastY = change.position.y
+                                        tracker.resetTracking()
+                                        tracker.addPosition(change.uptimeMillis, change.position)
+                                        dragBy(past)
+                                        change.consume()
+                                    } else {
+                                        lastY = change.position.y
+                                    }
+                                } else {
+                                    lastY = change.position.y
                                 }
                                 continue
                             }
@@ -511,13 +529,13 @@ fun AnimatedVisibilityScope.NowPlayingOverlay(controller: CodaController) {
                             track = track,
                             coverArt = coverArt,
                             onBack = closePage,
-                            onAtTop = { contentTop = it },
+                            onDistanceToTop = { topLeft = it },
                         )
                     } else {
                         QueueBody(
                             controller = controller,
                             onClose = closePage,
-                            onAtTop = { contentTop = it },
+                            onDistanceToTop = { topLeft = it },
                         )
                     }
                 }
@@ -1049,13 +1067,11 @@ private fun PlayerWide(
                                 track = track,
                                 coverArt = null,
                                 onBack = onClosePage,
-                                onAtTop = {},
                                 inline = true,
                             )
                             NowPlayingMode.Queue -> QueueBody(
                                 controller = controller,
                                 onClose = onClosePage,
-                                onAtTop = {},
                                 inline = true,
                             )
                         }
@@ -1272,30 +1288,32 @@ private fun ProgressSection(player: PlayerController, track: Track, quality: Str
                 scrub = null
             },
         )
-        Row(
+        // The time labels sit at the two ends of the row and the badge sits on the
+        // middle of the row on its own: the changing width of the digits never moves it.
+        Box(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 2.dp).heightIn(min = if (showBadge) 26.dp else 0.dp),
-            verticalAlignment = Alignment.CenterVertically,
         ) {
             CodaText(
                 formatTime(scrub?.let { (it * duration).toLong() } ?: position),
                 style = CodaType.Secondary,
                 color = Color.White.copy(alpha = 0.8f),
+                modifier = Modifier.align(Alignment.CenterStart),
             )
-            Spacer(Modifier.weight(1f))
             if (showBadge) {
                 Box(
                     modifier = Modifier
+                        .align(Alignment.Center)
                         .clip(RoundedCornerShape(50))
                         .tap(onClick = onQualityTap, onClickLabel = "Audio quality details", pressedScale = 0.94f),
                 ) {
                     OutlinedBadge(quality)
                 }
-                Spacer(Modifier.weight(1f))
             }
             CodaText(
                 "-" + formatTime((duration - position).coerceAtLeast(0L)),
                 style = CodaType.Secondary,
                 color = Color.White.copy(alpha = 0.8f),
+                modifier = Modifier.align(Alignment.CenterEnd),
             )
         }
     }
@@ -1452,7 +1470,14 @@ private fun VolumeRow() {
 
 /** Lyrics page: small header with the song facts, then the big scrolling lines. */
 @Composable
-private fun LyricsBody(controller: CodaController, track: Track, coverArt: ImageBitmap?, onBack: () -> Unit, onAtTop: (Boolean) -> Unit, inline: Boolean = false) {
+private fun LyricsBody(
+    controller: CodaController,
+    track: Track,
+    coverArt: ImageBitmap?,
+    onBack: () -> Unit,
+    onDistanceToTop: (() -> Float) -> Unit = {},
+    inline: Boolean = false,
+) {
     val player = controller.player
     val liked = track.id in controller.liked
     var lyrics by remember(track.id) { mutableStateOf<Lyrics?>(null) }
@@ -1475,11 +1500,19 @@ private fun LyricsBody(controller: CodaController, track: Track, coverArt: Image
     val current = lyrics
     val syncedState = rememberLazyListState()
     val plainScroll = rememberScrollState()
-    val syncedTop = remember(syncedState) { derivedStateOf { !syncedState.canScrollBackward } }
-    val plainTop = remember(plainScroll) { derivedStateOf { plainScroll.value == 0 } }
     val synced = current?.synced == true
-    val atTop by remember(synced, syncedTop, plainTop) { derivedStateOf { if (synced) syncedTop.value else plainTop.value } }
-    LaunchedEffect(atTop) { onAtTop(atTop) }
+    // How far the shown list can still scroll up, in pixels: 0 rests at the top. The swipe
+    // gesture reads this live, so the pull starts the moment the list reaches the top.
+    val distanceToTop: () -> Float = remember(synced, syncedState, plainScroll) {
+        {
+            if (synced) {
+                if (syncedState.firstVisibleItemIndex == 0) syncedState.firstVisibleItemScrollOffset.toFloat() else Float.MAX_VALUE
+            } else {
+                plainScroll.value.toFloat()
+            }
+        }
+    }
+    SideEffect { onDistanceToTop(distanceToTop) }
     // The lines fade up when they arrive instead of popping in.
     val reveal = remember(track.id) { Animatable(0f) }
     LaunchedEffect(track.id, current) {
@@ -1563,20 +1596,14 @@ private fun LyricsBody(controller: CodaController, track: Track, coverArt: Image
             )
             if (inline) {
                 // Landscape side pane: a small header with the page name and a close button
-                // that gives the place back to the player controls.
-                // Taller than the row with a soft fade below it, so the header never reads
-                // as a bar laid over the backdrop; only the title and the button take the top.
+                // that gives the place back to the player controls. It has no backdrop of
+                // its own: the title and the button float on the page, and the lines blur
+                // softly as they pass under them, so the top of the pane always keeps the
+                // colour of the page.
                 Row(
                     Modifier
                         .align(Alignment.TopCenter)
                         .fillMaxWidth()
-                        .background(
-                            Brush.verticalGradient(
-                                0f to Color.Black.copy(alpha = 0.72f),
-                                0.45f to Color.Black.copy(alpha = 0.40f),
-                                1f to Color.Transparent,
-                            ),
-                        )
                         .padding(start = 6.dp, end = 0.dp, top = 2.dp, bottom = 18.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -1680,12 +1707,18 @@ private fun SyncedLyrics(
     // Only the active line index is state here, so the page redraws when the line changes, not on every tick.
     val activeState = remember(lines, player) { derivedStateOf { LyricsParser.activeLineIndex(lines, player.positionMs) } }
     val active = activeState.value
+    // The list follows the line being sung, but only until the listener scrolls the lyrics
+    // by hand: then it stays where they put them, so the lines are never pulled back to
+    // the line being sung while they read, and a downward pull toward the close gesture
+    // always scrolls back to the top and then slides the page away. Following starts
+    // again when they tap a line, and when the page is opened again.
+    var following by remember(lines) { mutableStateOf(true) }
     // The first time the lines are placed, the list is put straight at the line being sung
     // while the page is still fading in, so it never scrolls into view. Later line changes
     // glide.
     var firstPlace by remember(lines) { mutableStateOf(true) }
-    LaunchedEffect(active) {
-        if (active != null && lines.isNotEmpty()) {
+    LaunchedEffect(active, following) {
+        if (active != null && lines.isNotEmpty() && following) {
             // Keep the line being sung in the upper part of the page, with the next lines in view below it.
             val target = (active - if (compact) 1 else 2).coerceIn(0, lines.size - 1)
             if (firstPlace) {
@@ -1696,15 +1729,45 @@ private fun SyncedLyrics(
             }
         }
     }
+    // Watches for a drag by hand without taking the drag from the list. A drag that moves
+    // the list stops the follow; a pull on the page itself (the list stays at the top)
+    // leaves it on.
+    val dragWatch = Modifier.pointerInput(lines) {
+        awaitEachGesture {
+            val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+            var vertical = 0f
+            var lastY = down.position.y
+            var dragging = false
+            while (true) {
+                val event = awaitPointerEvent(PointerEventPass.Initial)
+                val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                val pressed = change.pressed
+                if (pressed) vertical += change.position.y - lastY
+                lastY = change.position.y
+                if (!dragging && abs(vertical) > viewConfiguration.touchSlop) dragging = true
+                if (dragging && state.isScrollInProgress) following = false
+                if (!pressed) break
+            }
+        }
+    }
     LazyColumn(
         state = state,
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier.fillMaxSize().then(dragWatch),
         contentPadding = PaddingValues(top = topPad + if (compact) 18.dp else 40.dp, bottom = bottomPad, start = sidePad, end = sidePad),
         verticalArrangement = Arrangement.spacedBy(if (compact) 12.dp else 16.dp),
     ) {
         itemsIndexed(lines) { index, line ->
             val distance = if (active == null) 99 else abs(index - active)
-            SyncedLyricLine(line = line, active = index == active, distance = distance, onSeek = onSeek)
+            SyncedLyricLine(
+                line = line,
+                active = index == active,
+                distance = distance,
+                // Tapping a line seeks to it and lets the list follow the song again.
+                onSeek = { time ->
+                    following = true
+                    onSeek(time)
+                },
+            )
         }
     }
 }
@@ -1768,14 +1831,18 @@ private fun PlainLyrics(lines: List<LyricLine>, scroll: ScrollState, topPad: Dp,
 
 /** Queue page: the playing song and everything after it, on the same blurred backdrop. */
 @Composable
-private fun QueueBody(controller: CodaController, onClose: () -> Unit, onAtTop: (Boolean) -> Unit, inline: Boolean = false) {
+private fun QueueBody(
+    controller: CodaController,
+    onClose: () -> Unit,
+    onDistanceToTop: (() -> Float) -> Unit = {},
+    inline: Boolean = false,
+) {
     val player = controller.player
     val queue = player.queue
     val nav = navigationBarHeight()
     val state = rememberLazyListState()
     val view = LocalView.current
     val density = LocalDensity.current
-    val atTop by remember(state) { derivedStateOf { !state.canScrollBackward } }
     // The rows as shown. A drag moves them here at once, so the list follows the finger
     // without waiting for the player; the player's queue takes the new order on drop.
     val entries = remember(queue.items, queue.currentIndex) {
@@ -1798,7 +1865,17 @@ private fun QueueBody(controller: CodaController, onClose: () -> Unit, onAtTop: 
     // The hold is told to the page at once on the touch down, before the move that starts
     // the drag, so the pull gesture never takes the drag over.
     var handleHeld by remember { mutableStateOf(false) }
-    LaunchedEffect(atTop, handleHeld) { if (!handleHeld) onAtTop(atTop) }
+    // How far the queue can still scroll up, in pixels: 0 rests at the top. While a row
+    // handle is held the drag belongs to the row, so the page never pulls. The swipe
+    // gesture reads this live, so the pull starts the moment the list reaches the top.
+    val distanceToTop: () -> Float = remember(state) {
+        {
+            if (handleHeld) Float.MAX_VALUE
+            else if (state.firstVisibleItemIndex == 0) state.firstVisibleItemScrollOffset.toFloat()
+            else Float.MAX_VALUE
+        }
+    }
+    SideEffect { onDistanceToTop(distanceToTop) }
     val dragging = reorder.draggingKey != null
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val compact = maxHeight < 480.dp
@@ -1813,7 +1890,6 @@ private fun QueueBody(controller: CodaController, onClose: () -> Unit, onAtTop: 
         Box(
             Modifier.fillMaxSize().reorderHandleDrag(reorder, view) { heldNow ->
                 handleHeld = heldNow
-                onAtTop(if (heldNow) false else !state.canScrollBackward)
             },
         ) {
             val bottomFade = if (inline) 26.dp else 44.dp + navInset
@@ -1875,20 +1951,14 @@ private fun QueueBody(controller: CodaController, onClose: () -> Unit, onAtTop: 
             )
             if (inline) {
                 // Landscape side pane: a small header with the page name and a close button
-                // that gives the place back to the player controls.
-                // Taller than the row with a soft fade below it, so the header never reads
-                // as a bar laid over the backdrop; only the title and the button take the top.
+                // that gives the place back to the player controls. It has no backdrop of
+                // its own: the title and the button float on the page, and the rows blur
+                // softly as they pass under them, so the top of the pane always keeps the
+                // colour of the page.
                 Row(
                     Modifier
                         .align(Alignment.TopCenter)
                         .fillMaxWidth()
-                        .background(
-                            Brush.verticalGradient(
-                                0f to Color.Black.copy(alpha = 0.72f),
-                                0.45f to Color.Black.copy(alpha = 0.40f),
-                                1f to Color.Transparent,
-                            ),
-                        )
                         .padding(start = 8.dp, end = 0.dp, top = 2.dp, bottom = 18.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {

@@ -53,7 +53,6 @@
     <string name="ui_0055">Gizli klasörler</string>
     <string name="ui_0056">Vurgular, anahtarlar ve sekme çubuğu</string>
     <string name="ui_0057">Ana sayfa</string>
-    <string name="ui_0058">Fosfor Simgelerinden Simgeler (MIT lisansı).</string>
     <string name="ui_0059">Silinmiş olabilir.</string>
     <string name="ui_0060">Kitaplığınızdan taşınmış veya kaldırılmış olabilir.</string>
     <string name="ui_0061">Sessiz kısımların üzerinden atlayın</string>
@@ -267,9 +266,6 @@
     <string name="ui_0275">Aşağı taşı</string>
     <string name="ui_0276">Oynatıcıyı aç</string>
     <string name="ui_0277">Oynatıcıyı kapat</string>
-    <string name="ui_0278">Ritim titreşimi</string>
-    <string name="ui_0279">Müzikle titreşim</string>
-    <string name="ui_0280">Bu telefonda desteklenmiyor</string>
     <string name="ui_0281">Çalma konumu</string>
     <string name="ui_0282">Ses düzeyi</string>
     <string name="ui_0283">Bir parçayı tekrarla</string>
@@ -472,7 +468,6 @@
     <string name="ui_0434">Her güncellemeden sonra bir \'Yenilikler\' paneli nelerin değiştiğini gösterir.</string>
     <string name="ui_0435">Uygulama genelinde daha akıcı hareket, daha az sıçrama ve daha sakin bir karşılama turu.</string>
     <string name="ui_0436">Sıra ve şarkı sözleri artık aşağı kaydırdığınızda \'Şimdi çalıyor\' ekranına doğru iniyor.</string>
-    <string name="ui_0437">Ritim titreşimi: telefon destekliyorsa ritimle birlikte titrer.</string>
     <string name="ui_0438">Ayarlar, çalma listeleri, beğeniler, şarkı sözleri ve istatistikler için yedekleme ve geri yükleme.</string>
     <string name="ui_0439">Her şarkı çifti için çapraz geçiş kuralları ve ölçülere hizalı akıllı çapraz geçiş.</string>
     <string name="ui_0440">Uygulama içi seçiciyle 15 dil ve doğru çoğul biçimleri.</string>

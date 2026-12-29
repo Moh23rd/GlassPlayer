@@ -53,7 +53,6 @@
     <string name="ui_0055">Skjulte mapper</string>
     <string name="ui_0056">Høydepunkter, brytere og fanelinjen</string>
     <string name="ui_0057">Hjem</string>
-    <string name="ui_0058">Ikoner fra Phosphor Icons (MIT-lisens).</string>
     <string name="ui_0059">Det kan ha blitt slettet.</string>
     <string name="ui_0060">Det kan ha blitt flyttet eller fjernet fra biblioteket ditt.</string>
     <string name="ui_0061">Hopp over stille partier</string>
@@ -267,9 +266,6 @@
     <string name="ui_0275">Flytt ned</string>
     <string name="ui_0276">Åpne spilleren</string>
     <string name="ui_0277">Lukk spilleren</string>
-    <string name="ui_0278">Rytmehaptikk</string>
-    <string name="ui_0279">Vibrer med musikken</string>
-    <string name="ui_0280">Støttes ikke på denne telefonen</string>
     <string name="ui_0281">Avspillingsposisjon</string>
     <string name="ui_0282">Volum</string>
     <string name="ui_0283">Gjenta én</string>
@@ -472,7 +468,6 @@
     <string name="ui_0434">Et Hva er nytt-panel etter hver oppdatering viser hva som er endret.</string>
     <string name="ui_0435">Mykere bevegelse i hele appen, med færre hopp og en roligere velkomsttur.</string>
     <string name="ui_0436">Kø og tekster glir nå ned til Spiller nå-skjermen når du sveiper ned.</string>
-    <string name="ui_0437">Rytmehaptikk: telefonen vibrerer til takten når den støtter det.</string>
     <string name="ui_0438">Sikkerhetskopi og gjenoppretting av innstillinger, spillelister, liker, tekster og statistikk.</string>
     <string name="ui_0439">Crossfade-regler for hvert sangpar og smart crossfade justert etter takter.</string>
     <string name="ui_0440">15 språk med en velger i appen og riktige flertallsformer.</string>

@@ -97,7 +97,6 @@ object AppSettings {
     private const val KEY_EQUALIZER_BANDS = "equalizer_bands"
     private const val KEY_KEEP_SCREEN_AWAKE = "keep_screen_awake"
     private const val KEY_HAPTIC_FEEDBACK = "haptic_feedback"
-    private const val KEY_RHYTHM_HAPTICS = "rhythm_haptics"
     private const val KEY_HEADSET_RESUME = "headset_resume"
     private const val KEY_BLUETOOTH_AUTOPLAY = "bluetooth_autoplay"
     private const val KEY_LAST_QUEUE = "last_queue"
@@ -574,14 +573,6 @@ object AppSettings {
     fun setAudioBadge(context: Context, enabled: Boolean) {
         audioBadgeState = enabled
         prefs(context).edit().putBoolean(KEY_AUDIO_BADGE, enabled).apply()
-    }
-
-    /** Whether rhythm haptics follows the music through the phone's haptic motor. */
-    fun rhythmHaptics(context: Context): Boolean =
-        prefs(context).getBoolean(KEY_RHYTHM_HAPTICS, false)
-
-    fun setRhythmHaptics(context: Context, enabled: Boolean) {
-        prefs(context).edit().putBoolean(KEY_RHYTHM_HAPTICS, enabled).apply()
     }
 
     /** Whether playback resumes when a headset connects again after a headset pause (on by default). */

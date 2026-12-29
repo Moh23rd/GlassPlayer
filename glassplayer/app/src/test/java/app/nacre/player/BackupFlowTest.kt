@@ -583,9 +583,10 @@ class BackupFlowTest {
     }
 
     @Test
-    fun rhythmHapticsStringsAndVersionTemplateAreTranslatedInEveryLocale() {
+    fun playerLabelsAndVersionTemplateAreTranslatedInEveryLocale() {
         val defaultStrings = stringsByKey(File(resDir(), "values/strings.xml"))
-        val ids = listOf("ui_0278", "ui_0279", "ui_0280", "ui_0281", "ui_0283")
+        // The Rhythm haptics texts (ui_0278, ui_0279, ui_0280, ui_0437) were removed with the feature.
+        val ids = listOf("ui_0281", "ui_0283")
         // "Volume" is spelled the same as English in some languages.
         val sharedWordIds = listOf("ui_0282")
         (ids + sharedWordIds).forEach { id -> assertTrue("$id missing in default strings", !defaultStrings[id].isNullOrBlank()) }

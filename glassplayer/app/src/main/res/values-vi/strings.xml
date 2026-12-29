@@ -53,7 +53,6 @@
     <string name="ui_0055">Thư mục ẩn</string>
     <string name="ui_0056">Điểm nổi bật, công tắc và thanh tab</string>
     <string name="ui_0057">Trang chủ</string>
-    <string name="ui_0058">Các biểu tượng từ Phosphor Icons (giấy phép MIT).</string>
     <string name="ui_0059">Nó có thể đã bị xóa.</string>
     <string name="ui_0060">Nó có thể đã được di chuyển hoặc xóa khỏi thư viện của bạn.</string>
     <string name="ui_0061">Nhảy qua những phần yên tĩnh</string>
@@ -267,9 +266,6 @@
     <string name="ui_0275">Di chuyển xuống</string>
     <string name="ui_0276">Mở trình phát</string>
     <string name="ui_0277">Đóng trình phát</string>
-    <string name="ui_0278">Phản hồi rung theo nhịp</string>
-    <string name="ui_0279">Rung theo nhạc</string>
-    <string name="ui_0280">Không được hỗ trợ trên điện thoại này</string>
     <string name="ui_0281">Vị trí phát</string>
     <string name="ui_0282">Âm lượng</string>
     <string name="ui_0283">Lặp lại một bài</string>
@@ -472,7 +468,6 @@
     <string name="ui_0434">Bảng \'Có gì mới\' sau mỗi lần cập nhật cho biết những gì đã thay đổi.</string>
     <string name="ui_0435">Chuyển động mượt hơn trong toàn ứng dụng, ít giật hơn và chuyến tham quan chào mừng nhẹ nhàng hơn.</string>
     <string name="ui_0436">Hàng đợi và lời bài hát giờ trượt xuống màn hình Đang phát khi bạn vuốt xuống.</string>
-    <string name="ui_0437">Phản hồi rung theo nhịp: điện thoại rung theo nhịp khi máy hỗ trợ.</string>
     <string name="ui_0438">Sao lưu và khôi phục cài đặt, danh sách phát, lượt thích, lời bài hát và thống kê.</string>
     <string name="ui_0439">Quy tắc chuyển mượt cho từng cặp bài hát và chuyển mượt thông minh khớp với nhịp.</string>
     <string name="ui_0440">15 ngôn ngữ với trình chọn trong ứng dụng và dạng số nhiều chính xác.</string>

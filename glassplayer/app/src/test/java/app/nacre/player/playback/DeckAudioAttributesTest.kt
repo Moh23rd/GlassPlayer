@@ -2,16 +2,16 @@ package app.nacre.player.playback
 
 import androidx.media3.common.C
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** The decks keep haptic channels open so Rhythm haptics can reach the haptic motor. */
+/** The decks play music as media; the haptic channels stay at their default (muted). */
 class DeckAudioAttributesTest {
 
     @Test
-    fun deckAudioAttributesKeepHapticChannelsOpenForRhythmHaptics() {
+    fun deckAudioAttributesPlayMusicAsMedia() {
         val attributes = deckAudioAttributes()
-        assertFalse(attributes.hapticChannelsMuted)
+        assertTrue(attributes.hapticChannelsMuted)
         assertEquals(C.USAGE_MEDIA, attributes.usage)
         assertEquals(C.AUDIO_CONTENT_TYPE_MUSIC, attributes.contentType)
     }

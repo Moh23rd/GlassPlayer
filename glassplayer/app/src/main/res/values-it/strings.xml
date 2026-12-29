@@ -53,7 +53,6 @@
     <string name="ui_0055">Cartelle nascoste</string>
     <string name="ui_0056">Evidenziazioni, interruttori e la barra delle schede</string>
     <string name="ui_0057">Home</string>
-    <string name="ui_0058">Icone da Phosphor Icons (licenza MIT).</string>
     <string name="ui_0059">Potrebbe essere stato cancellato.</string>
     <string name="ui_0060">Potrebbe essere stato spostato o rimosso dalla tua libreria.</string>
     <string name="ui_0061">Salta sulle parti tranquille</string>
@@ -267,9 +266,6 @@
     <string name="ui_0275">Sposta giù</string>
     <string name="ui_0276">Apri il lettore</string>
     <string name="ui_0277">Chiudi lettore</string>
-    <string name="ui_0278">Aptica ritmica</string>
-    <string name="ui_0279">Vibra con la musica</string>
-    <string name="ui_0280">Non supportato su questo telefono</string>
     <string name="ui_0281">Posizione di riproduzione</string>
     <string name="ui_0282">Volume</string>
     <string name="ui_0283">Ripeti un brano</string>
@@ -472,7 +468,6 @@
     <string name="ui_0434">Un pannello Novità dopo ogni aggiornamento mostra cosa è cambiato.</string>
     <string name="ui_0435">Movimento più fluido in tutta l\'app, meno salti e un tour di benvenuto più calmo.</string>
     <string name="ui_0436">Coda e testi ora scorrono verso il basso fino alla schermata In riproduzione quando scorri verso il basso.</string>
-    <string name="ui_0437">Aptica ritmica: il telefono vibra a tempo quando lo supporta.</string>
     <string name="ui_0438">Copia di sicurezza e ripristino di impostazioni, playlist, like, testi e statistiche.</string>
     <string name="ui_0439">Regole di dissolvenza incrociata per ogni coppia di brani e dissolvenza intelligente allineata alle battute.</string>
     <string name="ui_0440">15 lingue con selettore nell\'app e forme plurali corrette.</string>

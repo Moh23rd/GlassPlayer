@@ -55,9 +55,6 @@ import app.nacre.player.playback.PlaybackToolsSession
 import app.nacre.player.settings.AppSettings
 import app.nacre.player.settings.ProfileStore
 import app.nacre.player.stats.StatsStore
-import app.nacre.player.system.RhythmHapticsSession
-import app.nacre.player.system.RhythmHapticsState
-import app.nacre.player.system.rhythmHapticsState
 import app.nacre.player.ui.theme.CodaTheme
 import app.nacre.player.ui.theme.CodaThemeMode
 import app.nacre.player.ui.theme.CodaType
@@ -79,9 +76,6 @@ fun SettingsScreen(controller: CodaController) {
     val skipSilence = tools.skipSilence
     val queueHistory = player.historyEnabled
     val listeningStats = StatsStore.enabled
-    // Published by the playback service: whether this phone has a haptic generator, and the saved choice.
-    val haptics by RhythmHapticsSession.state.collectAsState()
-    val hapticsState = rhythmHapticsState(enabled = haptics.enabled, available = haptics.available)
     // The lower blocks are long, so they stay folded until asked for.
     var aboutOpen by remember { mutableStateOf(false) }
     var changelogOpen by remember { mutableStateOf(false) }
@@ -141,13 +135,6 @@ fun SettingsScreen(controller: CodaController) {
                             checked = hapticFeedback,
                             detail = "Soft ticks on taps and gestures",
                         ) { AppSettings.setHapticFeedback(context, it) }
-                        SettingsDivider()
-                        SettingsToggle(
-                            label = "Rhythm haptics",
-                            checked = hapticsState == RhythmHapticsState.On,
-                            detail = if (hapticsState == RhythmHapticsState.Unsupported) "Not supported on this phone" else "Vibrate with the music",
-                            enabled = hapticsState != RhythmHapticsState.Unsupported,
-                        ) { value -> player.setRhythmHaptics(value) }
                         SettingsDivider()
                         SettingsRow("Playback tools", onClick = { controller.sheet = CodaSheetState.PlaybackTools })
                         SettingsDivider()
@@ -213,15 +200,9 @@ fun SettingsScreen(controller: CodaController) {
                             APP_LICENCES.forEach { licence ->
                                 Row(Modifier.fillMaxWidth().padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                                     CodaText(licence.name, style = CodaType.TrackTitle, modifier = Modifier.weight(1f))
-                                    CodaText(licence.licence.name, style = CodaType.Caption, color = colors.textSecondary)
+                                    CodaText(licence.licence.label, style = CodaType.Caption, color = colors.textSecondary)
                                 }
                             }
-                            CodaText(
-                                "Icons from Phosphor Icons (MIT licence).",
-                                style = CodaType.Caption,
-                                color = colors.textSecondary,
-                                modifier = Modifier.padding(top = 6.dp),
-                            )
                         }
                     }
                     Box(Modifier.height(28.dp))

@@ -76,7 +76,7 @@ import kotlinx.coroutines.launch
  *
  * The system integration ([SystemIntegrationController]) lives here too: the
  * audio output picker's preferred output, headset resume, Bluetooth
- * auto-play, rhythm haptics and the Quick Settings tile actions.
+ * auto-play and the Quick Settings tile actions.
  * [LastQueueKeeper] saves the queue, current song, position and playback
  * modes, so the system media resume card and the headset Play button can
  * bring the last queue back through Media3 playback resumption
@@ -145,15 +145,12 @@ class PlaybackService : MediaSessionService() {
         crossfadePlayer.isLogicallyPaused = { !fadePlayer.playWhenReady }
         // A skip that starts playback goes through the play/pause fade too.
         crossfadePlayer.startPlaybackAction = { fadePlayer.play() }
-        // Outputs, headset resume, Bluetooth auto-play, rhythm haptics and the
-        // Quick Settings tile actions.
+        // Outputs, headset resume, Bluetooth auto-play and the Quick Settings tile actions.
         val system = SystemIntegrationController(
             context = this,
             player = fadePlayer,
             engine = crossfadePlayer,
             scope = serviceScope,
-            sessionIdA = crossfadePlayer.deckAAudioSessionId,
-            sessionIdB = crossfadePlayer.deckBAudioSessionId,
             equalizer = eq,
         )
         systemIntegration = system

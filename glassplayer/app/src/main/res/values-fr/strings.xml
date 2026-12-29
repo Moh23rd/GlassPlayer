@@ -53,7 +53,6 @@
     <string name="ui_0055">Dossiers cachés</string>
     <string name="ui_0056">Faits saillants, commutateurs et barre d\'onglets</string>
     <string name="ui_0057">Accueil</string>
-    <string name="ui_0058">Icônes de Phosphor Icons (licence MIT).</string>
     <string name="ui_0059">Il a peut-être été supprimé.</string>
     <string name="ui_0060">Il a peut-être été déplacé ou supprimé de votre bibliothèque.</string>
     <string name="ui_0061">Sauter par-dessus les zones calmes</string>
@@ -267,9 +266,6 @@
     <string name="ui_0275">Descendre</string>
     <string name="ui_0276">Ouvrir le lecteur</string>
     <string name="ui_0277">Fermer le lecteur</string>
-    <string name="ui_0278">Haptique rythmique</string>
-    <string name="ui_0279">Vibrer avec la musique</string>
-    <string name="ui_0280">Non pris en charge sur ce téléphone</string>
     <string name="ui_0281">Position de lecture</string>
     <string name="ui_0282">Volume</string>
     <string name="ui_0283">Répéter un titre</string>
@@ -472,7 +468,6 @@
     <string name="ui_0434">Un panneau Nouveautés après chaque mise à jour montre ce qui a changé.</string>
     <string name="ui_0435">Des animations plus fluides dans toute l\'app, moins de sauts et une visite de bienvenue plus calme.</string>
     <string name="ui_0436">La file d\'attente et les paroles glissent maintenant vers l\'écran Lecture en cours quand vous balayez vers le bas.</string>
-    <string name="ui_0437">Haptique rythmique : le téléphone vibre en rythme quand il le permet.</string>
     <string name="ui_0438">Sauvegarde et restauration des réglages, playlists, likes, paroles et statistiques.</string>
     <string name="ui_0439">Des règles de fondu enchaîné pour chaque paire de morceaux et un fondu intelligent calé sur les mesures.</string>
     <string name="ui_0440">15 langues avec un sélecteur dans l\'app et des pluriels corrects.</string>

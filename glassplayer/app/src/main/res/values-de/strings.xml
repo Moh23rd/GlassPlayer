@@ -53,7 +53,6 @@
     <string name="ui_0055">Versteckte Ordner</string>
     <string name="ui_0056">Hervorhebungen, Schalter und die Tab-Leiste</string>
     <string name="ui_0057">Zuhause</string>
-    <string name="ui_0058">Icons von Phosphor Icons (MIT-Lizenz).</string>
     <string name="ui_0059">Möglicherweise wurde es gelöscht.</string>
     <string name="ui_0060">Vielleicht wurde es aus deiner Bibliothek verschoben oder entfernt.</string>
     <string name="ui_0061">Stille Stellen überspringen</string>
@@ -267,9 +266,6 @@
     <string name="ui_0275">Nach unten verschieben</string>
     <string name="ui_0276">Player öffnen</string>
     <string name="ui_0277">Player schließen</string>
-    <string name="ui_0278">Rhythmus-Haptik</string>
-    <string name="ui_0279">Mit der Musik vibrieren</string>
-    <string name="ui_0280">Auf diesem Telefon nicht verfügbar</string>
     <string name="ui_0281">Wiedergabeposition</string>
     <string name="ui_0282">Lautstärke</string>
     <string name="ui_0283">Einen Titel wiederholen</string>
@@ -472,7 +468,6 @@
     <string name="ui_0434">Ein „Was ist neu“-Fenster nach jedem Update zeigt, was sich geändert hat.</string>
     <string name="ui_0435">Ruckelfreiere Bewegung in der ganzen App, weniger Sprünge und eine ruhigere Begrüßungstour.</string>
     <string name="ui_0436">Warteschlange und Liedtexte gleiten jetzt beim Herunterwischen zum Bildschirm der aktuellen Wiedergabe.</string>
-    <string name="ui_0437">Rhythmus-Haptik: Das Handy vibriert im Takt, wenn es das unterstützt.</string>
     <string name="ui_0438">Sichern und Wiederherstellen von Einstellungen, Playlists, Likes, Liedtexten und Statistiken.</string>
     <string name="ui_0439">Überblend-Regeln für jedes Songpaar und intelligentes Überblenden, das an Takten ausgerichtet ist.</string>
     <string name="ui_0440">15 Sprachen mit einer Auswahl in der App und korrekten Pluralformen.</string>

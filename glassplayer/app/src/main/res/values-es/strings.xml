@@ -53,7 +53,6 @@
     <string name="ui_0055">Carpetas ocultas</string>
     <string name="ui_0056">Destacados, interruptores y la barra de pestañas</string>
     <string name="ui_0057">Inicio</string>
-    <string name="ui_0058">Iconos de Phosphor Icons (licencia MIT).</string>
     <string name="ui_0059">Es posible que haya sido eliminado.</string>
     <string name="ui_0060">Es posible que se haya movido o eliminado de su biblioteca.</string>
     <string name="ui_0061">Salta sobre partes tranquilas</string>
@@ -267,9 +266,6 @@
     <string name="ui_0275">Mover hacia abajo</string>
     <string name="ui_0276">Abrir el reproductor</string>
     <string name="ui_0277">Cerrar reproductor</string>
-    <string name="ui_0278">Vibración rítmica</string>
-    <string name="ui_0279">Vibrar con la música</string>
-    <string name="ui_0280">No compatible con este teléfono</string>
     <string name="ui_0281">Posición de reproducción</string>
     <string name="ui_0282">Volumen</string>
     <string name="ui_0283">Repetir una</string>
@@ -472,7 +468,6 @@
     <string name="ui_0434">Una hoja de Novedades después de cada actualización muestra qué cambió.</string>
     <string name="ui_0435">Movimiento más fluido en toda la app, con menos saltos y un recorrido de bienvenida más tranquilo.</string>
     <string name="ui_0436">La cola y las letras ahora bajan deslizando a la pantalla Reproduciendo ahora al deslizar hacia abajo.</string>
-    <string name="ui_0437">Vibración rítmica: el teléfono vibra al ritmo cuando lo admite.</string>
     <string name="ui_0438">Copia de seguridad y restauración de ajustes, listas, me gusta, letras y estadísticas.</string>
     <string name="ui_0439">Reglas de fundido cruzado por cada par de canciones y fundido inteligente alineado con los compases.</string>
     <string name="ui_0440">15 idiomas con selector en la app y formas plurales correctas.</string>

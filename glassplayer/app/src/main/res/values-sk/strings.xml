@@ -53,7 +53,6 @@
     <string name="ui_0055">Skryté priečinky</string>
     <string name="ui_0056">Zvýraznenia, prepínače a panel kariet</string>
     <string name="ui_0057">Domov</string>
-    <string name="ui_0058">Ikony od spoločnosti Phosphor Icons (licencia MIT).</string>
     <string name="ui_0059">Možno bol odstránený.</string>
     <string name="ui_0060">Možno bol presunutý alebo odstránený z vašej knižnice.</string>
     <string name="ui_0061">Preskakujte tiché časti</string>
@@ -267,9 +266,6 @@
     <string name="ui_0275">Presunúť nadol</string>
     <string name="ui_0276">Otvoriť prehrávač</string>
     <string name="ui_0277">Zavrieť prehrávač</string>
-    <string name="ui_0278">Rytmická haptika</string>
-    <string name="ui_0279">Vibrovať s hudbou</string>
-    <string name="ui_0280">Tento telefón to nepodporuje</string>
     <string name="ui_0281">Pozícia prehrávania</string>
     <string name="ui_0282">Hlasitosť</string>
     <string name="ui_0283">Opakovať jednu</string>
@@ -472,7 +468,6 @@
     <string name="ui_0434">Panel Čo je nové sa po každej aktualizácii ukáže, čo sa zmenilo.</string>
     <string name="ui_0435">Plynulejší pohyb v celej aplikácii, menej skokov a pokojnejšia uvítacia prehliadka.</string>
     <string name="ui_0436">Fronta a texty piesní teraz pri potiahnutí nadol zídu na obrazovku Práve hrá.</string>
-    <string name="ui_0437">Rytmická haptika: telefón vibruje do rytmu, ak to podporuje.</string>
     <string name="ui_0438">Záloha a obnovenie nastavení, playlistov, obľúbených, textov a štatistík.</string>
     <string name="ui_0439">Pravidlá prelínania pre každú dvojicu skladieb a inteligentné prelínanie zarovnané na takty.</string>
     <string name="ui_0440">15 jazykov s výberom priamo v aplikácii a správnymi tvarmi množného čísla.</string>
