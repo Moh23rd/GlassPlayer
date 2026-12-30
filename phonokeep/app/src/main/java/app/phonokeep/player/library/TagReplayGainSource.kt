@@ -17,10 +17,16 @@ object TagReplayGainSource {
     private const val MAX_TAG_BYTES = 2_000_000
     private const val MAX_MOOV_BYTES = 8_000_000L
 
-    /** The ReplayGain tags from the file, or empty tags when it has none. Blocking; call off the main thread. */
-    fun read(context: Context, uri: Uri): ReplayGainTags = runCatching {
-        context.contentResolver.openInputStream(uri)?.use { input -> readStream(input) } ?: ReplayGainTags()
-    }.getOrDefault(ReplayGainTags())
+    /**
+     * The ReplayGain tags from the file, or empty tags when it has none.
+     * Returns null when the file could not be opened, so a caller can tell a
+     * failed read from a file without ReplayGain tags. Blocking; call off the
+     * main thread.
+     */
+    fun read(context: Context, uri: Uri): ReplayGainTags? {
+        val input = runCatching { context.contentResolver.openInputStream(uri) }.getOrNull() ?: return null
+        return runCatching { input.use { readStream(it) } }.getOrDefault(ReplayGainTags())
+    }
 
     private fun readStream(input: InputStream): ReplayGainTags {
         val magic = readExactly(input, 4)

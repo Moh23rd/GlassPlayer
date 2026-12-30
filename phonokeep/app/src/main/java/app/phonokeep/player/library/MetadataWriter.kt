@@ -216,6 +216,8 @@ object MetadataWriter {
         tempFile.delete()
         // The backup copy is only needed for a rollback; drop it once the save is verified.
         runCatching { backupFile.delete() }
+        // The edited file must be read again for its tempo and ReplayGain tags.
+        TagReadStore.forget(app, track.id)
         LibraryEvents.requestReload()
         SaveResult.Saved
     }

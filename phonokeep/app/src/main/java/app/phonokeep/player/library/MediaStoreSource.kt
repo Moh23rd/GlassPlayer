@@ -20,9 +20,11 @@ object MediaStoreSource {
      *
      * With [readBpm] on (the default) each file's tags are read: the tempo tag
      * ([Track.bpm]) for the smart crossfade and the ReplayGain tags
-     * ([Track.rgTrackGainDb], [Track.rgAlbumGainDb], peaks) for loudness. Pass
-     * false when only the song names are needed, as in the transition song
-     * picker.
+     * ([Track.rgTrackGainDb], [Track.rgAlbumGainDb], peaks) for loudness. The
+     * reads are saved in [TagReadStore] with the file's size and change time,
+     * so a file is opened once and later loads reuse the saved values until
+     * the file changes. Pass false when only the song names are needed, as in
+     * the transition song picker.
      */
     fun load(context: Context, readBpm: Boolean = true): List<Track> {
         val collection = MediaStore.Audio.Media.getContentUri(MediaStore.VOLUME_EXTERNAL)
@@ -89,18 +91,24 @@ object MediaStoreSource {
                 )
             }
         }
-        if (!readBpm) return tracks
-        return tracks.map { track ->
-            val uri = Uri.parse(track.uri)
-            val bpm = TagBpmSource.read(context, uri)
-            val rg = TagReplayGainSource.read(context, uri)
-            track.copy(
-                bpm = bpm,
-                rgTrackGainDb = rg.trackGainDb,
-                rgAlbumGainDb = rg.albumGainDb,
-                rgTrackPeak = rg.trackPeak,
-                rgAlbumPeak = rg.albumPeak,
-            )
+        // An empty list can come from a query error, so the saved cache is kept as it is.
+        if (!readBpm || tracks.isEmpty()) return tracks
+        val app = context.applicationContext
+        val result = applyCachedTagReads(tracks, TagReadStore.ensureLoaded(app)) { track ->
+            readTagReads(app, track)
         }
+        TagReadStore.replace(app, result.entries)
+        return result.tracks
+    }
+
+    /**
+     * Reads the tempo and ReplayGain tags of [track] from its file, or null
+     * when the file could not be opened. Blocking.
+     */
+    private fun readTagReads(context: Context, track: Track): CachedTagReads? {
+        val uri = Uri.parse(track.uri)
+        val bpm = TagBpmSource.read(context, uri) ?: return null
+        val rg = TagReplayGainSource.read(context, uri) ?: return null
+        return tagReadsFor(track, bpm, rg)
     }
 }

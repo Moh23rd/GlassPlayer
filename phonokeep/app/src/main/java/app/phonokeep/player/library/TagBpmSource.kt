@@ -20,10 +20,15 @@ object TagBpmSource {
     private const val MAX_TMPO_ATOM_BYTES = 64 * 1024
     private const val SCAN_ABORT = -1.0
 
-    /** The tempo in BPM from the file's tags, or 0.0 when it has none. Blocking; call off the main thread. */
-    fun read(context: Context, uri: Uri): Double = runCatching {
-        context.contentResolver.openInputStream(uri)?.use { readFromStream(it) } ?: 0.0
-    }.getOrDefault(0.0)
+    /**
+     * The tempo in BPM from the file's tags, or 0.0 when it has none. Returns
+     * null when the file could not be opened, so a caller can tell a failed
+     * read from a file without a tempo tag. Blocking; call off the main thread.
+     */
+    fun read(context: Context, uri: Uri): Double? {
+        val input = runCatching { context.contentResolver.openInputStream(uri) }.getOrNull() ?: return null
+        return runCatching { input.use { readFromStream(it) } }.getOrDefault(0.0)
+    }
 
     /** The tempo from an open file stream, or 0.0 when it has no usable tag. */
     fun readFromStream(input: InputStream): Double {
