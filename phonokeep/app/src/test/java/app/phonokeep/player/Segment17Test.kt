@@ -300,16 +300,18 @@ class Segment17Test {
         assertEquals("1.0", releaseFor("1.0").version)
         assertEquals("1.1", releaseFor("1.1").version)
         assertEquals("1.2", releaseFor("1.2").version)
-        assertEquals("1.2", releaseFor("9.9").version)
+        assertEquals("1.3", releaseFor("1.3").version)
+        assertEquals("1.3", releaseFor("9.9").version)
     }
 
     @Test
     fun changelogStartsAtOnePointZeroWithNonEmptyHighlights() {
-        assertEquals(listOf("1.2", "1.1", "1.0"), APP_CHANGELOG.map { it.version })
-        assertEquals(listOf("2026-12-30", "2026-12-30", "2026-12-30"), APP_CHANGELOG.map { it.date })
-        assertEquals(3, APP_CHANGELOG[0].highlights.size)
-        assertEquals(2, APP_CHANGELOG[1].highlights.size)
-        assertEquals(10, APP_CHANGELOG[2].highlights.size)
+        assertEquals(listOf("1.3", "1.2", "1.1", "1.0"), APP_CHANGELOG.map { it.version })
+        assertEquals(listOf("2026-12-30", "2026-12-30", "2026-12-30", "2026-12-30"), APP_CHANGELOG.map { it.date })
+        assertEquals(2, APP_CHANGELOG[0].highlights.size)
+        assertEquals(3, APP_CHANGELOG[1].highlights.size)
+        assertEquals(2, APP_CHANGELOG[2].highlights.size)
+        assertEquals(10, APP_CHANGELOG[3].highlights.size)
         assertTrue(APP_CHANGELOG.all { entry -> entry.highlights.all { it.isNotBlank() } })
     }
 

@@ -18,6 +18,14 @@ data class ChangelogVersion(
 /** The changelog shown in the app. The UI uses translated resources for the bullets. */
 val APP_CHANGELOG: List<ChangelogVersion> = listOf(
     ChangelogVersion(
+        version = "1.3",
+        date = "2026-12-30",
+        highlights = listOf(
+            "Update prompts now show the release notes in the app language.",
+            "Updates now install without a confirmation screen once you allow the app to install updates.",
+        ),
+    ),
+    ChangelogVersion(
         version = "1.2",
         date = "2026-12-30",
         highlights = listOf(

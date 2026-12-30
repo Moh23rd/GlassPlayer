@@ -500,4 +500,6 @@
     <string name="ui_0464">Gạt một bản cập nhật sang một bên giờ sẽ hủy lời nhắc của bản cập nhật đó và xóa mọi thông báo nhắc nhở.</string>
     <string name="ui_0465">Tiêu đề, nội dung và tên kênh của thông báo nhắc cập nhật giờ đây theo ngôn ngữ của ứng dụng.</string>
     <string name="ui_0466">Nhật ký thay đổi không còn liệt kê APK nào cần chọn; trình cập nhật sẽ chọn bản phù hợp cho điện thoại của bạn.</string>
+    <string name="ui_0467">Lời nhắc cập nhật giờ hiển thị ghi chú phát hành bằng ngôn ngữ của ứng dụng.</string>
+    <string name="ui_0468">Bản cập nhật giờ được cài đặt không cần màn hình xác nhận sau khi bạn cho phép ứng dụng cài đặt bản cập nhật.</string>
 </resources>

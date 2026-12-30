@@ -500,4 +500,6 @@
     <string name="ui_0464">Eine Aktualisierung beiseitezulegen bricht jetzt ihre Erinnerung ab und entfernt jede Erinnerungsbenachrichtigung.</string>
     <string name="ui_0465">Titel, Text und Kanalname der Update-Erinnerungsbenachrichtigung folgen jetzt der App-Sprache.</string>
     <string name="ui_0466">Das Änderungsprotokoll nennt nicht mehr, welche APK gewählt werden soll; der Updater wählt die richtige für Ihr Telefon.</string>
+    <string name="ui_0467">Update-Hinweise zeigen jetzt die Versionshinweise in der App-Sprache.</string>
+    <string name="ui_0468">Updates werden jetzt ohne Bestätigungsbildschirm installiert, sobald du der App erlaubst, Updates zu installieren.</string>
 </resources>

@@ -414,6 +414,8 @@ internal val uiTextIds: Map<String, Int> = mapOf(
     "Up to date" to R.string.ui_0411,
     "Update finished" to R.string.ui_0413,
     "Update now" to R.string.ui_0419,
+    "Update prompts now show the release notes in the app language." to R.string.ui_0467,
+    "Updates now install without a confirmation screen once you allow the app to install updates." to R.string.ui_0468,
     "Volume" to R.string.ui_0282,
     "Welcome to ${Brand.NAME}" to R.string.ui_0368,
     "What this backup holds" to R.string.ui_0193,

@@ -525,4 +525,6 @@
     <string name="ui_0464">Odloženie aktualizácie nabok teraz zruší jej pripomienku a vymaže akékoľvek oznámenie pripomienky.</string>
     <string name="ui_0465">Názov, text a názov kanála oznámenia pripomienky aktualizácie teraz zodpovedajú jazyku aplikácie.</string>
     <string name="ui_0466">Zoznam zmien už neuvádza, ktorý APK vybrať; aktualizér vyberie správny pre váš telefón.</string>
+    <string name="ui_0467">Výzvy na aktualizáciu teraz zobrazujú poznámky k vydaniu v jazyku aplikácie.</string>
+    <string name="ui_0468">Aktualizácie sa teraz nainštalujú bez potvrdzovacej obrazovky, hneď ako aplikácii povolíte inštalovať aktualizácie.</string>
 </resources>

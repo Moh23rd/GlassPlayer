@@ -519,4 +519,6 @@
     <string name="ui_0464">Setting an update aside now cancels its reminder and clears any reminder notification.</string>
     <string name="ui_0465">The update reminder notification title, text and channel name now follow the app language.</string>
     <string name="ui_0466">The changelog no longer lists which APK to pick; the updater chooses the right one for your phone.</string>
+    <string name="ui_0467">Update prompts now show the release notes in the app language.</string>
+    <string name="ui_0468">Updates now install without a confirmation screen once you allow the app to install updates.</string>
 </resources>

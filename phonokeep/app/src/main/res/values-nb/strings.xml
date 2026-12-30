@@ -500,4 +500,6 @@
     <string name="ui_0464">Å sette en oppdatering til side avbryter nå påminnelsen og fjerner eventuelle påminnelsesvarsler.</string>
     <string name="ui_0465">Tittelen, teksten og kanalnavnet for oppdateringspåminnelsen følger nå appspråket.</string>
     <string name="ui_0466">Endringsloggen oppgir ikke lenger hvilken APK du skal velge; oppdateringen velger den riktige for telefonen din.</string>
+    <string name="ui_0467">Oppdateringsprompter viser nå versjonsnotatene på appspråket.</string>
+    <string name="ui_0468">Oppdateringer installeres nå uten en bekreftelsesskjerm når du lar appen installere oppdateringer.</string>
 </resources>

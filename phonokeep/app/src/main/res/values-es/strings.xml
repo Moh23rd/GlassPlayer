@@ -500,4 +500,6 @@
     <string name="ui_0464">Dejar una actualización a un lado ahora cancela su recordatorio y borra cualquier notificación de recordatorio.</string>
     <string name="ui_0465">El título, el texto y el nombre del canal de la notificación de recordatorio de actualización ahora siguen el idioma de la app.</string>
     <string name="ui_0466">El registro de cambios ya no indica qué APK elegir; el actualizador elige el correcto para tu teléfono.</string>
+    <string name="ui_0467">Los avisos de actualización ahora muestran las notas de la versión en el idioma de la app.</string>
+    <string name="ui_0468">Las actualizaciones ahora se instalan sin pantalla de confirmación en cuanto permites que la app instale actualizaciones.</string>
 </resources>

@@ -525,4 +525,6 @@
     <string name="ui_0464">Odložení aktualizace stranou nyní zruší její připomínku a vymaže případné oznámení připomínky.</string>
     <string name="ui_0465">Název, text a název kanálu oznámení připomínky aktualizace nyní odpovídají jazyku aplikace.</string>
     <string name="ui_0466">Seznam změn již neuvádí, který APK vybrat; aktualizátor vybere správný pro váš telefon.</string>
+    <string name="ui_0467">Výzvy k aktualizaci nyní zobrazují poznámky k vydání v jazyce aplikace.</string>
+    <string name="ui_0468">Aktualizace se nyní nainstalují bez potvrzovací obrazovky, jakmile aplikaci povolíte instalovat aktualizace.</string>
 </resources>

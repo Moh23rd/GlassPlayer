@@ -36,8 +36,8 @@ android {
         applicationId = "app.phonokeep.player"
         minSdk = 34
         targetSdk = 37
-        versionCode = 3
-        versionName = "1.2"
+        versionCode = 4
+        versionName = "1.3"
         resValue("string", "app_name", appName)
         buildConfigField("String", "APP_NAME", "\"$appNameLiteral\"")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"

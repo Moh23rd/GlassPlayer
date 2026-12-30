@@ -500,4 +500,6 @@
     <string name="ui_0464">Mettendo da parte un aggiornamento ora il suo promemoria viene annullato e qualsiasi notifica di promemoria viene rimossa.</string>
     <string name="ui_0465">Titolo, testo e nome del canale della notifica di promemoria aggiornamenti ora seguono la lingua dell\'app.</string>
     <string name="ui_0466">Il registro delle modifiche non indica più quale APK scegliere; l\'aggiornamento automatico sceglie quello giusto per il tuo telefono.</string>
+    <string name="ui_0467">Gli avvisi di aggiornamento ora mostrano le note di rilascio nella lingua dell\'app.</string>
+    <string name="ui_0468">Gli aggiornamenti ora si installano senza schermata di conferma dopo che consenti all\'app di installare aggiornamenti.</string>
 </resources>

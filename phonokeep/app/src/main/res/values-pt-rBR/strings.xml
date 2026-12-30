@@ -500,4 +500,6 @@
     <string name="ui_0464">Deixar uma atualização de lado agora cancela o lembrete e remove qualquer notificação de lembrete.</string>
     <string name="ui_0465">O título, o texto e o nome do canal da notificação de lembrete de atualização agora seguem o idioma do app.</string>
     <string name="ui_0466">O registro de alterações não indica mais qual APK escolher; o atualizador escolhe o certo para o seu telefone.</string>
+    <string name="ui_0467">Os avisos de atualização agora mostram as notas da versão no idioma do app.</string>
+    <string name="ui_0468">As atualizações agora são instaladas sem tela de confirmação depois que você permite que o app instale atualizações.</string>
 </resources>
