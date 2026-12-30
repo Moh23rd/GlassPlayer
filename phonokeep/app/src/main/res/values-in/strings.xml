@@ -494,4 +494,6 @@
     <string name="ui_0457">arm64-v8a untuk sebagian besar ponsel; armeabi-v7a untuk ponsel 32-bit yang lebih lama. Android 12 dan yang lebih lama tidak didukung.</string>
     <string name="ui_0458">Ikon aplikasi sekarang terpusat secara optis di setiap bentuk ikon.</string>
     <string name="ui_0459">Avatar profil bawaan sekarang berlatar abu-abu netral, bukan merah.</string>
+    <string name="ui_0460">Ingatkan saya dalam 24 jam</string>
+    <string name="ui_0461">Android mungkin meminta Anda mengonfirmasi pemasangan. Jika dikatakan aplikasi tidak tepercaya, ketuk Pasang saja: pembaruan berasal langsung dari rilis resmi aplikasi di GitHub.</string>
 </resources>

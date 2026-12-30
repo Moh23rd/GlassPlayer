@@ -34,6 +34,9 @@ object UpdateManager {
     private const val KEY_LAST_CHECK = "last_check_ms"
     private const val KEY_DISMISSED = "dismissed_version_code"
     private const val KEY_SEEN = "last_seen_version_code"
+    private const val KEY_SNOOZE_CODE = "snooze_version_code"
+    private const val KEY_SNOOZE_UNTIL = "snooze_until_ms"
+    private const val KEY_SNOOZE_NAME = "snooze_version_name"
     private const val APK_DIR = "updates"
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -93,9 +96,10 @@ object UpdateManager {
     // --- Checking for updates ------------------------------------------------------------
 
     /**
-     * Quiet check when the app starts: at most once a day. When a newer version
-     * is out and the user has not set that version aside, [onUpdate] runs on the
-     * main thread so the app can open the update sheet. Errors stay silent.
+     * Quiet check when the app starts: it runs on every open, at most once a
+     * minute. When a newer version is out, the user has not set that version
+     * aside, and its 24-hour reminder has passed, [onUpdate] runs on the main
+     * thread so the app can show the update prompt. Errors stay silent.
      */
     fun checkOnLaunch(context: Context, onUpdate: (UpdateCheck.Available) -> Unit) {
         if (checkJob?.isActive == true || workJob?.isActive == true) return
@@ -108,8 +112,15 @@ object UpdateManager {
             // A failed check (for example offline) does not count, so the next launch asks again.
             if (result !is UpdateCheck.Failed) p.edit().putLong(KEY_LAST_CHECK, System.currentTimeMillis()).apply()
             if (result is UpdateCheck.Available) {
-                val dismissed = p.getInt(KEY_DISMISSED, 0)
-                if (shouldPromptUpdate(installedVersionCode(app), result.manifest.versionCode, dismissed)) onUpdate(result)
+                val due = shouldPromptUpdate(
+                    installedVersionCode = installedVersionCode(app),
+                    availableVersionCode = result.manifest.versionCode,
+                    dismissedVersionCode = p.getInt(KEY_DISMISSED, 0),
+                    snoozedVersionCode = p.getInt(KEY_SNOOZE_CODE, 0),
+                    snoozeUntilMs = p.getLong(KEY_SNOOZE_UNTIL, 0L),
+                    nowMs = System.currentTimeMillis(),
+                )
+                if (due) onUpdate(result)
             }
         }
     }
@@ -170,6 +181,64 @@ object UpdateManager {
     fun dismiss(context: Context, versionCode: Int) {
         prefs(context).edit().putInt(KEY_DISMISSED, versionCode).apply()
     }
+
+    // --- Remind me in 24 hours -----------------------------------------------------------
+
+    /**
+     * Sets the update prompt aside for 24 hours and plans one reminder
+     * notification for that moment. The prompt comes back at the next app open
+     * after the reminder time, with or without the notification.
+     */
+    fun remindLater(context: Context, versionCode: Int, versionName: String) {
+        val app = context.applicationContext
+        val until = remindAt(System.currentTimeMillis())
+        prefs(app).edit()
+            .putInt(KEY_SNOOZE_CODE, versionCode)
+            .putLong(KEY_SNOOZE_UNTIL, until)
+            .putString(KEY_SNOOZE_NAME, versionName)
+            .apply()
+        UpdateReminder.schedule(app, until)
+    }
+
+    /**
+     * Called when the app comes to the front: offers a known update again as
+     * soon as its 24-hour reminder is due, for example when the app was still
+     * open in the background and the reminder notification was tapped.
+     */
+    fun promptIfDue(context: Context, onUpdate: (UpdateCheck.Available) -> Unit) {
+        val offer = available ?: return
+        if (workJob?.isActive == true || checkJob?.isActive == true) return
+        val app = context.applicationContext
+        val p = prefs(app)
+        val due = shouldPromptUpdate(
+            installedVersionCode = installedVersionCode(app),
+            availableVersionCode = offer.manifest.versionCode,
+            dismissedVersionCode = p.getInt(KEY_DISMISSED, 0),
+            snoozedVersionCode = p.getInt(KEY_SNOOZE_CODE, 0),
+            snoozeUntilMs = p.getLong(KEY_SNOOZE_UNTIL, 0L),
+            nowMs = System.currentTimeMillis(),
+        )
+        if (due) onUpdate(offer)
+    }
+
+    /** True when Android lets the app post notifications (needed for the reminder notification). */
+    fun canPostNotifications(context: Context): Boolean = runCatching {
+        context.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) == android.content.pm.PackageManager.PERMISSION_GRANTED
+    }.getOrDefault(false)
+
+    /** Version name saved with the 24-hour reminder, or "" when there is none. */
+    internal fun snoozedVersionName(context: Context): String = prefs(context).getString(KEY_SNOOZE_NAME, "").orEmpty()
+
+    /** True when the 24-hour reminder is for a version that is not installed and its time has come. */
+    internal fun reminderDueNow(context: Context, nowMs: Long): Boolean {
+        val p = prefs(context)
+        val code = p.getInt(KEY_SNOOZE_CODE, 0)
+        val until = p.getLong(KEY_SNOOZE_UNTIL, 0L)
+        return code > installedVersionCode(context) && until > 0L && nowMs >= until
+    }
+
+    /** Time of the pending 24-hour reminder, or 0 when there is none. */
+    internal fun reminderAt(context: Context): Long = prefs(context).getLong(KEY_SNOOZE_UNTIL, 0L)
 
     // --- Download and install ------------------------------------------------------------
 

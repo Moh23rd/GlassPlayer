@@ -494,4 +494,6 @@
     <string name="ui_0457">arm64-v8a dành cho hầu hết điện thoại; armeabi-v7a dành cho điện thoại 32 bit cũ hơn. Android 12 và cũ hơn không được hỗ trợ.</string>
     <string name="ui_0458">Biểu tượng ứng dụng giờ được căn giữa theo quang học trong mọi hình dạng biểu tượng.</string>
     <string name="ui_0459">Ảnh đại diện hồ sơ mặc định giờ có nền xám trung tính thay vì màu đỏ.</string>
+    <string name="ui_0460">Nhắc tôi sau 24 giờ</string>
+    <string name="ui_0461">Android có thể yêu cầu bạn xác nhận cài đặt. Nếu ứng dụng bị báo là không đáng tin cậy, hãy nhấn Vẫn cài đặt: bản cập nhật đến trực tiếp từ các bản phát hành GitHub chính thức của ứng dụng.</string>
 </resources>

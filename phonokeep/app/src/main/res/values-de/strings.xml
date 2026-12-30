@@ -494,4 +494,6 @@
     <string name="ui_0457">arm64-v8a ist für die meisten Telefone; armeabi-v7a für ältere 32-Bit-Telefone. Android 12 und älter werden nicht unterstützt.</string>
     <string name="ui_0458">Das App-Symbol ist jetzt in jeder Form auf dem Startbildschirm optisch zentriert.</string>
     <string name="ui_0459">Der Standard-Profilavatar hat jetzt einen neutralgrauen Hintergrund statt eines roten.</string>
+    <string name="ui_0460">In 24 Stunden erinnern</string>
+    <string name="ui_0461">Android kann Sie bitten, die Installation zu bestätigen. Wenn es heißt, die App sei nicht vertrauenswürdig, tippen Sie auf „Trotzdem installieren“: Updates kommen direkt aus den offiziellen GitHub-Releases der App.</string>
 </resources>

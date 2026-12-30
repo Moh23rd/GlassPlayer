@@ -494,4 +494,6 @@
     <string name="ui_0457">arm64-v8a çoğu telefon içindir; armeabi-v7a eski 32 bit telefonlar içindir. Android 12 ve öncesi desteklenmez.</string>
     <string name="ui_0458">Uygulama simgesi artık her başlatıcı simge şeklinde optik olarak ortalanıyor.</string>
     <string name="ui_0459">Varsayılan profil avatarı artık kırmızı yerine nötr gri bir arka plana sahip.</string>
+    <string name="ui_0460">24 saat sonra hatırlat</string>
+    <string name="ui_0461">Android yüklemeyi onaylamanızı isteyebilir. Uygulamanın güvenilir olmadığı yazıyorsa Yine de yükle seçeneğine dokunun: güncellemeler doğrudan uygulamanın resmi GitHub sürümlerinden gelir.</string>
 </resources>

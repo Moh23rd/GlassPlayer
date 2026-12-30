@@ -494,4 +494,6 @@
     <string name="ui_0457">arm64-v8a er for de fleste telefoner; armeabi-v7a for eldre 32-bitstelefoner. Android 12 og eldre støttes ikke.</string>
     <string name="ui_0458">Appikonet er nå optisk sentrert i alle ikonformer.</string>
     <string name="ui_0459">Standardprofilavataren har nå en nøytral grå bakgrunn i stedet for rød.</string>
+    <string name="ui_0460">Minne meg på nytt om 24 timer</string>
+    <string name="ui_0461">Android kan be deg om å bekrefte installasjonen. Hvis det står at appen ikke er til å stole på, trykker du på Installer likevel: oppdateringer kommer rett fra appens offisielle GitHub-utgivelser.</string>
 </resources>

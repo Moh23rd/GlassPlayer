@@ -90,8 +90,15 @@ sealed interface UpdatePhase {
     data class Installed(val versionName: String) : UpdatePhase
 }
 
-/** How often the quiet launch check may reach the network. */
-const val CHECK_INTERVAL_MS: Long = 24L * 60L * 60L * 1000L
+/**
+ * Smallest gap between two quiet launch checks. The check runs each time the
+ * app opens, so a new release is offered at once; the gap only stops a quick
+ * restart or a rotation from asking the server twice.
+ */
+const val CHECK_INTERVAL_MS: Long = 60L * 1000L
+
+/** How long "Remind me in 24 hours" keeps the update prompt away. */
+const val REMIND_INTERVAL_MS: Long = 24L * 60L * 60L * 1000L
 
 // --- Reading JSON ------------------------------------------------------------------
 
@@ -383,9 +390,27 @@ fun percentLabel(fraction: Float): String = "${(fraction.coerceIn(0f, 1f) * 100f
 fun shouldCheckOnLaunch(nowMs: Long, lastCheckMs: Long, intervalMs: Long = CHECK_INTERVAL_MS): Boolean =
     lastCheckMs <= 0L || nowMs < lastCheckMs || nowMs - lastCheckMs >= intervalMs
 
-/** True when a new version should be offered: it is newer, and the user has not set this same version aside. */
-fun shouldPromptUpdate(installedVersionCode: Int, availableVersionCode: Int, dismissedVersionCode: Int): Boolean =
-    availableVersionCode > installedVersionCode && availableVersionCode != dismissedVersionCode
+/**
+ * True when a new version should be offered: it is newer, the user has not set
+ * this same version aside ("Not now"), and its 24-hour reminder is not still
+ * waiting ("Remind me in 24 hours"). A release newer than the snoozed one is
+ * offered at once.
+ */
+fun shouldPromptUpdate(
+    installedVersionCode: Int,
+    availableVersionCode: Int,
+    dismissedVersionCode: Int,
+    snoozedVersionCode: Int = 0,
+    snoozeUntilMs: Long = 0L,
+    nowMs: Long = 0L,
+): Boolean {
+    if (availableVersionCode <= installedVersionCode || availableVersionCode == dismissedVersionCode) return false
+    if (snoozedVersionCode == availableVersionCode && nowMs < snoozeUntilMs) return false
+    return true
+}
+
+/** The time the 24-hour reminder is due, [intervalMs] after [nowMs]. */
+fun remindAt(nowMs: Long, intervalMs: Long = REMIND_INTERVAL_MS): Long = nowMs + intervalMs
 
 /**
  * True when the app should show "What's new": the stored version is known

@@ -494,4 +494,6 @@
     <string name="ui_0457">arm64-v8a é para a maioria dos telefones; armeabi-v7a para telefones 32 bits mais antigos. Android 12 e versões anteriores não são compatíveis.</string>
     <string name="ui_0458">O ícone do app agora está centralizado opticamente em todos os formatos de ícone.</string>
     <string name="ui_0459">O avatar de perfil padrão agora tem um fundo cinza neutro em vez de vermelho.</string>
+    <string name="ui_0460">Lembrar-me em 24 horas</string>
+    <string name="ui_0461">O Android pode pedir que você confirme a instalação. Se disser que o app não é confiável, toque em Instalar mesmo assim: as atualizações vêm direto das versões oficiais do app no GitHub.</string>
 </resources>

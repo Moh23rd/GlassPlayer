@@ -161,8 +161,8 @@ sealed interface CodaSheetState {
     data class SmartPlaylist(val id: String?) : CodaSheetState
     data class SongInfo(val track: Track) : CodaSheetState
     data class TagEditor(val track: Track) : CodaSheetState
-    /** The in-app updater: check, changelog of the new version, download and install. */
-    data object SoftwareUpdate : CodaSheetState
+    /** The in-app updater: check, changelog of the new version, download and install. [fromLaunch] is the update prompt shown when the app opens. */
+    data class SoftwareUpdate(val fromLaunch: Boolean = false) : CodaSheetState
     /** "What's new" for the installed [version], shown once after an update. */
     data class WhatsNew(val version: String) : CodaSheetState
 }
@@ -207,6 +207,9 @@ class CodaController(
 
     /** Set by the app root: asks Android for audio access. */
     var requestPermission: () -> Unit = {}
+
+    /** Set by the app root: asks Android for notification access (the 24-hour update reminder). */
+    var requestNotificationPermission: () -> Unit = {}
 
     val parsing: ArtistParsing get() = AppSettings.artistParsingState
     val stats: ListeningStats get() = StatsStore.stats
@@ -617,6 +620,10 @@ fun CodaApp(
         if (granted) controller.requestLibrary()
     }
     controller.requestPermission = { permissionLauncher.launch(Manifest.permission.READ_MEDIA_AUDIO) }
+    // The update reminder asks for notification access through the root launcher, so the
+    // system dialog stays up when the update prompt closes.
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
+    controller.requestNotificationPermission = { notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS) }
     // Start reading the library as soon as the app has access, so the pages are
     // already full when the welcome tour ends: no empty "No music yet" frame.
     LaunchedEffect(Unit) {
@@ -626,8 +633,9 @@ fun CodaApp(
     }
     // Once the tour is behind us: ask for missing access (only when the app was
     // opened past the tour), read the library, and run the update check. "What's new"
-    // shows once after an update; the check runs quietly at most once a day, and an
-    // update the user set aside stays visible in Settings only.
+    // shows once after an update. The check runs quietly each time the app opens, and
+    // a new version opens the update prompt with Update now and Remind me in 24 hours;
+    // an update the user set aside stays visible in Settings only.
     LaunchedEffect(onboardingDone) {
         if (!onboardingDone) return@LaunchedEffect
         if (!MediaStoreSource.hasPermission(context) && !cameFromOnboarding) {
@@ -636,7 +644,7 @@ fun CodaApp(
         controller.requestLibrary()
         UpdateManager.whatsNewOnLaunch(context)?.let { entry -> controller.sheet = CodaSheetState.WhatsNew(entry.version) }
         UpdateManager.checkOnLaunch(context) {
-            if (controller.sheet == null) controller.sheet = CodaSheetState.SoftwareUpdate
+            if (controller.sheet == null) controller.sheet = CodaSheetState.SoftwareUpdate(fromLaunch = true)
         }
     }
     // Launcher shortcuts and the home screen widget hand an action to the app.
@@ -671,6 +679,10 @@ fun CodaApp(
             if (event == Lifecycle.Event.ON_RESUME) {
                 // An update that waited for the install permission carries on once it is granted.
                 UpdateManager.onResume(context)
+                // A 24-hour reminder that is due brings the update prompt back when the app comes to the front.
+                UpdateManager.promptIfDue(context) {
+                    if (controller.sheet == null) controller.sheet = CodaSheetState.SoftwareUpdate(fromLaunch = true)
+                }
                 val granted = MediaStoreSource.hasPermission(context)
                 if (granted) {
                     controller.denied = false
@@ -1067,7 +1079,7 @@ private fun SheetBody(controller: CodaController, state: CodaSheetState) {
         is CodaSheetState.SmartPlaylist -> SmartPlaylistSheet(controller, state.id)
         is CodaSheetState.SongInfo -> SongInfoSheet(controller, state.track)
         is CodaSheetState.TagEditor -> TagEditorSheet(controller, state.track)
-        CodaSheetState.SoftwareUpdate -> SoftwareUpdateSheet(controller)
+        is CodaSheetState.SoftwareUpdate -> SoftwareUpdateSheet(controller, fromLaunch = state.fromLaunch)
         is CodaSheetState.WhatsNew -> WhatsNewSheet(controller, state.version)
         is CodaSheetState.AlbumMenu -> {
             val album = remember(state.key, controller.tracks, controller.parsing) {

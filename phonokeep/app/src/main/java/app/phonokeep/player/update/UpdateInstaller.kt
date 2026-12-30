@@ -58,6 +58,9 @@ internal object UpdateInstaller {
             val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL).apply {
                 setAppPackageName(app.packageName)
                 setSize(apkFile.length())
+                // The update is a file downloaded from the internet. Without a source the
+                // installer treats it as an unknown source and adds its "not trusted" warning.
+                setPackageSource(PackageInstaller.PACKAGE_SOURCE_DOWNLOADED_FILE)
             }
             val sessionId = installer.createSession(params)
             installer.openSession(sessionId).use { session ->

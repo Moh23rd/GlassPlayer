@@ -1,6 +1,8 @@
 package app.phonokeep.player
 
 import app.phonokeep.player.update.CHECK_INTERVAL_MS
+import app.phonokeep.player.update.REMIND_INTERVAL_MS
+import app.phonokeep.player.update.remindAt
 import app.phonokeep.player.update.JsonReader
 import app.phonokeep.player.update.ReleaseAsset
 import app.phonokeep.player.update.UpdateApk
@@ -312,14 +314,15 @@ class UpdateLogicTest {
     // --- Launch decisions ----------------------------------------------------------------
 
     @Test
-    fun launchCheckRunsFirstTimeThenOncePerDay() {
-        val day = CHECK_INTERVAL_MS
+    fun launchCheckRunsOnEveryOpenWithASmallGap() {
+        val gap = CHECK_INTERVAL_MS
+        assertEquals(60_000L, gap)
         assertTrue(shouldCheckOnLaunch(nowMs = 1_000_000L, lastCheckMs = 0L))
-        assertTrue(shouldCheckOnLaunch(nowMs = 10 * day, lastCheckMs = 10 * day - day))
-        assertFalse(shouldCheckOnLaunch(nowMs = 10 * day, lastCheckMs = 10 * day - day + 1))
-        assertFalse(shouldCheckOnLaunch(nowMs = 10 * day, lastCheckMs = 10 * day))
-        // A clock that moved backwards asks again rather than waiting a whole day.
-        assertTrue(shouldCheckOnLaunch(nowMs = 1_000L, lastCheckMs = 10 * day))
+        assertTrue(shouldCheckOnLaunch(nowMs = 10 * gap, lastCheckMs = 10 * gap - gap))
+        assertFalse(shouldCheckOnLaunch(nowMs = 10 * gap, lastCheckMs = 10 * gap - gap + 1))
+        assertFalse(shouldCheckOnLaunch(nowMs = 10 * gap, lastCheckMs = 10 * gap))
+        // A clock that moved backwards asks again rather than waiting.
+        assertTrue(shouldCheckOnLaunch(nowMs = 1_000L, lastCheckMs = 10 * gap))
     }
 
     @Test
@@ -329,6 +332,25 @@ class UpdateLogicTest {
         assertTrue(shouldPromptUpdate(4, 6, 5))
         assertFalse(shouldPromptUpdate(4, 4, 0))
         assertFalse(shouldPromptUpdate(4, 3, 0))
+    }
+
+    @Test
+    fun remindLaterHidesThePromptForTwentyFourHours() {
+        val day = REMIND_INTERVAL_MS
+        assertEquals(24L * 60L * 60L * 1000L, day)
+        val start = 1_000L
+        val until = remindAt(start)
+        assertEquals(start + day, until)
+        // The same version stays quiet until the reminder time.
+        assertFalse(shouldPromptUpdate(4, 5, 0, snoozedVersionCode = 5, snoozeUntilMs = until, nowMs = start))
+        assertFalse(shouldPromptUpdate(4, 5, 0, 5, until, until - 1))
+        // At the reminder time the prompt comes back.
+        assertTrue(shouldPromptUpdate(4, 5, 0, 5, until, until))
+        // A release newer than the one set aside shows at once.
+        assertTrue(shouldPromptUpdate(4, 6, 0, 5, until, start))
+        // The reminder does nothing once that version is installed or set aside with "Not now".
+        assertFalse(shouldPromptUpdate(5, 5, 0, 5, until, until))
+        assertFalse(shouldPromptUpdate(4, 5, 5, 5, until, until))
     }
 
     @Test

@@ -494,4 +494,6 @@
     <string name="ui_0457">arm64-v8a è per la maggior parte dei telefoni; armeabi-v7a per i telefoni a 32 bit più vecchi. Android 12 e versioni precedenti non sono supportati.</string>
     <string name="ui_0458">L\'icona dell\'app ora è centrata otticamente in ogni forma di icona.</string>
     <string name="ui_0459">L\'avatar del profilo predefinito ora ha uno sfondo grigio neutro invece che rosso.</string>
+    <string name="ui_0460">Ricordamelo tra 24 ore</string>
+    <string name="ui_0461">Android potrebbe chiederti di confermare l\'installazione. Se dice che l\'app non è affidabile, tocca Installa comunque: gli aggiornamenti arrivano direttamente dalle release ufficiali dell\'app su GitHub.</string>
 </resources>

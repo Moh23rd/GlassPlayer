@@ -494,4 +494,6 @@
     <string name="ui_0457">arm64-v8a 适用于大多数手机；armeabi-v7a 适用于较旧的 32 位手机。不支持 Android 12 及更早版本。</string>
     <string name="ui_0458">应用图标现在在每种图标形状中都实现了视觉居中。</string>
     <string name="ui_0459">默认个人资料头像的背景现在是中性灰色，不再是红色。</string>
+    <string name="ui_0460">24 小时后提醒我</string>
+    <string name="ui_0461">Android 可能会要求你确认安装。如果提示该应用不受信任，请点按“仍然安装”：更新直接来自该应用在 GitHub 上的官方发布版本。</string>
 </resources>

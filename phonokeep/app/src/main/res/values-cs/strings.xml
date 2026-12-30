@@ -519,4 +519,6 @@
     <string name="ui_0457">arm64-v8a je pro většinu telefonů; armeabi-v7a pro starší 32bitové telefony. Android 12 a starší nejsou podporovány.</string>
     <string name="ui_0458">Ikona aplikace je nyní opticky vycentrovaná ve všech tvarech ikon na ploše.</string>
     <string name="ui_0459">Výchozí profilový avatar má nyní neutrálně šedé pozadí místo červeného.</string>
+    <string name="ui_0460">Připomenout za 24 hodin</string>
+    <string name="ui_0461">Android vás může požádat o potvrzení instalace. Pokud se zobrazí, že aplikace není důvěryhodná, klepněte na Instalovat přesto: aktualizace pocházejí přímo z oficiálních vydání aplikace na GitHubu.</string>
 </resources>

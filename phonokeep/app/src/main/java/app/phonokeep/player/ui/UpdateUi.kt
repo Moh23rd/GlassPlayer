@@ -39,15 +39,20 @@ import app.phonokeep.player.update.percentLabel
  * version brings before anything is downloaded, then shows the download
  * progress, the install step and its result. Plain theme colours only, with
  * the same flat rows and headings as the other sheets.
+ *
+ * With [fromLaunch] the sheet is the update prompt that shows when the app
+ * opens and a new version is out: it reuses the launch check's answer, and its
+ * quiet action is "Remind me in 24 hours" instead of "Not now".
  */
 @Composable
-fun SoftwareUpdateSheet(controller: CodaController) {
+fun SoftwareUpdateSheet(controller: CodaController, fromLaunch: Boolean = false) {
     val context = controller.context
     val colors = CodaTheme.colors
     val phase by UpdateManager.phase.collectAsState()
     val installedName = remember { UpdateManager.installedVersionName(context) }
-    // Opening the sheet always asks the server again, unless an update is already in motion.
-    LaunchedEffect(Unit) { UpdateManager.refresh(context) }
+    // Opening the sheet from Settings asks the server again, unless an update is already in motion.
+    // The launch prompt opens right after the launch check, so it reuses that answer.
+    LaunchedEffect(Unit) { if (!fromLaunch) UpdateManager.refresh(context) }
 
     SheetTitle("Software update")
     SheetNote("${Brand.NAME} $installedName is on this phone.")
@@ -83,10 +88,21 @@ fun SoftwareUpdateSheet(controller: CodaController) {
                 icon = CodaIcons.DownloadSimple,
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 22.dp),
             )
+            Box(Modifier.height(12.dp))
+            SheetNote("Android may ask you to confirm the install. If it says the app is not trusted, tap Install anyway: updates come straight from the app's official GitHub releases.")
             Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.Center) {
-                UpdateTextAction("Not now") {
-                    UpdateManager.dismiss(context, state.versionCode)
-                    controller.sheet = null
+                if (fromLaunch) {
+                    UpdateTextAction("Remind me in 24 hours") {
+                        UpdateManager.remindLater(context, state.versionCode, state.versionName)
+                        // The reminder notification needs notification access; ask when it is missing.
+                        if (!UpdateManager.canPostNotifications(context)) controller.requestNotificationPermission()
+                        controller.sheet = null
+                    }
+                } else {
+                    UpdateTextAction("Not now") {
+                        UpdateManager.dismiss(context, state.versionCode)
+                        controller.sheet = null
+                    }
                 }
             }
         }

@@ -159,7 +159,7 @@ fun SettingsScreen(controller: CodaController) {
 
                     SettingsSection("About")
                     SettingsCard {
-                        SettingsRow(label = "Software update", detail = updateRowDetail(context, updatePhase), onClick = { controller.sheet = CodaSheetState.SoftwareUpdate })
+                        SettingsRow(label = "Software update", detail = updateRowDetail(context, updatePhase), onClick = { controller.sheet = CodaSheetState.SoftwareUpdate() })
                         SettingsDivider()
                         CollapsibleRow(label = "About ${Brand.NAME}", detail = localizedTemplate(R.string.ui_t_version, versionName), expanded = aboutOpen, onToggle = { aboutOpen = !aboutOpen }) {
                             CodaText(
@@ -176,6 +176,12 @@ fun SettingsScreen(controller: CodaController) {
                                 CodaText("Network use", style = CodaType.Body, modifier = Modifier.weight(1f))
                                 CodaText("App updates only", style = CodaType.Body.sized(15f), color = colors.textSecondary)
                             }
+                            CodaText(
+                                "Built by MOH23RD.",
+                                style = CodaType.Secondary,
+                                color = colors.textSecondary,
+                                modifier = Modifier.padding(top = 4.dp),
+                            )
                         }
                         SettingsDivider()
                         CollapsibleRow(label = "Changelog", expanded = changelogOpen, onToggle = { changelogOpen = !changelogOpen }) {
@@ -205,6 +211,9 @@ fun SettingsScreen(controller: CodaController) {
                                 }
                             }
                         }
+                    }
+                    Box(Modifier.fillMaxWidth().padding(top = 22.dp), contentAlignment = Alignment.Center) {
+                        CodaText("Built by MOH23RD.", style = CodaType.Caption, color = colors.textSecondary)
                     }
                     Box(Modifier.height(28.dp))
                 }

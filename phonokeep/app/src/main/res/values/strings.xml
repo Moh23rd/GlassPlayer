@@ -513,4 +513,6 @@
     <string name="ui_0457">arm64-v8a is for most phones; armeabi-v7a is for older 32-bit phones. Android 12 and older are not supported.</string>
     <string name="ui_0458">The app icon is now optically centered in every launcher shape.</string>
     <string name="ui_0459">The default profile avatar now has a neutral gray background instead of red.</string>
+    <string name="ui_0460">Remind me in 24 hours</string>
+    <string name="ui_0461">Android may ask you to confirm the install. If it says the app is not trusted, tap Install anyway: updates come straight from the app\'s official GitHub releases.</string>
 </resources>

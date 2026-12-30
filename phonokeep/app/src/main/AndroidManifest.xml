@@ -66,6 +66,11 @@
             android:name=".update.UpdateInstallReceiver"
             android:exported="false" />
 
+        <!-- Posts the 24-hour "Remind me" notification for an available update. -->
+        <receiver
+            android:name=".update.UpdateReminderReceiver"
+            android:exported="false" />
+
         <!-- Plays in the background and shows the media notification and lock screen controls. -->
         <service
             android:name=".playback.PlaybackService"
