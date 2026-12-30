@@ -313,7 +313,7 @@ class Segment17Test {
     fun licencesCoverTheProjectsAndKinds() {
         assertEquals(10, APP_LICENCES.size)
         val byName = APP_LICENCES.associateBy { it.name }
-        assertEquals(LicenceKind.Mit, byName[Brand.NAME]?.licence)
+        assertEquals(LicenceKind.Gpl, byName[Brand.NAME]?.licence)
         assertEquals(LicenceKind.Mit, byName["Phosphor Icons"]?.licence)
         assertEquals(LicenceKind.Mit, byName["Liquid Glass kit (tab bar motion and glass tokens)"]?.licence)
         assertEquals(LicenceKind.Apache, byName["AndroidX Media3"]?.licence)
@@ -330,8 +330,9 @@ class Segment17Test {
         assertTrue(APP_LICENCES.any { it.licence == LicenceKind.Mit })
         assertTrue(APP_LICENCES.any { it.licence == LicenceKind.Apache })
         assertTrue(APP_LICENCES.any { it.licence == LicenceKind.Ofl })
+        assertTrue(APP_LICENCES.any { it.licence == LicenceKind.Gpl })
         // The panel shows the short licence name, never the enum name.
-        assertEquals(listOf("MIT", "Apache 2.0", "OFL 1.1"), LicenceKind.entries.map { it.label })
+        assertEquals(listOf("MIT", "Apache 2.0", "OFL 1.1", "GPL-3.0"), LicenceKind.entries.map { it.label })
     }
 
     // --- Resources, locales config and manifest -----------------------------------

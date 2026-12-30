@@ -23,14 +23,20 @@ data class ReleaseInfo(
     val assets: List<ReleaseAsset>,
 )
 
+/** One APK file in update.json, built for one phone CPU type. */
+data class UpdateApk(
+    val abi: String,
+    val apk: String,
+    val size: Long,
+    val sha256: String,
+)
+
 /** The update.json file attached to a release. */
 data class UpdateManifest(
     val versionCode: Int,
     val versionName: String,
     val date: String,
-    val apk: String,
-    val size: Long,
-    val sha256: String,
+    val apks: List<UpdateApk>,
     val notes: List<String>,
 )
 
@@ -42,8 +48,13 @@ sealed interface UpdateCheck {
     /** The installed version is the newest one. */
     data object UpToDate : UpdateCheck
 
-    /** A newer version is out, with its notes and the URL of its APK. */
-    data class Available(val manifest: UpdateManifest, val apkUrl: String, val notes: List<String>) : UpdateCheck
+    /** A newer version is out, with its notes and the APK picked for this phone. */
+    data class Available(
+        val manifest: UpdateManifest,
+        val apk: UpdateApk,
+        val apkUrl: String,
+        val notes: List<String>,
+    ) : UpdateCheck
 
     /** The check did not finish; [reason] is a short text for the user. */
     data class Failed(val reason: String) : UpdateCheck
@@ -245,16 +256,26 @@ fun parseManifest(json: String): UpdateManifest? = runCatching {
     val root = JsonReader(json).parse() as? Map<*, *> ?: return@runCatching null
     val versionCode = (root["versionCode"] as? Number)?.toInt() ?: return@runCatching null
     val versionName = (root["versionName"] as? String)?.trim().orEmpty()
-    val apk = (root["apk"] as? String)?.trim().orEmpty()
-    val sha256 = normalizeDigest(root["sha256"] as? String ?: "")
-    val size = (root["size"] as? Number)?.toLong() ?: 0L
-    if (versionCode <= 0 || versionName.isEmpty() || size < 0L) return@runCatching null
-    if (apk.isEmpty() || apk.contains('/') || apk.contains('\\') || apk.contains("..")) return@runCatching null
-    if (!isSha256(sha256)) return@runCatching null
+    if (versionCode <= 0 || versionName.isEmpty()) return@runCatching null
+    val rawApks = root["apks"] as? List<*> ?: return@runCatching null
+    val apks = rawApks.map { item ->
+        val map = item as? Map<*, *> ?: return@runCatching null
+        val abi = (map["abi"] as? String)?.trim().orEmpty()
+        val apk = (map["apk"] as? String)?.trim().orEmpty()
+        val size = (map["size"] as? Number)?.toLong() ?: 0L
+        val sha256 = normalizeDigest(map["sha256"] as? String ?: "")
+        if (abi.isEmpty() || size < 0L || !isSafeApkName(apk) || !isSha256(sha256)) return@runCatching null
+        UpdateApk(abi, apk, size, sha256)
+    }
+    if (apks.isEmpty()) return@runCatching null
     val date = (root["date"] as? String)?.trim().orEmpty()
     val notes = cleanNotes((root["notes"] as? List<*>)?.mapNotNull { it as? String }.orEmpty())
-    UpdateManifest(versionCode, versionName, date, apk, size, sha256, notes)
+    UpdateManifest(versionCode, versionName, date, apks, notes)
 }.getOrNull()
+
+/** True when [name] is a plain file name that cannot leave the cache folder. */
+private fun isSafeApkName(name: String): Boolean =
+    name.isNotEmpty() && !name.contains('/') && !name.contains('\\') && !name.contains("..")
 
 // --- Notes and versions -------------------------------------------------------------
 
@@ -277,14 +298,30 @@ fun cleanNotes(raw: List<String>, max: Int = 12): List<String> {
 
 /**
  * Decides what a release means for the installed app: only a strictly higher
- * version code is an update, and the APK asset named in the manifest must be
- * attached to the release.
+ * version code is an update, the release must have an APK for one of the
+ * phone's CPU types ([deviceAbis], most preferred first), and that APK asset
+ * must be attached to the release.
  */
-fun decideUpdate(installedVersionCode: Int, manifest: UpdateManifest, assets: List<ReleaseAsset>): UpdateCheck {
+fun decideUpdate(
+    installedVersionCode: Int,
+    manifest: UpdateManifest,
+    assets: List<ReleaseAsset>,
+    deviceAbis: List<String>,
+): UpdateCheck {
     if (manifest.versionCode <= installedVersionCode) return UpdateCheck.UpToDate
-    val apkUrl = assets.firstOrNull { it.name == manifest.apk }?.url
+    val apk = pickApk(manifest, deviceAbis)
+        ?: return UpdateCheck.Failed("This release has no update file for this phone.")
+    val apkUrl = assets.firstOrNull { it.name == apk.apk }?.url
     if (apkUrl.isNullOrBlank()) return UpdateCheck.Failed("The release has no update file.")
-    return UpdateCheck.Available(manifest, apkUrl, manifest.notes)
+    return UpdateCheck.Available(manifest, apk, apkUrl, manifest.notes)
+}
+
+/** Picks the APK built for the first of [deviceAbis] that the release has. */
+fun pickApk(manifest: UpdateManifest, deviceAbis: List<String>): UpdateApk? {
+    for (abi in deviceAbis) {
+        manifest.apks.firstOrNull { it.abi.equals(abi, ignoreCase = true) }?.let { return it }
+    }
+    return null
 }
 
 /**

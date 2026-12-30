@@ -1,5 +1,6 @@
 package app.phonokeep.player.update
 
+import android.os.Build
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageInstaller
@@ -142,7 +143,7 @@ object UpdateManager {
     }
 
     private suspend fun runCheck(app: Context, manual: Boolean): UpdateCheck {
-        val result = UpdateClient.check(installedVersionCode(app))
+        val result = UpdateClient.check(installedVersionCode(app), Build.SUPPORTED_ABIS.toList())
         checkedAtMs = System.currentTimeMillis()
         when (result) {
             is UpdateCheck.Available -> {
@@ -190,9 +191,9 @@ object UpdateManager {
         workJob = scope.launch {
             try {
                 val dir = File(app.cacheDir, APK_DIR)
-                val file = File(dir, offer.manifest.apk)
+                val file = File(dir, offer.apk.apk)
                 val cached = if (readyFile == file && file.isFile) {
-                    sameSha256(withContext(Dispatchers.IO) { sha256Hex(file) }, offer.manifest.sha256)
+                    sameSha256(withContext(Dispatchers.IO) { sha256Hex(file) }, offer.apk.sha256)
                 } else {
                     false
                 }
@@ -206,7 +207,7 @@ object UpdateManager {
                     }
                     if (workToken != token) return@launch
                     val digest = withContext(Dispatchers.IO) { sha256Hex(file) }
-                    if (!sameSha256(digest, offer.manifest.sha256)) {
+                    if (!sameSha256(digest, offer.apk.sha256)) {
                         file.delete()
                         _phase.value = UpdatePhase.Failed(versionName, "The downloaded file did not pass its safety check. Try again.")
                         return@launch

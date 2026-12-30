@@ -3,6 +3,7 @@ package app.phonokeep.player
 import app.phonokeep.player.update.CHECK_INTERVAL_MS
 import app.phonokeep.player.update.JsonReader
 import app.phonokeep.player.update.ReleaseAsset
+import app.phonokeep.player.update.UpdateApk
 import app.phonokeep.player.update.UpdateCheck
 import app.phonokeep.player.update.UpdateManifest
 import app.phonokeep.player.update.UpdatePhase
@@ -32,13 +33,19 @@ class UpdateLogicTest {
     private val shaA = "a".repeat(64)
     private val shaB = "b".repeat(64)
 
+    private fun apk(
+        abi: String = "arm64-v8a",
+        name: String = "Phonokeep-1.4-$abi.apk",
+        sha: String = shaA,
+        size: Long = 6_500_000L,
+    ) = UpdateApk(abi, name, size, sha)
+
     private fun manifest(
         versionCode: Int = 5,
         versionName: String = "1.4",
-        apk: String = "phonokeep-1.4.apk",
-        sha: String = shaA,
+        apks: List<UpdateApk> = listOf(apk()),
         notes: List<String> = listOf("Faster start", "New widget"),
-    ) = UpdateManifest(versionCode, versionName, "2026-12-29", apk, 6_500_000L, sha, notes)
+    ) = UpdateManifest(versionCode, versionName, "2026-12-29", apks, notes)
 
     // --- JSON reader -----------------------------------------------------------------
 
@@ -123,40 +130,43 @@ class UpdateLogicTest {
 
     @Test
     fun parseManifestReadsAllFields() {
-        val json = """{"versionCode":4,"versionName":"1.3","date":"2026-12-28","apk":"phonokeep-1.3.apk","size":6250000,"sha256":"$shaA","notes":["First","- Second",""," Third  "]}"""
+        val json = """{"versionCode":4,"versionName":"1.3","date":"2026-12-28","apks":[{"abi":"arm64-v8a","apk":"Phonokeep-1.3-android13-arm64-v8a.apk","size":6250000,"sha256":"$shaA"},{"abi":"armeabi-v7a","apk":"Phonokeep-1.3-android13-armeabi-v7a.apk","size":6200000,"sha256":"$shaB"}],"notes":["First","- Second",""," Third  "]}"""
         val m = parseManifest(json)
         assertNotNull(m)
         assertEquals(4, m!!.versionCode)
         assertEquals("1.3", m.versionName)
         assertEquals("2026-12-28", m.date)
-        assertEquals("phonokeep-1.3.apk", m.apk)
-        assertEquals(6_250_000L, m.size)
-        assertEquals(shaA, m.sha256)
+        assertEquals(2, m.apks.size)
+        assertEquals(UpdateApk("arm64-v8a", "Phonokeep-1.3-android13-arm64-v8a.apk", 6_250_000L, shaA), m.apks[0])
+        assertEquals(UpdateApk("armeabi-v7a", "Phonokeep-1.3-android13-armeabi-v7a.apk", 6_200_000L, shaB), m.apks[1])
         assertEquals(listOf("First", "Second", "Third"), m.notes)
     }
 
     @Test
     fun parseManifestAcceptsUpperAndPrefixedDigest() {
-        val json = """{"versionCode":4,"versionName":"1.3","apk":"a.apk","size":1,"sha256":"sha256:${shaA.uppercase()}","notes":[]}"""
+        val json = """{"versionCode":4,"versionName":"1.3","apks":[{"abi":"arm64-v8a","apk":"a.apk","size":1,"sha256":"sha256:${shaA.uppercase()}"}],"notes":[]}"""
         val m = parseManifest(json)
         assertNotNull(m)
-        assertEquals(shaA, m!!.sha256)
+        assertEquals(shaA, m!!.apks.single().sha256)
         assertTrue(m.notes.isEmpty())
     }
 
     @Test
     fun parseManifestRejectsInvalidFields() {
         val bad = listOf(
-            """{"versionName":"1.3","apk":"a.apk","sha256":"$shaA"}""",                       // no version code
-            """{"versionCode":0,"versionName":"1.3","apk":"a.apk","sha256":"$shaA"}""",         // zero code
-            """{"versionCode":4,"apk":"a.apk","sha256":"$shaA"}""",                             // no version name
-            """{"versionCode":4,"versionName":"1.3","sha256":"$shaA"}""",                       // no apk
-            """{"versionCode":4,"versionName":"1.3","apk":"../evil.apk","sha256":"$shaA"}""",   // path escape
-            """{"versionCode":4,"versionName":"1.3","apk":"sub/a.apk","sha256":"$shaA"}""",     // path
-            """{"versionCode":4,"versionName":"1.3","apk":"a.apk","sha256":"abcd"}""",          // short digest
-            """{"versionCode":4,"versionName":"1.3","apk":"a.apk","sha256":"${"z".repeat(64)}"}""", // not hex
-            """{"versionCode":4,"versionName":"1.3","apk":"a.apk"}""",                          // no digest
-            """{"versionCode":4,"versionName":"1.3","apk":"a.apk","size":-5,"sha256":"$shaA"}""", // negative size
+            """{"versionName":"1.3","apks":[{"abi":"arm64-v8a","apk":"a.apk","size":1,"sha256":"$shaA"}]}""",          // no version code
+            """{"versionCode":0,"versionName":"1.3","apks":[{"abi":"arm64-v8a","apk":"a.apk","size":1,"sha256":"$shaA"}]}""", // zero code
+            """{"versionCode":4,"apks":[{"abi":"arm64-v8a","apk":"a.apk","size":1,"sha256":"$shaA"}]}""",             // no version name
+            """{"versionCode":4,"versionName":"1.3"}""",                                                               // no apks
+            """{"versionCode":4,"versionName":"1.3","apks":[]}""",                                                     // empty apks
+            """{"versionCode":4,"versionName":"1.3","apks":[{"abi":"","apk":"a.apk","size":1,"sha256":"$shaA"}]}""",   // no abi
+            """{"versionCode":4,"versionName":"1.3","apks":[{"abi":"arm64-v8a","apk":"../evil.apk","size":1,"sha256":"$shaA"}]}""", // path escape
+            """{"versionCode":4,"versionName":"1.3","apks":[{"abi":"arm64-v8a","apk":"sub/a.apk","size":1,"sha256":"$shaA"}]}""",   // path
+            """{"versionCode":4,"versionName":"1.3","apks":[{"abi":"arm64-v8a","apk":"a.apk","size":1,"sha256":"abcd"}]}""",        // short digest
+            """{"versionCode":4,"versionName":"1.3","apks":[{"abi":"arm64-v8a","apk":"a.apk","size":1,"sha256":"${"z".repeat(64)}"}]}""", // not hex
+            """{"versionCode":4,"versionName":"1.3","apks":[{"abi":"arm64-v8a","apk":"a.apk","size":1}]}""",           // no digest
+            """{"versionCode":4,"versionName":"1.3","apks":[{"abi":"arm64-v8a","apk":"a.apk","size":-5,"sha256":"$shaA"}]}""", // negative size
+            """{"versionCode":4,"versionName":"1.3","apks":[{"abi":"arm64-v8a","apk":"a.apk","size":1,"sha256":"$shaA"},{"abi":"armeabi-v7a"}]}""", // bad second entry
             """[]""",
             """{""",
         )
@@ -186,49 +196,69 @@ class UpdateLogicTest {
     fun decideUpdateOffersOnlyANewerVersionWithItsApk() {
         val assets = listOf(
             ReleaseAsset("update.json", "https://github.com/x/update.json", 100),
-            ReleaseAsset("phonokeep-1.4.apk", "https://github.com/x/phonokeep-1.4.apk", 6_500_000),
+            ReleaseAsset("Phonokeep-1.4-arm64-v8a.apk", "https://github.com/x/Phonokeep-1.4-arm64-v8a.apk", 6_500_000),
+            ReleaseAsset("Phonokeep-1.4-armeabi-v7a.apk", "https://github.com/x/Phonokeep-1.4-armeabi-v7a.apk", 6_400_000),
         )
-        val m = manifest(versionCode = 5)
-        val newer = decideUpdate(installedVersionCode = 4, manifest = m, assets = assets)
+        val m = manifest(versionCode = 5, apks = listOf(apk("arm64-v8a"), apk("armeabi-v7a", size = 6_400_000L)))
+        val newer = decideUpdate(installedVersionCode = 4, manifest = m, assets = assets, deviceAbis = listOf("arm64-v8a", "armeabi-v7a"))
         assertTrue(newer is UpdateCheck.Available)
         newer as UpdateCheck.Available
-        assertEquals("https://github.com/x/phonokeep-1.4.apk", newer.apkUrl)
+        assertEquals("https://github.com/x/Phonokeep-1.4-arm64-v8a.apk", newer.apkUrl)
+        assertEquals("arm64-v8a", newer.apk.abi)
         assertEquals(listOf("Faster start", "New widget"), newer.notes)
         assertEquals(5, newer.manifest.versionCode)
 
+        // A 32-bit phone gets the armeabi-v7a APK; the first ABI of the phone the release has wins.
+        val armv7 = decideUpdate(4, m, assets, listOf("armeabi-v7a")) as UpdateCheck.Available
+        assertEquals("https://github.com/x/Phonokeep-1.4-armeabi-v7a.apk", armv7.apkUrl)
+        assertEquals("armeabi-v7a", armv7.apk.abi)
+        val both = decideUpdate(4, m, assets, listOf("x86_64", "armeabi-v7a", "arm64-v8a")) as UpdateCheck.Available
+        assertEquals("armeabi-v7a", both.apk.abi)
+
         // Same version code or older is never offered, even with a higher version name.
-        assertEquals(UpdateCheck.UpToDate, decideUpdate(5, m, assets))
-        assertEquals(UpdateCheck.UpToDate, decideUpdate(6, m, assets))
-        assertEquals(UpdateCheck.UpToDate, decideUpdate(99, manifest(versionCode = 5, versionName = "9.0"), assets))
+        assertEquals(UpdateCheck.UpToDate, decideUpdate(5, m, assets, listOf("arm64-v8a")))
+        assertEquals(UpdateCheck.UpToDate, decideUpdate(6, m, assets, listOf("arm64-v8a")))
+        assertEquals(UpdateCheck.UpToDate, decideUpdate(99, manifest(versionCode = 5, versionName = "9.0"), assets, listOf("arm64-v8a")))
     }
 
     @Test
-    fun decideUpdateFailsWhenTheApkAssetIsMissing() {
-        val m = manifest(apk = "phonokeep-1.4.apk")
-        val assets = listOf(ReleaseAsset("update.json", "https://github.com/x/update.json", 100))
-        val result = decideUpdate(4, m, assets)
-        assertTrue(result is UpdateCheck.Failed)
-        assertTrue((result as UpdateCheck.Failed).reason.isNotBlank())
+    fun decideUpdateFailsWhenThePhoneHasNoMatchingApkOrTheAssetIsMissing() {
+        val assets = listOf(
+            ReleaseAsset("update.json", "https://github.com/x/update.json", 100),
+            ReleaseAsset("Phonokeep-1.4-arm64-v8a.apk", "https://github.com/x/Phonokeep-1.4-arm64-v8a.apk", 6_500_000),
+        )
+        val m = manifest(apks = listOf(apk("arm64-v8a")))
+        // A phone with no CPU type the release was built for gets a clear failure, not another APK.
+        val noAbi = decideUpdate(4, m, assets, listOf("x86_64"))
+        assertTrue(noAbi is UpdateCheck.Failed)
+        assertTrue((noAbi as UpdateCheck.Failed).reason.isNotBlank())
+        assertTrue(decideUpdate(4, m, assets, emptyList()) is UpdateCheck.Failed)
+        // The asset named in update.json must be attached to the release.
+        val missing = decideUpdate(4, m, listOf(ReleaseAsset("update.json", "https://github.com/x/update.json", 100)), listOf("arm64-v8a"))
+        assertTrue(missing is UpdateCheck.Failed)
         // A differently named asset does not count either.
-        val wrongName = assets + ReleaseAsset("phonokeep-1.4-copy.apk", "https://github.com/x/copy.apk", 1)
-        assertTrue(decideUpdate(4, m, wrongName) is UpdateCheck.Failed)
+        val wrongName = listOf(
+            ReleaseAsset("update.json", "https://github.com/x/update.json", 100),
+            ReleaseAsset("Phonokeep-1.4-copy.apk", "https://github.com/x/copy.apk", 1),
+        )
+        assertTrue(decideUpdate(4, m, wrongName, listOf("arm64-v8a")) is UpdateCheck.Failed)
     }
 
     @Test
     fun releaseAndManifestFeedDecideTogether() {
-        val manifestJson = """{"versionCode":5,"versionName":"1.4","date":"2026-12-29","apk":"phonokeep-1.4.apk","size":10,"sha256":"$shaA","notes":["- A new thing","Another thing"]}"""
+        val manifestJson = """{"versionCode":5,"versionName":"1.4","date":"2026-12-29","apks":[{"abi":"arm64-v8a","apk":"Phonokeep-1.4-arm64-v8a.apk","size":10,"sha256":"$shaA"}],"notes":["- A new thing","Another thing"]}"""
         val releaseJson = """
             {"tag_name":"v1.4","assets":[
               {"name":"update.json","browser_download_url":"https://github.com/x/update.json","size":10},
-              {"name":"phonokeep-1.4.apk","browser_download_url":"https://github.com/x/phonokeep-1.4.apk","size":10}
+              {"name":"Phonokeep-1.4-arm64-v8a.apk","browser_download_url":"https://github.com/x/Phonokeep-1.4-arm64-v8a.apk","size":10}
             ]}
         """.trimIndent()
         val release = parseRelease(releaseJson)!!
         val m = parseManifest(manifestJson)!!
-        val decision = decideUpdate(4, m, release.assets) as UpdateCheck.Available
-        assertEquals("https://github.com/x/phonokeep-1.4.apk", decision.apkUrl)
+        val decision = decideUpdate(4, m, release.assets, listOf("arm64-v8a")) as UpdateCheck.Available
+        assertEquals("https://github.com/x/Phonokeep-1.4-arm64-v8a.apk", decision.apkUrl)
         assertEquals(listOf("A new thing", "Another thing"), decision.notes)
-        assertEquals(UpdateCheck.UpToDate, decideUpdate(5, m, release.assets))
+        assertEquals(UpdateCheck.UpToDate, decideUpdate(5, m, release.assets, listOf("arm64-v8a")))
     }
 
     @Test

@@ -100,8 +100,8 @@ jobs:
   # Publishing an update: push an annotated tag such as v1.0. This job builds the
   # signed release APKs, writes update.json next to them and publishes all of it as a
   # GitHub Release; the in-app updater reads the latest release from there.
-  # The tag body becomes the changelog shown in the app before users update:
-  #   git tag -a v1.0 -m "Phonokeep 1.0" -m "- First change" -m "- Second change"
+  # The tag body becomes the release notes shown on GitHub and in the app: one point per line:
+  #   git tag -a v1.0 -m "Phonokeep 1.0" -m "- First point" -m "- Second point"
   #   git push origin v1.0
   release:
     if: startsWith(github.ref, 'refs/tags/v')
@@ -160,15 +160,13 @@ jobs:
           version_name=$(sed -n 's/^[[:space:]]*versionName = "\(.*\)"/\1/p' app/build.gradle.kts | head -n 1)
           version_code=$(sed -n 's/^[[:space:]]*versionCode = \([0-9][0-9]*\).*/\1/p' app/build.gradle.kts | head -n 1)
           mkdir -p dist
-          apk="${app_name}-${version_name}.apk"
-          apk_android13="${app_name}-${version_name}-android13.apk"
-          cp app/build/outputs/apk/modern/release/app-modern-release.apk "dist/${apk}"
-          cp app/build/outputs/apk/compat/release/app-compat-release.apk "dist/${apk_android13}"
-          # update.json names the Android 13 APK (minSdk 33): it installs on every
-          # supported phone, Android 13 and Android 14 or newer.
-          sha256=$(sha256sum "dist/${apk_android13}" | cut -d' ' -f1)
-          size=$(stat -c%s "dist/${apk_android13}")
-          # The annotated tag body is the changelog: one bullet per line.
+          # Every APK is split by phone CPU type (arm64-v8a, armeabi-v7a) and by
+          # Android version (modern for Android 14+, compat for Android 13).
+          cp app/build/outputs/apk/modern/release/app-modern-arm64-v8a-release.apk "dist/${app_name}-${version_name}-arm64-v8a.apk"
+          cp app/build/outputs/apk/modern/release/app-modern-armeabi-v7a-release.apk "dist/${app_name}-${version_name}-armeabi-v7a.apk"
+          cp app/build/outputs/apk/compat/release/app-compat-arm64-v8a-release.apk "dist/${app_name}-${version_name}-android13-arm64-v8a.apk"
+          cp app/build/outputs/apk/compat/release/app-compat-armeabi-v7a-release.apk "dist/${app_name}-${version_name}-android13-armeabi-v7a.apk"
+          # The annotated tag body is the release notes: one point per line.
           # actions/checkout moves the local tag onto the commit, so fetch the tag
           # again from origin under a scratch name and read its message there.
           git fetch --quiet --force --no-tags origin "+refs/tags/${GITHUB_REF_NAME}:refs/tags/release-notes" || true
@@ -181,9 +179,18 @@ jobs:
           if [ ! -s dist/notes.txt ]; then
             git for-each-ref "$notes_ref" --format='%(contents:subject)' | sed -e '/^[[:space:]]*$/d' > dist/notes.txt
           fi
-          python3 - "$version_code" "$version_name" "$apk_android13" "$size" "$sha256" dist/notes.txt "$app_name" <<'PY'
-          import datetime, json, sys
-          code, name, apk, size, sha, notes_file, app_name = sys.argv[1:8]
+          # update.json lists the two Android 13 APKs (minSdk 33): they install on
+          # every supported phone, so the in-app updater picks the one for the
+          # phone's CPU type from this list.
+          python3 - "$version_code" "$version_name" dist/notes.txt "$app_name" \
+            "${app_name}-${version_name}-android13-arm64-v8a.apk" "${app_name}-${version_name}-android13-armeabi-v7a.apk" <<'PY'
+          import datetime, hashlib, json, os, sys
+          code, name, notes_file, app_name, arm64_apk, armv7_apk = sys.argv[1:7]
+          def entry(abi, apk):
+              path = os.path.join("dist", apk)
+              with open(path, "rb") as f:
+                  digest = hashlib.sha256(f.read()).hexdigest()
+              return {"abi": abi, "apk": apk, "size": os.path.getsize(path), "sha256": digest}
           notes = [line.strip() for line in open(notes_file, encoding="utf-8") if line.strip()]
           if not notes:
               notes = ["Bug fixes and improvements."]
@@ -191,15 +198,13 @@ jobs:
               "versionCode": int(code),
               "versionName": name,
               "date": datetime.date.today().isoformat(),
-              "apk": apk,
-              "size": int(size),
-              "sha256": sha,
+              "apks": [entry("arm64-v8a", arm64_apk), entry("armeabi-v7a", armv7_apk)],
               "notes": notes,
           }
           with open("dist/update.json", "w", encoding="utf-8") as f:
               json.dump(manifest, f, ensure_ascii=False, indent=2)
           with open("dist/release-notes.md", "w", encoding="utf-8") as f:
-              f.write("What's new in %s %s\n\n" % (app_name, name))
+              f.write("%s %s\n\n" % (app_name, name))
               for line in notes:
                   f.write("- %s\n" % line)
           PY
@@ -211,5 +216,10 @@ jobs:
           set -e
           app_name=$(sed -n 's/^app\.name=//p' gradle.properties | head -n 1)
           version_name=$(sed -n 's/^[[:space:]]*versionName = "\(.*\)"/\1/p' app/build.gradle.kts | head -n 1)
-          gh release create "$GITHUB_REF_NAME" "dist/${app_name}-${version_name}.apk" "dist/${app_name}-${version_name}-android13.apk" dist/update.json \
+          gh release create "$GITHUB_REF_NAME" \
+            "dist/${app_name}-${version_name}-arm64-v8a.apk" \
+            "dist/${app_name}-${version_name}-armeabi-v7a.apk" \
+            "dist/${app_name}-${version_name}-android13-arm64-v8a.apk" \
+            "dist/${app_name}-${version_name}-android13-armeabi-v7a.apk" \
+            dist/update.json \
             --title "${app_name} ${version_name}" --notes-file dist/release-notes.md --latest

@@ -50,6 +50,7 @@ enum class LicenceKind(val label: String) {
     Mit("MIT"),
     Apache("Apache 2.0"),
     Ofl("OFL 1.1"),
+    Gpl("GPL-3.0"),
 }
 
 /** One open-source project listed in the licences panel. */
@@ -67,7 +68,7 @@ data class LicenceEntry(
  * motion and glass tokens).
  */
 val APP_LICENCES: List<LicenceEntry> = listOf(
-    LicenceEntry(Brand.NAME, LicenceKind.Mit, "Copyright (c) 2026 Rikin Marfatia and MOH23RD"),
+    LicenceEntry(Brand.NAME, LicenceKind.Gpl, "Copyright (c) 2026 Rikin Marfatia and MOH23RD"),
     LicenceEntry("AndroidX and Jetpack Compose", LicenceKind.Apache, "Android Open Source Project"),
     LicenceEntry("AndroidX Media3", LicenceKind.Apache, "Android Open Source Project"),
     LicenceEntry("Kotlin", LicenceKind.Apache, "JetBrains"),

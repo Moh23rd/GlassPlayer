@@ -57,6 +57,18 @@ android {
         }
     }
 
+    // One APK per phone CPU type for each flavour: arm64-v8a (most phones) and
+    // armeabi-v7a (older 32-bit phones). Flavours and splits combine, so a
+    // release has four APKs with the same package and signature.
+    splits {
+        abi {
+            isEnable = true
+            reset()
+            include("arm64-v8a", "armeabi-v7a")
+            isUniversalApk = false
+        }
+    }
+
     signingConfigs {
         create("phonokeep") {
             storeFile = rootProject.file("keystore/phonokeep-release.jks")
