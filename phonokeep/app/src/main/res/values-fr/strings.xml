@@ -480,10 +480,16 @@
     <plurals name="ui_p_channels">
         <item quantity="other">%d canaux</item>
     </plurals>
-    <string name="ui_0446">Première version : un lecteur de musique local et sobre pour les morceaux de votre téléphone.</string>
-    <string name="ui_0447">Lecture hors ligne, playlists, playlists intelligentes, Mix quotidien, paroles, statistiques, égaliseur et ReplayGain.</string>
-    <string name="ui_0448">Widget d\'écran d\'accueil en quatre tailles, raccourcis d\'accueil et tuiles des Réglages rapides.</string>
-    <string name="ui_0449">Sauvegarde et restauration, règles de fondu enchaîné, minuterie de mise en veille et outils de lecture.</string>
-    <string name="ui_0450">Mises à jour dans l\'app : lisez les nouveautés, puis téléchargez-les et installez-les sans ouvrir GitHub.</string>
-    <string name="ui_0451">Fonctionne sur Android 14 et plus récent, avec un second APK pour Android 13.</string>
+    <string name="ui_0446">{app} est un lecteur de musique local et sobre pour Android. Il lit les fichiers audio de votre téléphone et garde les listes, les favoris, les paroles, les statistiques et les réglages sur l\'appareil. Sans compte, sans publicité, sans suivi.</string>
+    <string name="ui_0447">La seule utilisation du réseau est la mise à jour dans l\'app : elle lit les notes de version, puis télécharge et installe une mise à jour seulement quand vous le demandez.</string>
+    <string name="ui_0448">Bibliothèque locale : chansons, albums, artistes, genres, listes et listes intelligentes, avec pochettes et paroles (simples et synchronisées). Import et export des listes en fichiers M3U.</string>
+    <string name="ui_0449">Onglets Accueil, Explorer et Bibliothèque avec Mix quotidien, Votre Mix, Meilleurs morceaux et Écoutés récemment, construits sur l\'appareil à partir de vos habitudes d\'écoute, plus les favoris, la recherche et les statistiques d\'écoute.</string>
+    <string name="ui_0450">Lecture en cours avec pochette, paroles, la file d\'attente, un bouton Fermer et la fermeture en balayant vers le bas. Les titres longs défilent en douceur au lieu d\'être coupés.</string>
+    <string name="ui_0451">Égaliseur (y compris l\'égaliseur du système), volume ReplayGain, fondu enchaîné avec des règles par paire et fondu enchaîné intelligent aligné sur les mesures, minuterie de mise en veille, vitesse de lecture, passer le silence, fondu à la lecture et à la pause et choix de la sortie audio.</string>
+    <string name="ui_0452">Retour haptique au rythme, reprise au casque et lecture automatique en Bluetooth lorsque le téléphone le permet, et libellés de lecteur d\'écran sur les commandes à icône seule.</string>
+    <string name="ui_0453">Un widget Lecture en cours sur l\'écran d\'accueil en quatre tailles, des raccourcis d\'accueil (Rechercher, Tout lire en aléatoire, Lecture en cours) et des tuiles des Réglages rapides pour lecture/pause, tout lire en aléatoire, dernière file et minuterie de mise en veille.</string>
+    <string name="ui_0454">Sauvegarde et restauration des réglages, listes, favoris, paroles et statistiques dans un fichier JSON simple ou protégé par une phrase secrète, avec aperçu, avertissements et historique des restaurations.</string>
+    <string name="ui_0455">15 langues avec un choix dans l\'app : arabe, chinois (simplifié), tchèque, français, allemand, indonésien, italien, coréen, norvégien (bokmål), portugais (Brésil), russe, slovaque, espagnol, turc et vietnamien.</string>
+    <string name="ui_0456">Choisissez l\'APK pour votre téléphone : {app}-1.0-arm64-v8a.apk ou {app}-1.0-armeabi-v7a.apk pour Android 14 et plus récent ; {app}-1.0-android13-arm64-v8a.apk ou {app}-1.0-android13-armeabi-v7a.apk pour Android 13.</string>
+    <string name="ui_0457">arm64-v8a est pour la plupart des téléphones ; armeabi-v7a pour les téléphones 32 bits plus anciens. Android 12 et versions antérieures ne sont pas compatibles.</string>
 </resources>

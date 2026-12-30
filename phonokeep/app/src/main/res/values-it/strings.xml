@@ -480,10 +480,16 @@
     <plurals name="ui_p_channels">
         <item quantity="other">%d canali</item>
     </plurals>
-    <string name="ui_0446">Prima versione: un lettore musicale locale e tranquillo per i brani del tuo telefono.</string>
-    <string name="ui_0447">Riproduzione offline, playlist, playlist intelligenti, Mix giornaliero, testi, statistiche, equalizzatore e ReplayGain.</string>
-    <string name="ui_0448">Widget per la schermata Home in quattro misure, scorciatoie di avvio e riquadri delle Impostazioni rapide.</string>
-    <string name="ui_0449">Copia di sicurezza e ripristino, regole di dissolvenza incrociata, temporizzatore di sonno e strumenti di riproduzione.</string>
-    <string name="ui_0450">Aggiornamenti nell\'app: leggi le novità, poi scaricali e installali senza aprire GitHub.</string>
-    <string name="ui_0451">Funziona su Android 14 e versioni successive, con un secondo APK per Android 13.</string>
+    <string name="ui_0446">{app} è un lettore musicale locale e tranquillo per Android. Riproduce i file audio sul tuo telefono e tiene playlist, preferiti, testi, statistiche e impostazioni sul dispositivo. Nessun account, nessuna pubblicità, nessun tracciamento.</string>
+    <string name="ui_0447">L\'unico uso della rete è l\'aggiornamento nell\'app: legge le note di rilascio, poi scarica e installa un aggiornamento solo quando lo chiedi.</string>
+    <string name="ui_0448">Biblioteca locale: canzoni, album, artisti, generi, playlist e playlist intelligenti, con copertine e testi (semplici e sincronizzati). Importazione ed esportazione delle playlist come file M3U.</string>
+    <string name="ui_0449">Schede Home, Esplora e Biblioteca con Mix giornaliero, Il tuo Mix, Canzoni migliori e Riprodotti di recente, creati sul dispositivo dalle tue abitudini di ascolto, più preferiti, ricerca e statistiche di ascolto.</string>
+    <string name="ui_0450">In riproduzione con copertina, testi, la coda, un pulsante Chiudi e chiusura scorrendo verso il basso. I titoli lunghi scorrono fluidi invece di essere tagliati.</string>
+    <string name="ui_0451">Equalizzatore (incluso l\'equalizzatore di sistema), loudness ReplayGain, dissolvenza incrociata con regole per coppia e dissolvenza incrociata intelligente allineata alle battute, temporizzatore di sonno, velocità di riproduzione, salta il silenzio, dissolvenza a riproduzione e pausa e scelta dell\'uscita audio.</string>
+    <string name="ui_0452">Feedback aptico a ritmo, ripresa con le cuffie e riproduzione automatica via Bluetooth dove il telefono lo supporta, ed etichette per screen reader sui controlli con sola icona.</string>
+    <string name="ui_0453">Un widget In riproduzione nella schermata Home in quattro misure, scorciatoie di avvio (Cerca, Riproduci tutto casualmente, In riproduzione) e riquadri delle Impostazioni rapide per riproduci/pausa, riproduci tutto casualmente, ultima coda e temporizzatore di sonno.</string>
+    <string name="ui_0454">Copia di sicurezza e ripristino di impostazioni, playlist, preferiti, testi e statistiche in un file JSON semplice o protetto da passphrase, con anteprima, avvisi e cronologia dei ripristini.</string>
+    <string name="ui_0455">15 lingue con una scelta nell\'app: arabo, cinese (semplificato), ceco, francese, tedesco, indonesiano, italiano, coreano, norvegese (bokmål), portoghese (Brasile), russo, slovacco, spagnolo, turco e vietnamita.</string>
+    <string name="ui_0456">Scegli l\'APK per il tuo telefono: {app}-1.0-arm64-v8a.apk o {app}-1.0-armeabi-v7a.apk per Android 14 e versioni successive; {app}-1.0-android13-arm64-v8a.apk o {app}-1.0-android13-armeabi-v7a.apk per Android 13.</string>
+    <string name="ui_0457">arm64-v8a è per la maggior parte dei telefoni; armeabi-v7a per i telefoni a 32 bit più vecchi. Android 12 e versioni precedenti non sono supportati.</string>
 </resources>

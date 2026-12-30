@@ -480,10 +480,16 @@
     <plurals name="ui_p_channels">
         <item quantity="other">%d kanal</item>
     </plurals>
-    <string name="ui_0446">Rilis pertama: pemutar musik lokal yang tenang untuk lagu di ponsel Anda.</string>
-    <string name="ui_0447">Pemutaran offline, daftar putar, daftar putar pintar, Mix Harian, lirik, statistik, equalizer, dan ReplayGain.</string>
-    <string name="ui_0448">Widget layar utama dalam empat ukuran, pintasan layar utama, dan ubin Setelan Cepat.</string>
-    <string name="ui_0449">Cadangkan dan pulihkan, aturan memudar silang, pengatur waktu tidur, dan alat pemutaran.</string>
-    <string name="ui_0450">Pembaruan dalam aplikasi: baca apa yang baru, lalu unduh dan pasang tanpa membuka GitHub.</string>
-    <string name="ui_0451">Berjalan di Android 14 dan lebih baru, dengan APK kedua untuk Android 13.</string>
+    <string name="ui_0446">{app} adalah pemutar musik lokal yang tenang untuk Android. Aplikasi ini memutar berkas audio di ponsel Anda dan menyimpan daftar putar, suka, lirik, statistik, dan setelan di perangkat. Tanpa akun, tanpa iklan, tanpa pelacakan.</string>
+    <string name="ui_0447">Satu-satunya penggunaan jaringan adalah pembaruan dalam aplikasi: aplikasi membaca catatan rilis, lalu mengunduh dan memasang pembaruan hanya saat Anda memintanya.</string>
+    <string name="ui_0448">Perpustakaan lokal: lagu, album, artis, genre, daftar putar, dan daftar putar pintar, dengan sampul dan lirik (biasa dan tersinkron). Impor dan ekspor daftar putar sebagai berkas M3U.</string>
+    <string name="ui_0449">Tab Rumah, Jelajahi, dan Perpustakaan dengan Mix Harian, Mix Anda, Lagu Teratas, dan Baru-baru ini Diputar, dibangun di perangkat dari kebiasaan mendengarkan Anda, ditambah suka, telusuran, dan statistik mendengarkan.</string>
+    <string name="ui_0450">Sedang diputar dengan sampul, lirik, antrian, tombol Tutup, dan geser ke bawah untuk menutup. Judul lagu yang panjang bergulir mulus alih-alih terpotong.</string>
+    <string name="ui_0451">Equalizer (termasuk equalizer sistem), kenyaringan ReplayGain, memudar silang dengan aturan per pasangan dan memudar silang pintar yang sejajar birama, pengatur waktu tidur, kecepatan pemutaran, lewati keheningan, pudar saat putar dan jeda, serta pemilih keluaran suara.</string>
+    <string name="ui_0452">Umpan balik haptik berirama, lanjutkan dari headset, dan putar otomatis lewat Bluetooth jika ponsel mendukungnya, serta label pembaca layar pada kontrol yang hanya berupa ikon.</string>
+    <string name="ui_0453">Widget Sedang diputar di layar utama dalam empat ukuran, pintasan layar utama (Telusuri, Acak semua, Sedang diputar), dan ubin Setelan Cepat untuk putar/jeda, acak semua, antrian terakhir, dan pengatur waktu tidur.</string>
+    <string name="ui_0454">Cadangkan dan pulihkan setelan, daftar putar, suka, lirik, dan statistik ke berkas JSON biasa atau yang dilindungi frasa sandi, dengan pratinjau, peringatan, dan riwayat pemulihan.</string>
+    <string name="ui_0455">15 bahasa dengan pemilih dalam aplikasi: Arab, Tionghoa (Sederhana), Ceko, Prancis, Jerman, Indonesia, Italia, Korea, Norwegia (Bokmål), Portugis (Brasil), Rusia, Slowakia, Spanyol, Turki, dan Vietnam.</string>
+    <string name="ui_0456">Pilih APK untuk ponsel Anda: {app}-1.0-arm64-v8a.apk atau {app}-1.0-armeabi-v7a.apk untuk Android 14 dan lebih baru; {app}-1.0-android13-arm64-v8a.apk atau {app}-1.0-android13-armeabi-v7a.apk untuk Android 13.</string>
+    <string name="ui_0457">arm64-v8a untuk sebagian besar ponsel; armeabi-v7a untuk ponsel 32-bit yang lebih lama. Android 12 dan yang lebih lama tidak didukung.</string>
 </resources>

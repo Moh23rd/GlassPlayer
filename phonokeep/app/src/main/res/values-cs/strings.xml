@@ -505,10 +505,16 @@
         <item quantity="many">%d kanálu</item>
         <item quantity="other">%d kanálů</item>
     </plurals>
-    <string name="ui_0446">První vydání: klidný místní přehrávač hudby pro skladby ve vašem telefonu.</string>
-    <string name="ui_0447">Přehrávání offline, playlisty, chytré playlisty, Denní mix, texty, statistiky, ekvalizér a ReplayGain.</string>
-    <string name="ui_0448">Widget na domovské obrazovce ve čtyřech velikostech, zástupci na ploše a dlaždice Rychlých nastavení.</string>
-    <string name="ui_0449">Záloha a obnovení, pravidla prolínání, časovač spánku a nástroje přehrávání.</string>
-    <string name="ui_0450">Aktualizace přímo v aplikaci: přečtěte si, co je nového, a stáhněte a nainstalujte ji bez otevírání GitHubu.</string>
-    <string name="ui_0451">Běží na Androidu 14 a novějším, s druhým APK pro Android 13.</string>
+    <string name="ui_0446">{app} je klidný místní hudební přehrávač pro Android. Přehrává zvukové soubory ve vašem telefonu a uchovává playlisty, oblíbené, texty písní, statistiky a nastavení v zařízení. Žádné účty, žádné reklamy, žádné sledování.</string>
+    <string name="ui_0447">Jediné využití sítě je aktualizace v aplikaci: přečte poznámky k vydání a aktualizaci stáhne a nainstaluje, jen když o to požádáte.</string>
+    <string name="ui_0448">Místní knihovna: písně, alba, umělci, žánry, playlisty a chytré seznamy skladeb, s obaly a texty písní (prostými i synchronizovanými). Import a export playlistů jako soubory M3U.</string>
+    <string name="ui_0449">Karty Domů, Prozkoumat a Knihovna s Denním mixem, Vaším mixem, Nejlepšími skladbami a Nedávno přehranými, sestavované v zařízení podle vašich zvyklostí poslechu, plus oblíbené, hledání a statistiky poslechu.</string>
+    <string name="ui_0450">Právě hraje s obalem, texty písní, frontou, tlačítkem Zavřít a zavřením tahem dolů. Dlouhé názvy skladeb plynule kloužou místo aby se uřízly.</string>
+    <string name="ui_0451">Ekvalizér (včetně systémového ekvalizéru), hlasitost ReplayGain, prolínání s pravidly pro každou dvojici a chytré prolínání zarovnané na takty, časovač spánku, rychlost přehrávání, přeskočení ticha, prolnutí při spuštění a pozastavení a výběr zvukového výstupu.</string>
+    <string name="ui_0452">Haptická odezva rytmu, obnovení po sluchátkách a automatické přehrávání přes Bluetooth, kde to telefon podporuje, a popisky pro čtečku obrazovky u ovládacích prvků pouze s ikonou.</string>
+    <string name="ui_0453">Widget Právě hraje na domovské obrazovce ve čtyřech velikostech, zástupci na ploše (Hledat, Náhodně vše, Právě hraje) a dlaždice Rychlých nastavení pro přehrát/pozastavit, náhodně vše, poslední frontu a časovač spánku.</string>
+    <string name="ui_0454">Záloha a obnovení nastavení, playlistů, oblíbených, textů písní a statistik do prostého nebo heslovou frází chráněného souboru JSON, s náhledem, upozorněními a historií obnovení.</string>
+    <string name="ui_0455">15 jazyků s výběrem v aplikaci: arabština, čínština (zjednodušená), čeština, francouzština, němčina, indonéština, italština, korejština, norština (bokmål), portugalština (Brazílie), ruština, slovenština, španělština, turečtina a vietnamština.</string>
+    <string name="ui_0456">Vyberte APK pro svůj telefon: {app}-1.0-arm64-v8a.apk nebo {app}-1.0-armeabi-v7a.apk pro Android 14 a novější; {app}-1.0-android13-arm64-v8a.apk nebo {app}-1.0-android13-armeabi-v7a.apk pro Android 13.</string>
+    <string name="ui_0457">arm64-v8a je pro většinu telefonů; armeabi-v7a pro starší 32bitové telefony. Android 12 a starší nejsou podporovány.</string>
 </resources>

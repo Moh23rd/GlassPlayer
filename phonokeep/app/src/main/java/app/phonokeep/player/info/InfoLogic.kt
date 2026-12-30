@@ -19,14 +19,20 @@ data class ChangelogVersion(
 val APP_CHANGELOG: List<ChangelogVersion> = listOf(
     ChangelogVersion(
         version = "1.0",
-        date = "2026-12-29",
+        date = "2026-12-30",
         highlights = listOf(
-            "First release: a calm, local music player for the songs on your phone.",
-            "Offline playback, playlists, smart playlists, Daily Mix, lyrics, stats, equaliser and ReplayGain.",
-            "Home screen widget in four sizes, launcher shortcuts and Quick Settings tiles.",
-            "Backup and restore, crossfade rules, a sleep timer and playback tools.",
-            "In-app updates: read what is new, download and install it without opening GitHub.",
-            "Runs on Android 14 and newer, with a second APK for Android 13.",
+            "${Brand.NAME} is a calm, local music player for Android. It plays the audio files on your phone and keeps playlists, likes, lyrics, stats and settings on the device. No accounts, no ads, no tracking.",
+            "The only network use is the in-app updater: it reads the release notes, then downloads and installs an update only when you ask.",
+            "Local library: songs, albums, artists, genres, playlists and smart playlists, with cover art and lyrics (plain and synced). Playlist import and export as M3U files.",
+            "Home, Explore and Library tabs with Daily Mix, Your Mix, Top Songs and Recently Played, built on the device from your listening habits, plus likes, search and listening stats.",
+            "Now Playing with cover art, lyrics, the queue, a Close button and swipe down to close. Long song titles glide smoothly instead of getting cut off.",
+            "Equaliser (including the system equaliser), ReplayGain loudness, crossfade with per-pair rules and bar-aligned smart crossfade, sleep timer, playback speed, skip silence, play/pause fade and a sound output picker.",
+            "Rhythm haptics, headset resume and Bluetooth auto-play where the phone supports them, and screen reader labels on icon-only controls.",
+            "A Now Playing home screen widget in four sizes, launcher shortcuts (Search, Shuffle all, Now Playing) and Quick Settings tiles for play/pause, shuffle all, last queue and sleep timer.",
+            "Backup and restore of settings, playlists, likes, lyrics and stats to a plain or passphrase-protected JSON file, with a preview, warnings and restore history.",
+            "15 languages with an in-app picker: Arabic, Chinese (Simplified), Czech, French, German, Indonesian, Italian, Korean, Norwegian Bokmål, Portuguese (Brazil), Russian, Slovak, Spanish, Turkish and Vietnamese.",
+            "Pick the APK for your phone: ${Brand.NAME}-1.0-arm64-v8a.apk or ${Brand.NAME}-1.0-armeabi-v7a.apk for Android 14 and newer; ${Brand.NAME}-1.0-android13-arm64-v8a.apk or ${Brand.NAME}-1.0-android13-armeabi-v7a.apk for Android 13.",
+            "arm64-v8a is for most phones; armeabi-v7a is for older 32-bit phones. Android 12 and older are not supported.",
         ),
     ),
 )

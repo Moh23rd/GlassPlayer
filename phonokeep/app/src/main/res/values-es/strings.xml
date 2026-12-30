@@ -480,10 +480,16 @@
     <plurals name="ui_p_channels">
         <item quantity="other">%d canales</item>
     </plurals>
-    <string name="ui_0446">Primera versión: un reproductor de música local y tranquilo para las canciones de tu teléfono.</string>
-    <string name="ui_0447">Reproducción sin conexión, listas, listas inteligentes, Mix diario, letras, estadísticas, ecualizador y ReplayGain.</string>
-    <string name="ui_0448">Widget de pantalla de inicio en cuatro tamaños, atajos de inicio y mosaicos de Ajustes rápidos.</string>
-    <string name="ui_0449">Copia de seguridad y restauración, reglas de fundido cruzado, temporizador de sueño y herramientas de reproducción.</string>
-    <string name="ui_0450">Actualizaciones en la app: lee lo que es nuevo y descárgala e instálala sin abrir GitHub.</string>
-    <string name="ui_0451">Funciona en Android 14 y versiones posteriores, con un segundo APK para Android 13.</string>
+    <string name="ui_0446">{app} es un reproductor de música local y tranquilo para Android. Reproduce los archivos de audio de tu teléfono y guarda las listas, los favoritos, las letras, las estadísticas y los ajustes en el dispositivo. Sin cuentas, sin anuncios, sin rastreo.</string>
+    <string name="ui_0447">El único uso de la red es la actualización en la app: lee las notas de la versión y descarga e instala una actualización solo cuando tú lo pides.</string>
+    <string name="ui_0448">Biblioteca local: canciones, álbumes, artistas, géneros, listas y listas inteligentes, con carátulas y letras (simples y sincronizadas). Importación y exportación de listas como archivos M3U.</string>
+    <string name="ui_0449">Pestañas Inicio, Explorar y Biblioteca con Mix diario, Tu Mix, Canciones principales y Reproducido recientemente, creados en el dispositivo a partir de tus hábitos de escucha, además de favoritos, búsqueda y estadísticas de escucha.</string>
+    <string name="ui_0450">Reproduciendo ahora con carátula, letras, la cola, un botón Cerrar y deslizar hacia abajo para cerrar. Los títulos largos se desplazan con suavidad en lugar de cortarse.</string>
+    <string name="ui_0451">Ecualizador (incluido el ecualizador del sistema), sonoridad ReplayGain, fundido cruzado con reglas por pareja y fundido cruzado inteligente alineado al compás, temporizador de sueño, velocidad de reproducción, saltar el silencio, fundido al reproducir y pausar y selector de salida de sonido.</string>
+    <string name="ui_0452">Vibración al ritmo, reanudación con auriculares y reproducción automática por Bluetooth donde el teléfono lo admite, y etiquetas de lector de pantalla en los controles que solo tienen icono.</string>
+    <string name="ui_0453">Un widget de Reproduciendo ahora en la pantalla de inicio en cuatro tamaños, atajos de inicio (Buscar, Reproducir todo al azar, Reproduciendo ahora) y mosaicos de Ajustes rápidos para reproducir/pausar, reproducir todo al azar, última cola y temporizador de sueño.</string>
+    <string name="ui_0454">Copia de seguridad y restauración de ajustes, listas, favoritos, letras y estadísticas en un archivo JSON simple o protegido con frase de contraseña, con vista previa, avisos e historial de restauraciones.</string>
+    <string name="ui_0455">15 idiomas con un selector en la app: árabe, chino (simplificado), checo, francés, alemán, indonesio, italiano, coreano, noruego (bokmål), portugués (Brasil), ruso, eslovaco, español, turco y vietnamita.</string>
+    <string name="ui_0456">Elige el APK para tu teléfono: {app}-1.0-arm64-v8a.apk o {app}-1.0-armeabi-v7a.apk para Android 14 y versiones posteriores; {app}-1.0-android13-arm64-v8a.apk o {app}-1.0-android13-armeabi-v7a.apk para Android 13.</string>
+    <string name="ui_0457">arm64-v8a es para la mayoría de los teléfonos; armeabi-v7a para teléfonos antiguos de 32 bits. Android 12 y versiones anteriores no son compatibles.</string>
 </resources>

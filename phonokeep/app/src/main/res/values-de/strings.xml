@@ -480,10 +480,16 @@
     <plurals name="ui_p_channels">
         <item quantity="other">%d Kanäle</item>
     </plurals>
-    <string name="ui_0446">Erste Version: ein ruhiger lokaler Musikplayer für die Songs auf deinem Telefon.</string>
-    <string name="ui_0447">Offline-Wiedergabe, Playlists, smarte Playlists, Täglicher Mix, Liedtexte, Statistiken, Equalizer und ReplayGain.</string>
-    <string name="ui_0448">Startbildschirm-Widget in vier Größen, Startverknüpfungen und Kacheln der Schnelleinstellungen.</string>
-    <string name="ui_0449">Sichern und Wiederherstellen, Überblend-Regeln, ein Sleep-Timer und Wiedergabe-Werkzeuge.</string>
-    <string name="ui_0450">Updates in der App: Lies, was neu ist, und lade sie herunter und installiere sie, ohne GitHub zu öffnen.</string>
-    <string name="ui_0451">Läuft auf Android 14 und neuer, mit einer zweiten APK für Android 13.</string>
+    <string name="ui_0446">{app} ist ein ruhiger lokaler Musikplayer für Android. Er spielt die Audiodateien auf deinem Telefon ab und behält Wiedergabelisten, Favoriten, Liedtexte, Statistiken und Einstellungen auf dem Gerät. Keine Konten, keine Werbung, kein Tracking.</string>
+    <string name="ui_0447">Die einzige Netzwerknutzung ist das Update in der App: Es liest die Versionshinweise und lädt ein Update nur herunter und installiert es, wenn du es möchtest.</string>
+    <string name="ui_0448">Lokale Bibliothek: Lieder, Alben, Künstler, Genres, Wiedergabelisten und intelligente Wiedergabelisten, mit Covern und Liedtexten (einfach und synchronisiert). Import und Export von Wiedergabelisten als M3U-Dateien.</string>
+    <string name="ui_0449">Tabs „Zuhause“, „Entdecken“ und „Bibliothek“ mit Täglichem Mix, Deinem Mix, Top-Songs und Zuletzt wiedergegeben, auf dem Gerät aus deinem Hörverhalten erstellt, dazu Favoriten, Suche und Hörstatistiken.</string>
+    <string name="ui_0450">Aktuelle Wiedergabe mit Cover, Liedtexten, der Warteschlange, einer Schaltfläche „Schließen“ und Schließen durch Herunterwischen. Lange Songtitel gleiten sanft, statt abgeschnitten zu werden.</string>
+    <string name="ui_0451">Equalizer (einschließlich des System-Equalizers), ReplayGain-Lautstärke, Überblenden mit Regeln je Paar und taktgenaues intelligentes Überblenden, Sleep-Timer, Wiedergabegeschwindigkeit, Stille überspringen, Überblenden bei Play/Pause und eine Auswahl der Tonausgabe.</string>
+    <string name="ui_0452">Rhythmus-Haptik, Fortsetzen bei Kopfhörern und automatisches Abspielen über Bluetooth, wo das Telefon es unterstützt, sowie Screenreader-Beschriftungen bei Bedienelementen nur mit Symbol.</string>
+    <string name="ui_0453">Ein Startbildschirm-Widget „Aktuelle Wiedergabe“ in vier Größen, Startverknüpfungen (Suchen, Alle zufällig abspielen, Aktuelle Wiedergabe) und Kacheln der Schnelleinstellungen für Play/Pause, Alle zufällig abspielen, letzte Warteschlange und Sleep-Timer.</string>
+    <string name="ui_0454">Sichern und Wiederherstellen von Einstellungen, Wiedergabelisten, Favoriten, Liedtexten und Statistiken in einer einfachen oder mit einer Passphrase geschützten JSON-Datei, mit Vorschau, Warnungen und Wiederherstellungsverlauf.</string>
+    <string name="ui_0455">15 Sprachen mit einer Auswahl in der App: Arabisch, Chinesisch (vereinfacht), Tschechisch, Französisch, Deutsch, Indonesisch, Italienisch, Koreanisch, Norwegisch (Bokmål), Portugiesisch (Brasilien), Russisch, Slowakisch, Spanisch, Türkisch und Vietnamesisch.</string>
+    <string name="ui_0456">Wähle die APK für dein Telefon: {app}-1.0-arm64-v8a.apk oder {app}-1.0-armeabi-v7a.apk für Android 14 und neuer; {app}-1.0-android13-arm64-v8a.apk oder {app}-1.0-android13-armeabi-v7a.apk für Android 13.</string>
+    <string name="ui_0457">arm64-v8a ist für die meisten Telefone; armeabi-v7a für ältere 32-Bit-Telefone. Android 12 und älter werden nicht unterstützt.</string>
 </resources>

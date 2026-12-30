@@ -480,10 +480,16 @@
     <plurals name="ui_p_channels">
         <item quantity="other">%d kênh</item>
     </plurals>
-    <string name="ui_0446">Bản phát hành đầu tiên: trình nghe nhạc cục bộ nhẹ nhàng cho các bài hát trên điện thoại của bạn.</string>
-    <string name="ui_0447">Phát ngoại tuyến, danh sách phát, danh sách phát thông minh, Mix hàng ngày, lời bài hát, thống kê, bộ chỉnh âm và ReplayGain.</string>
-    <string name="ui_0448">Tiện ích màn hình chính với bốn kích cỡ, lối tắt màn hình chính và ô Cài đặt nhanh.</string>
-    <string name="ui_0449">Sao lưu và khôi phục, quy tắc chuyển mượt, hẹn giờ ngủ và công cụ phát nhạc.</string>
-    <string name="ui_0450">Cập nhật trong ứng dụng: đọc điều mới, tải xuống và cài đặt mà không cần mở GitHub.</string>
-    <string name="ui_0451">Chạy trên Android 14 trở lên, có thêm APK thứ hai cho Android 13.</string>
+    <string name="ui_0446">{app} là trình nghe nhạc cục bộ nhẹ nhàng cho Android. Ứng dụng phát các tệp âm thanh trên điện thoại của bạn và giữ danh sách phát, lượt thích, lời bài hát, thống kê và cài đặt trên thiết bị. Không tài khoản, không quảng cáo, không theo dõi.</string>
+    <string name="ui_0447">Mạng chỉ được dùng cho tính năng cập nhật trong ứng dụng: ứng dụng đọc ghi chú phát hành, sau đó tải xuống và cài đặt bản cập nhật chỉ khi bạn yêu cầu.</string>
+    <string name="ui_0448">Thư viện cục bộ: bài hát, album, nghệ sĩ, thể loại, danh sách phát và danh sách phát thông minh, với ảnh bìa và lời bài hát (thường và đồng bộ). Nhập và xuất danh sách phát dưới dạng tệp M3U.</string>
+    <string name="ui_0449">Các tab Trang chủ, Khám phá và Thư viện với Mix hàng ngày, Mix của bạn, Bài hát hàng đầu và Đã phát gần đây, được tạo trên thiết bị từ thói quen nghe của bạn, cùng lượt thích, tìm kiếm và thống kê nghe.</string>
+    <string name="ui_0450">Đang phát với ảnh bìa, lời bài hát, hàng đợi, nút Đóng và vuốt xuống để đóng. Tên bài hát dài trượt mượt mà thay vì bị cắt.</string>
+    <string name="ui_0451">Bộ chỉnh âm (kể cả bộ chỉnh âm của hệ thống), độ to ReplayGain, crossfade với quy tắc cho từng cặp và crossfade thông minh căn theo nhịp, hẹn giờ ngủ, tốc độ phát lại, bỏ qua đoạn im lặng, hiệu ứng mờ khi phát và tạm dừng và bộ chọn đầu ra âm thanh.</string>
+    <string name="ui_0452">Phản hồi rung theo nhịp, tiếp tục phát khi cắm tai nghe và tự động phát qua Bluetooth nơi điện thoại hỗ trợ, cùng nhãn trình đọc màn hình trên các nút chỉ có biểu tượng.</string>
+    <string name="ui_0453">Tiện ích Đang phát trên màn hình chính với bốn kích cỡ, lối tắt màn hình chính (Tìm kiếm, Trộn tất cả, Đang phát) và ô Cài đặt nhanh cho phát/tạm dừng, trộn tất cả, hàng đợi gần nhất và hẹn giờ ngủ.</string>
+    <string name="ui_0454">Sao lưu và khôi phục cài đặt, danh sách phát, lượt thích, lời bài hát và thống kê vào tệp JSON thường hoặc được bảo vệ bằng cụm mật khẩu, có xem trước, cảnh báo và lịch sử khôi phục.</string>
+    <string name="ui_0455">15 ngôn ngữ với bộ chọn trong ứng dụng: tiếng Ả Rập, tiếng Trung (Giản thể), tiếng Séc, tiếng Pháp, tiếng Đức, tiếng Indonesia, tiếng Ý, tiếng Hàn, tiếng Na Uy (Bokmål), tiếng Bồ Đào Nha (Brazil), tiếng Nga, tiếng Slovakia, tiếng Tây Ban Nha, tiếng Thổ Nhĩ Kỳ và tiếng Việt.</string>
+    <string name="ui_0456">Chọn APK cho điện thoại của bạn: {app}-1.0-arm64-v8a.apk hoặc {app}-1.0-armeabi-v7a.apk cho Android 14 trở lên; {app}-1.0-android13-arm64-v8a.apk hoặc {app}-1.0-android13-armeabi-v7a.apk cho Android 13.</string>
+    <string name="ui_0457">arm64-v8a dành cho hầu hết điện thoại; armeabi-v7a dành cho điện thoại 32 bit cũ hơn. Android 12 và cũ hơn không được hỗ trợ.</string>
 </resources>

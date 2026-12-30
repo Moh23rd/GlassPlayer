@@ -86,7 +86,7 @@ class AppNameTest {
                 assertTrue("values/strings.xml $id should hold the {app} placeholder", defaultStrings[id]?.contains(Brand.TOKEN) == true)
             }
         }
-        assertEquals("UiTextMap should hold the 7 texts that name the app", 7, namedKeys)
+        assertEquals("UiTextMap should hold the 9 texts that name the app", 9, namedKeys)
         assertTrue(defaultStrings["ui_0008"]?.startsWith("About ") == true)
 
         // Every phrase pattern that names the app must point to a text with the placeholder.
@@ -100,7 +100,7 @@ class AppNameTest {
 
         // The default strings name the app 10 times, and every locale keeps the placeholder in the same texts.
         val tokenIds = defaultStrings.filterValues { it.contains(Brand.TOKEN) }.keys
-        assertEquals(10, tokenIds.size)
+        assertEquals(12, tokenIds.size)
         val locales = stringsFiles().filter { it.parentFile.name != "values" }
         assertEquals(15, locales.size)
         locales.forEach { file ->

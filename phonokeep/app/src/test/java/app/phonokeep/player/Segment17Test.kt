@@ -304,8 +304,8 @@ class Segment17Test {
     @Test
     fun changelogStartsAtOnePointZeroWithNonEmptyHighlights() {
         assertEquals(listOf("1.0"), APP_CHANGELOG.map { it.version })
-        assertEquals(listOf("2026-12-29"), APP_CHANGELOG.map { it.date })
-        assertEquals(6, APP_CHANGELOG[0].highlights.size)
+        assertEquals(listOf("2026-12-30"), APP_CHANGELOG.map { it.date })
+        assertEquals(12, APP_CHANGELOG[0].highlights.size)
         assertTrue(APP_CHANGELOG.all { entry -> entry.highlights.all { it.isNotBlank() } })
     }
 

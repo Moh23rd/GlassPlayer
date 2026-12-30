@@ -480,10 +480,16 @@
     <plurals name="ui_p_channels">
         <item quantity="other">%d kanaler</item>
     </plurals>
-    <string name="ui_0446">Første utgivelse: en rolig lokal musikkavspiller for sangene på telefonen din.</string>
-    <string name="ui_0447">Frakoblet avspilling, spillelister, smarte spillelister, Daglig miks, tekster, statistikk, equalizer og ReplayGain.</string>
-    <string name="ui_0448">Startskjerm-widget i fire størrelser, startskjermsnarveier og fliser for Hurtiginnstillinger.</string>
-    <string name="ui_0449">Sikkerhetskopi og gjenoppretting, crossfade-regler, sleep timer og avspillingsverktøy.</string>
-    <string name="ui_0450">Oppdateringer i appen: les hva som er nytt, og last ned og installer uten å åpne GitHub.</string>
-    <string name="ui_0451">Kjører på Android 14 og nyere, med en egen APK for Android 13.</string>
+    <string name="ui_0446">{app} er en rolig lokal musikkavspiller for Android. Den spiller av lydfilene på telefonen din og holder spillelister, liker, tekster, statistikk og innstillinger på enheten. Ingen kontoer, ingen annonser, ingen sporing.</string>
+    <string name="ui_0447">Den eneste nettverksbruken er oppdateringen i appen: den leser versjonsnotatene og laster ned og installerer en oppdatering bare når du ber om det.</string>
+    <string name="ui_0448">Lokalt bibliotek: sanger, album, kunstnere, sjangere, spillelister og smarte spillelister, med omslagsbilder og tekster (enkle og synkroniserte). Import og eksport av spillelister som M3U-filer.</string>
+    <string name="ui_0449">Fanene Hjem, Utforsk og Bibliotek med Daglig miks, Din miks, Topp sanger og Nylig spilt, bygget på enheten fra lyttevanene dine, pluss liker, søk og lytterstatistikk.</string>
+    <string name="ui_0450">Spiller nå med omslagsbilde, tekster, køen, en Lukk-knapp og lukking ved å sveipe ned. Lange sangtitler glir jevnt i stedet for å bli kuttet.</string>
+    <string name="ui_0451">Equalizer (inkludert systemequalizeren), ReplayGain-lydstyrke, crossfade med regler per par og taktjustert smart crossfade, sleep timer, avspillingshastighet, hopp over stillheten, overtoning ved avspilling og pause og valg av lydutgang.</string>
+    <string name="ui_0452">Rytmisk haptikk, fortsettelse ved hodetelefoner og automatisk avspilling via Bluetooth der telefonen støtter det, og skjermleseretiketter på kontroller med bare ikon.</string>
+    <string name="ui_0453">En Spiller nå-widget på startskjermen i fire størrelser, snarveier på startskjermen (Søk, Tilfeldig alle, Spiller nå) og fliser for Hurtiginnstillinger for spill av/pause, tilfeldig alle, siste kø og sleep timer.</string>
+    <string name="ui_0454">Sikkerhetskopi og gjenoppretting av innstillinger, spillelister, liker, tekster og statistikk til en vanlig eller passfrasebeskyttet JSON-fil, med forhåndsvisning, advarsler og gjenopprettingshistorikk.</string>
+    <string name="ui_0455">15 språk med en velger i appen: arabisk, kinesisk (forenklet), tsjekkisk, fransk, tysk, indonesisk, italiensk, koreansk, norsk (bokmål), portugisisk (Brasil), russisk, slovakisk, spansk, tyrkisk og vietnamesisk.</string>
+    <string name="ui_0456">Velg APK-en for telefonen din: {app}-1.0-arm64-v8a.apk eller {app}-1.0-armeabi-v7a.apk for Android 14 og nyere; {app}-1.0-android13-arm64-v8a.apk eller {app}-1.0-android13-armeabi-v7a.apk for Android 13.</string>
+    <string name="ui_0457">arm64-v8a er for de fleste telefoner; armeabi-v7a for eldre 32-bitstelefoner. Android 12 og eldre støttes ikke.</string>
 </resources>

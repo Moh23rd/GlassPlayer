@@ -505,10 +505,16 @@
         <item quantity="many">%d kanála</item>
         <item quantity="other">%d kanálov</item>
     </plurals>
-    <string name="ui_0446">Prvé vydanie: pokojný lokálny prehrávač hudby pre skladby vo vašom telefóne.</string>
-    <string name="ui_0447">Prehrávanie offline, playlisty, inteligentné playlisty, Denný mix, texty, štatistiky, ekvalizér a ReplayGain.</string>
-    <string name="ui_0448">Widget na domovskej obrazovke v štyroch veľkostiach, zástupcovia na ploche a dlaždice Rýchlych nastavení.</string>
-    <string name="ui_0449">Záloha a obnovenie, pravidlá prelínania, časovač spánku a nástroje prehrávania.</string>
-    <string name="ui_0450">Aktualizácie v aplikácii: prečítajte si, čo je nové, a stiahnite a nainštalujte ich bez otvorenia GitHubu.</string>
-    <string name="ui_0451">Beží na Androide 14 a novšom, s druhým APK pre Android 13.</string>
+    <string name="ui_0446">{app} je pokojný lokálny hudobný prehrávač pre Android. Prehráva zvukové súbory vo vašom telefóne a uchováva playlisty, obľúbené, texty piesní, štatistiky a nastavenia v zariadení. Žiadne účty, žiadne reklamy, žiadne sledovanie.</string>
+    <string name="ui_0447">Jediné využitie siete je aktualizácia v aplikácii: prečíta poznámky k vydaniu a aktualizáciu stiahne a nainštaluje len vtedy, keď o to požiadate.</string>
+    <string name="ui_0448">Lokálna knižnica: piesne, albumy, umelci, žánre, playlisty a inteligentné zoznamy skladieb, s obalmi a textami piesní (obyčajnými aj synchronizovanými). Import a export playlistov ako súbory M3U.</string>
+    <string name="ui_0449">Karty Domov, Objavovať a Knižnica s Denným mixom, Vaším mixom, Najlepšími skladbami a Nedávno prehranými, zostavované v zariadení podľa vašich zvykov počúvania, plus obľúbené, hľadanie a štatistiky počúvania.</string>
+    <string name="ui_0450">Práve hrá s obalom, textami piesní, frontou, tlačidlom Zavrieť a zatvorením potiahnutím nadol. Dlhé názvy skladieb plynulo plynú namiesto odrezania.</string>
+    <string name="ui_0451">Ekvalizér (vrátane systémového ekvalizéra), hlasitosť ReplayGain, prelínanie s pravidlami pre každú dvojicu a inteligentné prelínanie zarovnané na takty, časovač spánku, rýchlosť prehrávania, preskočenie ticha, prelínanie pri prehrávaní a pauze a výber zvukového výstupu.</string>
+    <string name="ui_0452">Haptická odozva v rytme, pokračovanie po pripojení slúchadiel a automatické prehrávanie cez Bluetooth, kde to telefón podporuje, a popisky pre čítačku obrazovky na ovládacích prvkoch len s ikonou.</string>
+    <string name="ui_0453">Widget Práve hrá na domovskej obrazovke v štyroch veľkostiach, zástupcovia na ploche (Hľadať, Náhodne všetko, Práve hrá) a dlaždice Rýchlych nastavení na prehrávanie/pozastavenie, náhodne všetko, poslednú frontu a časovač spánku.</string>
+    <string name="ui_0454">Záloha a obnovenie nastavení, playlistov, obľúbených, textov piesní a štatistík do obyčajného alebo heslovou frázou chráneného súboru JSON, s náhľadom, upozorneniami a históriou obnovení.</string>
+    <string name="ui_0455">15 jazykov s výberom v aplikácii: arabčina, čínština (zjednodušená), čeština, francúzština, nemčina, indonézština, taliančina, kórejčina, norvégčina (bokmål), portugalčina (Brazília), ruština, slovenčina, španielčina, turečtina a vietnamčina.</string>
+    <string name="ui_0456">Vyberte APK pre svoj telefón: {app}-1.0-arm64-v8a.apk alebo {app}-1.0-armeabi-v7a.apk pre Android 14 a novší; {app}-1.0-android13-arm64-v8a.apk alebo {app}-1.0-android13-armeabi-v7a.apk pre Android 13.</string>
+    <string name="ui_0457">arm64-v8a je pre väčšinu telefónov; armeabi-v7a pre staršie 32-bitové telefóny. Android 12 a staršie nie sú podporované.</string>
 </resources>
