@@ -360,9 +360,30 @@ class Segment17Test {
         assertTrue(manifest.contains("android.permission.ACCESS_NETWORK_STATE"))
         assertTrue(manifest.contains("android.permission.REQUEST_INSTALL_PACKAGES"))
         assertTrue(manifest.contains(".update.UpdateInstallReceiver"))
+        assertTrue(manifest.contains(".update.UpdateInstalledReceiver"))
+        assertTrue(manifest.contains("android.intent.action.MY_PACKAGE_REPLACED"))
         assertTrue(manifest.contains("android:localeConfig=\"@xml/locales_config\""))
         assertTrue(manifest.contains("android:supportsRtl=\"true\""))
         assertTrue(manifest.contains("android.permission.READ_MEDIA_AUDIO"))
+    }
+
+    @Test
+    fun installedUpdateNotificationTextsAreTranslatedInEveryLocale() {
+        val english = stringsByKey(File(resDir(), "values/strings.xml"))
+        assertEquals("{app} %1\$s is installed", english.getValue("ui_t_update_complete"))
+        assertEquals("Tap to open the app and see what's new.", unescape(english.getValue("ui_0469")))
+        assertEquals("Installed updates", english.getValue("ui_0470"))
+        localeFolders().filter { it.first != "values" }.forEach { (folder, _) ->
+            val strings = stringsByKey(File(resDir(), "$folder/strings.xml"))
+            listOf("ui_t_update_complete", "ui_0469", "ui_0470").forEach { id ->
+                val text = strings[id]
+                assertTrue("$folder should hold $id", !text.isNullOrBlank())
+                assertTrue("$folder copies $id from English", text != english[id])
+            }
+            val title = strings.getValue("ui_t_update_complete")
+            assertTrue("$folder title should hold {app}", title.contains("{app}"))
+            assertTrue("$folder title should hold %1\$s", title.contains("%1\$s"))
+        }
     }
 
     // --- Helpers -----------------------------------------------------------------

@@ -451,6 +451,7 @@
     <string name="ui_t_update_on_phone">{app} %1$s đang có trên điện thoại này.</string>
     <string name="ui_t_update_latest">{app} %1$s là phiên bản mới nhất.</string>
     <string name="ui_t_update_installed">{app} %1$s đã được cài đặt. Nếu ứng dụng không tự khởi động lại, hãy mở lại.</string>
+    <string name="ui_t_update_complete">{app} %1$s đã được cài đặt</string>
     <string name="ui_t_update_available">Đã có %1$s</string>
     <string name="ui_t_update_downloading">Đang tải… %1$s</string>
     <string name="ui_t_no_results_for">Không có kết quả cho “%1$s”</string>
@@ -502,4 +503,6 @@
     <string name="ui_0466">Nhật ký thay đổi không còn liệt kê APK nào cần chọn; trình cập nhật sẽ chọn bản phù hợp cho điện thoại của bạn.</string>
     <string name="ui_0467">Lời nhắc cập nhật giờ hiển thị ghi chú phát hành bằng ngôn ngữ của ứng dụng.</string>
     <string name="ui_0468">Bản cập nhật giờ được cài đặt không cần màn hình xác nhận sau khi bạn cho phép ứng dụng cài đặt bản cập nhật.</string>
+    <string name="ui_0469">Nhấn để mở ứng dụng và xem nội dung mới.</string>
+    <string name="ui_0470">Bản cập nhật đã cài đặt</string>
 </resources>

@@ -451,6 +451,7 @@
     <string name="ui_t_update_on_phone">{app} %1$s est sur ce téléphone.</string>
     <string name="ui_t_update_latest">{app} %1$s est la version la plus récente.</string>
     <string name="ui_t_update_installed">{app} %1$s est installé. Si l\'app ne redémarre pas toute seule, rouvrez-la.</string>
+    <string name="ui_t_update_complete">{app} %1$s est installé</string>
     <string name="ui_t_update_available">%1$s disponible</string>
     <string name="ui_t_update_downloading">Téléchargement… %1$s</string>
     <string name="ui_t_no_results_for">Aucun résultat pour « %1$s »</string>
@@ -502,4 +503,6 @@
     <string name="ui_0466">Le journal des modifications n\'indique plus quel APK choisir ; le programme de mise à jour choisit celui qui convient à votre téléphone.</string>
     <string name="ui_0467">Les invites de mise à jour affichent maintenant les notes de version dans la langue de l\'application.</string>
     <string name="ui_0468">Les mises à jour s\'installent maintenant sans écran de confirmation dès que vous autorisez l\'application à installer des mises à jour.</string>
+    <string name="ui_0469">Touchez pour ouvrir l\'application et voir les nouveautés.</string>
+    <string name="ui_0470">Mises à jour installées</string>
 </resources>

@@ -451,6 +451,7 @@
     <string name="ui_t_update_on_phone">На этом телефоне установлен {app} %1$s.</string>
     <string name="ui_t_update_latest">{app} %1$s — последняя версия.</string>
     <string name="ui_t_update_installed">{app} %1$s установлен. Если приложение не перезапустится само, откройте его снова.</string>
+    <string name="ui_t_update_complete">{app} %1$s установлен</string>
     <string name="ui_t_update_available">Доступно обновление %1$s</string>
     <string name="ui_t_update_downloading">Загрузка… %1$s</string>
     <string name="ui_t_no_results_for">Нет результатов по запросу «%1$s»</string>
@@ -527,4 +528,6 @@
     <string name="ui_0466">В списке изменений больше не указано, какой APK выбрать; программа обновления сама выбирает подходящий для вашего телефона.</string>
     <string name="ui_0467">В окнах обновления теперь показываются примечания к выпуску на языке приложения.</string>
     <string name="ui_0468">Обновления теперь устанавливаются без экрана подтверждения, как только вы разрешите приложению устанавливать обновления.</string>
+    <string name="ui_0469">Нажмите, чтобы открыть приложение и узнать, что нового.</string>
+    <string name="ui_0470">Установленные обновления</string>
 </resources>

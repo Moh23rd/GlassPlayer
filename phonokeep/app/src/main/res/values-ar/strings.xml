@@ -451,6 +451,7 @@
     <string name="ui_t_update_on_phone">{app} %1$s مثبَّت على هذا الهاتف.</string>
     <string name="ui_t_update_latest">{app} %1$s هو أحدث إصدار.</string>
     <string name="ui_t_update_installed">تم تثبيت {app} %1$s. إذا لم يُعد التطبيق تشغيل نفسه، فافتحه مرة أخرى.</string>
+    <string name="ui_t_update_complete">تم تثبيت {app} %1$s</string>
     <string name="ui_t_update_available">الإصدار %1$s متاح</string>
     <string name="ui_t_update_downloading">جارٍ التنزيل… %1$s</string>
     <string name="ui_t_no_results_for">لا نتائج عن “%1$s”</string>
@@ -502,4 +503,6 @@
     <string name="ui_0466">لم تعد قائمة التغييرات تذكر ملف APK الذي يجب اختياره؛ فالمحدِّث يختار الملف المناسب لهاتفك.</string>
     <string name="ui_0467">تعرض مطالبات التحديث الآن ملاحظات الإصدار بلغة التطبيق.</string>
     <string name="ui_0468">تُثبَّت التحديثات الآن دون شاشة تأكيد بمجرد السماح للتطبيق بتثبيت التحديثات.</string>
+    <string name="ui_0469">اضغط لفتح التطبيق والاطلاع على الجديد.</string>
+    <string name="ui_0470">التحديثات المثبَّتة</string>
 </resources>

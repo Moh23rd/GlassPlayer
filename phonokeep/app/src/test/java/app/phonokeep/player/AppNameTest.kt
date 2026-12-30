@@ -98,9 +98,9 @@ class AppNameTest {
         }
         assertEquals("UiTextMap should hold the 3 update texts that name the app", 3, namedPatterns)
 
-        // The default strings name the app 10 times, and every locale keeps the placeholder in the same texts.
+        // Every locale keeps the placeholder in the same texts that name the app in English.
         val tokenIds = defaultStrings.filterValues { it.contains(Brand.TOKEN) }.keys
-        assertEquals(12, tokenIds.size)
+        assertEquals(13, tokenIds.size)
         val locales = stringsFiles().filter { it.parentFile.name != "values" }
         assertEquals(15, locales.size)
         locales.forEach { file ->

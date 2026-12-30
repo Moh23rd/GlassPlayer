@@ -451,6 +451,7 @@
     <string name="ui_t_update_on_phone">Bu telefonda {app} %1$s var.</string>
     <string name="ui_t_update_latest">{app} %1$s en son sürüm.</string>
     <string name="ui_t_update_installed">{app} %1$s kuruldu. Uygulama kendiliğinden yeniden başlamazsa yeniden açın.</string>
+    <string name="ui_t_update_complete">{app} %1$s kuruldu</string>
     <string name="ui_t_update_available">%1$s hazır</string>
     <string name="ui_t_update_downloading">İndiriliyor… %1$s</string>
     <string name="ui_t_no_results_for">“%1$s” için sonuç yok</string>
@@ -502,4 +503,6 @@
     <string name="ui_0466">Değişiklik günlüğü artık hangi APK\'nın seçileceğini listelemez; güncelleyici telefonunuz için doğru olanı seçer.</string>
     <string name="ui_0467">Güncelleme istemleri artık sürüm notlarını uygulama dilinde gösterir.</string>
     <string name="ui_0468">Uygulamaya güncelleme yüklemesine izin verdiğinizde güncellemeler artık onay ekranı olmadan yüklenir.</string>
+    <string name="ui_0469">Uygulamayı açıp yenilikleri görmek için dokunun.</string>
+    <string name="ui_0470">Yüklenen güncellemeler</string>
 </resources>

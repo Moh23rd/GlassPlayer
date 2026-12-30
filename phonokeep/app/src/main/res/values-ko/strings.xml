@@ -451,6 +451,7 @@
     <string name="ui_t_update_on_phone">이 휴대폰에 {app} %1$s이 있습니다.</string>
     <string name="ui_t_update_latest">{app} %1$s이 최신 버전입니다.</string>
     <string name="ui_t_update_installed">{app} %1$s이 설치되었습니다. 앱이 저절로 다시 시작되지 않으면 다시 열어 주세요.</string>
+    <string name="ui_t_update_complete">{app} %1$s이 설치되었습니다</string>
     <string name="ui_t_update_available">%1$s 사용 가능</string>
     <string name="ui_t_update_downloading">다운로드 중… %1$s</string>
     <string name="ui_t_no_results_for">“%1$s”에 대한 검색 결과 없음</string>
@@ -502,4 +503,6 @@
     <string name="ui_0466">변경 내역에 더 이상 선택할 APK가 표시되지 않습니다. 업데이트가 휴대폰에 맞는 것을 자동으로 고릅니다.</string>
     <string name="ui_0467">업데이트 안내에 이제 앱 언어로 된 릴리스 노트가 표시됩니다.</string>
     <string name="ui_0468">이제 앱에 업데이트 설치를 허용하면 확인 화면 없이 업데이트가 설치됩니다.</string>
+    <string name="ui_0469">탭하여 앱을 열고 새로운 내용을 확인하세요.</string>
+    <string name="ui_0470">설치된 업데이트</string>
 </resources>

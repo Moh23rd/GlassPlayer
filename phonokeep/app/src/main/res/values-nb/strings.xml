@@ -451,6 +451,7 @@
     <string name="ui_t_update_on_phone">{app} %1$s er på denne telefonen.</string>
     <string name="ui_t_update_latest">{app} %1$s er den nyeste versjonen.</string>
     <string name="ui_t_update_installed">{app} %1$s er installert. Hvis appen ikke starter på nytt av seg selv, åpne den igjen.</string>
+    <string name="ui_t_update_complete">{app} %1$s er installert</string>
     <string name="ui_t_update_available">%1$s tilgjengelig</string>
     <string name="ui_t_update_downloading">Laster ned… %1$s</string>
     <string name="ui_t_no_results_for">Ingen treff for «%1$s»</string>
@@ -502,4 +503,6 @@
     <string name="ui_0466">Endringsloggen oppgir ikke lenger hvilken APK du skal velge; oppdateringen velger den riktige for telefonen din.</string>
     <string name="ui_0467">Oppdateringsprompter viser nå versjonsnotatene på appspråket.</string>
     <string name="ui_0468">Oppdateringer installeres nå uten en bekreftelsesskjerm når du lar appen installere oppdateringer.</string>
+    <string name="ui_0469">Trykk for å åpne appen og se hva som er nytt.</string>
+    <string name="ui_0470">Installerte oppdateringer</string>
 </resources>

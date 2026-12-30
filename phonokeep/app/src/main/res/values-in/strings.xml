@@ -451,6 +451,7 @@
     <string name="ui_t_update_on_phone">{app} %1$s ada di ponsel ini.</string>
     <string name="ui_t_update_latest">{app} %1$s adalah versi terbaru.</string>
     <string name="ui_t_update_installed">{app} %1$s sudah terpasang. Jika aplikasi tidak mulai ulang sendiri, buka lagi.</string>
+    <string name="ui_t_update_complete">{app} %1$s sudah terpasang</string>
     <string name="ui_t_update_available">%1$s tersedia</string>
     <string name="ui_t_update_downloading">Mengunduh… %1$s</string>
     <string name="ui_t_no_results_for">Tidak ada hasil untuk “%1$s”</string>
@@ -502,4 +503,6 @@
     <string name="ui_0466">Catatan perubahan tidak lagi mencantumkan APK mana yang harus dipilih; pembaru memilih yang tepat untuk ponsel Anda.</string>
     <string name="ui_0467">Permintaan pembaruan sekarang menampilkan catatan rilis dalam bahasa aplikasi.</string>
     <string name="ui_0468">Pembaruan sekarang terpasang tanpa layar konfirmasi setelah Anda mengizinkan aplikasi memasang pembaruan.</string>
+    <string name="ui_0469">Ketuk untuk membuka aplikasi dan melihat yang baru.</string>
+    <string name="ui_0470">Pembaruan terpasang</string>
 </resources>

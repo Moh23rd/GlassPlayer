@@ -451,6 +451,7 @@
     <string name="ui_t_update_on_phone">V tomto telefóne je {app} %1$s.</string>
     <string name="ui_t_update_latest">{app} %1$s je najnovšia verzia.</string>
     <string name="ui_t_update_installed">{app} %1$s je nainštalovaný. Ak sa aplikácia sama nespustí, otvorte ju znova.</string>
+    <string name="ui_t_update_complete">{app} %1$s je nainštalovaný</string>
     <string name="ui_t_update_available">K dispozícii %1$s</string>
     <string name="ui_t_update_downloading">Sťahujem… %1$s</string>
     <string name="ui_t_no_results_for">Žiadne výsledky pre „%1$s“</string>
@@ -527,4 +528,6 @@
     <string name="ui_0466">Zoznam zmien už neuvádza, ktorý APK vybrať; aktualizér vyberie správny pre váš telefón.</string>
     <string name="ui_0467">Výzvy na aktualizáciu teraz zobrazujú poznámky k vydaniu v jazyku aplikácie.</string>
     <string name="ui_0468">Aktualizácie sa teraz nainštalujú bez potvrdzovacej obrazovky, hneď ako aplikácii povolíte inštalovať aktualizácie.</string>
+    <string name="ui_0469">Ťuknutím otvoríte aplikáciu a pozrite si, čo je nové.</string>
+    <string name="ui_0470">Nainštalované aktualizácie</string>
 </resources>

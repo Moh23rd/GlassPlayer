@@ -451,6 +451,7 @@
     <string name="ui_t_update_on_phone">{app} %1$s está neste celular.</string>
     <string name="ui_t_update_latest">{app} %1$s é a versão mais recente.</string>
     <string name="ui_t_update_installed">{app} %1$s está instalado. Se o app não reiniciar sozinho, abra-o de novo.</string>
+    <string name="ui_t_update_complete">{app} %1$s está instalado</string>
     <string name="ui_t_update_available">%1$s disponível</string>
     <string name="ui_t_update_downloading">Baixando… %1$s</string>
     <string name="ui_t_no_results_for">Nenhum resultado para “%1$s”</string>
@@ -502,4 +503,6 @@
     <string name="ui_0466">O registro de alterações não indica mais qual APK escolher; o atualizador escolhe o certo para o seu telefone.</string>
     <string name="ui_0467">Os avisos de atualização agora mostram as notas da versão no idioma do app.</string>
     <string name="ui_0468">As atualizações agora são instaladas sem tela de confirmação depois que você permite que o app instale atualizações.</string>
+    <string name="ui_0469">Toque para abrir o app e ver as novidades.</string>
+    <string name="ui_0470">Atualizações instaladas</string>
 </resources>

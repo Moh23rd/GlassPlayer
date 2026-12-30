@@ -68,6 +68,15 @@
             android:name=".update.UpdateInstallReceiver"
             android:exported="false" />
 
+        <!-- Android reports here when the app was replaced: posts the "new version is installed" notification. -->
+        <receiver
+            android:name=".update.UpdateInstalledReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+
         <!-- Posts the 24-hour "Remind me" notification for an available update. -->
         <receiver
             android:name=".update.UpdateReminderReceiver"
