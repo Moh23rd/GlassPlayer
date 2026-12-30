@@ -516,4 +516,7 @@
     <string name="ui_t_update_ready">{app} %1$s is ready</string>
     <string name="ui_0462">Tap to open the app and update.</string>
     <string name="ui_0463">Update reminders</string>
+    <string name="ui_0464">Setting an update aside now cancels its reminder and clears any reminder notification.</string>
+    <string name="ui_0465">The update reminder notification title, text and channel name now follow the app language.</string>
+    <string name="ui_0466">The changelog no longer lists which APK to pick; the updater chooses the right one for your phone.</string>
 </resources>

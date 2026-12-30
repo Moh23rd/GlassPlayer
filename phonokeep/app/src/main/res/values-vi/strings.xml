@@ -497,4 +497,7 @@
     <string name="ui_t_update_ready">{app} %1$s đã sẵn sàng</string>
     <string name="ui_0462">Nhấn để mở ứng dụng và cập nhật.</string>
     <string name="ui_0463">Nhắc nhở cập nhật</string>
+    <string name="ui_0464">Gạt một bản cập nhật sang một bên giờ sẽ hủy lời nhắc của bản cập nhật đó và xóa mọi thông báo nhắc nhở.</string>
+    <string name="ui_0465">Tiêu đề, nội dung và tên kênh của thông báo nhắc cập nhật giờ đây theo ngôn ngữ của ứng dụng.</string>
+    <string name="ui_0466">Nhật ký thay đổi không còn liệt kê APK nào cần chọn; trình cập nhật sẽ chọn bản phù hợp cho điện thoại của bạn.</string>
 </resources>

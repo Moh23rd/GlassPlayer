@@ -497,4 +497,7 @@
     <string name="ui_t_update_ready">{app} %1$s er klar</string>
     <string name="ui_0462">Trykk for å åpne appen og oppdatere.</string>
     <string name="ui_0463">Oppdateringspåminnelser</string>
+    <string name="ui_0464">Å sette en oppdatering til side avbryter nå påminnelsen og fjerner eventuelle påminnelsesvarsler.</string>
+    <string name="ui_0465">Tittelen, teksten og kanalnavnet for oppdateringspåminnelsen følger nå appspråket.</string>
+    <string name="ui_0466">Endringsloggen oppgir ikke lenger hvilken APK du skal velge; oppdateringen velger den riktige for telefonen din.</string>
 </resources>

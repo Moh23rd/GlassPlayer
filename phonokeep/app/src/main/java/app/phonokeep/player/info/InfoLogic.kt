@@ -18,6 +18,15 @@ data class ChangelogVersion(
 /** The changelog shown in the app. The UI uses translated resources for the bullets. */
 val APP_CHANGELOG: List<ChangelogVersion> = listOf(
     ChangelogVersion(
+        version = "1.2",
+        date = "2026-12-30",
+        highlights = listOf(
+            "Setting an update aside now cancels its reminder and clears any reminder notification.",
+            "The update reminder notification title, text and channel name now follow the app language.",
+            "The changelog no longer lists which APK to pick; the updater chooses the right one for your phone.",
+        ),
+    ),
+    ChangelogVersion(
         version = "1.1",
         date = "2026-12-30",
         highlights = listOf(

@@ -497,4 +497,7 @@
     <string name="ui_t_update_ready">{app} %1$s 已就绪</string>
     <string name="ui_0462">点按以打开应用并更新。</string>
     <string name="ui_0463">更新提醒</string>
+    <string name="ui_0464">将更新暂时搁置现在会取消其提醒，并清除所有提醒通知。</string>
+    <string name="ui_0465">更新提醒通知的标题、正文和渠道名称现在会跟随应用语言。</string>
+    <string name="ui_0466">更新日志不再列出该选哪个 APK；更新程序会为你的手机选择合适的文件。</string>
 </resources>

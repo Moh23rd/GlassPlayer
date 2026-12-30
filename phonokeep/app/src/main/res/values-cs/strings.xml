@@ -522,4 +522,7 @@
     <string name="ui_t_update_ready">{app} %1$s je k dispozici</string>
     <string name="ui_0462">Klepnutím otevřete aplikaci a aktualizujte ji.</string>
     <string name="ui_0463">Připomínky aktualizací</string>
+    <string name="ui_0464">Odložení aktualizace stranou nyní zruší její připomínku a vymaže případné oznámení připomínky.</string>
+    <string name="ui_0465">Název, text a název kanálu oznámení připomínky aktualizace nyní odpovídají jazyku aplikace.</string>
+    <string name="ui_0466">Seznam změn již neuvádí, který APK vybrat; aktualizátor vybere správný pro váš telefon.</string>
 </resources>

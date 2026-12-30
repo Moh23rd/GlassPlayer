@@ -497,4 +497,7 @@
     <string name="ui_t_update_ready">{app} %1$s est disponible</string>
     <string name="ui_0462">Touchez pour ouvrir l\'application et la mettre à jour.</string>
     <string name="ui_0463">Rappels de mise à jour</string>
+    <string name="ui_0464">Mettre une mise à jour de côté annule maintenant son rappel et efface toute notification de rappel.</string>
+    <string name="ui_0465">Le titre, le texte et le nom du canal de la notification de rappel de mise à jour suivent maintenant la langue de l\'application.</string>
+    <string name="ui_0466">Le journal des modifications n\'indique plus quel APK choisir ; le programme de mise à jour choisit celui qui convient à votre téléphone.</string>
 </resources>

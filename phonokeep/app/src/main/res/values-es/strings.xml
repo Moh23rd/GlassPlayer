@@ -497,4 +497,7 @@
     <string name="ui_t_update_ready">{app} %1$s ya está disponible</string>
     <string name="ui_0462">Toca para abrir la app y actualizarla.</string>
     <string name="ui_0463">Recordatorios de actualización</string>
+    <string name="ui_0464">Dejar una actualización a un lado ahora cancela su recordatorio y borra cualquier notificación de recordatorio.</string>
+    <string name="ui_0465">El título, el texto y el nombre del canal de la notificación de recordatorio de actualización ahora siguen el idioma de la app.</string>
+    <string name="ui_0466">El registro de cambios ya no indica qué APK elegir; el actualizador elige el correcto para tu teléfono.</string>
 </resources>

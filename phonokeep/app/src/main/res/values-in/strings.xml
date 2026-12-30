@@ -497,4 +497,7 @@
     <string name="ui_t_update_ready">{app} %1$s sudah siap</string>
     <string name="ui_0462">Ketuk untuk membuka aplikasi dan memperbarui.</string>
     <string name="ui_0463">Pengingat pembaruan</string>
+    <string name="ui_0464">Mengesampingkan pembaruan sekarang membatalkan pengingatnya dan menghapus notifikasi pengingat apa pun.</string>
+    <string name="ui_0465">Judul, teks, dan nama saluran notifikasi pengingat pembaruan sekarang mengikuti bahasa aplikasi.</string>
+    <string name="ui_0466">Catatan perubahan tidak lagi mencantumkan APK mana yang harus dipilih; pembaru memilih yang tepat untuk ponsel Anda.</string>
 </resources>

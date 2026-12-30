@@ -497,4 +497,7 @@
     <string name="ui_t_update_ready">{app} %1$s ist bereit</string>
     <string name="ui_0462">Tippen Sie, um die App zu öffnen und zu aktualisieren.</string>
     <string name="ui_0463">Update-Erinnerungen</string>
+    <string name="ui_0464">Eine Aktualisierung beiseitezulegen bricht jetzt ihre Erinnerung ab und entfernt jede Erinnerungsbenachrichtigung.</string>
+    <string name="ui_0465">Titel, Text und Kanalname der Update-Erinnerungsbenachrichtigung folgen jetzt der App-Sprache.</string>
+    <string name="ui_0466">Das Änderungsprotokoll nennt nicht mehr, welche APK gewählt werden soll; der Updater wählt die richtige für Ihr Telefon.</string>
 </resources>

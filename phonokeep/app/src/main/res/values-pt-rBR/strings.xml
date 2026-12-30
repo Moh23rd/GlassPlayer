@@ -497,4 +497,7 @@
     <string name="ui_t_update_ready">{app} %1$s está disponível</string>
     <string name="ui_0462">Toque para abrir o app e atualizar.</string>
     <string name="ui_0463">Lembretes de atualização</string>
+    <string name="ui_0464">Deixar uma atualização de lado agora cancela o lembrete e remove qualquer notificação de lembrete.</string>
+    <string name="ui_0465">O título, o texto e o nome do canal da notificação de lembrete de atualização agora seguem o idioma do app.</string>
+    <string name="ui_0466">O registro de alterações não indica mais qual APK escolher; o atualizador escolhe o certo para o seu telefone.</string>
 </resources>
