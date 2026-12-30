@@ -10,7 +10,7 @@
     <string name="ui_0009">Vurgu rengi</string>
     <string name="ui_0010">Aktif</string>
     <string name="ui_0011">Kitaplığı doldurmak için telefonunuza ses dosyaları ekleyin.</string>
-    <string name="ui_0012">Telefonunuza ses dosyaları ekleyin ve ardından Kitaplığı yenile öğesine dokunun.</string>
+    <string name="ui_0012">Telefonunuza ses dosyaları ekleyin. Yeni şarkılar burada kendiliğinden görünür.</string>
     <string name="ui_0013">Beğenilen Şarkılara Ekle</string>
     <string name="ui_0014">Çalma listesine ekle</string>
     <string name="ui_0015">Kuyruğa ekle</string>

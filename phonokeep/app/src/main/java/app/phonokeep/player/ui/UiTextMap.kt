@@ -33,7 +33,7 @@ internal val uiTextIds: Map<String, Int> = mapOf(
     "Active" to R.string.ui_0010,
     "Active days" to R.string.ui_0336,
     "Add audio files to your phone to fill the library." to R.string.ui_0011,
-    "Add audio files to your phone, then tap Refresh library." to R.string.ui_0012,
+    "Add audio files to your phone. New songs show up here on their own." to R.string.ui_0012,
     "Add to Liked Songs" to R.string.ui_0013,
     "Add to playlist" to R.string.ui_0014,
     "Add to queue" to R.string.ui_0015,

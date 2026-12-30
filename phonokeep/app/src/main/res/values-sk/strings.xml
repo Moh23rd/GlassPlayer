@@ -10,7 +10,7 @@
     <string name="ui_0009">Farba akcentu</string>
     <string name="ui_0010">Aktívne</string>
     <string name="ui_0011">Pridajte zvukové súbory do telefónu, aby ste naplnili knižnicu.</string>
-    <string name="ui_0012">Pridajte zvukové súbory do telefónu a potom ťuknite na Obnoviť knižnicu.</string>
+    <string name="ui_0012">Pridajte zvukové súbory do telefónu. Nové piesne sa tu objavia samy.</string>
     <string name="ui_0013">Pridať medzi obľúbené skladby</string>
     <string name="ui_0014">Pridať do zoznamu skladieb</string>
     <string name="ui_0015">Pridať do poradia</string>

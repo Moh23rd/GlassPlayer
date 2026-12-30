@@ -10,7 +10,7 @@
     <string name="ui_0009">Color de acento</string>
     <string name="ui_0010">Activo</string>
     <string name="ui_0011">Agregue archivos de audio a su teléfono para llenar la biblioteca.</string>
-    <string name="ui_0012">Agregue archivos de audio a su teléfono y luego toque Actualizar biblioteca.</string>
+    <string name="ui_0012">Agregue archivos de audio a su teléfono. Las canciones nuevas aparecerán aquí solas.</string>
     <string name="ui_0013">Añadir a canciones que te gustan</string>
     <string name="ui_0014">Agregar a la lista de reproducción</string>
     <string name="ui_0015">Añadir a la cola</string>

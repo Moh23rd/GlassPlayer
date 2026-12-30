@@ -10,7 +10,7 @@
     <string name="ui_0009">Couleur d\'accentuation</string>
     <string name="ui_0010">Actif</string>
     <string name="ui_0011">Ajoutez des fichiers audio à votre téléphone pour remplir la bibliothèque.</string>
-    <string name="ui_0012">Ajoutez des fichiers audio à votre téléphone, puis appuyez sur Actualiser la bibliothèque.</string>
+    <string name="ui_0012">Ajoutez des fichiers audio à votre téléphone. Les nouveaux titres apparaissent ici tout seuls.</string>
     <string name="ui_0013">Ajouter aux chansons aimées</string>
     <string name="ui_0014">Ajouter à la playlist</string>
     <string name="ui_0015">Ajouter à la file d\'attente</string>

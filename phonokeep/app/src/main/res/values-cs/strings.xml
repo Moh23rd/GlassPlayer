@@ -10,7 +10,7 @@
     <string name="ui_0009">Barva přízvuku</string>
     <string name="ui_0010">Aktivní</string>
     <string name="ui_0011">Přidejte zvukové soubory do telefonu a zaplňte knihovnu.</string>
-    <string name="ui_0012">Přidejte zvukové soubory do telefonu a poté klepněte na Obnovit knihovnu.</string>
+    <string name="ui_0012">Přidejte zvukové soubory do telefonu. Nové písničky se zde objeví samy.</string>
     <string name="ui_0013">Přidat k oblíbeným skladbám</string>
     <string name="ui_0014">Přidat do seznamu skladeb</string>
     <string name="ui_0015">Přidat do fronty</string>

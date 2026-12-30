@@ -58,7 +58,9 @@ import app.phonokeep.player.Brand
 import app.phonokeep.player.LaunchActions
 import app.phonokeep.player.data.Track
 import app.phonokeep.player.library.ArtistParsing
+import app.phonokeep.player.library.LIBRARY_REFRESH_DELAY_MS
 import app.phonokeep.player.library.LibraryCache
+import app.phonokeep.player.library.LibraryWatcher
 import app.phonokeep.player.library.MediaStoreSource
 import app.phonokeep.player.library.albumKey
 import app.phonokeep.player.library.groupAlbums
@@ -101,6 +103,7 @@ import app.phonokeep.player.ui.theme.CodaType
 import app.phonokeep.player.update.UpdateManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -219,12 +222,44 @@ class CodaController(
     val playlists: List<Playlist> get() = PlaylistStore.playlists
     val smartPlaylists: List<SmartPlaylistModel> get() = PlaylistStore.smartPlaylists
 
+    /** True when a load ran and a reload was asked for while it ran. */
+    private var reloadQueued = false
+
+    /** The waiting auto-refresh, if one is scheduled. */
+    private var refreshJob: Job? = null
+
     /**
      * Starts a library load in the controller's own scope, so a recomposition
      * can never cancel a load that is still running.
      */
     fun requestLibrary() {
         scope.launch { loadLibrary() }
+    }
+
+    /**
+     * Reloads the library soon after a change on the phone or a return to the app.
+     * A burst of MediaStore notices lands in one reload: a new ask restarts the
+     * short wait, and a reload asked for during a load runs right after it.
+     */
+    fun refreshLibrarySoon() {
+        refreshJob?.cancel()
+        refreshJob = scope.launch {
+            delay(LIBRARY_REFRESH_DELAY_MS)
+            refreshLibrary()
+        }
+    }
+
+    /**
+     * Reloads the library after songs were added, removed or changed on the phone.
+     * When a load is running now, the reload runs again right after it, so a
+     * change that came in during the load is not lost.
+     */
+    fun refreshLibrary() {
+        if (loading) {
+            reloadQueued = true
+        } else {
+            scope.launch { loadLibrary() }
+        }
     }
 
     suspend fun loadLibrary() {
@@ -242,15 +277,18 @@ class CodaController(
         }
         loading = true
         try {
-            val fresh = withContext(Dispatchers.IO) { MediaStoreSource.load(context) }
-            allTracks = fresh
-            LibraryCache.allTracks = fresh
-            val visible = visibleTracks(fresh, AppSettings.excludedFoldersState)
-            LibraryCache.tracks = visible
-            tracks = visible
-            // The restored queue can hold songs that MediaStore now lists under a new id or no longer lists.
-            player.reconcileWithLibrary(fresh)
-            LoudnessAnalysis.notifyLibraryLoaded()
+            do {
+                reloadQueued = false
+                val fresh = withContext(Dispatchers.IO) { MediaStoreSource.load(context) }
+                allTracks = fresh
+                LibraryCache.allTracks = fresh
+                val visible = visibleTracks(fresh, AppSettings.excludedFoldersState)
+                LibraryCache.tracks = visible
+                tracks = visible
+                // The restored queue can hold songs that MediaStore now lists under a new id or no longer lists.
+                player.reconcileWithLibrary(fresh)
+                LoudnessAnalysis.notifyLibraryLoaded()
+            } while (reloadQueued)
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -651,6 +689,14 @@ fun CodaApp(
             if (controller.sheet == null) controller.sheet = CodaSheetState.SoftwareUpdate(fromLaunch = true)
         }
     }
+    // Songs added, removed or changed on the phone show up without a manual refresh.
+    val hasAudioAccess = controller.hasPermission
+    DisposableEffect(onboardingDone, hasAudioAccess) {
+        if (!onboardingDone || !hasAudioAccess) return@DisposableEffect onDispose {}
+        val watcher = LibraryWatcher(context) { controller.refreshLibrarySoon() }
+        watcher.start()
+        onDispose { watcher.stop() }
+    }
     // Launcher shortcuts and the home screen widget hand an action to the app.
     var pendingShuffleAll by remember { mutableStateOf(false) }
     LaunchedEffect(launchAction) {
@@ -679,7 +725,11 @@ fun CodaApp(
     }
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
+        // Set when the app leaves the screen, so the return to it reads the library again:
+        // songs may have been added or removed while the app was in the background.
+        var wasStopped = false
         val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_STOP) wasStopped = true
             if (event == Lifecycle.Event.ON_RESUME) {
                 // An update that waited for the install permission carries on once it is granted.
                 UpdateManager.onResume(context)
@@ -690,8 +740,11 @@ fun CodaApp(
                 val granted = MediaStoreSource.hasPermission(context)
                 if (granted) {
                     controller.denied = false
-                    if ((!controller.hasPermission || controller.tracks.isEmpty()) && !controller.loading) {
+                    if (!controller.hasPermission || controller.tracks.isEmpty()) {
                         controller.requestLibrary()
+                    } else if (wasStopped) {
+                        // Songs may have come or gone while the app was in the background.
+                        controller.refreshLibrarySoon()
                     }
                 } else if (controller.hasPermission || controller.tracks.isNotEmpty()) {
                     controller.hasPermission = false
@@ -700,6 +753,7 @@ fun CodaApp(
                     LibraryCache.tracks = emptyList()
                     LibraryCache.allTracks = emptyList()
                 }
+                wasStopped = false
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)

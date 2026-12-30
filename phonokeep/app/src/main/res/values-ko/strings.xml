@@ -10,7 +10,7 @@
     <string name="ui_0009">악센트 색상</string>
     <string name="ui_0010">활성</string>
     <string name="ui_0011">라이브러리를 채우려면 휴대폰에 오디오 파일을 추가하세요.</string>
-    <string name="ui_0012">휴대폰에 오디오 파일을 추가한 다음 라이브러리 새로고침을 누르세요.</string>
+    <string name="ui_0012">휴대폰에 오디오 파일을 추가하세요. 새 노래가 여기에 자동으로 표시됩니다.</string>
     <string name="ui_0013">좋아요 표시한 노래에 추가</string>
     <string name="ui_0014">재생목록에 추가</string>
     <string name="ui_0015">대기열에 추가</string>
