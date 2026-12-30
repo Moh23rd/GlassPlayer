@@ -530,4 +530,6 @@
     <string name="ui_0468">Aktualizace se nyní nainstalují bez potvrzovací obrazovky, jakmile aplikaci povolíte instalovat aktualizace.</string>
     <string name="ui_0469">Klepnutím otevřete aplikaci a podívejte se, co je nového.</string>
     <string name="ui_0470">Nainstalované aktualizace</string>
+    <string name="ui_0471">Složky</string>
+    <string name="ui_0472">Složka nenalezena</string>
 </resources>

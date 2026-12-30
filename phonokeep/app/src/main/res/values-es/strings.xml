@@ -505,4 +505,6 @@
     <string name="ui_0468">Las actualizaciones ahora se instalan sin pantalla de confirmación en cuanto permites que la app instale actualizaciones.</string>
     <string name="ui_0469">Toca para abrir la app y ver las novedades.</string>
     <string name="ui_0470">Actualizaciones instaladas</string>
+    <string name="ui_0471">Carpetas</string>
+    <string name="ui_0472">Carpeta no encontrada</string>
 </resources>

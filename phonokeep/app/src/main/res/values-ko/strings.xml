@@ -505,4 +505,6 @@
     <string name="ui_0468">이제 앱에 업데이트 설치를 허용하면 확인 화면 없이 업데이트가 설치됩니다.</string>
     <string name="ui_0469">탭하여 앱을 열고 새로운 내용을 확인하세요.</string>
     <string name="ui_0470">설치된 업데이트</string>
+    <string name="ui_0471">폴더</string>
+    <string name="ui_0472">폴더를 찾을 수 없음</string>
 </resources>

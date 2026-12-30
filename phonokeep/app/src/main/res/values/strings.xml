@@ -524,4 +524,6 @@
     <string name="ui_0468">Updates now install without a confirmation screen once you allow the app to install updates.</string>
     <string name="ui_0469">Tap to open the app and see what\'s new.</string>
     <string name="ui_0470">Installed updates</string>
+    <string name="ui_0471">Folders</string>
+    <string name="ui_0472">Folder not found</string>
 </resources>

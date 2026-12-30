@@ -505,4 +505,6 @@
     <string name="ui_0468">Updates werden jetzt ohne Bestätigungsbildschirm installiert, sobald du der App erlaubst, Updates zu installieren.</string>
     <string name="ui_0469">Tippen Sie, um die App zu öffnen und zu sehen, was neu ist.</string>
     <string name="ui_0470">Installierte Updates</string>
+    <string name="ui_0471">Ordner</string>
+    <string name="ui_0472">Ordner nicht gefunden</string>
 </resources>

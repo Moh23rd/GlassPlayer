@@ -530,4 +530,6 @@
     <string name="ui_0468">Aktualizácie sa teraz nainštalujú bez potvrdzovacej obrazovky, hneď ako aplikácii povolíte inštalovať aktualizácie.</string>
     <string name="ui_0469">Ťuknutím otvoríte aplikáciu a pozrite si, čo je nové.</string>
     <string name="ui_0470">Nainštalované aktualizácie</string>
+    <string name="ui_0471">Priečinky</string>
+    <string name="ui_0472">Priečinok sa nenašiel</string>
 </resources>

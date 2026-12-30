@@ -505,4 +505,6 @@
     <string name="ui_0468">Oppdateringer installeres nå uten en bekreftelsesskjerm når du lar appen installere oppdateringer.</string>
     <string name="ui_0469">Trykk for å åpne appen og se hva som er nytt.</string>
     <string name="ui_0470">Installerte oppdateringer</string>
+    <string name="ui_0471">Mapper</string>
+    <string name="ui_0472">Fant ikke mappen</string>
 </resources>

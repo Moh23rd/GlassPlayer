@@ -505,4 +505,6 @@
     <string name="ui_0468">تُثبَّت التحديثات الآن دون شاشة تأكيد بمجرد السماح للتطبيق بتثبيت التحديثات.</string>
     <string name="ui_0469">اضغط لفتح التطبيق والاطلاع على الجديد.</string>
     <string name="ui_0470">التحديثات المثبَّتة</string>
+    <string name="ui_0471">المجلدات</string>
+    <string name="ui_0472">المجلد غير موجود</string>
 </resources>

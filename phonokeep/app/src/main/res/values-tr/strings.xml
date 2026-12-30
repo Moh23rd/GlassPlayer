@@ -505,4 +505,6 @@
     <string name="ui_0468">Uygulamaya güncelleme yüklemesine izin verdiğinizde güncellemeler artık onay ekranı olmadan yüklenir.</string>
     <string name="ui_0469">Uygulamayı açıp yenilikleri görmek için dokunun.</string>
     <string name="ui_0470">Yüklenen güncellemeler</string>
+    <string name="ui_0471">Klasörler</string>
+    <string name="ui_0472">Klasör bulunamadı</string>
 </resources>

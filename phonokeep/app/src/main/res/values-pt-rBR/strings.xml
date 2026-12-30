@@ -505,4 +505,6 @@
     <string name="ui_0468">As atualizações agora são instaladas sem tela de confirmação depois que você permite que o app instale atualizações.</string>
     <string name="ui_0469">Toque para abrir o app e ver as novidades.</string>
     <string name="ui_0470">Atualizações instaladas</string>
+    <string name="ui_0471">Pastas</string>
+    <string name="ui_0472">Pasta não encontrada</string>
 </resources>

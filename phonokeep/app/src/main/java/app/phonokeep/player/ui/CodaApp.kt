@@ -113,6 +113,8 @@ sealed interface CodaDetail {
     data class Playlist(val id: String) : CodaDetail
     data class Smart(val id: String) : CodaDetail
     data class Genre(val name: String) : CodaDetail
+    /** A folder page: its subfolders and songs. An empty path is the storage root. */
+    data class Folder(val path: String) : CodaDetail
     data class Mix(val kind: MixKind) : CodaDetail
     data class Collection(val kind: CollectionKind) : CodaDetail
     /** The listening stats page: totals, top lists, daily chart and habits. */
@@ -548,6 +550,7 @@ private fun encodeDetail(detail: CodaDetail): String {
         is CodaDetail.Playlist -> { kind = "playlist"; arg = detail.id }
         is CodaDetail.Smart -> { kind = "smart"; arg = detail.id }
         is CodaDetail.Genre -> { kind = "genre"; arg = detail.name }
+        is CodaDetail.Folder -> { kind = "folder"; arg = detail.path }
         is CodaDetail.Mix -> { kind = "mix"; arg = detail.kind.name }
         is CodaDetail.Collection -> { kind = "collection"; arg = detail.kind.name }
         is CodaDetail.Stats -> { kind = "stats"; arg = "" }
@@ -566,6 +569,7 @@ private fun decodeDetail(encoded: String): CodaDetail? {
         "playlist" -> CodaDetail.Playlist(arg)
         "smart" -> CodaDetail.Smart(arg)
         "genre" -> CodaDetail.Genre(arg)
+        "folder" -> CodaDetail.Folder(arg)
         "mix" -> MixKind.entries.firstOrNull { it.name == arg }?.let { CodaDetail.Mix(it) }
         "collection" -> CollectionKind.entries.firstOrNull { it.name == arg }?.let { CodaDetail.Collection(it) }
         "stats" -> CodaDetail.Stats
@@ -822,6 +826,7 @@ private fun CodaPages(controller: CodaController, player: PlayerController) {
                         is CodaDetail.Playlist -> PlaylistScreen(controller, detail.id)
                         is CodaDetail.Smart -> SmartPlaylistScreen(controller, detail.id)
                         is CodaDetail.Genre -> GenreScreen(controller, detail.name)
+                        is CodaDetail.Folder -> FolderScreen(controller, detail.path)
                         is CodaDetail.Mix -> MixScreen(controller, detail.kind)
                         is CodaDetail.Collection -> CollectionScreen(controller, detail.kind)
                         is CodaDetail.Stats -> StatsScreen(controller)

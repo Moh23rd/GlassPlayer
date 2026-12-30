@@ -58,16 +58,22 @@ import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupProperties
 import app.phonokeep.player.data.Track
 import app.phonokeep.player.library.ArtistPhotoStore
+import app.phonokeep.player.library.FolderNode
 import app.phonokeep.player.library.SortOrder
 import app.phonokeep.player.library.albumKey
 import app.phonokeep.player.library.artistGroupFor
+import app.phonokeep.player.library.buildFolderTree
 import app.phonokeep.player.library.filterTracks
+import app.phonokeep.player.library.findFolder
+import app.phonokeep.player.library.folderPageTitle
+import app.phonokeep.player.library.folderSummary
 import app.phonokeep.player.library.formatTime
 import app.phonokeep.player.library.formatTotalDuration
 import app.phonokeep.player.library.groupAlbums
 import app.phonokeep.player.library.groupArtists
 import app.phonokeep.player.library.groupGenres
 import app.phonokeep.player.library.sortTracks
+import app.phonokeep.player.library.subtreeTracks
 import app.phonokeep.player.playlist.PlaylistStore
 import app.phonokeep.player.playlist.buildPlaylistImport
 import app.phonokeep.player.playlist.playlistSubtitle
@@ -847,6 +853,100 @@ fun GenreScreen(controller: CodaController, name: String) {
                 )
             }
         }
+    }
+}
+
+/** Folder page: its subfolders and songs, with Play and Shuffle for the whole folder. */
+@Composable
+fun FolderScreen(controller: CodaController, path: String) {
+    val colors = CodaTheme.colors
+    val hasMini = controller.player.currentTrack != null
+    val tracks = controller.tracks
+    val root = remember(tracks) { buildFolderTree(tracks) }
+    val node = remember(root, path) { findFolder(root, path) }
+    if (node == null) {
+        PageScroll(bottomPad = chromeClearance(hasMini)) {
+            DetailTopRow(controller, null, {}, "", circleBack = false)
+            EmptyState(CodaIcons.Folder, "Folder not found", "It may have been moved or removed from your library.")
+        }
+        return
+    }
+    val all = remember(node) { subtreeTracks(node) }
+    val art = rememberTrackArt(node.cover, 700)
+    val backdrop = rememberTrackArt(node.cover, 256)
+    val palette = rememberPalette(node.cover)
+    val currentId = controller.player.currentTrack?.id
+    val title = folderPageTitle(path)
+    Box(Modifier.fillMaxSize()) {
+        LightArtBackdrop(backdrop, palette, Modifier.matchParentSize())
+        PageScroll(bottomPad = chromeClearance(hasMini), edgeTint = Color.Transparent) {
+            DetailTopRow(controller, null, {}, "", circleBack = true)
+            HeroCover(art, title, CodaIcons.Folder)
+            Spacer(Modifier.height(14.dp))
+            CodaText(title, style = CodaType.DetailTitle, textAlign = TextAlign.Center, maxLines = 2, modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp))
+            Spacer(Modifier.height(6.dp))
+            CodaText(
+                folderSummary(node),
+                style = CodaType.Secondary,
+                color = colors.textSecondary,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            if (all.isEmpty()) {
+                EmptyState(CodaIcons.Folder, "No songs yet", "Add audio files to your phone to fill the library.")
+            } else {
+                Spacer(Modifier.height(14.dp))
+                Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                    CircleButton(CodaIcons.Shuffle, onClick = { controller.shuffle(all) }, contentDescription = "Shuffle", background = colors.background.copy(alpha = 0.72f), size = 46.dp, iconSize = 20.dp)
+                    Spacer(Modifier.width(12.dp))
+                    PlayPill("Play", onClick = { controller.playAll(all) }, icon = CodaFilledIcons.Play, background = colors.text, foreground = colors.background)
+                }
+                Spacer(Modifier.height(16.dp))
+                if (node.folders.isNotEmpty() && node.path.isNotEmpty()) {
+                    SectionHeader(title = "Folders")
+                }
+                node.folders.forEach { folder ->
+                    FolderRow(folder, onClick = { controller.open(CodaDetail.Folder(folder.path)) })
+                }
+                if (node.tracks.isNotEmpty() && node.folders.isNotEmpty()) {
+                    SectionHeader(title = "Songs")
+                }
+                node.tracks.forEach { track ->
+                    TrackRow(
+                        track = track,
+                        onClick = { controller.play(track, all) },
+                        showArtwork = true,
+                        isActive = track.id == currentId,
+                        onMore = { controller.sheet = CodaSheetState.TrackMenu(track) },
+                        modifier = Modifier.padding(horizontal = 8.dp),
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** One subfolder row: its cover, name, song count and length, and a chevron. */
+@Composable
+private fun FolderRow(node: FolderNode, onClick: () -> Unit) {
+    val colors = CodaTheme.colors
+    val art = rememberTrackArt(node.cover, 160)
+    Row(
+        modifier = Modifier.fillMaxWidth().tap(onClick).padding(horizontal = 20.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        ArtworkImage(art, Modifier.size(56.dp), corner = 12.dp, seed = node.name, glyph = CodaIcons.Folder, glyphSize = 22.dp)
+        Column(Modifier.weight(1f)) {
+            CodaText(node.name, style = CodaType.CardTitle, maxLines = 1)
+            CodaText(
+                folderSummary(node),
+                style = CodaType.Secondary.sized(13f),
+                color = colors.textSecondary,
+                maxLines = 1,
+            )
+        }
+        CodaIcon(CodaIcons.ChevronRight, colors.textTertiary, size = 18.dp)
     }
 }
 

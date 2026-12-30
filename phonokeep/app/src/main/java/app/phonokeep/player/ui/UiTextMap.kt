@@ -132,6 +132,8 @@ internal val uiTextIds: Map<String, Int> = mapOf(
     "Finished 1 time" to R.string.ui_0361,
     "Finished again and again" to R.string.ui_0310,
     "Finished to the end" to R.string.ui_0339,
+    "Folder not found" to R.string.ui_0472,
+    "Folders" to R.string.ui_0471,
     "Follow the phone" to R.string.ui_0049,
     "Forgotten Favourites" to R.string.ui_0397,
     "Fresh pick for you" to R.string.ui_0307,

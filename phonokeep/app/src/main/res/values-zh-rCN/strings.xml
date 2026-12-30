@@ -505,4 +505,6 @@
     <string name="ui_0468">允许应用安装更新后，更新现在无需确认屏幕即可安装。</string>
     <string name="ui_0469">点按以打开应用并查看新功能。</string>
     <string name="ui_0470">已安装的更新</string>
+    <string name="ui_0471">文件夹</string>
+    <string name="ui_0472">找不到文件夹</string>
 </resources>

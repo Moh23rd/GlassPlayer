@@ -505,4 +505,6 @@
     <string name="ui_0468">Pembaruan sekarang terpasang tanpa layar konfirmasi setelah Anda mengizinkan aplikasi memasang pembaruan.</string>
     <string name="ui_0469">Ketuk untuk membuka aplikasi dan melihat yang baru.</string>
     <string name="ui_0470">Pembaruan terpasang</string>
+    <string name="ui_0471">Folder</string>
+    <string name="ui_0472">Folder tidak ditemukan</string>
 </resources>

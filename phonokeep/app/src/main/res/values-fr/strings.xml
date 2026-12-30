@@ -505,4 +505,6 @@
     <string name="ui_0468">Les mises à jour s\'installent maintenant sans écran de confirmation dès que vous autorisez l\'application à installer des mises à jour.</string>
     <string name="ui_0469">Touchez pour ouvrir l\'application et voir les nouveautés.</string>
     <string name="ui_0470">Mises à jour installées</string>
+    <string name="ui_0471">Dossiers</string>
+    <string name="ui_0472">Dossier introuvable</string>
 </resources>

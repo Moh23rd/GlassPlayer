@@ -23,6 +23,9 @@ enum class LibrarySection(val label: String) {
 /** The name of a folder shown at the storage root. */
 const val ROOT_FOLDER_NAME = "Storage"
 
+/** The page title of the folder browser at the storage root. */
+const val FOLDERS_TITLE = "Folders"
+
 const val UNKNOWN_ALBUM = "Unknown album"
 const val UNKNOWN_ARTIST = "Unknown artist"
 const val UNKNOWN_GENRE = "Unknown genre"
@@ -201,6 +204,9 @@ fun folderPathOf(relativePath: String?): String =
 /** The folder name shown in lists: the last part of [path], or "Storage" for the root. */
 fun folderName(path: String): String = folderPathOf(path).substringAfterLast('/').ifEmpty { ROOT_FOLDER_NAME }
 
+/** The title of a folder page: the folder's own name, or "Folders" at the storage root. */
+fun folderPageTitle(path: String): String = folderPathOf(path).let { if (it.isEmpty()) FOLDERS_TITLE else folderName(it) }
+
 /** The parent of [path]: "Music/Album" gives "Music", "Music" gives "", the root gives null. */
 fun parentFolder(path: String): String? {
     val clean = folderPathOf(path)
@@ -375,6 +381,9 @@ fun albumCountLabel(count: Int): String = if (count == 1) "1 album" else "$count
 
 /** "1 folder" or "N folders". */
 fun folderCountLabel(count: Int): String = if (count == 1) "1 folder" else "$count folders"
+
+/** "N songs · 1 h 05 min" for a folder and everything inside it. */
+fun folderSummary(node: FolderNode): String = "${songCountLabel(node.songCount)} · ${formatTotalDuration(node.durationMs)}"
 
 /** A total length in minutes: "42 min", "1 h 05 min", or "<1 min" for under a minute. */
 fun formatTotalDuration(ms: Long): String {

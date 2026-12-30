@@ -2,6 +2,7 @@ package app.phonokeep.player
 
 import app.phonokeep.player.data.Track
 import app.phonokeep.player.library.ArtistParsing
+import app.phonokeep.player.library.FOLDERS_TITLE
 import app.phonokeep.player.library.ROOT_FOLDER_NAME
 import app.phonokeep.player.library.UNKNOWN_ALBUM
 import app.phonokeep.player.library.UNKNOWN_ARTIST
@@ -16,7 +17,9 @@ import app.phonokeep.player.library.encodeFolderList
 import app.phonokeep.player.library.findFolder
 import app.phonokeep.player.library.folderCountLabel
 import app.phonokeep.player.library.folderName
+import app.phonokeep.player.library.folderPageTitle
 import app.phonokeep.player.library.folderPathOf
+import app.phonokeep.player.library.folderSummary
 import app.phonokeep.player.library.formatTotalDuration
 import app.phonokeep.player.library.genreName
 import app.phonokeep.player.library.groupAlbums
@@ -35,6 +38,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.File
 
 class LibrarySectionsTest {
     private fun track(
@@ -191,6 +195,14 @@ class LibrarySectionsTest {
     }
 
     @Test
+    fun folderPageTitle_usesFolderName_andFoldersAtRoot() {
+        assertEquals(FOLDERS_TITLE, folderPageTitle(""))
+        assertEquals(FOLDERS_TITLE, folderPageTitle(" / "))
+        assertEquals("Music", folderPageTitle("Music"))
+        assertEquals("Album", folderPageTitle("Music/Album/"))
+    }
+
+    @Test
     fun isFolderExcluded_matchesFolderAndItsSubfoldersOnly() {
         val excluded = setOf("Music/Hidden/", "")
         assertTrue(isFolderExcluded("Music/Hidden", excluded))
@@ -265,6 +277,45 @@ class LibrarySectionsTest {
         assertEquals("Music/Beta", findFolder(root, "Music/Beta/")?.path)
         assertNull(findFolder(root, "Music/Gamma"))
         assertNull(findFolder(root, "Music/Alpha/TooDeep"))
+    }
+
+    @Test
+    fun folderSummary_showsTheSongCountAndTotalLength() {
+        val root = buildFolderTree(folderTracks)
+        assertEquals("7 songs · 7 min", folderSummary(root))
+        assertEquals("3 songs · 3 min", folderSummary(findFolder(root, "Music")!!))
+        val solo = buildFolderTree(listOf(track(9, "Solo", folder = "Solo", durationMs = 30_000L)))
+        assertEquals("1 song · <1 min", folderSummary(findFolder(solo, "Solo")!!))
+    }
+
+    @Test
+    fun folderViewIsWiredIntoTheApp() {
+        val app = sourceFile("ui/CodaApp.kt").readText()
+        listOf(
+            "data class Folder(val path: String) : CodaDetail",
+            "is CodaDetail.Folder -> { kind = \"folder\"; arg = detail.path }",
+            "\"folder\" -> CodaDetail.Folder(arg)",
+            "is CodaDetail.Folder -> FolderScreen(controller, detail.path)",
+        ).forEach { line -> assertTrue("CodaApp.kt should contain $line", app.contains(line)) }
+        val library = sourceFile("ui/LibraryScreen.kt").readText()
+        listOf(
+            "QuickLink(CodaIcons.Folder, \"Folders\", \"Folders\", Modifier.weight(1f)) { controller.open(CodaDetail.Folder(\"\")) }",
+            "SectionHeader(title = \"Folders\", onClick = { controller.open(CodaDetail.Folder(\"\")) })",
+            "onClick = { controller.open(CodaDetail.Folder(folder.path)) },",
+        ).forEach { line -> assertTrue("LibraryScreen.kt should contain $line", library.contains(line)) }
+        val detail = sourceFile("ui/DetailScreens.kt").readText()
+        listOf(
+            "fun FolderScreen(controller: CodaController, path: String)",
+            "buildFolderTree(tracks)",
+            "findFolder(root, path)",
+            "subtreeTracks(node)",
+            "EmptyState(CodaIcons.Folder, \"Folder not found\", \"It may have been moved or removed from your library.\")",
+        ).forEach { line -> assertTrue("DetailScreens.kt should contain $line", detail.contains(line)) }
+    }
+
+    private fun sourceFile(relative: String): File {
+        val direct = File("src/main/java/app/phonokeep/player/$relative")
+        return if (direct.isFile) direct else File("app/src/main/java/app/phonokeep/player/$relative")
     }
 
     @Test

@@ -505,4 +505,6 @@
     <string name="ui_0468">Bản cập nhật giờ được cài đặt không cần màn hình xác nhận sau khi bạn cho phép ứng dụng cài đặt bản cập nhật.</string>
     <string name="ui_0469">Nhấn để mở ứng dụng và xem nội dung mới.</string>
     <string name="ui_0470">Bản cập nhật đã cài đặt</string>
+    <string name="ui_0471">Thư mục</string>
+    <string name="ui_0472">Không tìm thấy thư mục</string>
 </resources>

@@ -29,6 +29,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.phonokeep.player.data.Track
 import app.phonokeep.player.library.AlbumGroup
+import app.phonokeep.player.library.buildFolderTree
+import app.phonokeep.player.library.folderSummary
 import app.phonokeep.player.library.formatTotalDuration
 import app.phonokeep.player.library.groupAlbums
 import app.phonokeep.player.library.groupArtists
@@ -52,7 +54,7 @@ private data class LibraryCell(
     val onClick: () -> Unit,
 )
 
-/** Tab 3 · Library: profile header, playlist grid, smart playlists, albums and artists. */
+/** Tab 3 · Library: profile header, quick links, playlist grid, smart playlists, albums, artists and folders. */
 @Composable
 fun LibraryScreen(controller: CodaController) {
     val colors = CodaTheme.colors
@@ -104,6 +106,7 @@ fun LibraryScreen(controller: CodaController) {
             QuickLink(CodaIcons.Clock, "Recently Played", "Recent", Modifier.weight(1f)) { controller.open(CodaDetail.Collection(CollectionKind.Recent)) }
             QuickLink(CodaIcons.Heart, "Liked Songs", "Liked", Modifier.weight(1f)) { controller.open(CodaDetail.Collection(CollectionKind.Liked)) }
             QuickLink(CodaIcons.List, "Songs", "Songs", Modifier.weight(1f)) { controller.open(CodaDetail.Collection(CollectionKind.AllSongs)) }
+            QuickLink(CodaIcons.Folder, "Folders", "Folders", Modifier.weight(1f)) { controller.open(CodaDetail.Folder("")) }
             QuickLink(CodaIcons.Stats, "Listening stats", "Stats", Modifier.weight(1f)) { controller.open(CodaDetail.Stats) }
         }
 
@@ -270,6 +273,23 @@ fun LibraryScreen(controller: CodaController) {
             ShelfRow(spacing = 10.dp, contentPadding = PaddingValues(start = 13.dp, end = 20.dp)) {
                 items(artists, key = { it.name }) { artist ->
                     ArtistBubble(artist.name, artist.tracks.firstOrNull(), onClick = { controller.open(CodaDetail.Artist(artist.name)) })
+                }
+            }
+        }
+
+        val folderTree = remember(tracks) { buildFolderTree(tracks) }
+        if (folderTree.folders.isNotEmpty()) {
+            SectionHeader(title = "Folders", onClick = { controller.open(CodaDetail.Folder("")) })
+            ShelfRow(spacing = 12.dp, contentPadding = PaddingValues(start = 16.dp, end = 20.dp)) {
+                items(folderTree.folders, key = { it.path }) { folder ->
+                    ShelfCard(
+                        title = folder.name,
+                        subtitle = folderSummary(folder),
+                        art = rememberTrackArt(folder.cover, 320),
+                        seed = folder.name,
+                        glyph = CodaIcons.Folder,
+                        onClick = { controller.open(CodaDetail.Folder(folder.path)) },
+                    )
                 }
             }
         }
