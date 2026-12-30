@@ -68,7 +68,7 @@ object ProfileStore {
         return ok
     }
 
-    /** Removes the profile photo; the avatar falls back to the app mark. */
+    /** Removes the profile photo; the avatar falls back to the default silhouette. */
     fun removePhoto(context: Context) {
         val file = File(File(context.filesDir, DIR), FILE)
         if (file.exists() && file.delete()) version++

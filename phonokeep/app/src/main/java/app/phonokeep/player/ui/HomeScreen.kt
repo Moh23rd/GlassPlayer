@@ -81,7 +81,7 @@ fun HomeScreen(controller: CodaController) {
         LargeTitle(
             title = "Home",
             trailing = {
-                // The profile photo (or the note on the accent gradient). A tap goes
+                // The profile photo (or the default person silhouette). A tap goes
                 // straight to Settings, where the photo, the name and everything else
                 // are one tap away.
                 ProfileAvatar(

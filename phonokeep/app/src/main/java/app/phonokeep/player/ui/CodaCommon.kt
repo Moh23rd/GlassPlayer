@@ -197,7 +197,7 @@ fun PlaylistCover(
 
 /**
  * Round avatar: the listener's profile photo when one is set, else the default
- * character profile (a white person silhouette on the accent gradient circle).
+ * character profile (a neutral person silhouette on a plain surface circle).
  * The silhouette fills the circle and is clipped by it, so it reads as a profile
  * picture at every size from the 24 dp playlist line up to the 96 dp profile sheet.
  */
@@ -206,9 +206,7 @@ fun ProfileAvatar(size: Dp = 56.dp, modifier: Modifier = Modifier) {
     val colors = CodaTheme.colors
     val photo = rememberProfilePhoto(256)
     Box(
-        modifier = modifier.size(size).clip(CircleShape).background(
-            Brush.linearGradient(listOf(colors.accent.copy(alpha = 0.95f), colors.accentDeep)),
-        ),
+        modifier = modifier.size(size).clip(CircleShape).background(colors.surfaceStrong),
         contentAlignment = Alignment.Center,
     ) {
         if (photo != null) {
@@ -219,7 +217,7 @@ fun ProfileAvatar(size: Dp = 56.dp, modifier: Modifier = Modifier) {
                 contentScale = ContentScale.Crop,
             )
         } else {
-            CodaIcon(CodaIcons.UserFill, Color.White.copy(alpha = 0.92f), size = size)
+            CodaIcon(CodaIcons.UserFill, colors.textSecondary, size = size)
         }
     }
 }
