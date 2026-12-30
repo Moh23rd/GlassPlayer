@@ -61,9 +61,12 @@ object ReplayGainTag {
 
     /** All ReplayGain tags found in [bytes]: the start of an ID3 file, a FLAC tag area or an MP4 moov atom. */
     fun extract(bytes: ByteArray): ReplayGainTags = merge(
-        merge(fromPairs(id3Pairs(bytes)), fromPairs(vorbisPairs(bytes, 0, bytes.size))),
+        merge(extractId3(bytes), fromPairs(vorbisPairs(bytes, 0, bytes.size))),
         fromPairs(mp4Pairs(bytes)),
     )
+
+    /** Only the ID3v2 `TXXX` tags, for checking a tag area or a built tag. */
+    fun extractId3(bytes: ByteArray): ReplayGainTags = fromPairs(id3Pairs(bytes))
 
     /** Only the MP4 / M4A freeform tags, for checking a moov atom or the end of a file. */
     fun extractMp4(bytes: ByteArray): ReplayGainTags = fromPairs(mp4Pairs(bytes))

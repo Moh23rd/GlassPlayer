@@ -1,6 +1,6 @@
 package app.phonokeep.player
 
-import app.phonokeep.player.library.TagBpmSource
+import app.phonokeep.player.library.TagFileSource
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import java.io.ByteArrayInputStream
@@ -54,7 +54,7 @@ class TagBpmStreamTest {
     ) + data
 
     private fun bpm(file: ByteArray): Double =
-        TagBpmSource.readFromStream(ByteArrayInputStream(file))
+        TagFileSource.readFromStream(ByteArrayInputStream(file)).bpm
 
     @Test
     fun id3TbpmAfterCoverLargerThanTwoMegabytesIsFound() {
