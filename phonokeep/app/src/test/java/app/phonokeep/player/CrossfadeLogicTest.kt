@@ -1,6 +1,9 @@
 package app.phonokeep.player
 
 import app.phonokeep.player.playback.CROSSFADE_OPTIONS_MS
+import app.phonokeep.player.playback.FOCUS_FAST_WINDOW_MS
+import app.phonokeep.player.playback.FOCUS_RETRY_FAST_MS
+import app.phonokeep.player.playback.FOCUS_RETRY_SLOW_MS
 import app.phonokeep.player.playback.CrossfadeConfig
 import app.phonokeep.player.playback.CrossfadeCurve
 import app.phonokeep.player.playback.CrossfadeRule
@@ -19,9 +22,11 @@ import app.phonokeep.player.playback.decodeCrossfadeRules
 import app.phonokeep.player.playback.encodeCrossfadeRules
 import app.phonokeep.player.playback.findCrossfadeRule
 import app.phonokeep.player.playback.fitCrossfadeMs
+import app.phonokeep.player.playback.focusRetryDelayMs
 import app.phonokeep.player.playback.removeCrossfadeRule
 import app.phonokeep.player.playback.sanitizeCrossfadeMs
 import app.phonokeep.player.playback.sanitizeRuleDuration
+import app.phonokeep.player.playback.shouldPauseWithoutFocus
 import app.phonokeep.player.player.RepeatMode
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -431,5 +436,33 @@ class CrossfadeLogicTest {
         assertNull(autoNextIndex(0, 0, RepeatMode.All))
         assertNull(autoNextIndex(-1, 3, RepeatMode.All))
         assertNull(autoNextIndex(3, 3, RepeatMode.All))
+    }
+
+    // --- audio focus wait ---------------------------------------------------
+
+    @Test
+    fun focusRetriesStartQuickAndSlowDownWhileTheAppStaysInTheBackground() {
+        assertEquals(FOCUS_RETRY_FAST_MS, focusRetryDelayMs(elapsedMs = 0L, appInForeground = false))
+        assertEquals(FOCUS_RETRY_FAST_MS, focusRetryDelayMs(elapsedMs = FOCUS_FAST_WINDOW_MS - 1L, appInForeground = false))
+        assertEquals(FOCUS_RETRY_SLOW_MS, focusRetryDelayMs(elapsedMs = FOCUS_FAST_WINDOW_MS, appInForeground = false))
+        assertEquals(FOCUS_RETRY_SLOW_MS, focusRetryDelayMs(elapsedMs = 60_000L, appInForeground = false))
+    }
+
+    @Test
+    fun focusRetriesStayQuickWhileTheAppIsInTheForeground() {
+        assertEquals(FOCUS_RETRY_FAST_MS, focusRetryDelayMs(elapsedMs = 0L, appInForeground = true))
+        assertEquals(FOCUS_RETRY_FAST_MS, focusRetryDelayMs(elapsedMs = 60_000L, appInForeground = true))
+    }
+
+    @Test
+    fun focusWaitPausesOnlyAfterTheForegroundWindowPasses() {
+        // In the background the wait goes on: a Quick Settings tile can still bring the app forward.
+        assertFalse(shouldPauseWithoutFocus(foregroundMs = null))
+        // In the foreground for less than the quick window: keep asking.
+        assertFalse(shouldPauseWithoutFocus(foregroundMs = 0L))
+        assertFalse(shouldPauseWithoutFocus(foregroundMs = FOCUS_FAST_WINDOW_MS - 1L))
+        // In the foreground for the whole window and focus is still refused: pause.
+        assertTrue(shouldPauseWithoutFocus(foregroundMs = FOCUS_FAST_WINDOW_MS))
+        assertTrue(shouldPauseWithoutFocus(foregroundMs = 60_000L))
     }
 }

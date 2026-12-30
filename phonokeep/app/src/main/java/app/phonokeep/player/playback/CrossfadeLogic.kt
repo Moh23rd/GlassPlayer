@@ -384,3 +384,33 @@ fun decodeCrossfadeRules(text: String): List<CrossfadeRule> {
     }
     return rules
 }
+
+// --- Audio focus while playback starts ----------------------------------------
+
+/** How often playback asks for audio focus again right after a refusal. */
+const val FOCUS_RETRY_FAST_MS = 250L
+
+/** How long the quick retries last after playback starts or the app reaches the foreground. */
+const val FOCUS_FAST_WINDOW_MS = 4_000L
+
+/** How often playback asks for audio focus again after the quick retries, while the app is in the background. */
+const val FOCUS_RETRY_SLOW_MS = 2_000L
+
+/**
+ * How long to wait before the next audio focus request. Retries stay quick for
+ * the first few seconds (a Quick Settings tile starts playback while the app is
+ * still in the background, and the foreground service takes a moment to start)
+ * and while the app is in the foreground. While it stays in the background
+ * after that, the retries slow down.
+ */
+fun focusRetryDelayMs(elapsedMs: Long, appInForeground: Boolean): Long =
+    if (appInForeground || elapsedMs < FOCUS_FAST_WINDOW_MS) FOCUS_RETRY_FAST_MS else FOCUS_RETRY_SLOW_MS
+
+/**
+ * True when playback should pause because audio focus is still refused after the
+ * app has been in the foreground for the whole quick retry window. That happens
+ * for real during a phone call. [foregroundMs] is how long the app has been in
+ * the foreground while waiting, or null while it is in the background.
+ */
+fun shouldPauseWithoutFocus(foregroundMs: Long?): Boolean =
+    foregroundMs != null && foregroundMs >= FOCUS_FAST_WINDOW_MS

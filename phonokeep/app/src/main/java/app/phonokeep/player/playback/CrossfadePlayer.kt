@@ -1,5 +1,6 @@
 package app.phonokeep.player.playback
 
+import android.app.ActivityManager
 import android.content.Context
 import android.media.AudioDeviceInfo
 import android.media.AudioAttributes as PlatformAudioAttributes
@@ -113,6 +114,8 @@ class CrossfadePlayer(
     private var focusLostTransiently = false
     private var pausedForTransientLoss = false
     private var focusRetryAtMs = 0L
+    private var focusWaitStartMs = -1L
+    private var foregroundWaitStartMs = -1L
 
     /**
      * True while [PlayPauseFadePlayer] reports a pause even though the raw deck
@@ -227,6 +230,8 @@ class CrossfadePlayer(
             // state so the media foreground service and its notification start,
             // and ask for focus again on the next ticks. The sound stays off
             // (see applyVolumes) until focus is granted.
+            focusWaitStartMs = -1L
+            foregroundWaitStartMs = -1L
             focusRetryAtMs = 0L
             requestFocus()
         }
@@ -234,6 +239,9 @@ class CrossfadePlayer(
     }
 
     private fun pauseNow() {
+        focusWaitStartMs = -1L
+        foregroundWaitStartMs = -1L
+        focusRetryAtMs = 0L
         if (fade != null) endFadeEarly()
         if (preload != null) cancelPreload()
         activeDeck.pause()
@@ -247,6 +255,9 @@ class CrossfadePlayer(
 
     override fun stop() {
         if (released) return
+        focusWaitStartMs = -1L
+        foregroundWaitStartMs = -1L
+        focusRetryAtMs = 0L
         fade = null
         preload = null
         watchReset()
@@ -661,14 +672,33 @@ class CrossfadePlayer(
         }
         // A play command can arrive before prepare, or while the app is still in
         // the background: ask for focus once the active deck has something to
-        // play, and keep asking while it is refused. The foreground service that
-        // starts with playback lets the next request through; until then the
-        // deck stays silent and plays no sound.
+        // play, and keep asking while it is refused. Retries stay quick for the
+        // first few seconds and while the app is in the foreground, so the
+        // foreground service that starts with playback can let the next request
+        // through. Once the app has been in the foreground for the whole quick
+        // window and focus is still refused (for example during a phone call),
+        // playback pauses instead of sitting silently in the playing state. In
+        // the background the retries slow down and the wait goes on.
         if (active.playWhenReady && !hasFocus && !pausedForTransientLoss) {
             val now = clock()
+            if (focusWaitStartMs < 0L) focusWaitStartMs = now
+            val waitedMs = (now - focusWaitStartMs).coerceAtLeast(0L)
+            val foregroundMs = if (isAppInForeground()) {
+                if (foregroundWaitStartMs < 0L) foregroundWaitStartMs = now
+                (now - foregroundWaitStartMs).coerceAtLeast(0L)
+            } else {
+                foregroundWaitStartMs = -1L
+                null
+            }
             if (now >= focusRetryAtMs) {
                 requestFocus()
-                if (!hasFocus) focusRetryAtMs = now + FOCUS_RETRY_MS
+                if (!hasFocus) focusRetryAtMs = now + focusRetryDelayMs(waitedMs, appInForeground = foregroundMs != null)
+            }
+            if (!hasFocus && shouldPauseWithoutFocus(foregroundMs)) {
+                // Focus is refused in the foreground: pause, so the app does not
+                // sit silently in the playing state. The next Play tries again.
+                pauseNow()
+                return
             }
             applyVolumes()
             if (!hasFocus) return
@@ -983,8 +1013,23 @@ class CrossfadePlayer(
         if (granted) {
             hasFocus = true
             focusLostTransiently = false
+            focusWaitStartMs = -1L
+            foregroundWaitStartMs = -1L
+            focusRetryAtMs = 0L
         }
         return granted
+    }
+
+    /**
+     * True while the app counts as being in the foreground: its screen is
+     * showing or a foreground service (the playing music service) runs. Audio
+     * focus can be refused while the app is still in the background; a refusal
+     * after that is real, for example during a phone call.
+     */
+    private fun isAppInForeground(): Boolean {
+        val info = ActivityManager.RunningAppProcessInfo()
+        ActivityManager.getMyMemoryState(info)
+        return info.importance <= ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND_SERVICE
     }
 
     private fun abandonFocus() {
@@ -1130,9 +1175,6 @@ class CrossfadePlayer(
 
         /** How long the cached Settings values are used before they are read again. */
         const val CONFIG_REFRESH_MS = 1_000L
-
-        /** How long to wait before asking for audio focus again after a refusal. */
-        const val FOCUS_RETRY_MS = 250L
 
         /** How long a song's ReplayGain gain is kept before it is read again. */
         const val GAIN_REFRESH_MS = 1_000L
