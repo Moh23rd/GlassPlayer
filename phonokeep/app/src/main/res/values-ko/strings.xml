@@ -438,7 +438,7 @@
     <string name="ui_0418">버그 수정 및 개선 사항.</string>
     <string name="ui_0419">지금 업데이트</string>
     <string name="ui_0420">업데이트 다운로드 중…</string>
-    <string name="ui_0421">업데이트가 준비되었습니다. Android에서 설치를 확인합니다.</string>
+    <string name="ui_0421">업데이트가 준비되었습니다. Android에서 지금 설치하고 있습니다.</string>
     <string name="ui_0422">설치 허용</string>
     <string name="ui_0423">Android에서 {app}의 업데이트 설치를 허용해야 합니다. 설정에서 허용한 뒤 여기로 돌아오세요.</string>
     <string name="ui_0424">업데이트할 수 없음</string>
@@ -493,7 +493,7 @@
     <string name="ui_0458">앱 아이콘이 이제 모든 아이콘 모양에서 시각적으로 중앙에 배치됩니다.</string>
     <string name="ui_0459">기본 프로필 아바타의 배경이 이제 빨간색 대신 중립 회색으로 바뀌었습니다.</string>
     <string name="ui_0460">24시간 후에 다시 알림</string>
-    <string name="ui_0461">Android가 설치를 확인하라고 요청할 수 있습니다. 앱을 신뢰할 수 없다고 표시되면 무시하고 설치를 누르세요. 업데이트는 앱의 공식 GitHub 릴리스에서 직접 제공됩니다.</string>
+    <string name="ui_0461">업데이트는 다운로드 직후 설치됩니다. Android가 확인을 요청하면 설치를 누르세요. 업데이트는 앱의 공식 GitHub 릴리스에서 직접 제공됩니다.</string>
     <string name="ui_t_update_ready">{app} %1$s 업데이트가 준비되었습니다</string>
     <string name="ui_0462">탭하여 앱을 열고 업데이트하세요.</string>
     <string name="ui_0463">업데이트 알림</string>

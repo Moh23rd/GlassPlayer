@@ -438,7 +438,7 @@
     <string name="ui_0418">Feilrettinger og forbedringer.</string>
     <string name="ui_0419">Oppdater nå</string>
     <string name="ui_0420">Laster ned oppdateringen…</string>
-    <string name="ui_0421">Oppdateringen er klar. Android ber deg bekrefte installasjonen.</string>
+    <string name="ui_0421">Oppdateringen er klar. Android installerer den nå.</string>
     <string name="ui_0422">Tillat installasjoner</string>
     <string name="ui_0423">Android må la {app} installere oppdateringer. Tillat det i Innstillinger, og kom tilbake hit.</string>
     <string name="ui_0424">Kunne ikke oppdatere</string>
@@ -493,7 +493,7 @@
     <string name="ui_0458">Appikonet er nå optisk sentrert i alle ikonformer.</string>
     <string name="ui_0459">Standardprofilavataren har nå en nøytral grå bakgrunn i stedet for rød.</string>
     <string name="ui_0460">Minne meg på nytt om 24 timer</string>
-    <string name="ui_0461">Android kan be deg om å bekrefte installasjonen. Hvis det står at appen ikke er til å stole på, trykker du på Installer likevel: oppdateringer kommer rett fra appens offisielle GitHub-utgivelser.</string>
+    <string name="ui_0461">Oppdateringen installeres rett etter nedlastingen. Hvis Android ber deg bekrefte, trykker du på Installer likevel: oppdateringer kommer rett fra appens offisielle GitHub-utgivelser.</string>
     <string name="ui_t_update_ready">{app} %1$s er klar</string>
     <string name="ui_0462">Trykk for å åpne appen og oppdatere.</string>
     <string name="ui_0463">Oppdateringspåminnelser</string>

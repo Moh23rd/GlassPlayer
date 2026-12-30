@@ -438,7 +438,7 @@
     <string name="ui_0418">Sửa lỗi và cải thiện.</string>
     <string name="ui_0419">Cập nhật ngay</string>
     <string name="ui_0420">Đang tải bản cập nhật…</string>
-    <string name="ui_0421">Bản cập nhật đã sẵn sàng. Android sẽ hỏi bạn xác nhận cài đặt.</string>
+    <string name="ui_0421">Bản cập nhật đã sẵn sàng. Android đang cài đặt ngay bây giờ.</string>
     <string name="ui_0422">Cho phép cài đặt</string>
     <string name="ui_0423">Android phải cho phép {app} cài đặt bản cập nhật. Hãy cho phép trong Cài đặt rồi quay lại đây.</string>
     <string name="ui_0424">Không cập nhật được</string>
@@ -493,7 +493,7 @@
     <string name="ui_0458">Biểu tượng ứng dụng giờ được căn giữa theo quang học trong mọi hình dạng biểu tượng.</string>
     <string name="ui_0459">Ảnh đại diện hồ sơ mặc định giờ có nền xám trung tính thay vì màu đỏ.</string>
     <string name="ui_0460">Nhắc tôi sau 24 giờ</string>
-    <string name="ui_0461">Android có thể yêu cầu bạn xác nhận cài đặt. Nếu ứng dụng bị báo là không đáng tin cậy, hãy nhấn Vẫn cài đặt: bản cập nhật đến trực tiếp từ các bản phát hành GitHub chính thức của ứng dụng.</string>
+    <string name="ui_0461">Bản cập nhật được cài đặt ngay sau khi tải xuống. Nếu Android yêu cầu xác nhận, hãy nhấn Vẫn cài đặt: bản cập nhật đến trực tiếp từ các bản phát hành GitHub chính thức của ứng dụng.</string>
     <string name="ui_t_update_ready">{app} %1$s đã sẵn sàng</string>
     <string name="ui_0462">Nhấn để mở ứng dụng và cập nhật.</string>
     <string name="ui_0463">Nhắc nhở cập nhật</string>

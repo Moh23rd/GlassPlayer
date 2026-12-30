@@ -27,6 +27,16 @@ Get the latest APKs from the [Releases page](https://github.com/Moh23rd/Phonokee
 - Android 12 and older are not supported.
 - To update later, open Software update in Settings in the app, or install a newer APK over the old one. Your data stays.
 
+## Installing outside Google Play
+
+Phonokeep is published on GitHub Releases only.
+
+- In-app updates install without a confirmation screen. Once you allow Phonokeep to install apps (a one-time switch: Settings > Apps > Phonokeep > Install unknown apps), the updater hands the checked APK to Android's package installer and Android replaces the app quietly. Your data stays.
+- Google Play Protect can warn that the app comes from an unknown developer. Android developer verification pairs an app with its registered developer. To register Phonokeep, the developer signs in with their Google account and adds these values in the [Android Developer Console](https://android.google.com/developerconsole) or under Android developer verification in [Google Play Console](https://play.google.com/console/u/0/developers/android-developer-verification):
+  - Package name: `app.phonokeep.player`
+  - Signing certificate SHA-256: `71c0fbb3b4b0b801b87effe35bab5b627973db4e2408e491c56a990db8a096eb`
+  - More about how it works: [developer.android.com/developer-verification](https://developer.android.com/developer-verification).
+
 ## Features
 
 ### Your library

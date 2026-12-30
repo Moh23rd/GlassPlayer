@@ -438,7 +438,7 @@
     <string name="ui_0418">Hata düzeltmeleri ve iyileştirmeler.</string>
     <string name="ui_0419">Şimdi güncelle</string>
     <string name="ui_0420">Güncelleme indiriliyor…</string>
-    <string name="ui_0421">Güncelleme hazır. Android yüklemeyi onaylamanızı isteyecek.</string>
+    <string name="ui_0421">Güncelleme hazır. Android şimdi yüklüyor.</string>
     <string name="ui_0422">Yüklemeye izin ver</string>
     <string name="ui_0423">Android, {app}\'nin güncelleme yüklemesine izin vermeli. Ayarlar\'dan izin verin ve buraya dönün.</string>
     <string name="ui_0424">Güncellenemedi</string>
@@ -493,7 +493,7 @@
     <string name="ui_0458">Uygulama simgesi artık her başlatıcı simge şeklinde optik olarak ortalanıyor.</string>
     <string name="ui_0459">Varsayılan profil avatarı artık kırmızı yerine nötr gri bir arka plana sahip.</string>
     <string name="ui_0460">24 saat sonra hatırlat</string>
-    <string name="ui_0461">Android yüklemeyi onaylamanızı isteyebilir. Uygulamanın güvenilir olmadığı yazıyorsa Yine de yükle seçeneğine dokunun: güncellemeler doğrudan uygulamanın resmi GitHub sürümlerinden gelir.</string>
+    <string name="ui_0461">Güncelleme indirildikten hemen sonra yüklenir. Android onay isterse Yine de yükle seçeneğine dokunun: güncellemeler doğrudan uygulamanın resmi GitHub sürümlerinden gelir.</string>
     <string name="ui_t_update_ready">{app} %1$s hazır</string>
     <string name="ui_0462">Uygulamayı açıp güncellemek için dokunun.</string>
     <string name="ui_0463">Güncelleme hatırlatıcıları</string>

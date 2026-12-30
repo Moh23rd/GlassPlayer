@@ -438,7 +438,7 @@
     <string name="ui_0418">Opravy chýb a vylepšenia.</string>
     <string name="ui_0419">Aktualizovať</string>
     <string name="ui_0420">Sťahujem aktualizáciu…</string>
-    <string name="ui_0421">Aktualizácia je pripravená. Android sa opýta na potvrdenie inštalácie.</string>
+    <string name="ui_0421">Aktualizácia je pripravená. Android ju teraz inštaluje.</string>
     <string name="ui_0422">Povoliť inštalácie</string>
     <string name="ui_0423">Android musí povoliť aplikácii {app} inštaláciu aktualizácií. Povoľte to v Nastaveniach a vráťte sa sem.</string>
     <string name="ui_0424">Aktualizácia zlyhala</string>
@@ -518,7 +518,7 @@
     <string name="ui_0458">Ikona aplikácie je teraz opticky vycentrovaná vo všetkých tvaroch ikon na ploche.</string>
     <string name="ui_0459">Predvolený profilový avatar má teraz neutrálne šedé pozadie namiesto červeného.</string>
     <string name="ui_0460">Pripomenúť o 24 hodín</string>
-    <string name="ui_0461">Android vás môže požiadať o potvrdenie inštalácie. Ak sa zobrazí, že aplikácia nie je dôveryhodná, ťuknite na Inštalovať napriek tomu: aktualizácie pochádzajú priamo z oficiálnych vydaní aplikácie na GitHube.</string>
+    <string name="ui_0461">Aktualizácia sa nainštaluje hneď po stiahnutí. Ak vás Android požiada o potvrdenie, ťuknite na Inštalovať napriek tomu: aktualizácie pochádzajú priamo z oficiálnych vydaní aplikácie na GitHube.</string>
     <string name="ui_t_update_ready">{app} %1$s je k dispozícii</string>
     <string name="ui_0462">Ťuknutím otvoríte aplikáciu a aktualizujete ju.</string>
     <string name="ui_0463">Pripomienky aktualizácií</string>

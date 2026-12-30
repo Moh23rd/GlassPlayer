@@ -89,7 +89,7 @@ fun SoftwareUpdateSheet(controller: CodaController, fromLaunch: Boolean = false)
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 22.dp),
             )
             Box(Modifier.height(12.dp))
-            SheetNote("Android may ask you to confirm the install. If it says the app is not trusted, tap Install anyway: updates come straight from the app's official GitHub releases.")
+            SheetNote("The update installs right after the download. If Android asks you to confirm, tap Install anyway: updates come straight from the app's official GitHub releases.")
             Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.Center) {
                 if (fromLaunch) {
                     UpdateTextAction("Remind me in 24 hours") {
@@ -128,7 +128,7 @@ fun SoftwareUpdateSheet(controller: CodaController, fromLaunch: Boolean = false)
         }
 
         is UpdatePhase.Installing -> {
-            UpdateText(localizedTemplate(R.string.ui_t_version, state.versionName), "The update is ready. Android will ask you to confirm the install.", bottom = 18.dp)
+            UpdateText(localizedTemplate(R.string.ui_t_version, state.versionName), "The update is ready. Android is installing it now.", bottom = 18.dp)
         }
 
         is UpdatePhase.NeedsPermission -> {

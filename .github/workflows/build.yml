@@ -184,7 +184,7 @@ jobs:
           # phone's CPU type from this list.
           python3 - "$version_code" "$version_name" dist/notes.txt "$app_name" \
             "${app_name}-${version_name}-compat-android13-arm64-v8a.apk" "${app_name}-${version_name}-compat-android13-armeabi-v7a.apk" <<'PY'
-          import datetime, hashlib, json, os, sys
+          import datetime, hashlib, json, os, re, sys, xml.etree.ElementTree as ET
           code, name, notes_file, app_name, arm64_apk, armv7_apk = sys.argv[1:7]
           def entry(abi, apk):
               path = os.path.join("dist", apk)
@@ -194,12 +194,51 @@ jobs:
           notes = [line.strip() for line in open(notes_file, encoding="utf-8") if line.strip()]
           if not notes:
               notes = ["Bug fixes and improvements."]
+          # Translated notes: update.json carries the notes in every app language, so the
+          # update prompt follows the app language even before the installed app knows the
+          # new version's strings. Each note is mapped to its string id by UiTextMap.kt and
+          # read from the locale files; a note with no translation stays in English.
+          def kotlin_unescape(text):
+              return text.replace('\\"', '"').replace("\\\\", "\\")
+          def android_unescape(text):
+              return (text.replace("\\'", "'").replace('\\"', '"').replace("\\n", "\n")
+                          .replace("\\@", "@").replace("\\?", "?").replace("\\\\", "\\"))
+          def strings_xml(folder):
+              root = ET.parse("app/src/main/res/%s/strings.xml" % folder).getroot()
+              table = {}
+              for el in root.findall("string"):
+                  key = el.attrib.get("name")
+                  if key:
+                      table[key] = android_unescape("".join(el.itertext()))
+              return table
+          languages = re.findall(
+              r'\w+\(\s*"([^"]*)"\s*,\s*"[^"]*"\s*,\s*"([^"]*)"',
+              open("app/src/main/java/app/phonokeep/player/i18n/LanguageLogic.kt", encoding="utf-8").read(),
+          )
+          languages = [(tag, folder) for tag, folder in languages if tag and folder]
+          note_ids = {}
+          for m in re.finditer(
+              r'"((?:[^"\\]|\\.)*)"\s+to\s+R\.string\.(ui_\d+)',
+              open("app/src/main/java/app/phonokeep/player/ui/UiTextMap.kt", encoding="utf-8").read(),
+          ):
+              note_ids.setdefault(kotlin_unescape(m.group(1)), m.group(2))
+          default_strings = strings_xml("values")
+          localized = {}
+          for tag, folder in languages:
+              table = default_strings if folder == "values" else strings_xml(folder)
+              lines = []
+              for line in notes:
+                  rid = note_ids.get(line)
+                  text = table.get(rid) if rid else None
+                  lines.append(text if text else line)
+              localized[tag] = lines
           manifest = {
               "versionCode": int(code),
               "versionName": name,
               "date": datetime.date.today().isoformat(),
               "apks": [entry("arm64-v8a", arm64_apk), entry("armeabi-v7a", armv7_apk)],
               "notes": notes,
+              "localizedNotes": localized,
           }
           with open("dist/update.json", "w", encoding="utf-8") as f:
               json.dump(manifest, f, ensure_ascii=False, indent=2)

@@ -58,9 +58,12 @@ internal object UpdateInstaller {
             val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL).apply {
                 setAppPackageName(app.packageName)
                 setSize(apkFile.length())
-                // The update is a file downloaded from the internet. Without a source the
-                // installer treats it as an unknown source and adds its "not trusted" warning.
+                // The update is a file this app downloaded from the internet and checked.
                 setPackageSource(PackageInstaller.PACKAGE_SOURCE_DOWNLOADED_FILE)
+                // With UPDATE_PACKAGES_WITHOUT_USER_ACTION and a recent target SDK, Android
+                // installs a self-update with no confirmation screen. Where that does not
+                // apply it sends STATUS_PENDING_USER_ACTION, and the normal dialog opens.
+                setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED)
             }
             val sessionId = installer.createSession(params)
             installer.openSession(sessionId).use { session ->

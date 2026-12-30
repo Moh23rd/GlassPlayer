@@ -6,6 +6,8 @@ import android.content.Intent
 import android.content.pm.PackageInstaller
 import android.net.Uri
 import android.provider.Settings
+import app.phonokeep.player.i18n.AppLanguage
+import app.phonokeep.player.i18n.AppLocaleStore
 import app.phonokeep.player.info.ChangelogVersion
 import app.phonokeep.player.info.releaseFor
 import kotlinx.coroutines.CancellationException
@@ -50,6 +52,7 @@ object UpdateManager {
     private var workJob: Job? = null
     private var workToken = 0
     private var checkedAtMs = 0L
+    private var checkedLanguage = ""
     private var available: UpdateCheck.Available? = null
     private var readyFile: File? = null
 
@@ -73,6 +76,15 @@ object UpdateManager {
 
     private fun prefs(context: Context) =
         context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+
+    /** The language the app shows now: the in-app choice, else the system language. */
+    private fun languageTag(context: Context): String {
+        val chosen = AppLocaleStore.current(context)
+        if (chosen != AppLanguage.System) return chosen.tag
+        val app = context.applicationContext
+        val locales = app.resources.configuration.locales
+        return if (locales.isEmpty) "" else locales[0].toLanguageTag()
+    }
 
     // --- What's new after an update ------------------------------------------------------
 
@@ -143,6 +155,7 @@ object UpdateManager {
             return
         }
         val recent = _phase.value !is UpdatePhase.Idle && _phase.value !is UpdatePhase.Checking &&
+            checkedLanguage == languageTag(app) &&
             System.currentTimeMillis() - checkedAtMs in 0 until 15_000L
         if (recent && !force) return
         _phase.value = UpdatePhase.Checking
@@ -154,8 +167,10 @@ object UpdateManager {
     }
 
     private suspend fun runCheck(app: Context, manual: Boolean): UpdateCheck {
-        val result = UpdateClient.check(installedVersionCode(app), Build.SUPPORTED_ABIS.toList())
+        val language = languageTag(app)
+        val result = UpdateClient.check(installedVersionCode(app), Build.SUPPORTED_ABIS.toList(), language)
         checkedAtMs = System.currentTimeMillis()
+        checkedLanguage = language
         when (result) {
             is UpdateCheck.Available -> {
                 available = result
@@ -229,7 +244,15 @@ object UpdateManager {
             snoozeUntilMs = p.getLong(KEY_SNOOZE_UNTIL, 0L),
             nowMs = System.currentTimeMillis(),
         )
-        if (due) onUpdate(offer)
+        if (due) {
+            // The app language may have changed since the check: show the notes in the current one.
+            val localized = offer.copy(notes = notesForLanguage(offer.manifest, languageTag(app)))
+            if (localized.notes != offer.notes) {
+                available = localized
+                _phase.value = toPhase(localized)
+            }
+            onUpdate(localized)
+        }
     }
 
     /** True when Android lets the app post notifications (needed for the reminder notification). */

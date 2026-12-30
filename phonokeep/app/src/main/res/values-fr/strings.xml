@@ -438,7 +438,7 @@
     <string name="ui_0418">Corrections de bugs et améliorations.</string>
     <string name="ui_0419">Mettre à jour</string>
     <string name="ui_0420">Téléchargement de la mise à jour…</string>
-    <string name="ui_0421">La mise à jour est prête. Android vous demandera de confirmer l\'installation.</string>
+    <string name="ui_0421">La mise à jour est prête. Android l\'installe maintenant.</string>
     <string name="ui_0422">Autoriser les installations</string>
     <string name="ui_0423">Android doit autoriser {app} à installer des mises à jour. Autorisez-le dans les Paramètres, puis revenez ici.</string>
     <string name="ui_0424">Mise à jour impossible</string>
@@ -493,7 +493,7 @@
     <string name="ui_0458">L\'icône de l\'application est désormais centrée optiquement dans toutes les formes d\'icône.</string>
     <string name="ui_0459">L\'avatar de profil par défaut a désormais un fond gris neutre au lieu du rouge.</string>
     <string name="ui_0460">Me rappeler dans 24 heures</string>
-    <string name="ui_0461">Android peut vous demander de confirmer l\'installation. S\'il indique que l\'application n\'est pas fiable, touchez Installer quand même : les mises à jour viennent directement des versions officielles de l\'application sur GitHub.</string>
+    <string name="ui_0461">La mise à jour s\'installe juste après le téléchargement. Si Android vous demande de confirmer, touchez Installer quand même : les mises à jour viennent directement des versions officielles de l\'application sur GitHub.</string>
     <string name="ui_t_update_ready">{app} %1$s est disponible</string>
     <string name="ui_0462">Touchez pour ouvrir l\'application et la mettre à jour.</string>
     <string name="ui_0463">Rappels de mise à jour</string>

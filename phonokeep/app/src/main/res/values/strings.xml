@@ -448,7 +448,7 @@
     <string name="ui_0418">Bug fixes and improvements.</string>
     <string name="ui_0419">Update now</string>
     <string name="ui_0420">Downloading the update…</string>
-    <string name="ui_0421">The update is ready. Android will ask you to confirm the install.</string>
+    <string name="ui_0421">The update is ready. Android is installing it now.</string>
     <string name="ui_0422">Allow installs</string>
     <string name="ui_0423">Android must allow {app} to install updates. Allow it in Settings, then come back here.</string>
     <string name="ui_0424">Could not update</string>
@@ -512,7 +512,7 @@
     <string name="ui_0458">The app icon is now optically centered in every launcher shape.</string>
     <string name="ui_0459">The default profile avatar now has a neutral gray background instead of red.</string>
     <string name="ui_0460">Remind me in 24 hours</string>
-    <string name="ui_0461">Android may ask you to confirm the install. If it says the app is not trusted, tap Install anyway: updates come straight from the app\'s official GitHub releases.</string>
+    <string name="ui_0461">The update installs right after the download. If Android asks you to confirm, tap Install anyway: updates come straight from the app\'s official GitHub releases.</string>
     <string name="ui_t_update_ready">{app} %1$s is ready</string>
     <string name="ui_0462">Tap to open the app and update.</string>
     <string name="ui_0463">Update reminders</string>

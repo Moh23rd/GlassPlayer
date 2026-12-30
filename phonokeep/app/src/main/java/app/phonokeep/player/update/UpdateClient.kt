@@ -42,10 +42,11 @@ internal object UpdateClient {
     /**
      * Asks the feed for the latest release and decides whether it is newer than
      * [installedVersionCode], picking the APK built for one of the phone's CPU
-     * types ([deviceAbis], most preferred first). Never throws: every failure
-     * comes back as [UpdateCheck.Failed] with a short reason for the user.
+     * types ([deviceAbis], most preferred first) and the release notes for
+     * [languageTag] when update.json carries translated notes. Never throws:
+     * every failure comes back as [UpdateCheck.Failed] with a short reason.
      */
-    suspend fun check(installedVersionCode: Int, deviceAbis: List<String>): UpdateCheck = withContext(Dispatchers.IO) {
+    suspend fun check(installedVersionCode: Int, deviceAbis: List<String>, languageTag: String = ""): UpdateCheck = withContext(Dispatchers.IO) {
         try {
             val base = UpdateFeed.baseUrl.trimEnd('/')
             val release = parseRelease(getText("$base/releases/latest", "application/vnd.github+json"))
@@ -56,7 +57,7 @@ internal object UpdateClient {
             }
             val manifest = parseManifest(getText(manifestAsset.url, "application/octet-stream"))
                 ?: return@withContext UpdateCheck.Failed("The update details from the server are not valid.")
-            when (val decision = decideUpdate(installedVersionCode, manifest, release.assets, deviceAbis)) {
+            when (val decision = decideUpdate(installedVersionCode, manifest, release.assets, deviceAbis, languageTag)) {
                 is UpdateCheck.Available ->
                     if (isAllowedDownloadUrl(decision.apkUrl, UpdateFeed.baseUrl)) decision
                     else UpdateCheck.Failed("The update server sent an unexpected answer.")

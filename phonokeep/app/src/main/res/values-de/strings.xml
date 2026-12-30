@@ -438,7 +438,7 @@
     <string name="ui_0418">Fehlerbehebungen und Verbesserungen.</string>
     <string name="ui_0419">Jetzt updaten</string>
     <string name="ui_0420">Update wird geladen…</string>
-    <string name="ui_0421">Das Update ist bereit. Android fragt dich nach der Bestätigung der Installation.</string>
+    <string name="ui_0421">Das Update ist bereit. Android installiert es jetzt.</string>
     <string name="ui_0422">Installationen erlauben</string>
     <string name="ui_0423">Android muss {app} erlauben, Updates zu installieren. Erlaube es in den Einstellungen und komm hierher zurück.</string>
     <string name="ui_0424">Update fehlgeschlagen</string>
@@ -493,7 +493,7 @@
     <string name="ui_0458">Das App-Symbol ist jetzt in jeder Form auf dem Startbildschirm optisch zentriert.</string>
     <string name="ui_0459">Der Standard-Profilavatar hat jetzt einen neutralgrauen Hintergrund statt eines roten.</string>
     <string name="ui_0460">In 24 Stunden erinnern</string>
-    <string name="ui_0461">Android kann Sie bitten, die Installation zu bestätigen. Wenn es heißt, die App sei nicht vertrauenswürdig, tippen Sie auf „Trotzdem installieren“: Updates kommen direkt aus den offiziellen GitHub-Releases der App.</string>
+    <string name="ui_0461">Das Update wird direkt nach dem Download installiert. Wenn Android Sie um Bestätigung bittet, tippen Sie auf „Trotzdem installieren“: Updates kommen direkt aus den offiziellen GitHub-Releases der App.</string>
     <string name="ui_t_update_ready">{app} %1$s ist bereit</string>
     <string name="ui_0462">Tippen Sie, um die App zu öffnen und zu aktualisieren.</string>
     <string name="ui_0463">Update-Erinnerungen</string>

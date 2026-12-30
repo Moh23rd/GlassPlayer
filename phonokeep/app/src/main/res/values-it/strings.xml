@@ -438,7 +438,7 @@
     <string name="ui_0418">Correzioni di bug e miglioramenti.</string>
     <string name="ui_0419">Aggiorna ora</string>
     <string name="ui_0420">Scaricamento aggiornamento…</string>
-    <string name="ui_0421">L\'aggiornamento è pronto. Android ti chiederà di confermare l\'installazione.</string>
+    <string name="ui_0421">L\'aggiornamento è pronto. Android lo sta installando ora.</string>
     <string name="ui_0422">Consenti installazioni</string>
     <string name="ui_0423">Android deve consentire a {app} di installare aggiornamenti. Consentilo nelle Impostazioni e torna qui.</string>
     <string name="ui_0424">Aggiornamento non riuscito</string>
@@ -493,7 +493,7 @@
     <string name="ui_0458">L\'icona dell\'app ora è centrata otticamente in ogni forma di icona.</string>
     <string name="ui_0459">L\'avatar del profilo predefinito ora ha uno sfondo grigio neutro invece che rosso.</string>
     <string name="ui_0460">Ricordamelo tra 24 ore</string>
-    <string name="ui_0461">Android potrebbe chiederti di confermare l\'installazione. Se dice che l\'app non è affidabile, tocca Installa comunque: gli aggiornamenti arrivano direttamente dalle release ufficiali dell\'app su GitHub.</string>
+    <string name="ui_0461">L\'aggiornamento si installa subito dopo il download. Se Android ti chiede di confermare, tocca Installa comunque: gli aggiornamenti arrivano direttamente dalle release ufficiali dell\'app su GitHub.</string>
     <string name="ui_t_update_ready">{app} %1$s è disponibile</string>
     <string name="ui_0462">Tocca per aprire l\'app e aggiornarla.</string>
     <string name="ui_0463">Promemoria aggiornamenti</string>

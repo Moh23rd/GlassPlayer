@@ -438,7 +438,7 @@
     <string name="ui_0418">Perbaikan bug dan peningkatan.</string>
     <string name="ui_0419">Perbarui sekarang</string>
     <string name="ui_0420">Mengunduh pembaruan…</string>
-    <string name="ui_0421">Pembaruan siap. Android akan meminta Anda mengonfirmasi pemasangan.</string>
+    <string name="ui_0421">Pembaruan siap. Android sedang memasangnya sekarang.</string>
     <string name="ui_0422">Izinkan pemasangan</string>
     <string name="ui_0423">Android harus mengizinkan {app} memasang pembaruan. Izinkan di Setelan, lalu kembali ke sini.</string>
     <string name="ui_0424">Gagal memperbarui</string>
@@ -493,7 +493,7 @@
     <string name="ui_0458">Ikon aplikasi sekarang terpusat secara optis di setiap bentuk ikon.</string>
     <string name="ui_0459">Avatar profil bawaan sekarang berlatar abu-abu netral, bukan merah.</string>
     <string name="ui_0460">Ingatkan saya dalam 24 jam</string>
-    <string name="ui_0461">Android mungkin meminta Anda mengonfirmasi pemasangan. Jika dikatakan aplikasi tidak tepercaya, ketuk Pasang saja: pembaruan berasal langsung dari rilis resmi aplikasi di GitHub.</string>
+    <string name="ui_0461">Pembaruan dipasang tepat setelah diunduh. Jika Android meminta konfirmasi, ketuk Pasang saja: pembaruan berasal langsung dari rilis resmi aplikasi di GitHub.</string>
     <string name="ui_t_update_ready">{app} %1$s sudah siap</string>
     <string name="ui_0462">Ketuk untuk membuka aplikasi dan memperbarui.</string>
     <string name="ui_0463">Pengingat pembaruan</string>

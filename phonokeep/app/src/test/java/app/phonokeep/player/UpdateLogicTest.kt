@@ -13,6 +13,7 @@ import app.phonokeep.player.update.cleanNotes
 import app.phonokeep.player.update.decideUpdate
 import app.phonokeep.player.update.downloadFraction
 import app.phonokeep.player.update.isAllowedDownloadUrl
+import app.phonokeep.player.update.notesForLanguage
 import app.phonokeep.player.update.parseManifest
 import app.phonokeep.player.update.parseRelease
 import app.phonokeep.player.update.percentLabel
@@ -193,6 +194,64 @@ class UpdateLogicTest {
     }
 
     // --- Update decision ---------------------------------------------------------------
+
+    @Test
+    fun parseManifestReadsLocalizedNotes() {
+        val json = """{"versionCode":4,"versionName":"1.3","apks":[{"abi":"arm64-v8a","apk":"a.apk","size":1,"sha256":"$shaA"}],"notes":["First","Second"],"localizedNotes":{"de":["- Erste"," Zweite  "],"fr":["Première",""],"xx":["", "  "],"bad":"text"}}"""
+        val m = parseManifest(json)
+        assertNotNull(m)
+        assertEquals(listOf("Erste", "Zweite"), m!!.localizedNotes["de"])
+        assertEquals(listOf("Première"), m.localizedNotes["fr"])
+        assertFalse(m.localizedNotes.containsKey("xx"))
+        assertFalse(m.localizedNotes.containsKey("bad"))
+        assertEquals(listOf("First", "Second"), m.notes)
+        // An older update.json without translations still parses and has none.
+        val plain = parseManifest("""{"versionCode":4,"versionName":"1.3","apks":[{"abi":"arm64-v8a","apk":"a.apk","size":1,"sha256":"$shaA"}],"notes":["Only"]}""")
+        assertNotNull(plain)
+        assertTrue(plain!!.localizedNotes.isEmpty())
+    }
+
+    @Test
+    fun notesFollowTheAppLanguage() {
+        val m = manifest(notes = listOf("English")).copy(
+            localizedNotes = mapOf(
+                "de" to listOf("Deutsch"),
+                "fr" to listOf("Français"),
+                "in" to listOf("Indonesia"),
+                "pt-BR" to listOf("Português"),
+                "zh-CN" to listOf("中文"),
+            ),
+        )
+        assertEquals(listOf("Deutsch"), notesForLanguage(m, "de"))
+        assertEquals(listOf("Deutsch"), notesForLanguage(m, "de-DE"))
+        assertEquals(listOf("Deutsch"), notesForLanguage(m, "DE_at"))
+        assertEquals(listOf("Français"), notesForLanguage(m, "fr-CA"))
+        // The same language in another region takes the translated list the release ships.
+        assertEquals(listOf("Português"), notesForLanguage(m, "pt-PT"))
+        assertEquals(listOf("Indonesia"), notesForLanguage(m, "id-ID"))
+        assertEquals(listOf("中文"), notesForLanguage(m, "zh-TW"))
+        // Languages the release has no list for keep the English notes.
+        assertEquals(listOf("English"), notesForLanguage(m, "nl"))
+        assertEquals(listOf("English"), notesForLanguage(m, ""))
+        assertEquals(listOf("English"), notesForLanguage(m, null))
+        assertEquals(listOf("English"), notesForLanguage(m.copy(localizedNotes = emptyMap()), "de"))
+    }
+
+    @Test
+    fun decideUpdatePicksNotesForTheLanguage() {
+        val assets = listOf(
+            ReleaseAsset("update.json", "https://github.com/x/update.json", 100),
+            ReleaseAsset("Phonokeep-1.4-arm64-v8a.apk", "https://github.com/x/Phonokeep-1.4-arm64-v8a.apk", 6_500_000),
+        )
+        val m = manifest().copy(localizedNotes = mapOf("de" to listOf("Schneller Start")))
+        val german = decideUpdate(4, m, assets, listOf("arm64-v8a"), "de-DE") as UpdateCheck.Available
+        assertEquals(listOf("Schneller Start"), german.notes)
+        assertEquals(m.notes, german.manifest.notes)
+        val english = decideUpdate(4, m, assets, listOf("arm64-v8a"), "en") as UpdateCheck.Available
+        assertEquals(m.notes, english.notes)
+        val plain = decideUpdate(4, m, assets, listOf("arm64-v8a")) as UpdateCheck.Available
+        assertEquals(m.notes, plain.notes)
+    }
 
     @Test
     fun decideUpdateOffersOnlyANewerVersionWithItsApk() {

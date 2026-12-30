@@ -2,6 +2,7 @@ package app.phonokeep.player.update
 
 import java.io.File
 import java.security.MessageDigest
+import java.util.Locale
 import kotlin.math.roundToInt
 
 /**
@@ -38,6 +39,8 @@ data class UpdateManifest(
     val date: String,
     val apks: List<UpdateApk>,
     val notes: List<String>,
+    /** The same notes in other app languages, keyed by language tag ("de", "pt-BR"). Empty on older releases. */
+    val localizedNotes: Map<String, List<String>> = emptyMap(),
 )
 
 /** The result of one update check. */
@@ -277,8 +280,47 @@ fun parseManifest(json: String): UpdateManifest? = runCatching {
     if (apks.isEmpty()) return@runCatching null
     val date = (root["date"] as? String)?.trim().orEmpty()
     val notes = cleanNotes((root["notes"] as? List<*>)?.mapNotNull { it as? String }.orEmpty())
-    UpdateManifest(versionCode, versionName, date, apks, notes)
+    // Optional translated notes written by the release workflow. Unknown shapes are ignored.
+    val localizedNotes = (root["localizedNotes"] as? Map<*, *>)?.entries?.mapNotNull { (key, value) ->
+        val tag = (key as? String)?.trim().orEmpty()
+        if (tag.isEmpty()) return@mapNotNull null
+        val lines = cleanNotes((value as? List<*>)?.mapNotNull { it as? String }.orEmpty())
+        if (lines.isEmpty()) return@mapNotNull null
+        tag to lines
+    }?.toMap().orEmpty()
+    UpdateManifest(versionCode, versionName, date, apks, notes, localizedNotes)
 }.getOrNull()
+
+/** Lower-case language tag with legacy and Android-only codes mapped to the app's tags. */
+private fun normalizeLanguageTag(tag: String?): String? {
+    val clean = tag?.trim()?.replace('_', '-')?.lowercase(Locale.ROOT).orEmpty()
+    val parts = clean.split('-').filter { it.isNotEmpty() }
+    if (parts.isEmpty()) return null
+    val base = when (parts[0]) {
+        "id" -> "in"
+        "no", "nn" -> "nb"
+        else -> parts[0]
+    }
+    return (listOf(base) + parts.drop(1)).joinToString("-")
+}
+
+/**
+ * The release notes in the app's language: a matching entry of
+ * [UpdateManifest.localizedNotes] (the same tag first, then the same language with
+ * another region, so "pt-PT" gets "pt-BR"), else the English [UpdateManifest.notes].
+ * An older update.json without translations keeps showing the English notes.
+ */
+fun notesForLanguage(manifest: UpdateManifest, languageTag: String?): List<String> {
+    if (manifest.localizedNotes.isEmpty()) return manifest.notes
+    val wanted = normalizeLanguageTag(languageTag) ?: return manifest.notes
+    val base = wanted.substringBefore('-')
+    val entries = manifest.localizedNotes.entries.mapNotNull { (tag, lines) ->
+        normalizeLanguageTag(tag)?.let { it to lines }
+    }
+    entries.firstOrNull { (tag, _) -> tag == wanted }?.let { return it.second }
+    entries.firstOrNull { (tag, _) -> tag.substringBefore('-') == base }?.let { return it.second }
+    return manifest.notes
+}
 
 /** True when [name] is a plain file name that cannot leave the cache folder. */
 private fun isSafeApkName(name: String): Boolean =
@@ -314,13 +356,14 @@ fun decideUpdate(
     manifest: UpdateManifest,
     assets: List<ReleaseAsset>,
     deviceAbis: List<String>,
+    languageTag: String = "",
 ): UpdateCheck {
     if (manifest.versionCode <= installedVersionCode) return UpdateCheck.UpToDate
     val apk = pickApk(manifest, deviceAbis)
         ?: return UpdateCheck.Failed("This release has no update file for this phone.")
     val apkUrl = assets.firstOrNull { it.name == apk.apk }?.url
     if (apkUrl.isNullOrBlank()) return UpdateCheck.Failed("The release has no update file.")
-    return UpdateCheck.Available(manifest, apk, apkUrl, manifest.notes)
+    return UpdateCheck.Available(manifest, apk, apkUrl, notesForLanguage(manifest, languageTag))
 }
 
 /** Picks the APK built for the first of [deviceAbis] that the release has. */
