@@ -492,4 +492,6 @@
     <string name="ui_0455">15 langues avec un choix dans l\'app : arabe, chinois (simplifié), tchèque, français, allemand, indonésien, italien, coréen, norvégien (bokmål), portugais (Brésil), russe, slovaque, espagnol, turc et vietnamien.</string>
     <string name="ui_0456">Choisissez l\'APK pour votre téléphone : {app}-1.0-arm64-v8a.apk ou {app}-1.0-armeabi-v7a.apk pour Android 14 et plus récent ; {app}-1.0-compat-android13-arm64-v8a.apk ou {app}-1.0-compat-android13-armeabi-v7a.apk pour Android 13.</string>
     <string name="ui_0457">arm64-v8a est pour la plupart des téléphones ; armeabi-v7a pour les téléphones 32 bits plus anciens. Android 12 et versions antérieures ne sont pas compatibles.</string>
+    <string name="ui_0458">L\'icône de l\'application est désormais centrée optiquement dans toutes les formes d\'icône.</string>
+    <string name="ui_0459">L\'avatar de profil par défaut a désormais un fond gris neutre au lieu du rouge.</string>
 </resources>

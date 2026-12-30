@@ -492,4 +492,6 @@
     <string name="ui_0455">15 种语言，可在应用内选择：阿拉伯语、中文（简体）、捷克语、法语、德语、印度尼西亚语、意大利语、韩语、挪威语（博克马尔）、葡萄牙语（巴西）、俄语、斯洛伐克语、西班牙语、土耳其语和越南语。</string>
     <string name="ui_0456">为你的手机选择 APK：Android 14 及更高版本用 {app}-1.0-arm64-v8a.apk 或 {app}-1.0-armeabi-v7a.apk；Android 13 用 {app}-1.0-compat-android13-arm64-v8a.apk 或 {app}-1.0-compat-android13-armeabi-v7a.apk。</string>
     <string name="ui_0457">arm64-v8a 适用于大多数手机；armeabi-v7a 适用于较旧的 32 位手机。不支持 Android 12 及更早版本。</string>
+    <string name="ui_0458">应用图标现在在每种图标形状中都实现了视觉居中。</string>
+    <string name="ui_0459">默认个人资料头像的背景现在是中性灰色，不再是红色。</string>
 </resources>

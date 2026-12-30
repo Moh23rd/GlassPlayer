@@ -296,16 +296,18 @@ class Segment17Test {
         assertEquals("1.1", releaseFor("9.9", entries).version)
         // A full three-part build version has no entry of its own, so it gets the newest notes.
         assertEquals("1.1", releaseFor("1.0.0", entries).version)
-        // The real changelog starts at 1.0 and is the fallback for every other version.
+        // The real changelog starts at 1.0, newest first, and is the fallback for every other version.
         assertEquals("1.0", releaseFor("1.0").version)
-        assertEquals("1.0", releaseFor("9.9").version)
+        assertEquals("1.1", releaseFor("1.1").version)
+        assertEquals("1.1", releaseFor("9.9").version)
     }
 
     @Test
     fun changelogStartsAtOnePointZeroWithNonEmptyHighlights() {
-        assertEquals(listOf("1.0"), APP_CHANGELOG.map { it.version })
-        assertEquals(listOf("2026-12-30"), APP_CHANGELOG.map { it.date })
-        assertEquals(12, APP_CHANGELOG[0].highlights.size)
+        assertEquals(listOf("1.1", "1.0"), APP_CHANGELOG.map { it.version })
+        assertEquals(listOf("2026-12-30", "2026-12-30"), APP_CHANGELOG.map { it.date })
+        assertEquals(2, APP_CHANGELOG[0].highlights.size)
+        assertEquals(12, APP_CHANGELOG[1].highlights.size)
         assertTrue(APP_CHANGELOG.all { entry -> entry.highlights.all { it.isNotBlank() } })
     }
 

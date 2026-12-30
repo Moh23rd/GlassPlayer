@@ -18,6 +18,14 @@ data class ChangelogVersion(
 /** The changelog shown in the app. The UI uses translated resources for the bullets. */
 val APP_CHANGELOG: List<ChangelogVersion> = listOf(
     ChangelogVersion(
+        version = "1.1",
+        date = "2026-12-30",
+        highlights = listOf(
+            "The app icon is now optically centered in every launcher shape.",
+            "The default profile avatar now has a neutral gray background instead of red.",
+        ),
+    ),
+    ChangelogVersion(
         version = "1.0",
         date = "2026-12-30",
         highlights = listOf(

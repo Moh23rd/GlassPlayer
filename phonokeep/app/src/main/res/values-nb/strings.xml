@@ -492,4 +492,6 @@
     <string name="ui_0455">15 språk med en velger i appen: arabisk, kinesisk (forenklet), tsjekkisk, fransk, tysk, indonesisk, italiensk, koreansk, norsk (bokmål), portugisisk (Brasil), russisk, slovakisk, spansk, tyrkisk og vietnamesisk.</string>
     <string name="ui_0456">Velg APK-en for telefonen din: {app}-1.0-arm64-v8a.apk eller {app}-1.0-armeabi-v7a.apk for Android 14 og nyere; {app}-1.0-compat-android13-arm64-v8a.apk eller {app}-1.0-compat-android13-armeabi-v7a.apk for Android 13.</string>
     <string name="ui_0457">arm64-v8a er for de fleste telefoner; armeabi-v7a for eldre 32-bitstelefoner. Android 12 og eldre støttes ikke.</string>
+    <string name="ui_0458">Appikonet er nå optisk sentrert i alle ikonformer.</string>
+    <string name="ui_0459">Standardprofilavataren har nå en nøytral grå bakgrunn i stedet for rød.</string>
 </resources>

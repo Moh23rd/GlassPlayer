@@ -492,4 +492,6 @@
     <string name="ui_0455">15 Sprachen mit einer Auswahl in der App: Arabisch, Chinesisch (vereinfacht), Tschechisch, Französisch, Deutsch, Indonesisch, Italienisch, Koreanisch, Norwegisch (Bokmål), Portugiesisch (Brasilien), Russisch, Slowakisch, Spanisch, Türkisch und Vietnamesisch.</string>
     <string name="ui_0456">Wähle die APK für dein Telefon: {app}-1.0-arm64-v8a.apk oder {app}-1.0-armeabi-v7a.apk für Android 14 und neuer; {app}-1.0-compat-android13-arm64-v8a.apk oder {app}-1.0-compat-android13-armeabi-v7a.apk für Android 13.</string>
     <string name="ui_0457">arm64-v8a ist für die meisten Telefone; armeabi-v7a für ältere 32-Bit-Telefone. Android 12 und älter werden nicht unterstützt.</string>
+    <string name="ui_0458">Das App-Symbol ist jetzt in jeder Form auf dem Startbildschirm optisch zentriert.</string>
+    <string name="ui_0459">Der Standard-Profilavatar hat jetzt einen neutralgrauen Hintergrund statt eines roten.</string>
 </resources>

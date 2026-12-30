@@ -492,4 +492,6 @@
     <string name="ui_0455">Uygulama içi seçiciyle 15 dil: Arapça, Çince (Basitleştirilmiş), Çekçe, Fransızca, Almanca, Endonezce, İtalyanca, Korece, Norveççe (Bokmål), Portekizce (Brezilya), Rusça, Slovakça, İspanyolca, Türkçe ve Vietnamca.</string>
     <string name="ui_0456">Telefonunuz için APK\'yı seçin: Android 14 ve üzeri için {app}-1.0-arm64-v8a.apk veya {app}-1.0-armeabi-v7a.apk; Android 13 için {app}-1.0-compat-android13-arm64-v8a.apk veya {app}-1.0-compat-android13-armeabi-v7a.apk.</string>
     <string name="ui_0457">arm64-v8a çoğu telefon içindir; armeabi-v7a eski 32 bit telefonlar içindir. Android 12 ve öncesi desteklenmez.</string>
+    <string name="ui_0458">Uygulama simgesi artık her başlatıcı simge şeklinde optik olarak ortalanıyor.</string>
+    <string name="ui_0459">Varsayılan profil avatarı artık kırmızı yerine nötr gri bir arka plana sahip.</string>
 </resources>

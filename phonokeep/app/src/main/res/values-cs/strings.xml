@@ -517,4 +517,6 @@
     <string name="ui_0455">15 jazyků s výběrem v aplikaci: arabština, čínština (zjednodušená), čeština, francouzština, němčina, indonéština, italština, korejština, norština (bokmål), portugalština (Brazílie), ruština, slovenština, španělština, turečtina a vietnamština.</string>
     <string name="ui_0456">Vyberte APK pro svůj telefon: {app}-1.0-arm64-v8a.apk nebo {app}-1.0-armeabi-v7a.apk pro Android 14 a novější; {app}-1.0-compat-android13-arm64-v8a.apk nebo {app}-1.0-compat-android13-armeabi-v7a.apk pro Android 13.</string>
     <string name="ui_0457">arm64-v8a je pro většinu telefonů; armeabi-v7a pro starší 32bitové telefony. Android 12 a starší nejsou podporovány.</string>
+    <string name="ui_0458">Ikona aplikace je nyní opticky vycentrovaná ve všech tvarech ikon na ploše.</string>
+    <string name="ui_0459">Výchozí profilový avatar má nyní neutrálně šedé pozadí místo červeného.</string>
 </resources>
