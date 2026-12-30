@@ -169,10 +169,17 @@ jobs:
           sha256=$(sha256sum "dist/${apk_android13}" | cut -d' ' -f1)
           size=$(stat -c%s "dist/${apk_android13}")
           # The annotated tag body is the changelog: one bullet per line.
-          git tag -l --format='%(contents:body)' "$GITHUB_REF_NAME" \
+          # actions/checkout moves the local tag onto the commit, so fetch the tag
+          # again from origin under a scratch name and read its message there.
+          git fetch --quiet --force --no-tags origin "+refs/tags/${GITHUB_REF_NAME}:refs/tags/release-notes" || true
+          notes_ref=refs/tags/release-notes
+          if ! git for-each-ref --format='%(objecttype)' "$notes_ref" | grep -q '^tag$'; then
+            notes_ref="refs/tags/${GITHUB_REF_NAME}"
+          fi
+          git for-each-ref "$notes_ref" --format='%(contents:body)' \
             | sed -e 's/^[[:space:]]*[-*•][[:space:]]*//' -e '/^[[:space:]]*$/d' > dist/notes.txt
           if [ ! -s dist/notes.txt ]; then
-            git tag -l --format='%(contents:subject)' "$GITHUB_REF_NAME" | sed -e '/^[[:space:]]*$/d' > dist/notes.txt
+            git for-each-ref "$notes_ref" --format='%(contents:subject)' | sed -e '/^[[:space:]]*$/d' > dist/notes.txt
           fi
           python3 - "$version_code" "$version_name" "$apk_android13" "$size" "$sha256" dist/notes.txt "$app_name" <<'PY'
           import datetime, json, sys
