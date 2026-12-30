@@ -490,6 +490,6 @@
     <string name="ui_0453">Dört boyutlu bir Şimdi çalıyor ana ekran widget\'ı, ana ekran kısayolları (Ara, Tümünü karıştır, Şimdi çalıyor) ve çal/duraklat, tümünü karıştır, son sıra ve uyku zamanlayıcısı için Hızlı Ayarlar kutucukları.</string>
     <string name="ui_0454">Ayarlar, çalma listeleri, beğeniler, şarkı sözleri ve istatistiklerin düz veya parola ifadesiyle korunan bir JSON dosyasına yedeklenmesi ve geri yüklenmesi; önizleme, uyarılar ve geri yükleme geçmişiyle.</string>
     <string name="ui_0455">Uygulama içi seçiciyle 15 dil: Arapça, Çince (Basitleştirilmiş), Çekçe, Fransızca, Almanca, Endonezce, İtalyanca, Korece, Norveççe (Bokmål), Portekizce (Brezilya), Rusça, Slovakça, İspanyolca, Türkçe ve Vietnamca.</string>
-    <string name="ui_0456">Telefonunuz için APK\'yı seçin: Android 14 ve üzeri için {app}-1.0-arm64-v8a.apk veya {app}-1.0-armeabi-v7a.apk; Android 13 için {app}-1.0-android13-arm64-v8a.apk veya {app}-1.0-android13-armeabi-v7a.apk.</string>
+    <string name="ui_0456">Telefonunuz için APK\'yı seçin: Android 14 ve üzeri için {app}-1.0-arm64-v8a.apk veya {app}-1.0-armeabi-v7a.apk; Android 13 için {app}-1.0-compat-android13-arm64-v8a.apk veya {app}-1.0-compat-android13-armeabi-v7a.apk.</string>
     <string name="ui_0457">arm64-v8a çoğu telefon içindir; armeabi-v7a eski 32 bit telefonlar içindir. Android 12 ve öncesi desteklenmez.</string>
 </resources>

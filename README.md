@@ -18,10 +18,12 @@ Get the latest APKs from the [Releases page](https://github.com/Moh23rd/Phonokee
 | --- | --- | --- |
 | Android 14 and newer | arm64-v8a (most phones) | `Phonokeep-<version>-arm64-v8a.apk` |
 | Android 14 and newer | armeabi-v7a (older 32-bit phones) | `Phonokeep-<version>-armeabi-v7a.apk` |
-| Android 13 | arm64-v8a (most phones) | `Phonokeep-<version>-android13-arm64-v8a.apk` |
-| Android 13 | armeabi-v7a (older 32-bit phones) | `Phonokeep-<version>-android13-armeabi-v7a.apk` |
+| Android 13 | arm64-v8a (most phones) | `Phonokeep-<version>-compat-android13-arm64-v8a.apk` |
+| Android 13 | armeabi-v7a (older 32-bit phones) | `Phonokeep-<version>-compat-android13-armeabi-v7a.apk` |
 
-- All four APKs have the same features, package name and signing key. On Android 14 or newer use the first two; on Android 13 use the `android13` files.
+- The four files are not duplicates. They are two CPU types (arm64-v8a for most phones, armeabi-v7a for older 32-bit phones) for each of two Android versions (Android 14 and newer, and Android 13). Each file holds only the code for its CPU type, so a phone installs just one of them.
+- On Android 14 or newer use the `arm64-v8a` or `armeabi-v7a` file; on Android 13 use the `compat-android13` files.
+- All four APKs have the same features, package name and signing key.
 - Android 12 and older are not supported.
 - To update later, open Software update in Settings in the app, or install a newer APK over the old one. Your data stays.
 
@@ -80,7 +82,7 @@ cd phonokeep
 
 ## Licence
 
-Phonokeep is free software, released under the GNU General Public License v3.0 (GPL-3.0). See [phonokeep/LICENSE](phonokeep/LICENSE). The full source code is in this repository.
+Phonokeep is free software, released under the GNU General Public License v3.0 (GPL-3.0). See [LICENSE](LICENSE). The full source code is in this repository.
 
 Phonokeep uses and ships these open-source projects. The same list is in the app under Open-source licences in Settings.
 
@@ -96,3 +98,5 @@ Phonokeep uses and ships these open-source projects. The same list is in the app
 | Liquid Glass kit (tab bar motion and glass tokens) | MIT |
 
 Third-party licence texts are in [phonokeep/licenses](phonokeep/licenses).
+
+<p align="center">𝓑𝓾𝓲𝓵𝓽 𝔀𝓲𝓽𝓱 ❤️ 𝓫𝔂 <strong>𝓜𝓞𝓗𝟐𝟑𝓻𝓭</strong></p>

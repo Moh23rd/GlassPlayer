@@ -515,6 +515,6 @@
     <string name="ui_0453">Widget Práve hrá na domovskej obrazovke v štyroch veľkostiach, zástupcovia na ploche (Hľadať, Náhodne všetko, Práve hrá) a dlaždice Rýchlych nastavení na prehrávanie/pozastavenie, náhodne všetko, poslednú frontu a časovač spánku.</string>
     <string name="ui_0454">Záloha a obnovenie nastavení, playlistov, obľúbených, textov piesní a štatistík do obyčajného alebo heslovou frázou chráneného súboru JSON, s náhľadom, upozorneniami a históriou obnovení.</string>
     <string name="ui_0455">15 jazykov s výberom v aplikácii: arabčina, čínština (zjednodušená), čeština, francúzština, nemčina, indonézština, taliančina, kórejčina, norvégčina (bokmål), portugalčina (Brazília), ruština, slovenčina, španielčina, turečtina a vietnamčina.</string>
-    <string name="ui_0456">Vyberte APK pre svoj telefón: {app}-1.0-arm64-v8a.apk alebo {app}-1.0-armeabi-v7a.apk pre Android 14 a novší; {app}-1.0-android13-arm64-v8a.apk alebo {app}-1.0-android13-armeabi-v7a.apk pre Android 13.</string>
+    <string name="ui_0456">Vyberte APK pre svoj telefón: {app}-1.0-arm64-v8a.apk alebo {app}-1.0-armeabi-v7a.apk pre Android 14 a novší; {app}-1.0-compat-android13-arm64-v8a.apk alebo {app}-1.0-compat-android13-armeabi-v7a.apk pre Android 13.</string>
     <string name="ui_0457">arm64-v8a je pre väčšinu telefónov; armeabi-v7a pre staršie 32-bitové telefóny. Android 12 a staršie nie sú podporované.</string>
 </resources>

@@ -490,6 +490,6 @@
     <string name="ui_0453">네 가지 크기의 지금 재생 중 홈 화면 위젯, 홈 화면 바로가기(검색, 전체 무작위 재생, 지금 재생 중), 재생/일시 정지, 전체 무작위 재생, 마지막 대기열, 취침 타이머용 빠른 설정 타일.</string>
     <string name="ui_0454">설정, 재생목록, 좋아요, 가사, 통계를 일반 또는 암호 문구로 보호된 JSON 파일로 백업 및 복원하며, 미리보기, 경고, 복원 기록이 있습니다.</string>
     <string name="ui_0455">앱 내 선택기가 있는 15개 언어: 아랍어, 중국어(간체), 체코어, 프랑스어, 독일어, 인도네시아어, 이탈리아어, 한국어, 노르웨이어(보크몰), 포르투갈어(브라질), 러시아어, 슬로바키아어, 스페인어, 터키어, 베트남어.</string>
-    <string name="ui_0456">휴대폰에 맞는 APK를 고르세요: Android 14 이상에는 {app}-1.0-arm64-v8a.apk 또는 {app}-1.0-armeabi-v7a.apk; Android 13에는 {app}-1.0-android13-arm64-v8a.apk 또는 {app}-1.0-android13-armeabi-v7a.apk.</string>
+    <string name="ui_0456">휴대폰에 맞는 APK를 고르세요: Android 14 이상에는 {app}-1.0-arm64-v8a.apk 또는 {app}-1.0-armeabi-v7a.apk; Android 13에는 {app}-1.0-compat-android13-arm64-v8a.apk 또는 {app}-1.0-compat-android13-armeabi-v7a.apk.</string>
     <string name="ui_0457">arm64-v8a는 대부분의 휴대폰용이고, armeabi-v7a는 오래된 32비트 휴대폰용입니다. Android 12 이하는 지원되지 않습니다.</string>
 </resources>

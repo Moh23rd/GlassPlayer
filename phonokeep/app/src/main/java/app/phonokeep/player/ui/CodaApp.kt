@@ -888,7 +888,7 @@ private fun BottomScrim(modifier: Modifier = Modifier) {
     val colors = CodaTheme.colors
     // The deepest the veil gets, right above and behind the navigation bar. It stays
     // well under half, so the content under it reads as lightly dimmed, not hidden.
-    val veil = 0.24f
+    val veil = 0.32f
     Column(modifier.fillMaxWidth()) {
         Box(
             Modifier

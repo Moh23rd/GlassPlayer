@@ -31,7 +31,7 @@ val APP_CHANGELOG: List<ChangelogVersion> = listOf(
             "A Now Playing home screen widget in four sizes, launcher shortcuts (Search, Shuffle all, Now Playing) and Quick Settings tiles for play/pause, shuffle all, last queue and sleep timer.",
             "Backup and restore of settings, playlists, likes, lyrics and stats to a plain or passphrase-protected JSON file, with a preview, warnings and restore history.",
             "15 languages with an in-app picker: Arabic, Chinese (Simplified), Czech, French, German, Indonesian, Italian, Korean, Norwegian Bokmål, Portuguese (Brazil), Russian, Slovak, Spanish, Turkish and Vietnamese.",
-            "Pick the APK for your phone: ${Brand.NAME}-1.0-arm64-v8a.apk or ${Brand.NAME}-1.0-armeabi-v7a.apk for Android 14 and newer; ${Brand.NAME}-1.0-android13-arm64-v8a.apk or ${Brand.NAME}-1.0-android13-armeabi-v7a.apk for Android 13.",
+            "Pick the APK for your phone: ${Brand.NAME}-1.0-arm64-v8a.apk or ${Brand.NAME}-1.0-armeabi-v7a.apk for Android 14 and newer; ${Brand.NAME}-1.0-compat-android13-arm64-v8a.apk or ${Brand.NAME}-1.0-compat-android13-armeabi-v7a.apk for Android 13.",
             "arm64-v8a is for most phones; armeabi-v7a is for older 32-bit phones. Android 12 and older are not supported.",
         ),
     ),

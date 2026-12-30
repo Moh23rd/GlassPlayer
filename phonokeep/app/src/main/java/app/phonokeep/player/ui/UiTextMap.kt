@@ -261,7 +261,7 @@ internal val uiTextIds: Map<String, Int> = mapOf(
     "Paused" to R.string.ui_0363,
     "${Brand.NAME} is a calm, local music player for Android. It plays the audio files on your phone and keeps playlists, likes, lyrics, stats and settings on the device. No accounts, no ads, no tracking." to R.string.ui_0446,
     "Pick a theme and an accent colour. You can change them any time in Settings." to R.string.ui_0374,
-    "Pick the APK for your phone: ${Brand.NAME}-1.0-arm64-v8a.apk or ${Brand.NAME}-1.0-armeabi-v7a.apk for Android 14 and newer; ${Brand.NAME}-1.0-android13-arm64-v8a.apk or ${Brand.NAME}-1.0-android13-armeabi-v7a.apk for Android 13." to R.string.ui_0456,
+    "Pick the APK for your phone: ${Brand.NAME}-1.0-arm64-v8a.apk or ${Brand.NAME}-1.0-armeabi-v7a.apk for Android 14 and newer; ${Brand.NAME}-1.0-compat-android13-arm64-v8a.apk or ${Brand.NAME}-1.0-compat-android13-armeabi-v7a.apk for Android 13." to R.string.ui_0456,
     "Pick where the music plays." to R.string.ui_0100,
     "Picked from your listening habits" to R.string.ui_0303,
     "Pink" to R.string.ui_0101,

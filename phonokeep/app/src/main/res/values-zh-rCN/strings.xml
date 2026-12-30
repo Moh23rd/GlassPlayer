@@ -490,6 +490,6 @@
     <string name="ui_0453">四种尺寸的正在播放主屏幕小组件、桌面快捷方式（搜索、全部随机播放、正在播放）和快捷设置磁贴（播放/暂停、全部随机播放、上次队列、睡眠定时器）。</string>
     <string name="ui_0454">将设置、播放列表、喜欢、歌词和统计备份和恢复到普通或带口令保护的 JSON 文件，带预览、警告和恢复历史记录。</string>
     <string name="ui_0455">15 种语言，可在应用内选择：阿拉伯语、中文（简体）、捷克语、法语、德语、印度尼西亚语、意大利语、韩语、挪威语（博克马尔）、葡萄牙语（巴西）、俄语、斯洛伐克语、西班牙语、土耳其语和越南语。</string>
-    <string name="ui_0456">为你的手机选择 APK：Android 14 及更高版本用 {app}-1.0-arm64-v8a.apk 或 {app}-1.0-armeabi-v7a.apk；Android 13 用 {app}-1.0-android13-arm64-v8a.apk 或 {app}-1.0-android13-armeabi-v7a.apk。</string>
+    <string name="ui_0456">为你的手机选择 APK：Android 14 及更高版本用 {app}-1.0-arm64-v8a.apk 或 {app}-1.0-armeabi-v7a.apk；Android 13 用 {app}-1.0-compat-android13-arm64-v8a.apk 或 {app}-1.0-compat-android13-armeabi-v7a.apk。</string>
     <string name="ui_0457">arm64-v8a 适用于大多数手机；armeabi-v7a 适用于较旧的 32 位手机。不支持 Android 12 及更早版本。</string>
 </resources>

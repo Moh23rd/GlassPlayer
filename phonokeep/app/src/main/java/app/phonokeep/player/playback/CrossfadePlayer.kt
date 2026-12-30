@@ -112,6 +112,7 @@ class CrossfadePlayer(
     private var hasFocus = false
     private var focusLostTransiently = false
     private var pausedForTransientLoss = false
+    private var focusRetryAtMs = 0L
 
     /**
      * True while [PlayPauseFadePlayer] reports a pause even though the raw deck
@@ -220,11 +221,14 @@ class CrossfadePlayer(
     private fun resume() {
         pausedForTransientLoss = false
         activeDeck.play()
-        if (activeDeck.playbackState != Player.STATE_IDLE && !hasFocus && !requestFocus()) {
-            // Focus was refused: stay silent, like a player that cannot start.
-            activeDeck.pause()
-            applyVolumes()
-            return
+        if (activeDeck.playbackState != Player.STATE_IDLE && !hasFocus) {
+            // Focus can be refused while the app is in the background, for
+            // example when a Quick Settings tile starts playback. Keep the play
+            // state so the media foreground service and its notification start,
+            // and ask for focus again on the next ticks. The sound stays off
+            // (see applyVolumes) until focus is granted.
+            focusRetryAtMs = 0L
+            requestFocus()
         }
         applyVolumes()
     }
@@ -292,7 +296,13 @@ class CrossfadePlayer(
     private fun applyVolumes() {
         if (released) return
         val current = fade
-        val base = (logicalVolume * duckFactor).coerceIn(0f, 1f)
+        // Without audio focus nothing is heard: the deck can hold the play state
+        // (so the foreground service starts) while the focus request is retried.
+        val base = if (hasFocus || pausedForTransientLoss) {
+            (logicalVolume * duckFactor).coerceIn(0f, 1f)
+        } else {
+            0f
+        }
         if (current != null) {
             current.oldDeck.volume = (base * current.outGain).coerceIn(0f, 1f)
             current.newDeck.volume = (base * current.inGain).coerceIn(0f, 1f)
@@ -649,14 +659,19 @@ class CrossfadePlayer(
             if (preload != null) cancelPreload()
             return
         }
-        // A play command can arrive before prepare: ask for focus once the
-        // active deck has something to play.
+        // A play command can arrive before prepare, or while the app is still in
+        // the background: ask for focus once the active deck has something to
+        // play, and keep asking while it is refused. The foreground service that
+        // starts with playback lets the next request through; until then the
+        // deck stays silent and plays no sound.
         if (active.playWhenReady && !hasFocus && !pausedForTransientLoss) {
-            if (!requestFocus()) {
-                if (active.playWhenReady) active.pause()
-                applyVolumes()
-                return
+            val now = clock()
+            if (now >= focusRetryAtMs) {
+                requestFocus()
+                if (!hasFocus) focusRetryAtMs = now + FOCUS_RETRY_MS
             }
+            applyVolumes()
+            if (!hasFocus) return
         }
         val count = active.mediaItemCount
         val index = active.currentMediaItemIndex
@@ -1115,6 +1130,9 @@ class CrossfadePlayer(
 
         /** How long the cached Settings values are used before they are read again. */
         const val CONFIG_REFRESH_MS = 1_000L
+
+        /** How long to wait before asking for audio focus again after a refusal. */
+        const val FOCUS_RETRY_MS = 250L
 
         /** How long a song's ReplayGain gain is kept before it is read again. */
         const val GAIN_REFRESH_MS = 1_000L

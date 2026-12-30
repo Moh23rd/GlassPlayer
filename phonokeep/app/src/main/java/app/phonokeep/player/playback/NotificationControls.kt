@@ -77,14 +77,18 @@ fun notificationButtons(context: Context, trackId: Long?, repeat: RepeatMode): L
         .setSessionCommand(NotificationCommands.toggleLike)
         .setDisplayName(context.getString(if (liked) R.string.ui_0122 else R.string.ui_0013))
         .build()
-    // Repeat Off keeps the normal repeat glyph: Media3's ICON_REPEAT_OFF is the
-    // same glyph drawn at 30% opacity, which looks switched off. The app's own
-    // repeat button shows the plain repeat icon while repeat is off.
+    // Three different repeat glyphs, so the notification shows the mode at a
+    // glance: Off is the plain repeat mark, All adds a dot under the loop and
+    // One puts a 1 in the middle. The built-in Media3 repeat icons do not tell
+    // Off and All apart (Off is the same glyph at 30% opacity, which reads as a
+    // disabled button instead of a repeat mode).
     val repeatIcon = when (repeat) {
-        RepeatMode.One -> CommandButton.ICON_REPEAT_ONE
-        RepeatMode.All, RepeatMode.Off -> CommandButton.ICON_REPEAT_ALL
+        RepeatMode.Off -> R.drawable.ic_repeat_off
+        RepeatMode.All -> R.drawable.ic_repeat_all
+        RepeatMode.One -> R.drawable.ic_repeat_one
     }
-    val repeatButton = CommandButton.Builder(repeatIcon)
+    val repeatButton = CommandButton.Builder(CommandButton.ICON_REPEAT_ALL)
+        .setIconResId(repeatIcon)
         .setSessionCommand(NotificationCommands.cycleRepeat)
         .setDisplayName(context.getString(if (repeat == RepeatMode.One) R.string.ui_0283 else R.string.ui_0272))
         .build()

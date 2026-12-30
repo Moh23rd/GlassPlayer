@@ -490,6 +490,6 @@
     <string name="ui_0453">Um widget Tocando agora na tela inicial em quatro tamanhos, atalhos da tela inicial (Pesquisar, Tocar tudo aleatório, Tocando agora) e blocos de Configurações rápidas para reproduzir/pausar, tocar tudo aleatório, última fila e temporizador de sono.</string>
     <string name="ui_0454">Cópia de segurança e restauração de configurações, listas, curtidas, letras e estatísticas em um arquivo JSON simples ou protegido por frase secreta, com prévia, avisos e histórico de restaurações.</string>
     <string name="ui_0455">15 idiomas com um seletor no app: árabe, chinês (simplificado), tcheco, francês, alemão, indonésio, italiano, coreano, norueguês (bokmål), português (Brasil), russo, eslovaco, espanhol, turco e vietnamita.</string>
-    <string name="ui_0456">Escolha o APK para o seu telefone: {app}-1.0-arm64-v8a.apk ou {app}-1.0-armeabi-v7a.apk para Android 14 e mais recentes; {app}-1.0-android13-arm64-v8a.apk ou {app}-1.0-android13-armeabi-v7a.apk para Android 13.</string>
+    <string name="ui_0456">Escolha o APK para o seu telefone: {app}-1.0-arm64-v8a.apk ou {app}-1.0-armeabi-v7a.apk para Android 14 e mais recentes; {app}-1.0-compat-android13-arm64-v8a.apk ou {app}-1.0-compat-android13-armeabi-v7a.apk para Android 13.</string>
     <string name="ui_0457">arm64-v8a é para a maioria dos telefones; armeabi-v7a para telefones 32 bits mais antigos. Android 12 e versões anteriores não são compatíveis.</string>
 </resources>

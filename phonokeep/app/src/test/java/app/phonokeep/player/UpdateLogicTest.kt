@@ -130,15 +130,15 @@ class UpdateLogicTest {
 
     @Test
     fun parseManifestReadsAllFields() {
-        val json = """{"versionCode":4,"versionName":"1.3","date":"2026-12-28","apks":[{"abi":"arm64-v8a","apk":"Phonokeep-1.3-android13-arm64-v8a.apk","size":6250000,"sha256":"$shaA"},{"abi":"armeabi-v7a","apk":"Phonokeep-1.3-android13-armeabi-v7a.apk","size":6200000,"sha256":"$shaB"}],"notes":["First","- Second",""," Third  "]}"""
+        val json = """{"versionCode":4,"versionName":"1.3","date":"2026-12-28","apks":[{"abi":"arm64-v8a","apk":"Phonokeep-1.3-compat-android13-arm64-v8a.apk","size":6250000,"sha256":"$shaA"},{"abi":"armeabi-v7a","apk":"Phonokeep-1.3-compat-android13-armeabi-v7a.apk","size":6200000,"sha256":"$shaB"}],"notes":["First","- Second",""," Third  "]}"""
         val m = parseManifest(json)
         assertNotNull(m)
         assertEquals(4, m!!.versionCode)
         assertEquals("1.3", m.versionName)
         assertEquals("2026-12-28", m.date)
         assertEquals(2, m.apks.size)
-        assertEquals(UpdateApk("arm64-v8a", "Phonokeep-1.3-android13-arm64-v8a.apk", 6_250_000L, shaA), m.apks[0])
-        assertEquals(UpdateApk("armeabi-v7a", "Phonokeep-1.3-android13-armeabi-v7a.apk", 6_200_000L, shaB), m.apks[1])
+        assertEquals(UpdateApk("arm64-v8a", "Phonokeep-1.3-compat-android13-arm64-v8a.apk", 6_250_000L, shaA), m.apks[0])
+        assertEquals(UpdateApk("armeabi-v7a", "Phonokeep-1.3-compat-android13-armeabi-v7a.apk", 6_200_000L, shaB), m.apks[1])
         assertEquals(listOf("First", "Second", "Third"), m.notes)
     }
 

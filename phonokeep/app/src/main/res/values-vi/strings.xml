@@ -490,6 +490,6 @@
     <string name="ui_0453">Tiện ích Đang phát trên màn hình chính với bốn kích cỡ, lối tắt màn hình chính (Tìm kiếm, Trộn tất cả, Đang phát) và ô Cài đặt nhanh cho phát/tạm dừng, trộn tất cả, hàng đợi gần nhất và hẹn giờ ngủ.</string>
     <string name="ui_0454">Sao lưu và khôi phục cài đặt, danh sách phát, lượt thích, lời bài hát và thống kê vào tệp JSON thường hoặc được bảo vệ bằng cụm mật khẩu, có xem trước, cảnh báo và lịch sử khôi phục.</string>
     <string name="ui_0455">15 ngôn ngữ với bộ chọn trong ứng dụng: tiếng Ả Rập, tiếng Trung (Giản thể), tiếng Séc, tiếng Pháp, tiếng Đức, tiếng Indonesia, tiếng Ý, tiếng Hàn, tiếng Na Uy (Bokmål), tiếng Bồ Đào Nha (Brazil), tiếng Nga, tiếng Slovakia, tiếng Tây Ban Nha, tiếng Thổ Nhĩ Kỳ và tiếng Việt.</string>
-    <string name="ui_0456">Chọn APK cho điện thoại của bạn: {app}-1.0-arm64-v8a.apk hoặc {app}-1.0-armeabi-v7a.apk cho Android 14 trở lên; {app}-1.0-android13-arm64-v8a.apk hoặc {app}-1.0-android13-armeabi-v7a.apk cho Android 13.</string>
+    <string name="ui_0456">Chọn APK cho điện thoại của bạn: {app}-1.0-arm64-v8a.apk hoặc {app}-1.0-armeabi-v7a.apk cho Android 14 trở lên; {app}-1.0-compat-android13-arm64-v8a.apk hoặc {app}-1.0-compat-android13-armeabi-v7a.apk cho Android 13.</string>
     <string name="ui_0457">arm64-v8a dành cho hầu hết điện thoại; armeabi-v7a dành cho điện thoại 32 bit cũ hơn. Android 12 và cũ hơn không được hỗ trợ.</string>
 </resources>

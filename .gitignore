@@ -1,0 +1,4 @@
+# Local logs and scratch files, kept out of the repository
+*.log
+/screenshots/
+/testmedia/

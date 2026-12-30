@@ -490,6 +490,6 @@
     <string name="ui_0453">Un widget de Reproduciendo ahora en la pantalla de inicio en cuatro tamaños, atajos de inicio (Buscar, Reproducir todo al azar, Reproduciendo ahora) y mosaicos de Ajustes rápidos para reproducir/pausar, reproducir todo al azar, última cola y temporizador de sueño.</string>
     <string name="ui_0454">Copia de seguridad y restauración de ajustes, listas, favoritos, letras y estadísticas en un archivo JSON simple o protegido con frase de contraseña, con vista previa, avisos e historial de restauraciones.</string>
     <string name="ui_0455">15 idiomas con un selector en la app: árabe, chino (simplificado), checo, francés, alemán, indonesio, italiano, coreano, noruego (bokmål), portugués (Brasil), ruso, eslovaco, español, turco y vietnamita.</string>
-    <string name="ui_0456">Elige el APK para tu teléfono: {app}-1.0-arm64-v8a.apk o {app}-1.0-armeabi-v7a.apk para Android 14 y versiones posteriores; {app}-1.0-android13-arm64-v8a.apk o {app}-1.0-android13-armeabi-v7a.apk para Android 13.</string>
+    <string name="ui_0456">Elige el APK para tu teléfono: {app}-1.0-arm64-v8a.apk o {app}-1.0-armeabi-v7a.apk para Android 14 y versiones posteriores; {app}-1.0-compat-android13-arm64-v8a.apk o {app}-1.0-compat-android13-armeabi-v7a.apk para Android 13.</string>
     <string name="ui_0457">arm64-v8a es para la mayoría de los teléfonos; armeabi-v7a para teléfonos antiguos de 32 bits. Android 12 y versiones anteriores no son compatibles.</string>
 </resources>

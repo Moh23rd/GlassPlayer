@@ -44,7 +44,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
@@ -112,7 +111,7 @@ fun OnboardingScreen(
             modifier = Modifier.fillMaxWidth().height(52.dp).padding(start = 22.dp, end = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            BrandMark(size = 24.dp, glyphSize = 14.dp)
+            BrandMark(size = 24.dp)
             Spacer(Modifier.width(8.dp))
             CodaText(Brand.NAME, style = CodaType.CardTitle.sized(17f), maxLines = 1, modifier = Modifier.weight(1f))
             AnimatedVisibility(
@@ -190,20 +189,14 @@ fun OnboardingScreen(
     }
 }
 
-/** The app mark in one flat accent colour: a round tile with the white double note. */
+/** The app icon in the top bar: the same white tile with the black note as the launcher icon. */
 @Composable
-private fun BrandMark(size: Dp, glyphSize: Dp, modifier: Modifier = Modifier) {
-    Box(
-        modifier = modifier.size(size).clip(CircleShape).background(CodaTheme.colors.accent),
-        contentAlignment = Alignment.Center,
-    ) {
-        Image(
-            painter = painterResource(R.drawable.ic_notification),
-            contentDescription = null,
-            colorFilter = ColorFilter.tint(Color.White),
-            modifier = Modifier.size(glyphSize),
-        )
-    }
+private fun BrandMark(size: Dp, modifier: Modifier = Modifier) {
+    Image(
+        painter = painterResource(R.drawable.ic_app_icon),
+        contentDescription = null,
+        modifier = modifier.size(size),
+    )
 }
 
 /** One page: a flat picture above the title and body. Nothing moves inside the page. */
@@ -298,27 +291,22 @@ private fun OnboardingPageBody(
     }
 }
 
-/** Page 1: the app tile resting on a plain surface tile. Two flat tones, one note. */
+/** Page 1: the app icon resting on a plain surface tile. */
 @Composable
 private fun WelcomeHero(small: Boolean = false) {
     val colors = CodaTheme.colors
     val outer = RoundedCornerShape(if (small) 22.dp else 44.dp)
-    val inner = RoundedCornerShape(if (small) 15.dp else 30.dp)
     Box(
         modifier = Modifier.size(if (small) 96.dp else 188.dp).clip(outer).background(colors.surface),
         contentAlignment = Alignment.Center,
     ) {
-        Box(
-            modifier = Modifier.size(if (small) 56.dp else 112.dp).clip(inner).background(colors.accent),
-            contentAlignment = Alignment.Center,
-        ) {
-            Image(
-                painter = painterResource(R.drawable.ic_notification),
-                contentDescription = null,
-                colorFilter = ColorFilter.tint(Color.White),
-                modifier = Modifier.size(if (small) 34.dp else 66.dp),
-            )
-        }
+        // The real app icon: the white tile with the black note. Never tinted
+        // with the accent colour, so it always matches the launcher icon.
+        Image(
+            painter = painterResource(R.drawable.ic_app_icon),
+            contentDescription = null,
+            modifier = Modifier.size(if (small) 56.dp else 112.dp),
+        )
     }
 }
 
