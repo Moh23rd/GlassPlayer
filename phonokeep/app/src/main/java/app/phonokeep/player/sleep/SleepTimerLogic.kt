@@ -111,6 +111,103 @@ fun extendSleepCountdown(state: SleepTimerState, minutes: Int, nowElapsedMs: Lon
     }
 }
 
+// --- saved countdown --------------------------------------------------------
+
+/**
+ * A countdown saved in settings so it survives the playback service stopping.
+ * The live countdown runs on the monotonic elapsed-realtime clock. While
+ * running, [endWallMs] is its end on the wall clock ([System.currentTimeMillis]),
+ * which also holds across a reboot; while paused, [remainingMs] is the time left.
+ */
+data class SavedSleepCountdown(
+    val totalMs: Long,
+    val endWallMs: Long? = null,
+    val remainingMs: Long? = null,
+)
+
+/**
+ * The saved copy of [countdown] at [nowElapsedMs] / [nowWallMs]. Null when the
+ * countdown has no time left, so an expired timer is not saved.
+ */
+fun toSavedSleepCountdown(
+    countdown: SleepTimerState.Countdown,
+    nowElapsedMs: Long,
+    nowWallMs: Long,
+): SavedSleepCountdown? = when (countdown) {
+    is SleepTimerState.Running -> {
+        val remainingMs = (countdown.endsAtElapsedMs - nowElapsedMs).coerceAtLeast(0L)
+        if (remainingMs <= 0L) {
+            null
+        } else {
+            SavedSleepCountdown(totalMs = countdown.totalMs, endWallMs = nowWallMs + remainingMs)
+        }
+    }
+    is SleepTimerState.Paused -> {
+        val remainingMs = countdown.remainingMs.coerceAtLeast(0L)
+        if (remainingMs <= 0L) null else SavedSleepCountdown(totalMs = countdown.totalMs, remainingMs = remainingMs)
+    }
+}
+
+/**
+ * The live countdown for [saved] at [nowElapsedMs] / [nowWallMs], or null when
+ * its time is over.
+ */
+fun restoreSleepCountdown(
+    saved: SavedSleepCountdown,
+    nowElapsedMs: Long,
+    nowWallMs: Long,
+): SleepTimerState.Countdown? {
+    val endWallMs = saved.endWallMs
+    val remainingMs = when {
+        endWallMs != null -> endWallMs - nowWallMs
+        saved.remainingMs != null -> saved.remainingMs
+        else -> 0L
+    }
+    if (remainingMs <= 0L) return null
+    return if (endWallMs != null) {
+        SleepTimerState.Running(totalMs = saved.totalMs, endsAtElapsedMs = nowElapsedMs + remainingMs)
+    } else {
+        SleepTimerState.Paused(totalMs = saved.totalMs, remainingMs = remainingMs)
+    }
+}
+
+/**
+ * The timer to show while the playback service may not be running: the live
+ * timer when there is one, else the saved countdown restored at the given
+ * clocks. Off when no timer is set or the saved one has ended.
+ */
+fun displayedSleepTimer(
+    live: SleepTimerState,
+    saved: SavedSleepCountdown?,
+    nowElapsedMs: Long,
+    nowWallMs: Long,
+): SleepTimerState {
+    if (live != SleepTimerState.Off) return live
+    if (saved == null) return SleepTimerState.Off
+    return restoreSleepCountdown(saved, nowElapsedMs, nowWallMs) ?: SleepTimerState.Off
+}
+
+/** Saves a countdown as text: "r:totalMs:endWallMs" while running, "p:totalMs:remainingMs" while paused. */
+fun encodeSavedSleepCountdown(saved: SavedSleepCountdown): String {
+    val kind = if (saved.endWallMs != null) "r" else "p"
+    val timeMs = saved.endWallMs ?: saved.remainingMs ?: 0L
+    return "$kind:${saved.totalMs}:$timeMs"
+}
+
+/** Reads a countdown written by [encodeSavedSleepCountdown]; null when the text is missing or broken. */
+fun decodeSavedSleepCountdown(text: String?): SavedSleepCountdown? {
+    val parts = text?.split(":") ?: return null
+    if (parts.size != 3) return null
+    val totalMs = parts[1].toLongOrNull() ?: return null
+    val timeMs = parts[2].toLongOrNull() ?: return null
+    if (totalMs <= 0L || timeMs < 0L) return null
+    return when (parts[0]) {
+        "r" -> SavedSleepCountdown(totalMs = totalMs, endWallMs = timeMs, remainingMs = null)
+        "p" -> SavedSleepCountdown(totalMs = totalMs, endWallMs = null, remainingMs = timeMs)
+        else -> null
+    }
+}
+
 /**
  * Formats milliseconds left as "MM:SS", or "H:MM:SS" from one hour up.
  * Seconds are rounded up, so a timer that has just started shows its full

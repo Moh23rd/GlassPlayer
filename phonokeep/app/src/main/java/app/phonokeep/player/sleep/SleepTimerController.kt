@@ -101,7 +101,19 @@ class SleepTimerController(
 
     init {
         player.addListener(listener)
+        restoreSavedCountdown()
         publish()
+    }
+
+    /**
+     * Brings back a countdown saved before the service stopped (the Sleep timer
+     * tile can start one with no music playing) and restarts its expiry job.
+     */
+    private fun restoreSavedCountdown() {
+        val saved = AppSettings.sleepTimerCountdown(context) ?: return
+        val restored = restoreSleepCountdown(saved, clock(), System.currentTimeMillis())
+        state = restored ?: SleepTimerState.Off
+        if (restored is SleepTimerState.Running) scheduleCountdownExpiry()
     }
 
     /** Runs a command sent from the UI through the MediaSession. */
@@ -134,6 +146,8 @@ class SleepTimerController(
         fadeJob = null
         if (wasFading) player.volume = fadeStartVolume
         if (state is SleepTimerState.EndOfTrack) setPauseAtEnd(false)
+        // Keep a running or paused countdown in settings so it outlives the service.
+        saveCountdown()
         state = SleepTimerState.Off
         SleepTimerSession.reset()
     }
@@ -310,7 +324,20 @@ class SleepTimerController(
     }
 
     private fun publish() {
+        saveCountdown()
         SleepTimerSession.publish(state, fadeOut)
+    }
+
+    /**
+     * Keeps the saved copy in step with the countdown so it survives the service
+     * stopping. Other states (off, fade, end of track) clear the saved copy.
+     */
+    private fun saveCountdown() {
+        val countdown = state as? SleepTimerState.Countdown
+        AppSettings.setSleepTimerCountdown(
+            context,
+            countdown?.let { toSavedSleepCountdown(it, clock(), System.currentTimeMillis()) },
+        )
     }
 
     private companion object {

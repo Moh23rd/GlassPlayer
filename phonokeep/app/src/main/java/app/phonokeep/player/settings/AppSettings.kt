@@ -49,6 +49,9 @@ import app.phonokeep.player.player.decodeQueueSnapshot
 import app.phonokeep.player.player.decodeTrackIds
 import app.phonokeep.player.player.encodeQueueSnapshot
 import app.phonokeep.player.player.encodeTrackIds
+import app.phonokeep.player.sleep.SavedSleepCountdown
+import app.phonokeep.player.sleep.decodeSavedSleepCountdown
+import app.phonokeep.player.sleep.encodeSavedSleepCountdown
 import app.phonokeep.player.mixes.MixExclusions
 import app.phonokeep.player.mixes.decodeMixExclusions
 import app.phonokeep.player.mixes.encodeMixExclusions
@@ -67,6 +70,7 @@ import app.phonokeep.player.ui.theme.CodaThemeMode
 object AppSettings {
     internal const val PREFS_NAME = "phonokeep_settings"
     private const val KEY_SLEEP_FADE = "sleep_fade_out"
+    private const val KEY_SLEEP_TIMER = "sleep_timer_countdown"
     private const val KEY_PLAY_PAUSE_FADE_MS = "play_pause_fade_ms"
     private const val KEY_CIRCULAR_QUEUE = "circular_queue"
     private const val KEY_REPEAT_MODE = "repeat_mode"
@@ -268,6 +272,20 @@ object AppSettings {
 
     fun setSleepFadeOut(context: Context, enabled: Boolean) {
         prefs(context).edit().putBoolean(KEY_SLEEP_FADE, enabled).apply()
+    }
+
+    /**
+     * The sleep timer countdown saved so it outlives PlaybackService, or null
+     * when no countdown is saved. The tile reads it when the service is not
+     * running and the next service restores it.
+     */
+    fun sleepTimerCountdown(context: Context): SavedSleepCountdown? =
+        decodeSavedSleepCountdown(prefs(context).getString(KEY_SLEEP_TIMER, null))
+
+    fun setSleepTimerCountdown(context: Context, saved: SavedSleepCountdown?) {
+        prefs(context).edit().apply {
+            if (saved == null) remove(KEY_SLEEP_TIMER) else putString(KEY_SLEEP_TIMER, encodeSavedSleepCountdown(saved))
+        }.apply()
     }
 
     /** How long the play/pause volume fade lasts, in milliseconds. Zero turns it off. */
@@ -791,6 +809,7 @@ object AppSettings {
      */
     val backupExcludedKeys: Set<String> = setOf(
         KEY_LAST_QUEUE,
+        KEY_SLEEP_TIMER,
         KEY_ANALYSED_LOUDNESS,
         KEY_LIKED_TRACKS,
         KEY_SHUFFLE_ENABLED,

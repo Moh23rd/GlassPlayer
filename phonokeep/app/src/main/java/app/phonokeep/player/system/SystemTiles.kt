@@ -22,8 +22,8 @@ import app.phonokeep.player.library.MediaStoreSource
 import app.phonokeep.player.playback.PlaybackService
 import app.phonokeep.player.settings.AppSettings
 import app.phonokeep.player.sleep.SleepTimerCommands
-import app.phonokeep.player.sleep.SleepTimerSession
 import app.phonokeep.player.sleep.SleepTimerState
+import app.phonokeep.player.sleep.currentSleepTimer
 import app.phonokeep.player.sleep.sleepCountdownRemainingMs
 import java.util.concurrent.atomic.AtomicBoolean
 
@@ -252,7 +252,7 @@ class SleepTimerTileService : TileService() {
 
     override fun onClick() {
         super.onClick()
-        val timer = SleepTimerSession.state.value.timer
+        val timer = currentSleepTimer(this)
         if (timer == SleepTimerState.Off) {
             sendCommand(
                 this,
@@ -266,7 +266,7 @@ class SleepTimerTileService : TileService() {
     }
 
     private fun updateTile() {
-        val timer = SleepTimerSession.state.value.timer
+        val timer = currentSleepTimer(this)
         val on = timer != SleepTimerState.Off
         val remaining = if (on) sleepCountdownRemainingMs(timer, SystemClock.elapsedRealtime()) else null
         applyTileState(sleepTimerTileState(on, remaining), R.drawable.ic_tile_sleep)

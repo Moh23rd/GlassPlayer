@@ -4,16 +4,22 @@ import app.phonokeep.player.sleep.SLEEP_ADD_MINUTES
 import app.phonokeep.player.sleep.SLEEP_FADE_DURATION_MS
 import app.phonokeep.player.sleep.SLEEP_MAX_MINUTES
 import app.phonokeep.player.sleep.SLEEP_PRESET_MINUTES
+import app.phonokeep.player.sleep.SavedSleepCountdown
 import app.phonokeep.player.sleep.SleepTimerState
+import app.phonokeep.player.sleep.decodeSavedSleepCountdown
+import app.phonokeep.player.sleep.displayedSleepTimer
+import app.phonokeep.player.sleep.encodeSavedSleepCountdown
 import app.phonokeep.player.sleep.extendSleepCountdown
 import app.phonokeep.player.sleep.formatSleepRemaining
 import app.phonokeep.player.sleep.pauseSleepCountdown
+import app.phonokeep.player.sleep.restoreSleepCountdown
 import app.phonokeep.player.sleep.resumeSleepCountdown
 import app.phonokeep.player.sleep.sleepCountdownRemainingMs
 import app.phonokeep.player.sleep.sleepFadeVolume
 import app.phonokeep.player.sleep.sleepTimerBanner
 import app.phonokeep.player.sleep.sleepTimerDurationMs
 import app.phonokeep.player.sleep.startSleepCountdown
+import app.phonokeep.player.sleep.toSavedSleepCountdown
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -162,6 +168,90 @@ class SleepTimerLogicTest {
         assertNull(sleepCountdownRemainingMs(SleepTimerState.Off, 0L))
         assertNull(sleepCountdownRemainingMs(SleepTimerState.EndOfTrack("1"), 0L))
         assertNull(sleepCountdownRemainingMs(SleepTimerState.Fading(endsAtElapsedMs = 10_000L), 0L))
+    }
+
+    // --- saved countdown --------------------------------------------------------
+
+    @Test
+    fun savedRunningCountdownKeepsItsEndOnTheWallClock() {
+        val running = SleepTimerState.Running(totalMs = 30 * minute, endsAtElapsedMs = 1_000_000L)
+        val saved = toSavedSleepCountdown(running, nowElapsedMs = 400_000L, nowWallMs = 50_000_000_000L)
+        assertEquals(
+            SavedSleepCountdown(totalMs = 30 * minute, endWallMs = 50_000_000_000L + 600_000L, remainingMs = null),
+            saved,
+        )
+        // An expired running countdown is not saved.
+        assertNull(toSavedSleepCountdown(running, nowElapsedMs = 1_000_000L, nowWallMs = 50_000_000_000L))
+        assertNull(toSavedSleepCountdown(running, nowElapsedMs = 1_500_000L, nowWallMs = 50_000_000_000L))
+    }
+
+    @Test
+    fun savedRunningCountdownRestoresWithTheTimeLeft() {
+        val saved = SavedSleepCountdown(totalMs = 30 * minute, endWallMs = 50_000_000_000L + 600_000L)
+        val restored = restoreSleepCountdown(saved, nowElapsedMs = 7_000L, nowWallMs = 50_000_000_000L + 200_000L)
+        assertEquals(SleepTimerState.Running(totalMs = 30 * minute, endsAtElapsedMs = 7_000L + 400_000L), restored)
+        assertEquals(400_000L, sleepCountdownRemainingMs(restored!!, 7_000L))
+        // At the saved end time and after it, nothing is left.
+        assertNull(restoreSleepCountdown(saved, nowElapsedMs = 8_000L, nowWallMs = 50_000_000_000L + 600_000L))
+        assertNull(restoreSleepCountdown(saved, nowElapsedMs = 9_000L, nowWallMs = 50_000_000_000L + 700_000L))
+    }
+
+    @Test
+    fun savedPausedCountdownRestoresFrozen() {
+        val paused = SleepTimerState.Paused(totalMs = 15 * minute, remainingMs = 300_000L)
+        val saved = toSavedSleepCountdown(paused, nowElapsedMs = 10_000L, nowWallMs = 50_000_000_000L)
+        assertEquals(SavedSleepCountdown(totalMs = 15 * minute, remainingMs = 300_000L), saved)
+        // A paused countdown does not count down while it is saved.
+        assertEquals(paused, restoreSleepCountdown(saved!!, nowElapsedMs = 999_999L, nowWallMs = 999_999_999_999L))
+        assertNull(toSavedSleepCountdown(SleepTimerState.Paused(15 * minute, remainingMs = 0L), 0L, 0L))
+        assertNull(restoreSleepCountdown(SavedSleepCountdown(totalMs = 15 * minute, remainingMs = 0L), 0L, 0L))
+    }
+
+    @Test
+    fun displayedTimerUsesTheLiveTimerElseTheSavedCountdown() {
+        val live = SleepTimerState.Running(totalMs = 30 * minute, endsAtElapsedMs = 500_000L)
+        val saved = SavedSleepCountdown(totalMs = 30 * minute, endWallMs = 900_000L)
+        // The live timer wins while the service runs.
+        assertEquals(live, displayedSleepTimer(live, saved, nowElapsedMs = 0L, nowWallMs = 0L))
+        // With no live timer (the service stopped), the saved countdown shows with its time left.
+        val restored = displayedSleepTimer(SleepTimerState.Off, saved, nowElapsedMs = 50_000L, nowWallMs = 300_000L)
+        assertEquals(SleepTimerState.Running(totalMs = 30 * minute, endsAtElapsedMs = 50_000L + 600_000L), restored)
+        // An ended saved countdown shows as off, and so does no saved countdown.
+        assertEquals(SleepTimerState.Off, displayedSleepTimer(SleepTimerState.Off, saved, nowElapsedMs = 0L, nowWallMs = 900_000L))
+        assertEquals(SleepTimerState.Off, displayedSleepTimer(SleepTimerState.Off, null, nowElapsedMs = 0L, nowWallMs = 0L))
+        // A non-countdown live timer (for example end of track) is shown as it is.
+        val endOfTrack = SleepTimerState.EndOfTrack("t1")
+        assertEquals(endOfTrack, displayedSleepTimer(endOfTrack, saved, nowElapsedMs = 0L, nowWallMs = 0L))
+    }
+
+    @Test
+    fun savedCountdownRoundTripsThroughTextAndRejectsBrokenText() {
+        val running = SavedSleepCountdown(totalMs = 30 * minute, endWallMs = 1_700_000_000_000L)
+        val paused = SavedSleepCountdown(totalMs = 15 * minute, remainingMs = 125_000L)
+        assertEquals(running, decodeSavedSleepCountdown(encodeSavedSleepCountdown(running)))
+        assertEquals(paused, decodeSavedSleepCountdown(encodeSavedSleepCountdown(paused)))
+        assertEquals("r:1800000:1700000000000", encodeSavedSleepCountdown(running))
+        assertEquals("p:900000:125000", encodeSavedSleepCountdown(paused))
+        listOf(null, "", "x", "r:1", "r:1:2:3", "q:1:2", "r:0:5", "r:5:-1", "r:x:5", "r:5:x", "p:5:-1").forEach {
+            assertNull("expected null for $it", decodeSavedSleepCountdown(it))
+        }
+    }
+
+    @Test
+    fun countdownSurvivesTheServiceStoppingAndContinuesInTheNextService() {
+        // Service 1 starts a 30 minute countdown.
+        val started = startSleepCountdown(30, nowElapsedMs = 1_000L)
+        // Ten minutes later the service stops; the timer is saved.
+        val saved = toSavedSleepCountdown(started, nowElapsedMs = 601_000L, nowWallMs = 700_000L)!!
+        // Two minutes later the panel is opened with no service running: 18 minutes are left.
+        val shown = displayedSleepTimer(SleepTimerState.Off, saved, nowElapsedMs = 700_000L, nowWallMs = 820_000L)
+        assertEquals(18 * minute, sleepCountdownRemainingMs(shown, 700_000L))
+        // A new service restores the same countdown: it still ends 30 minutes after the start.
+        val restored = restoreSleepCountdown(saved, nowElapsedMs = 721_000L, nowWallMs = 820_000L)!!
+        assertEquals(18 * minute, sleepCountdownRemainingMs(restored, 721_000L))
+        assertEquals(1_801_000L, (restored as SleepTimerState.Running).endsAtElapsedMs)
+        // At the end of the 30 minutes the timer is over.
+        assertNull(restoreSleepCountdown(saved, nowElapsedMs = 999_000L, nowWallMs = 1_900_000L))
     }
 
     // --- formatting -----------------------------------------------------------
