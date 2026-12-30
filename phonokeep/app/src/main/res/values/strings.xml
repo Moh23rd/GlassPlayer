@@ -509,10 +509,11 @@
     <string name="ui_0453">A Now Playing home screen widget in four sizes, launcher shortcuts (Search, Shuffle all, Now Playing) and Quick Settings tiles for play/pause, shuffle all, last queue and sleep timer.</string>
     <string name="ui_0454">Backup and restore of settings, playlists, likes, lyrics and stats to a plain or passphrase-protected JSON file, with a preview, warnings and restore history.</string>
     <string name="ui_0455">15 languages with an in-app picker: Arabic, Chinese (Simplified), Czech, French, German, Indonesian, Italian, Korean, Norwegian Bokmål, Portuguese (Brazil), Russian, Slovak, Spanish, Turkish and Vietnamese.</string>
-    <string name="ui_0456">Pick the APK for your phone: {app}-1.0-arm64-v8a.apk or {app}-1.0-armeabi-v7a.apk for Android 14 and newer; {app}-1.0-compat-android13-arm64-v8a.apk or {app}-1.0-compat-android13-armeabi-v7a.apk for Android 13.</string>
-    <string name="ui_0457">arm64-v8a is for most phones; armeabi-v7a is for older 32-bit phones. Android 12 and older are not supported.</string>
     <string name="ui_0458">The app icon is now optically centered in every launcher shape.</string>
     <string name="ui_0459">The default profile avatar now has a neutral gray background instead of red.</string>
     <string name="ui_0460">Remind me in 24 hours</string>
     <string name="ui_0461">Android may ask you to confirm the install. If it says the app is not trusted, tap Install anyway: updates come straight from the app\'s official GitHub releases.</string>
+    <string name="ui_t_update_ready">{app} %1$s is ready</string>
+    <string name="ui_0462">Tap to open the app and update.</string>
+    <string name="ui_0463">Update reminders</string>
 </resources>

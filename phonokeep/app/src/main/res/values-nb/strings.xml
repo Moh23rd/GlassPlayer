@@ -490,10 +490,11 @@
     <string name="ui_0453">En Spiller nå-widget på startskjermen i fire størrelser, snarveier på startskjermen (Søk, Tilfeldig alle, Spiller nå) og fliser for Hurtiginnstillinger for spill av/pause, tilfeldig alle, siste kø og sleep timer.</string>
     <string name="ui_0454">Sikkerhetskopi og gjenoppretting av innstillinger, spillelister, liker, tekster og statistikk til en vanlig eller passfrasebeskyttet JSON-fil, med forhåndsvisning, advarsler og gjenopprettingshistorikk.</string>
     <string name="ui_0455">15 språk med en velger i appen: arabisk, kinesisk (forenklet), tsjekkisk, fransk, tysk, indonesisk, italiensk, koreansk, norsk (bokmål), portugisisk (Brasil), russisk, slovakisk, spansk, tyrkisk og vietnamesisk.</string>
-    <string name="ui_0456">Velg APK-en for telefonen din: {app}-1.0-arm64-v8a.apk eller {app}-1.0-armeabi-v7a.apk for Android 14 og nyere; {app}-1.0-compat-android13-arm64-v8a.apk eller {app}-1.0-compat-android13-armeabi-v7a.apk for Android 13.</string>
-    <string name="ui_0457">arm64-v8a er for de fleste telefoner; armeabi-v7a for eldre 32-bitstelefoner. Android 12 og eldre støttes ikke.</string>
     <string name="ui_0458">Appikonet er nå optisk sentrert i alle ikonformer.</string>
     <string name="ui_0459">Standardprofilavataren har nå en nøytral grå bakgrunn i stedet for rød.</string>
     <string name="ui_0460">Minne meg på nytt om 24 timer</string>
     <string name="ui_0461">Android kan be deg om å bekrefte installasjonen. Hvis det står at appen ikke er til å stole på, trykker du på Installer likevel: oppdateringer kommer rett fra appens offisielle GitHub-utgivelser.</string>
+    <string name="ui_t_update_ready">{app} %1$s er klar</string>
+    <string name="ui_0462">Trykk for å åpne appen og oppdatere.</string>
+    <string name="ui_0463">Oppdateringspåminnelser</string>
 </resources>

@@ -20,7 +20,8 @@ import app.phonokeep.player.R
  * posts one notification. A tap opens the app, where the launch check offers
  * the update again. setAndAllowWhileIdle needs no special alarm permission and
  * fires even when the phone is in Doze. The notification needs the notification
- * permission; without it the reminder still works at the next app open.
+ * permission; without it the reminder still works at the next app open. Its
+ * title, text and channel name follow the app language.
  */
 internal object UpdateReminder {
     const val ACTION_REMIND = "app.phonokeep.player.update.action.REMIND"
@@ -33,6 +34,14 @@ internal object UpdateReminder {
         val app = context.applicationContext
         val alarm = app.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
         runCatching { alarm.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAtMs, alarmIntent(app)) }
+    }
+
+    /** Stops the planned reminder and removes any reminder notification on screen. */
+    fun cancel(context: Context) {
+        val app = context.applicationContext
+        val alarm = app.getSystemService(Context.ALARM_SERVICE) as? AlarmManager
+        runCatching { alarm?.cancel(alarmIntent(app)) }
+        runCatching { NotificationManagerCompat.from(app).cancel(NOTIFICATION_ID) }
     }
 
     /** Called by the alarm: posts the reminder when it is due, else plans it again. */
@@ -50,9 +59,7 @@ internal object UpdateReminder {
     private fun postNotification(app: Context) {
         if (ContextCompat.checkSelfPermission(app, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return
         val manager = app.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager ?: return
-        val channel = NotificationChannel(CHANNEL_ID, "Update reminders", NotificationManager.IMPORTANCE_DEFAULT).apply {
-            description = "Tells you when a ${Brand.NAME} update is ready."
-        }
+        val channel = NotificationChannel(CHANNEL_ID, app.getString(R.string.ui_0463), NotificationManager.IMPORTANCE_DEFAULT)
         manager.createNotificationChannel(channel)
         val launch = app.packageManager.getLaunchIntentForPackage(app.packageName)?.apply {
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
@@ -64,11 +71,12 @@ internal object UpdateReminder {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
         val versionName = UpdateManager.snoozedVersionName(app)
-        val title = if (versionName.isBlank()) "${Brand.NAME} update is ready" else "${Brand.NAME} $versionName is ready"
+        // "{app} 1.1 is ready"; without a saved version name it still reads "{app} is ready".
+        val title = Brand.fill(app.getString(R.string.ui_t_update_ready, versionName)).replace(Regex(" {2,}"), " ")
         val notification = NotificationCompat.Builder(app, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(title)
-            .setContentText("Tap to open the app and update.")
+            .setContentText(app.getString(R.string.ui_0462))
             .setContentIntent(tap)
             .setAutoCancel(true)
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)

@@ -490,10 +490,11 @@
     <string name="ui_0453">Un widget Lecture en cours sur l\'écran d\'accueil en quatre tailles, des raccourcis d\'accueil (Rechercher, Tout lire en aléatoire, Lecture en cours) et des tuiles des Réglages rapides pour lecture/pause, tout lire en aléatoire, dernière file et minuterie de mise en veille.</string>
     <string name="ui_0454">Sauvegarde et restauration des réglages, listes, favoris, paroles et statistiques dans un fichier JSON simple ou protégé par une phrase secrète, avec aperçu, avertissements et historique des restaurations.</string>
     <string name="ui_0455">15 langues avec un choix dans l\'app : arabe, chinois (simplifié), tchèque, français, allemand, indonésien, italien, coréen, norvégien (bokmål), portugais (Brésil), russe, slovaque, espagnol, turc et vietnamien.</string>
-    <string name="ui_0456">Choisissez l\'APK pour votre téléphone : {app}-1.0-arm64-v8a.apk ou {app}-1.0-armeabi-v7a.apk pour Android 14 et plus récent ; {app}-1.0-compat-android13-arm64-v8a.apk ou {app}-1.0-compat-android13-armeabi-v7a.apk pour Android 13.</string>
-    <string name="ui_0457">arm64-v8a est pour la plupart des téléphones ; armeabi-v7a pour les téléphones 32 bits plus anciens. Android 12 et versions antérieures ne sont pas compatibles.</string>
     <string name="ui_0458">L\'icône de l\'application est désormais centrée optiquement dans toutes les formes d\'icône.</string>
     <string name="ui_0459">L\'avatar de profil par défaut a désormais un fond gris neutre au lieu du rouge.</string>
     <string name="ui_0460">Me rappeler dans 24 heures</string>
     <string name="ui_0461">Android peut vous demander de confirmer l\'installation. S\'il indique que l\'application n\'est pas fiable, touchez Installer quand même : les mises à jour viennent directement des versions officielles de l\'application sur GitHub.</string>
+    <string name="ui_t_update_ready">{app} %1$s est disponible</string>
+    <string name="ui_0462">Touchez pour ouvrir l\'application et la mettre à jour.</string>
+    <string name="ui_0463">Rappels de mise à jour</string>
 </resources>

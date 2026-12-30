@@ -490,10 +490,11 @@
     <string name="ui_0453">Widget Sedang diputar di layar utama dalam empat ukuran, pintasan layar utama (Telusuri, Acak semua, Sedang diputar), dan ubin Setelan Cepat untuk putar/jeda, acak semua, antrian terakhir, dan pengatur waktu tidur.</string>
     <string name="ui_0454">Cadangkan dan pulihkan setelan, daftar putar, suka, lirik, dan statistik ke berkas JSON biasa atau yang dilindungi frasa sandi, dengan pratinjau, peringatan, dan riwayat pemulihan.</string>
     <string name="ui_0455">15 bahasa dengan pemilih dalam aplikasi: Arab, Tionghoa (Sederhana), Ceko, Prancis, Jerman, Indonesia, Italia, Korea, Norwegia (Bokmål), Portugis (Brasil), Rusia, Slowakia, Spanyol, Turki, dan Vietnam.</string>
-    <string name="ui_0456">Pilih APK untuk ponsel Anda: {app}-1.0-arm64-v8a.apk atau {app}-1.0-armeabi-v7a.apk untuk Android 14 dan lebih baru; {app}-1.0-compat-android13-arm64-v8a.apk atau {app}-1.0-compat-android13-armeabi-v7a.apk untuk Android 13.</string>
-    <string name="ui_0457">arm64-v8a untuk sebagian besar ponsel; armeabi-v7a untuk ponsel 32-bit yang lebih lama. Android 12 dan yang lebih lama tidak didukung.</string>
     <string name="ui_0458">Ikon aplikasi sekarang terpusat secara optis di setiap bentuk ikon.</string>
     <string name="ui_0459">Avatar profil bawaan sekarang berlatar abu-abu netral, bukan merah.</string>
     <string name="ui_0460">Ingatkan saya dalam 24 jam</string>
     <string name="ui_0461">Android mungkin meminta Anda mengonfirmasi pemasangan. Jika dikatakan aplikasi tidak tepercaya, ketuk Pasang saja: pembaruan berasal langsung dari rilis resmi aplikasi di GitHub.</string>
+    <string name="ui_t_update_ready">{app} %1$s sudah siap</string>
+    <string name="ui_0462">Ketuk untuk membuka aplikasi dan memperbarui.</string>
+    <string name="ui_0463">Pengingat pembaruan</string>
 </resources>

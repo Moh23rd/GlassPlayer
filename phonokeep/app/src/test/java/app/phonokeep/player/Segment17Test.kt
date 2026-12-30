@@ -307,7 +307,7 @@ class Segment17Test {
         assertEquals(listOf("1.1", "1.0"), APP_CHANGELOG.map { it.version })
         assertEquals(listOf("2026-12-30", "2026-12-30"), APP_CHANGELOG.map { it.date })
         assertEquals(2, APP_CHANGELOG[0].highlights.size)
-        assertEquals(12, APP_CHANGELOG[1].highlights.size)
+        assertEquals(10, APP_CHANGELOG[1].highlights.size)
         assertTrue(APP_CHANGELOG.all { entry -> entry.highlights.all { it.isNotBlank() } })
     }
 

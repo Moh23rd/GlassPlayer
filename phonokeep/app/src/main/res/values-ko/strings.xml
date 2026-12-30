@@ -490,10 +490,11 @@
     <string name="ui_0453">네 가지 크기의 지금 재생 중 홈 화면 위젯, 홈 화면 바로가기(검색, 전체 무작위 재생, 지금 재생 중), 재생/일시 정지, 전체 무작위 재생, 마지막 대기열, 취침 타이머용 빠른 설정 타일.</string>
     <string name="ui_0454">설정, 재생목록, 좋아요, 가사, 통계를 일반 또는 암호 문구로 보호된 JSON 파일로 백업 및 복원하며, 미리보기, 경고, 복원 기록이 있습니다.</string>
     <string name="ui_0455">앱 내 선택기가 있는 15개 언어: 아랍어, 중국어(간체), 체코어, 프랑스어, 독일어, 인도네시아어, 이탈리아어, 한국어, 노르웨이어(보크몰), 포르투갈어(브라질), 러시아어, 슬로바키아어, 스페인어, 터키어, 베트남어.</string>
-    <string name="ui_0456">휴대폰에 맞는 APK를 고르세요: Android 14 이상에는 {app}-1.0-arm64-v8a.apk 또는 {app}-1.0-armeabi-v7a.apk; Android 13에는 {app}-1.0-compat-android13-arm64-v8a.apk 또는 {app}-1.0-compat-android13-armeabi-v7a.apk.</string>
-    <string name="ui_0457">arm64-v8a는 대부분의 휴대폰용이고, armeabi-v7a는 오래된 32비트 휴대폰용입니다. Android 12 이하는 지원되지 않습니다.</string>
     <string name="ui_0458">앱 아이콘이 이제 모든 아이콘 모양에서 시각적으로 중앙에 배치됩니다.</string>
     <string name="ui_0459">기본 프로필 아바타의 배경이 이제 빨간색 대신 중립 회색으로 바뀌었습니다.</string>
     <string name="ui_0460">24시간 후에 다시 알림</string>
     <string name="ui_0461">Android가 설치를 확인하라고 요청할 수 있습니다. 앱을 신뢰할 수 없다고 표시되면 무시하고 설치를 누르세요. 업데이트는 앱의 공식 GitHub 릴리스에서 직접 제공됩니다.</string>
+    <string name="ui_t_update_ready">{app} %1$s 업데이트가 준비되었습니다</string>
+    <string name="ui_0462">탭하여 앱을 열고 업데이트하세요.</string>
+    <string name="ui_0463">업데이트 알림</string>
 </resources>

@@ -490,10 +490,11 @@
     <string name="ui_0453">Ein Startbildschirm-Widget „Aktuelle Wiedergabe“ in vier Größen, Startverknüpfungen (Suchen, Alle zufällig abspielen, Aktuelle Wiedergabe) und Kacheln der Schnelleinstellungen für Play/Pause, Alle zufällig abspielen, letzte Warteschlange und Sleep-Timer.</string>
     <string name="ui_0454">Sichern und Wiederherstellen von Einstellungen, Wiedergabelisten, Favoriten, Liedtexten und Statistiken in einer einfachen oder mit einer Passphrase geschützten JSON-Datei, mit Vorschau, Warnungen und Wiederherstellungsverlauf.</string>
     <string name="ui_0455">15 Sprachen mit einer Auswahl in der App: Arabisch, Chinesisch (vereinfacht), Tschechisch, Französisch, Deutsch, Indonesisch, Italienisch, Koreanisch, Norwegisch (Bokmål), Portugiesisch (Brasilien), Russisch, Slowakisch, Spanisch, Türkisch und Vietnamesisch.</string>
-    <string name="ui_0456">Wähle die APK für dein Telefon: {app}-1.0-arm64-v8a.apk oder {app}-1.0-armeabi-v7a.apk für Android 14 und neuer; {app}-1.0-compat-android13-arm64-v8a.apk oder {app}-1.0-compat-android13-armeabi-v7a.apk für Android 13.</string>
-    <string name="ui_0457">arm64-v8a ist für die meisten Telefone; armeabi-v7a für ältere 32-Bit-Telefone. Android 12 und älter werden nicht unterstützt.</string>
     <string name="ui_0458">Das App-Symbol ist jetzt in jeder Form auf dem Startbildschirm optisch zentriert.</string>
     <string name="ui_0459">Der Standard-Profilavatar hat jetzt einen neutralgrauen Hintergrund statt eines roten.</string>
     <string name="ui_0460">In 24 Stunden erinnern</string>
     <string name="ui_0461">Android kann Sie bitten, die Installation zu bestätigen. Wenn es heißt, die App sei nicht vertrauenswürdig, tippen Sie auf „Trotzdem installieren“: Updates kommen direkt aus den offiziellen GitHub-Releases der App.</string>
+    <string name="ui_t_update_ready">{app} %1$s ist bereit</string>
+    <string name="ui_0462">Tippen Sie, um die App zu öffnen und zu aktualisieren.</string>
+    <string name="ui_0463">Update-Erinnerungen</string>
 </resources>

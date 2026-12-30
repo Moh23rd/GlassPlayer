@@ -490,10 +490,11 @@
     <string name="ui_0453">Dört boyutlu bir Şimdi çalıyor ana ekran widget\'ı, ana ekran kısayolları (Ara, Tümünü karıştır, Şimdi çalıyor) ve çal/duraklat, tümünü karıştır, son sıra ve uyku zamanlayıcısı için Hızlı Ayarlar kutucukları.</string>
     <string name="ui_0454">Ayarlar, çalma listeleri, beğeniler, şarkı sözleri ve istatistiklerin düz veya parola ifadesiyle korunan bir JSON dosyasına yedeklenmesi ve geri yüklenmesi; önizleme, uyarılar ve geri yükleme geçmişiyle.</string>
     <string name="ui_0455">Uygulama içi seçiciyle 15 dil: Arapça, Çince (Basitleştirilmiş), Çekçe, Fransızca, Almanca, Endonezce, İtalyanca, Korece, Norveççe (Bokmål), Portekizce (Brezilya), Rusça, Slovakça, İspanyolca, Türkçe ve Vietnamca.</string>
-    <string name="ui_0456">Telefonunuz için APK\'yı seçin: Android 14 ve üzeri için {app}-1.0-arm64-v8a.apk veya {app}-1.0-armeabi-v7a.apk; Android 13 için {app}-1.0-compat-android13-arm64-v8a.apk veya {app}-1.0-compat-android13-armeabi-v7a.apk.</string>
-    <string name="ui_0457">arm64-v8a çoğu telefon içindir; armeabi-v7a eski 32 bit telefonlar içindir. Android 12 ve öncesi desteklenmez.</string>
     <string name="ui_0458">Uygulama simgesi artık her başlatıcı simge şeklinde optik olarak ortalanıyor.</string>
     <string name="ui_0459">Varsayılan profil avatarı artık kırmızı yerine nötr gri bir arka plana sahip.</string>
     <string name="ui_0460">24 saat sonra hatırlat</string>
     <string name="ui_0461">Android yüklemeyi onaylamanızı isteyebilir. Uygulamanın güvenilir olmadığı yazıyorsa Yine de yükle seçeneğine dokunun: güncellemeler doğrudan uygulamanın resmi GitHub sürümlerinden gelir.</string>
+    <string name="ui_t_update_ready">{app} %1$s hazır</string>
+    <string name="ui_0462">Uygulamayı açıp güncellemek için dokunun.</string>
+    <string name="ui_0463">Güncelleme hatırlatıcıları</string>
 </resources>

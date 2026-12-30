@@ -177,9 +177,20 @@ object UpdateManager {
         return result
     }
 
-    /** Remembers that the user set this version of the update aside, so the launch check does not open the sheet for it again. */
+    /**
+     * Remembers that the user set this version of the update aside, so the launch
+     * check does not open the sheet for it again. A planned 24-hour reminder for
+     * it is cancelled, together with any reminder notification on screen.
+     */
     fun dismiss(context: Context, versionCode: Int) {
-        prefs(context).edit().putInt(KEY_DISMISSED, versionCode).apply()
+        val app = context.applicationContext
+        prefs(app).edit()
+            .putInt(KEY_DISMISSED, versionCode)
+            .remove(KEY_SNOOZE_CODE)
+            .remove(KEY_SNOOZE_UNTIL)
+            .remove(KEY_SNOOZE_NAME)
+            .apply()
+        UpdateReminder.cancel(app)
     }
 
     // --- Remind me in 24 hours -----------------------------------------------------------

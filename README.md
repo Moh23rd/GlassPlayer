@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/icon.png" width="160" height="160" alt="Phonokeep app icon">
+  <img src="docs/app-icon.png" width="160" height="160" alt="Phonokeep app icon">
 </p>
 
 <h1 align="center">Phonokeep</h1>
