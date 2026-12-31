@@ -61,6 +61,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -418,7 +419,7 @@ fun CircleButton(
     }
 }
 
-/** Small coloured pill button with an optional leading icon. */
+/** Small coloured pill button with an optional leading icon; a disabled pill dims and ignores taps. */
 @Composable
 fun PillButton(
     text: String,
@@ -428,9 +429,16 @@ fun PillButton(
     background: Color = CodaTheme.colors.accentSoft,
     foreground: Color = CodaTheme.colors.accent,
     height: Dp = 32.dp,
+    enabled: Boolean = true,
 ) {
     Row(
-        modifier = modifier.height(height).clip(RoundedCornerShape(50)).background(background).tap(onClick).padding(horizontal = 11.dp),
+        modifier = modifier
+            .height(height)
+            .clip(RoundedCornerShape(50))
+            .background(background)
+            .alpha(if (enabled) 1f else 0.4f)
+            .then(if (enabled) Modifier.tap(onClick) else Modifier)
+            .padding(horizontal = 11.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {

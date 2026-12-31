@@ -56,6 +56,7 @@ internal val uiTextIds: Map<String, Int> = mapOf(
     "Analyse while charging" to R.string.ui_0200,
     "Analysing loudness…" to R.string.ui_0201,
     "The update installs right after the download. If Android asks you to confirm, tap Install anyway: updates come straight from the app's official GitHub releases." to R.string.ui_0461,
+    "Android lets the app read .lrc and .ttml files only from a folder you choose. Files match songs by name: Title.lrc or Artist - Title.ttml. Nothing leaves your phone." to R.string.ui_0530,
     "Android must allow ${Brand.NAME} to install updates. Allow it in Settings, then come back here." to R.string.ui_0423,
     "App updates only" to R.string.ui_0408,
     "Appearance" to R.string.ui_0023,
@@ -91,6 +92,7 @@ internal val uiTextIds: Map<String, Int> = mapOf(
     "by Recently added" to R.string.ui_0266,
     "Cancel" to R.string.ui_0167,
     "Center lyrics" to R.string.ui_0490,
+    "Change folder" to R.string.ui_0525,
     "Change photo" to R.string.ui_0031,
     "Changelog" to R.string.ui_0032,
     "Channels" to R.string.ui_0207,
@@ -99,6 +101,9 @@ internal val uiTextIds: Map<String, Int> = mapOf(
     "Check the spelling or try a different word." to R.string.ui_0033,
     "Checking for updates…" to R.string.ui_0414,
     "Checking…" to R.string.ui_0410,
+    "Choose a lyrics folder in Settings, then search it here." to R.string.ui_0518,
+    "Choose lyrics folder" to R.string.ui_0524,
+    "Choose the folder that holds your .lrc and .ttml files, then scan." to R.string.ui_0529,
     "Choose the language for the app. System default follows your phone." to R.string.ui_0034,
     "Clear" to R.string.ui_0035,
     "Clear history" to R.string.ui_0168,
@@ -107,6 +112,8 @@ internal val uiTextIds: Map<String, Int> = mapOf(
     "Continue" to R.string.ui_0428,
     "Copied" to R.string.ui_0483,
     "Copy" to R.string.ui_0482,
+    "Could not copy the lyrics" to R.string.ui_0512,
+    "Could not read the lyrics folder" to R.string.ui_0528,
     "Could not update" to R.string.ui_0424,
     "Create" to R.string.ui_0036,
     "Created by you" to R.string.ui_0037,
@@ -121,6 +128,8 @@ internal val uiTextIds: Map<String, Int> = mapOf(
     "Diagnostics" to R.string.ui_0479,
     "Done" to R.string.ui_0426,
     "Downloading the update…" to R.string.ui_0420,
+    "Edit LRC or TTML times by hand, or shift every line with the offset buttons. Save keeps the lyrics on this phone. Nothing leaves your phone." to R.string.ui_0515,
+    "Edit lyrics" to R.string.ui_0503,
     "Edit playlist" to R.string.ui_0211,
     "Edit profile" to R.string.ui_0286,
     "Edit smart playlist" to R.string.ui_0212,
@@ -165,7 +174,9 @@ internal val uiTextIds: Map<String, Int> = mapOf(
     "Home" to R.string.ui_0057,
     "Home, Explore and Library tabs with Daily Mix, Your Mix, Top Songs and Recently Played, built on the device from your listening habits, plus likes, search and listening stats." to R.string.ui_0449,
     "If the timer runs out during a song, music stops when the song ends." to R.string.ui_0485,
+    "Import lyrics file" to R.string.ui_0504,
     "Import playlist" to R.string.ui_0218,
+    "Imported lyrics removed" to R.string.ui_0513,
     "Imported playlist" to R.string.ui_0219,
     "Installing…" to R.string.ui_0412,
     "It may have been deleted." to R.string.ui_0059,
@@ -205,8 +216,11 @@ internal val uiTextIds: Map<String, Int> = mapOf(
     "Lyrics" to R.string.ui_0170,
     "Lyrics delay" to R.string.ui_0494,
     "Lyrics earlier" to R.string.ui_0496,
+    "Lyrics file loaded. Save to keep it." to R.string.ui_0511,
+    "Lyrics folder" to R.string.ui_0520,
     "Lyrics later" to R.string.ui_0497,
     "Lyrics settings" to R.string.ui_0487,
+    "Lyrics text" to R.string.ui_0507,
     "Made For You" to R.string.ui_0077,
     "Made for You" to R.string.ui_0078,
     "Make it yours" to R.string.ui_0370,
@@ -239,10 +253,16 @@ internal val uiTextIds: Map<String, Int> = mapOf(
     "No fresh picks yet" to R.string.ui_0320,
     "No liked songs yet" to R.string.ui_0082,
     "No listening history yet" to R.string.ui_0327,
+    "No lyrics file matched a song" to R.string.ui_0519,
+    "No lyrics folder chosen" to R.string.ui_0523,
     "No lyrics for this song" to R.string.ui_0083,
+    "No lyrics found in that file" to R.string.ui_0510,
+    "No lyrics found in this text" to R.string.ui_0514,
+    "No matching lines" to R.string.ui_0509,
     "No music yet" to R.string.ui_0084,
     "No playlists yet" to R.string.ui_0086,
     "No recommendations yet" to R.string.ui_0322,
+    "No songs are loaded yet. Scan again after the Library loads." to R.string.ui_0527,
     "No songs in this genre" to R.string.ui_0429,
     "No songs in this list match your library." to R.string.ui_0227,
     "No songs match" to R.string.ui_0087,
@@ -316,6 +336,7 @@ internal val uiTextIds: Map<String, Int> = mapOf(
     "Reading your library…" to R.string.ui_0116,
     "Recent" to R.string.ui_0392,
     "Recent Searches" to R.string.ui_0117,
+    "Read the folder for .lrc and .ttml files when the library loads" to R.string.ui_0522,
     "Recently Added" to R.string.ui_0118,
     "Recently added" to R.string.ui_0234,
     "Recently Played" to R.string.ui_0119,
@@ -332,6 +353,7 @@ internal val uiTextIds: Map<String, Int> = mapOf(
     "ReplayGain" to R.string.ui_0236,
     "Reset" to R.string.ui_0237,
     "Reset delays" to R.string.ui_0500,
+    "Reset imported lyrics" to R.string.ui_0505,
     "Restore" to R.string.ui_0177,
     "Restore backup" to R.string.ui_0178,
     "Restore from a file" to R.string.ui_0179,
@@ -344,10 +366,15 @@ internal val uiTextIds: Map<String, Int> = mapOf(
     "Save backup" to R.string.ui_0181,
     "Save your library data to a file, or restore it from a backup." to R.string.ui_0182,
     "Saving…" to R.string.ui_0241,
+    "Scan now" to R.string.ui_0526,
+    "Scan the lyrics folder automatically" to R.string.ui_0521,
     "Search" to R.string.ui_0285,
     "Search by song, artist, album, genre or playlist." to R.string.ui_0124,
     "Search in album" to R.string.ui_0125,
+    "Search in lyrics" to R.string.ui_0508,
     "Search in playlist" to R.string.ui_0126,
+    "Search lyrics folder" to R.string.ui_0516,
+    "Searching lyrics folder…" to R.string.ui_0517,
     "Select" to R.string.ui_0473,
     "Select all" to R.string.ui_0474,
     "Sets each song's volume from its loudness." to R.string.ui_0242,
@@ -390,6 +417,7 @@ internal val uiTextIds: Map<String, Int> = mapOf(
     "Stats are kept on this phone. You can turn listening stats off in Settings." to R.string.ui_0355,
     "Stereo" to R.string.ui_0248,
     "Stop analysis" to R.string.ui_0249,
+    "Sync offset" to R.string.ui_0506,
     "System" to R.string.ui_0141,
     "System default" to R.string.ui_0142,
     "Tags saved." to R.string.ui_0250,
@@ -572,6 +600,19 @@ internal fun localizedTemplate(id: Int, arg: String): String {
     val resources = LocalResources.current
     val config = LocalConfiguration.current
     return remember(id, arg, config) { Brand.fill(runCatching { resources.getString(id, arg) }.getOrDefault(arg)) }
+}
+
+/**
+ * Fills a translated template with two number arguments, for example
+ * "Matched %1$d of %2$d songs".
+ */
+@Composable
+internal fun localizedTemplate(id: Int, first: Int, second: Int): String {
+    val resources = LocalResources.current
+    val config = LocalConfiguration.current
+    return remember(id, first, second, config) {
+        Brand.fill(runCatching { resources.getString(id, first, second) }.getOrDefault("$first / $second"))
+    }
 }
 
 /**

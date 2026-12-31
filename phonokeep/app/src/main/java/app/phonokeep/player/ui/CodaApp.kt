@@ -74,6 +74,7 @@ import app.phonokeep.player.library.selectedTracks
 import app.phonokeep.player.library.toggleSelected
 import app.phonokeep.player.library.trackArtistLinks
 import app.phonokeep.player.library.visibleTracks
+import app.phonokeep.player.lyrics.LyricsFolderScanner
 import app.phonokeep.player.mixes.FOR_YOU_SIZE
 import app.phonokeep.player.mixes.ForYouPick
 import app.phonokeep.player.mixes.ForYouReason
@@ -163,6 +164,10 @@ sealed interface CodaSheetState {
     data class NewPlaylist(val firstTrackIds: List<Long>) : CodaSheetState
     data object SleepTimer : CodaSheetState
     data class LyricsSettings(val track: Track) : CodaSheetState
+    /** The lyrics text editor: import, edit, shift, search, copy and save one song's lyrics. */
+    data class LyricsEditor(val track: Track) : CodaSheetState
+    /** The lyrics folder picker, automatic-scan switch and scan status. */
+    data object LyricsFolder : CodaSheetState
     data class PlaylistMenu(val playlist: Playlist) : CodaSheetState
     data class AlbumMenu(val key: String) : CodaSheetState
     data object AccentColor : CodaSheetState
@@ -319,6 +324,11 @@ class CodaController(
                     LoudnessAnalysis.notifyLibraryLoaded()
                 }
             } while (reloadQueued)
+            // Fill in lyrics from the chosen lyrics folder when the automatic scan is on.
+            val scanFolder = AppSettings.lrcFolderUriState
+            if (AppSettings.lrcAutoScanState && scanFolder.isNotBlank() && tracks.isNotEmpty()) {
+                scope.launch { LyricsFolderScanner.scan(context, scanFolder, tracks) }
+            }
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -1171,6 +1181,7 @@ private fun SheetBody(controller: CodaController, state: CodaSheetState) {
             SheetAction(CodaIcons.Album, "Go to album") { controller.sheet = null; controller.openAlbum(track) }
             SheetAction(CodaIcons.Artist, "Go to artist") { controller.sheet = null; controller.openArtist(track) }
             SheetAction(CodaIcons.Pencil, "Edit tags") { controller.sheet = CodaSheetState.TagEditor(track) }
+            SheetAction(CodaIcons.Pencil, "Edit lyrics") { controller.sheet = CodaSheetState.LyricsEditor(track) }
             SheetAction(CodaIcons.Stats, "Song info") { controller.sheet = CodaSheetState.SongInfo(track) }
         }
         is CodaSheetState.NowPlayingMore -> {
@@ -1190,6 +1201,7 @@ private fun SheetBody(controller: CodaController, state: CodaSheetState) {
             SheetAction(CodaIcons.Album, "Go to album") { controller.sheet = null; controller.openAlbum(track) }
             SheetAction(CodaIcons.Artist, "Go to artist") { controller.sheet = null; controller.openArtist(track) }
             SheetAction(CodaIcons.Pencil, "Edit tags") { controller.sheet = CodaSheetState.TagEditor(track) }
+            SheetAction(CodaIcons.Pencil, "Edit lyrics") { controller.sheet = CodaSheetState.LyricsEditor(track) }
             SheetAction(CodaIcons.Stats, "Song info") { controller.sheet = CodaSheetState.SongInfo(track) }
         }
         is CodaSheetState.AddToPlaylist -> {
@@ -1214,6 +1226,8 @@ private fun SheetBody(controller: CodaController, state: CodaSheetState) {
         is CodaSheetState.NewPlaylist -> NewPlaylistSheet(controller, state.firstTrackIds)
         CodaSheetState.SleepTimer -> SleepTimerSheet(controller)
         is CodaSheetState.LyricsSettings -> LyricsSettingsSheet(controller, state.track)
+        is CodaSheetState.LyricsEditor -> LyricsEditorSheet(controller, state.track)
+        CodaSheetState.LyricsFolder -> LyricsFolderSheet(controller)
         CodaSheetState.AccentColor -> AccentSheet(controller)
         CodaSheetState.Language -> LanguageSheet(controller)
         CodaSheetState.EditProfile -> ProfileSheet(controller)

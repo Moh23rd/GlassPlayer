@@ -918,6 +918,91 @@ class BackupFlowTest {
         }
     }
 
+    @Test
+    fun lyricsEditorAndFolderStringsAreInTheMapAndTranslatedInEveryLocale() {
+        val defaultStrings = stringsByKey(File(resDir(), "values/strings.xml"))
+        val ids = (503..530).map { "ui_%04d".format(it) }
+        val templates = listOf("ui_t_lyrics_matched", "ui_t_matching_more")
+        (ids + templates).forEach { id ->
+            assertTrue("$id missing in default strings", !defaultStrings[id].isNullOrBlank())
+        }
+        assertEquals("Edit lyrics", defaultStrings["ui_0503"])
+        assertEquals("Lyrics folder", defaultStrings["ui_0520"])
+        assertEquals("Songs matched: %1\$d of %2\$d", defaultStrings["ui_t_lyrics_matched"])
+        assertEquals("and %1\$s more", defaultStrings["ui_t_matching_more"])
+
+        // The editor, the Lyrics empty state and the folder sheet read their text through the map.
+        val map = textMapKeys()
+        listOf(
+            "Edit lyrics",
+            "Import lyrics file",
+            "Reset imported lyrics",
+            "Sync offset",
+            "Lyrics text",
+            "Search in lyrics",
+            "No matching lines",
+            "No lyrics found in that file",
+            "Lyrics file loaded. Save to keep it.",
+            "Could not copy the lyrics",
+            "Imported lyrics removed",
+            "No lyrics found in this text",
+            "Edit LRC or TTML times by hand, or shift every line with the offset buttons. Save keeps the lyrics on this phone. Nothing leaves your phone.",
+            "Search lyrics folder",
+            "Searching lyrics folder…",
+            "Choose a lyrics folder in Settings, then search it here.",
+            "No lyrics file matched a song",
+            "Lyrics folder",
+            "Scan the lyrics folder automatically",
+            "Read the folder for .lrc and .ttml files when the library loads",
+            "No lyrics folder chosen",
+            "Choose lyrics folder",
+            "Change folder",
+            "Scan now",
+            "No songs are loaded yet. Scan again after the Library loads.",
+            "Could not read the lyrics folder",
+            "Choose the folder that holds your .lrc and .ttml files, then scan.",
+        ).forEach { text -> assertTrue("UiTextMap should hold \"$text\"", text in map) }
+
+        // Every locale translates the new text and keeps the template placeholders.
+        val locales = resDir().listFiles { file ->
+            file.isDirectory && file.name.startsWith("values-") && File(file, "strings.xml").isFile
+        }!!
+        assertEquals(15, locales.size)
+        locales.forEach { dir ->
+            val strings = stringsByKey(File(dir, "strings.xml"))
+            val missing = (ids + templates).filter { strings[it].isNullOrBlank() }
+            assertTrue("${dir.name} is missing: $missing", missing.isEmpty())
+            val copied = ids.filter { strings[it] == defaultStrings[it] }
+            assertTrue("${dir.name} copies new strings from English: $copied", copied.isEmpty())
+            val matched = strings.getValue("ui_t_lyrics_matched")
+            assertTrue("${dir.name} should hold ui_t_lyrics_matched with both counts", matched.contains("%1\$d") && matched.contains("%2\$d"))
+            val more = strings.getValue("ui_t_matching_more")
+            assertTrue("${dir.name} should hold ui_t_matching_more with %1\$s", more.contains("%1\$s"))
+        }
+
+        // The existing edit, import and folder layer is wired into the UI.
+        val sheets = sourceFile("ui/LyricsSheets.kt").readText()
+        listOf(
+            "LyricsFolderScanner.scan(context,",
+            "ImportedLyricsStore.save(context, track.id, clean)",
+            "ImportedLyricsStore.remove(context, track.id)",
+            "shiftLyricsTimes(text, delta)",
+            "searchLyrics(it.lines, query)",
+            "ActivityResultContracts.OpenDocument()",
+            "ActivityResultContracts.OpenDocumentTree()",
+            "readLyricsDocument(context, uri)",
+        ).forEach { call -> assertTrue("LyricsSheets.kt should hold $call", sheets.contains(call)) }
+        val app = sourceFile("ui/CodaApp.kt").readText()
+        assertTrue(app.contains("is CodaSheetState.LyricsEditor -> LyricsEditorSheet(controller, state.track)"))
+        assertTrue(app.contains("CodaSheetState.LyricsFolder -> LyricsFolderSheet(controller)"))
+        assertTrue(app.contains("LyricsFolderScanner.scan(context, scanFolder, tracks)"))
+        val settings = sourceFile("ui/SettingsScreen.kt").readText()
+        assertTrue(settings.contains("CodaSheetState.LyricsFolder"))
+        val nowPlaying = sourceFile("ui/NowPlayingScreen.kt").readText()
+        assertTrue(nowPlaying.contains("LyricsFolderScanner.scan(context, folderUri, controller.tracks)"))
+        assertTrue(nowPlaying.contains("ImportedLyricsStore.save(context, track.id, raw)"))
+    }
+
     // --- Helpers ------------------------------------------------------------------------
 
     private fun resDir(): File {

@@ -7,6 +7,8 @@ import android.os.Looper
 import android.os.SystemClock
 import android.provider.Settings
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.AnimatedVisibilityScope
@@ -138,8 +140,11 @@ import app.phonokeep.player.library.trackArtistLinks
 import app.phonokeep.player.lyrics.LYRICS_BACKGROUND_ALPHA
 import app.phonokeep.player.lyrics.LYRICS_BACKGROUND_SCALE
 import app.phonokeep.player.lyrics.LYRICS_UNSUNG_ALPHA
+import app.phonokeep.player.lyrics.ExternalLyricsStore
+import app.phonokeep.player.lyrics.ImportedLyricsStore
 import app.phonokeep.player.lyrics.LYRICS_WORD_FLOAT_DP
 import app.phonokeep.player.lyrics.LyricLine
+import app.phonokeep.player.lyrics.LyricsFolderScanner
 import app.phonokeep.player.lyrics.LyricWordState
 import app.phonokeep.player.lyrics.Lyrics
 import app.phonokeep.player.lyrics.LyricsParser
@@ -1629,21 +1634,54 @@ private fun LyricsBody(
 ) {
     val player = controller.player
     val liked = track.id in controller.liked
+    val context = controller.context
+    val scope = rememberCoroutineScope()
+    // Imported or edited lyrics and a lyrics folder scan change what this song shows,
+    // so the page reads the lyrics again when either store changes.
+    val importedLyrics = ImportedLyricsStore.lyrics
+    val folderLyrics = ExternalLyricsStore.lyrics
     var lyrics by remember(track.id) { mutableStateOf<Lyrics?>(null) }
     var loaded by remember(track.id) { mutableStateOf(false) }
     // The loading line only shows when a slow read leaves the page empty for a moment:
     // local lyrics load in a frame or two, so most opens go straight to the lines.
     var slowLoad by remember(track.id) { mutableStateOf(false) }
-    LaunchedEffect(track.id) {
-        loaded = false
-        slowLoad = false
-        lyrics = LyricsSource.load(controller.context, track)
+    // What the import button or the folder search last said, shown under the buttons.
+    var notice by remember(track.id) { mutableStateOf<String?>(null) }
+    LaunchedEffect(track.id, importedLyrics, folderLyrics) {
+        lyrics = LyricsSource.load(context, track)
         loaded = true
     }
     LaunchedEffect(track.id, loaded) {
         if (!loaded) {
             delay(160)
             slowLoad = true
+        }
+    }
+    val folderUri = AppSettings.lrcFolderUriState
+    val scanningFolder = ExternalLyricsStore.scanning
+    val importLyrics = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            scope.launch {
+                val raw = readLyricsDocument(context, uri)?.trim()
+                if (raw.isNullOrEmpty() || LyricsParser.parse(raw) == null) {
+                    notice = "No lyrics found in that file"
+                } else {
+                    notice = null
+                    ImportedLyricsStore.save(context, track.id, raw)
+                }
+            }
+        }
+    }
+    val searchFolder: () -> Unit = {
+        if (folderUri.isNotBlank() && !ExternalLyricsStore.scanning) {
+            scope.launch {
+                val matched = LyricsFolderScanner.scan(context, folderUri, controller.tracks)
+                notice = when {
+                    !ExternalLyricsStore.scanned -> "Could not read the lyrics folder"
+                    matched == 0 -> "No lyrics file matched a song"
+                    else -> null
+                }
+            }
         }
     }
     val current = lyrics
@@ -1728,7 +1766,55 @@ private fun LyricsBody(
                             }
                         }
                         current == null || current.lines.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                            CodaText("No lyrics for this song", style = CodaType.CardTitle, color = Color.White.copy(alpha = 0.75f))
+                            Column(
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = if (compact) 20.dp else 28.dp, vertical = 16.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                            ) {
+                                CodaText("No lyrics for this song", style = CodaType.CardTitle, color = Color.White.copy(alpha = 0.75f), textAlign = TextAlign.Center)
+                                Spacer(Modifier.height(14.dp))
+                                FlowRow(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
+                                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                                ) {
+                                    PillButton(
+                                        text = "Import lyrics file",
+                                        onClick = { importLyrics.launch(arrayOf("*/*")) },
+                                        icon = CodaIcons.UploadSimple,
+                                        background = Color.White.copy(alpha = 0.16f),
+                                        foreground = Color.White,
+                                        height = 38.dp,
+                                    )
+                                    PillButton(
+                                        text = if (scanningFolder) "Searching lyrics folder…" else "Search lyrics folder",
+                                        onClick = searchFolder,
+                                        icon = CodaIcons.Folder,
+                                        background = Color.White.copy(alpha = 0.16f),
+                                        foreground = Color.White,
+                                        height = 38.dp,
+                                        enabled = folderUri.isNotBlank() && !scanningFolder,
+                                    )
+                                }
+                                if (folderUri.isBlank()) {
+                                    Spacer(Modifier.height(12.dp))
+                                    CodaText(
+                                        "Choose a lyrics folder in Settings, then search it here.",
+                                        style = CodaType.Caption,
+                                        color = Color.White.copy(alpha = 0.7f),
+                                        textAlign = TextAlign.Center,
+                                    )
+                                }
+                                val emptyNotice = notice
+                                if (emptyNotice != null) {
+                                    Spacer(Modifier.height(10.dp))
+                                    CodaText(
+                                        emptyNotice,
+                                        style = CodaType.Secondary,
+                                        color = Color.White.copy(alpha = 0.85f),
+                                        textAlign = TextAlign.Center,
+                                    )
+                                }
+                            }
                         }
                         current.synced -> {
                             val scrolled = syncedState.firstVisibleItemIndex > 0 || syncedState.firstVisibleItemScrollOffset > 0

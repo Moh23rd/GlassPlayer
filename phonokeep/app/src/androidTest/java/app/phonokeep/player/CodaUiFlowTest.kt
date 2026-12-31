@@ -53,6 +53,7 @@ import app.phonokeep.player.library.LibraryCache
 import app.phonokeep.player.library.SortOrder
 import app.phonokeep.player.library.sortTracks
 import app.phonokeep.player.library.trackArtistLinks
+import app.phonokeep.player.lyrics.ExternalLyricsStore
 import app.phonokeep.player.lyrics.ImportedLyricsStore
 import app.phonokeep.player.lyrics.LyricsDisplaySettings
 import app.phonokeep.player.playback.PreviousButtonMode
@@ -66,6 +67,7 @@ import app.phonokeep.player.stats.recordListen
 import app.phonokeep.player.ui.theme.CodaThemeMode
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.BeforeClass
@@ -422,6 +424,145 @@ class CodaUiFlowTest {
             AppSettings.setLyricsDisplay(context, savedDisplay)
             if (savedLyrics == null) ImportedLyricsStore.remove(context, track.id) else ImportedLyricsStore.save(context, track.id, savedLyrics)
             rule.mainClock.autoAdvance = true
+        }
+    }
+
+    @Test
+    fun lyricsEditorEditsShiftsSearchesSavesAndResetsLyrics() {
+        // Playing music keeps the progress loop running: drive the frames by hand.
+        rule.mainClock.autoAdvance = false
+        val track = firstSongs(1).first()
+        ImportedLyricsStore.ensureLoaded(context)
+        val savedLyrics = ImportedLyricsStore.textFor(track.id)
+        val savedFolder = AppSettings.lrcFolderUriState
+        val lrc = "[00:00.00]Old line one\n[00:04.00]Old line two\n"
+        val fresh = "[00:00.00]Fresh new line\n[00:03.00]Second fresh line"
+        // The Lyrics page header's More options button sits next to the settings gear.
+        val lyricsMore = descIs("More options") and hasAnySibling(descIs("Lyrics settings"))
+        fun pumpOpenEditor() {
+            pumpClick(lyricsMore)
+            pumpWaitFor(textIs("Edit lyrics") and hasClickAction())
+            pump(20)
+            pumpClick(textIs("Edit lyrics") and hasClickAction())
+            pumpWaitFor(textIs("Sync offset"))
+            pump(20)
+        }
+        try {
+            AppSettings.setLrcFolderUri(context, "")
+            ImportedLyricsStore.save(context, track.id, lrc)
+            pumpPlayLibrarySongs()
+            pumpOpenThePlayer()
+            pumpClick(descIs("Lyrics"))
+            pump(40)
+            pumpWaitFor(textIs("Old line one"))
+
+            // More options -> Edit lyrics opens the editor on the song's synced lines.
+            pumpOpenEditor()
+            pumpWaitFor(textIs("Import lyrics file") and hasClickAction())
+            pumpWaitFor(textIs("Reset imported lyrics") and hasClickAction())
+            pumpWaitFor(textIs("Save") and hasClickAction())
+            assertEquals(1, count(textIs("0 s")))
+
+            // The offset buttons shift every time by half a second and show the offset.
+            pumpClick(textIs("+0.5 s") and hasClickAction())
+            pump(4)
+            assertEquals(2, count(textIs("+0.5 s")))
+            pumpClick(textIs("−0.5 s") and hasClickAction())
+            pump(4)
+            assertEquals(1, count(textIs("0 s")))
+
+            // Search finds matching lines and says when nothing matches.
+            assertEquals(1, count(textIs("Old line two")))
+            rule.onNode(hintIs("Search in lyrics") and hasSetTextAction()).performTextInput("zzz")
+            pump(4)
+            pumpWaitFor(textIs("No matching lines"))
+            rule.onNode(hintIs("Search in lyrics") and hasSetTextAction()).performTextReplacement("two")
+            pump(4)
+            pumpWaitFor(textIs("Old line two"))
+            // The match row joins the lyric line shown on the page behind the sheet.
+            assertEquals(2, count(textIs("Old line two")))
+
+            // Replacing the text resets the offset, and Save keeps it as this song's lyrics.
+            rule.onNode(hintIs("Lyrics text") and hasSetTextAction()).performTextReplacement(fresh)
+            pump(4)
+            assertEquals(1, count(textIs("0 s")))
+            pumpClick(textIs("Save") and hasClickAction())
+            pump(30)
+            pumpWaitUntilGone(textIs("Sync offset"))
+            assertEquals(fresh, ImportedLyricsStore.textFor(track.id))
+            pumpWaitFor(textIs("Fresh new line"))
+
+            // Opened again, Reset imported lyrics brings back the empty state.
+            pumpOpenEditor()
+            pumpWaitFor(textIs("Reset imported lyrics") and hasClickAction())
+            pumpClick(textIs("Reset imported lyrics") and hasClickAction())
+            pumpWaitFor(textIs("Imported lyrics removed"))
+            assertNull(ImportedLyricsStore.textFor(track.id))
+            pressBack()
+            pump(40)
+            pumpWaitUntilGone(textIs("Sync offset"))
+            pumpWaitFor(textIs("No lyrics for this song"))
+            pumpWaitFor(textIs("Import lyrics file") and hasClickAction())
+            pumpWaitFor(textIs("Search lyrics folder"))
+            assertEquals(0, count(textIs("Search lyrics folder") and hasClickAction()))
+            pumpWaitFor(textIs("Choose a lyrics folder in Settings, then search it here."))
+
+            // Back to the player page, close the player and pause the mini player.
+            pressBack()
+            pump(40)
+            pumpWaitFor(descIs("Close player"))
+            pumpCloseThePlayer()
+            pumpPauseFromThePill()
+        } finally {
+            AppSettings.setLrcFolderUri(context, savedFolder)
+            if (savedLyrics == null) ImportedLyricsStore.remove(context, track.id) else ImportedLyricsStore.save(context, track.id, savedLyrics)
+            rule.mainClock.autoAdvance = true
+        }
+    }
+
+    @Test
+    fun lyricsFolderSheetShowsFolderStateAndScanSwitch() {
+        val savedFolder = AppSettings.lrcFolderUriState
+        val savedAuto = AppSettings.lrcAutoScanState
+        try {
+            AppSettings.setLrcFolderUri(context, "")
+            AppSettings.setLrcAutoScan(context, true)
+            ExternalLyricsStore.clear()
+            rule.onNode(textIs("Library") and hasClickAction()).performClick()
+            rule.waitUntil(WAIT) { count(onLibraryPage) == 1 }
+            rule.onNodeWithContentDescription("Settings").performClick()
+            waitFor(textIs("Theme"))
+            rule.onNodeWithText("Lyrics folder").performScrollTo().performClick()
+
+            // With no folder chosen the sheet says so, and Scan now does nothing yet.
+            waitFor(textIs("Scan the lyrics folder automatically"))
+            waitFor(textIs("No lyrics folder chosen"))
+            waitFor(textIs("Choose lyrics folder") and hasClickAction())
+            waitFor(textIs("Choose the folder that holds your .lrc and .ttml files, then scan."))
+            assertTrue(count(textIs("Scan now")) == 1)
+            assertEquals(0, count(textIs("Scan now") and hasClickAction()))
+
+            // The automatic-scan switch saves each flip.
+            val toggle = textIs("Scan the lyrics folder automatically") and
+                SemanticsMatcher.keyIsDefined(SemanticsProperties.ToggleableState)
+            rule.onNode(toggle).performTouchInput { click(Offset(right - 54.dp.toPx(), centerY)) }
+            rule.waitUntil(WAIT) { !AppSettings.lrcAutoScanState }
+            rule.onNode(toggle).performTouchInput { click(Offset(right - 54.dp.toPx(), centerY)) }
+            rule.waitUntil(WAIT) { AppSettings.lrcAutoScanState }
+
+            // A chosen folder shows its name, Change folder and an enabled Scan now.
+            AppSettings.setLrcFolderUri(context, "content://com.android.externalstorage.documents/tree/primary%3AMusic%2FLyrics")
+            waitFor(textIs("Music/Lyrics"))
+            waitFor(textIs("Change folder") and hasClickAction())
+            waitFor(textIs("Scan now") and hasClickAction())
+
+            // A finished scan states how many songs got lyrics.
+            ExternalLyricsStore.publish(mapOf(1L to "[00:01.00]line"), files = 2, matched = 1)
+            waitFor(hasText("Songs matched: 1 of", substring = true))
+        } finally {
+            ExternalLyricsStore.clear()
+            AppSettings.setLrcFolderUri(context, savedFolder)
+            AppSettings.setLrcAutoScan(context, savedAuto)
         }
     }
 

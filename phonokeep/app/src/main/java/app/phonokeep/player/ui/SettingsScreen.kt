@@ -53,6 +53,7 @@ import app.phonokeep.player.i18n.AppLocaleStore
 import app.phonokeep.player.info.APP_CHANGELOG
 import app.phonokeep.player.info.APP_LICENCES
 import app.phonokeep.player.library.groupAlbums
+import app.phonokeep.player.lyrics.lyricsFolderLabel
 import app.phonokeep.player.playback.PlaybackToolsSession
 import app.phonokeep.player.settings.AppSettings
 import app.phonokeep.player.settings.ProfileStore
@@ -159,6 +160,12 @@ fun SettingsScreen(controller: CodaController) {
                         SettingsRow("Refresh library", detail = songsLabel(controller.tracks.size), onClick = { controller.requestLibrary() })
                         SettingsDivider()
                         SettingsRow("Hidden folders", detail = if (hiddenFolders == 0) null else "$hiddenFolders hidden", onClick = { controller.sheet = CodaSheetState.HiddenFolders })
+                        SettingsDivider()
+                        SettingsRow(
+                            "Lyrics folder",
+                            detail = lyricsFolderLabel(AppSettings.lrcFolderUriState).takeIf { it.isNotBlank() },
+                            onClick = { controller.sheet = CodaSheetState.LyricsFolder },
+                        )
                         SettingsDivider()
                         SettingsRow("Backup and restore", onClick = { controller.sheet = CodaSheetState.Backup })
                     }
