@@ -526,4 +526,10 @@
     <string name="ui_0470">Installed updates</string>
     <string name="ui_0471">Folders</string>
     <string name="ui_0472">Folder not found</string>
+    <string name="ui_0473">Select</string>
+    <string name="ui_0474">Select all</string>
+    <string name="ui_0475">Deselect all</string>
+    <string name="ui_0476">Hide folder</string>
+    <string name="ui_0477">Unlike</string>
+    <string name="ui_t_selected">%1$s selected</string>
 </resources>

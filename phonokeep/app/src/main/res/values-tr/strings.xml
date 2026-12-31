@@ -507,4 +507,10 @@
     <string name="ui_0470">Yüklenen güncellemeler</string>
     <string name="ui_0471">Klasörler</string>
     <string name="ui_0472">Klasör bulunamadı</string>
+    <string name="ui_0473">Seç</string>
+    <string name="ui_0474">Tümünü seç</string>
+    <string name="ui_0475">Seçimi kaldır</string>
+    <string name="ui_0476">Klasörü gizle</string>
+    <string name="ui_0477">Beğeniyi kaldır</string>
+    <string name="ui_t_selected">Seçilen: %1$s</string>
 </resources>

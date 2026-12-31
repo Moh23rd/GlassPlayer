@@ -855,6 +855,18 @@ class PlayerController(private val player: MediaController, context: Context) {
         player.addMediaItem(TrackMediaItem.from(track))
     }
 
+    /** Appends [tracks] to the end of the queue in order, in one queue update. Starts the first one if nothing is queued. */
+    fun addToQueue(tracks: List<Track>) {
+        if (tracks.isEmpty()) return
+        if (queue.isEmpty) {
+            start(QueueState(items = tracks, currentIndex = 0))
+            return
+        }
+        queue = addToQueue(queue, tracks)
+        persistShuffleState()
+        player.addMediaItems(tracks.map { TrackMediaItem.from(it) })
+    }
+
     /** Removes the queue entry at [index], stopping playback if nothing is left. */
     fun removeAt(index: Int) {
         if (index !in queue.items.indices) return

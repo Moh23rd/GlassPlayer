@@ -44,4 +44,13 @@ object LikedStore {
         ids = updated
         AppSettings.setLikedTrackIds(context, updated)
     }
+
+    /** Hearts ([liked] true) or unhearts every song in [trackIds] and saves the change once. */
+    fun setLiked(context: Context, trackIds: Collection<Long>, liked: Boolean) {
+        if (trackIds.isEmpty()) return
+        val updated = if (liked) ids + trackIds else ids - trackIds.toSet()
+        if (updated == ids) return
+        ids = updated
+        AppSettings.setLikedTrackIds(context, updated)
+    }
 }

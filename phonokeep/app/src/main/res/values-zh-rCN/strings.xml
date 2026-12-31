@@ -507,4 +507,10 @@
     <string name="ui_0470">已安装的更新</string>
     <string name="ui_0471">文件夹</string>
     <string name="ui_0472">找不到文件夹</string>
+    <string name="ui_0473">选择</string>
+    <string name="ui_0474">全选</string>
+    <string name="ui_0475">取消全选</string>
+    <string name="ui_0476">隐藏文件夹</string>
+    <string name="ui_0477">取消喜欢</string>
+    <string name="ui_t_selected">已选择 %1$s 项</string>
 </resources>

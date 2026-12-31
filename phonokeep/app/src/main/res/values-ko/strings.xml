@@ -507,4 +507,10 @@
     <string name="ui_0470">설치된 업데이트</string>
     <string name="ui_0471">폴더</string>
     <string name="ui_0472">폴더를 찾을 수 없음</string>
+    <string name="ui_0473">선택</string>
+    <string name="ui_0474">모두 선택</string>
+    <string name="ui_0475">선택 해제</string>
+    <string name="ui_0476">폴더 숨기기</string>
+    <string name="ui_0477">좋아요 취소</string>
+    <string name="ui_t_selected">%1$s개 선택됨</string>
 </resources>

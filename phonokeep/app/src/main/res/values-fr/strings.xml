@@ -507,4 +507,10 @@
     <string name="ui_0470">Mises à jour installées</string>
     <string name="ui_0471">Dossiers</string>
     <string name="ui_0472">Dossier introuvable</string>
+    <string name="ui_0473">Sélectionner</string>
+    <string name="ui_0474">Tout sélectionner</string>
+    <string name="ui_0475">Tout désélectionner</string>
+    <string name="ui_0476">Masquer le dossier</string>
+    <string name="ui_0477">Je n\'aime plus</string>
+    <string name="ui_t_selected">Sélection : %1$s</string>
 </resources>

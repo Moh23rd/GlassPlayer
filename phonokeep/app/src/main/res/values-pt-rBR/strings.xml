@@ -507,4 +507,10 @@
     <string name="ui_0470">Atualizações instaladas</string>
     <string name="ui_0471">Pastas</string>
     <string name="ui_0472">Pasta não encontrada</string>
+    <string name="ui_0473">Selecionar</string>
+    <string name="ui_0474">Selecionar tudo</string>
+    <string name="ui_0475">Desmarcar tudo</string>
+    <string name="ui_0476">Ocultar pasta</string>
+    <string name="ui_0477">Descurtir</string>
+    <string name="ui_t_selected">Selecionadas: %1$s</string>
 </resources>

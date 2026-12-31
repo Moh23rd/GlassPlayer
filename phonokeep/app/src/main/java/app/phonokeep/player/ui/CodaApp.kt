@@ -63,7 +63,12 @@ import app.phonokeep.player.library.LibraryCache
 import app.phonokeep.player.library.LibraryWatcher
 import app.phonokeep.player.library.MediaStoreSource
 import app.phonokeep.player.library.albumKey
+import app.phonokeep.player.library.batchLikeValue
+import app.phonokeep.player.library.foldersToHide
 import app.phonokeep.player.library.groupAlbums
+import app.phonokeep.player.library.isFolderExcluded
+import app.phonokeep.player.library.selectedTracks
+import app.phonokeep.player.library.toggleSelected
 import app.phonokeep.player.library.trackArtistLinks
 import app.phonokeep.player.library.visibleTracks
 import app.phonokeep.player.mixes.FOR_YOU_SIZE
@@ -149,8 +154,10 @@ enum class CollectionKind(val title: String) {
 sealed interface CodaSheetState {
     data class TrackMenu(val track: Track) : CodaSheetState
     data class NowPlayingMore(val track: Track) : CodaSheetState
-    data class AddToPlaylist(val track: Track) : CodaSheetState
-    data class NewPlaylist(val firstTrackId: Long?) : CodaSheetState
+    /** The playlist picker for one song or for a picked batch: [trackIds] are added to the chosen playlist. */
+    data class AddToPlaylist(val trackIds: List<Long>) : CodaSheetState
+    /** A new playlist that starts with [firstTrackIds] (empty when made from the Library page). */
+    data class NewPlaylist(val firstTrackIds: List<Long>) : CodaSheetState
     data object SleepTimer : CodaSheetState
     data class PlaylistMenu(val playlist: Playlist) : CodaSheetState
     data class AlbumMenu(val key: String) : CodaSheetState
@@ -209,6 +216,12 @@ class CodaController(
     var hasPermission by mutableStateOf(MediaStoreSource.hasPermission(context))
     var denied by mutableStateOf(false)
     var loading by mutableStateOf(false)
+    /** True while the user picks songs for a batch action. */
+    var selecting by mutableStateOf(false)
+        private set
+    /** Ids of the picked songs, in the order they were picked. */
+    var selectedIds by mutableStateOf<Set<Long>>(emptySet())
+        private set
 
     /** Set by the app root: asks Android for audio access. */
     var requestPermission: () -> Unit = {}
@@ -285,6 +298,12 @@ class CodaController(
                 val visible = visibleTracks(fresh, AppSettings.excludedFoldersState)
                 LibraryCache.tracks = visible
                 tracks = visible
+                // Songs that left the library while they were picked drop out of the selection.
+                if (selecting) {
+                    val present = visible.mapTo(HashSet()) { it.id }
+                    val kept = selectedIds.filterTo(LinkedHashSet()) { it in present }
+                    if (kept.size != selectedIds.size) selectedIds = kept
+                }
                 // The restored queue can hold songs that MediaStore now lists under a new id or no longer lists.
                 player.reconcileWithLibrary(fresh)
                 LoudnessAnalysis.notifyLibraryLoaded()
@@ -424,7 +443,76 @@ class CodaController(
         LikedStore.toggle(context, track.id)
     }
 
+    // --- Multi-select: pick many songs, then act on all of them at once ---------------
+
+    /** Enters selection mode with no songs picked yet. */
+    fun startSelection() {
+        selectedIds = emptySet()
+        selecting = true
+        sheet = null
+    }
+
+    /** Leaves selection mode and clears the picked songs. */
+    fun stopSelection() {
+        selecting = false
+        selectedIds = emptySet()
+    }
+
+    /** Picks or unpicks one song while in selection mode. */
+    fun toggleSelection(id: Long) {
+        if (!selecting) return
+        selectedIds = toggleSelected(selectedIds, id)
+    }
+
+    /** Picks [ids] (Select all) or clears the picks when [ids] is empty (Deselect all). */
+    fun setSelection(ids: Collection<Long>) {
+        if (!selecting) return
+        selectedIds = ids.toSet()
+    }
+
+    /** The picked songs in pick order, limited to the songs the pages show now. */
+    fun pickedTracks(): List<Track> = selectedTracks(tracks, selectedIds)
+
+    /** Appends the picked songs to the queue in pick order and leaves selection mode. */
+    fun addSelectionToQueue() {
+        val list = pickedTracks()
+        stopSelection()
+        if (list.isNotEmpty()) player.addToQueue(list)
+    }
+
+    /** Likes every picked song, or unlikes them all when every one is already liked. */
+    fun likeSelection() {
+        val list = pickedTracks()
+        stopSelection()
+        if (list.isEmpty()) return
+        val like = batchLikeValue(list, liked)
+        LikedStore.setLiked(context, list.map { it.id }, like)
+    }
+
+    /** Opens the playlist picker for the picked songs; they are added when a playlist is chosen. */
+    fun addSelectionToPlaylist() {
+        val ids = pickedTracks().map { it.id }
+        if (ids.isEmpty()) {
+            stopSelection()
+            return
+        }
+        sheet = CodaSheetState.AddToPlaylist(ids)
+    }
+
+    /** Hides the folder of every picked song and leaves selection mode. */
+    fun hideSelectionFolders() {
+        val folders = foldersToHide(pickedTracks())
+        stopSelection()
+        if (folders.isEmpty()) return
+        AppSettings.excludeFolders(context, folders)
+        applyHiddenFolders()
+        // The page of a folder that just became hidden would show "Folder not found": go up one page.
+        val page = detail
+        if (page is CodaDetail.Folder && isFolderExcluded(page.path, AppSettings.excludedFoldersState)) backDetail()
+    }
+
     fun open(route: CodaDetail) {
+        stopSelection()
         // A page opened from Search, Settings or Now Playing keeps that layer for Back,
         // and remembers how deep the page stack was, so Back comes home to it.
         val overlay = when {
@@ -448,6 +536,7 @@ class CodaController(
 
     /** Leaves the top page and returns to the one below it, the layer it was opened from, or the tab. */
     fun backDetail() {
+        stopSelection()
         if (detailStack.isEmpty()) return
         val next = detailStack.dropLast(1)
         detailStack = next
@@ -467,6 +556,7 @@ class CodaController(
 
     /** Leaves every pushed page and returns to the tab. */
     fun clearDetail() {
+        stopSelection()
         if (detailStack.isNotEmpty()) detailStack = emptyList()
         if (returnLayers.isNotEmpty()) returnLayers = emptyList()
     }
@@ -480,6 +570,7 @@ class CodaController(
     }
 
     fun startSearch(query: String = "") {
+        stopSelection()
         searchQuery = query
         // Search is a full page: close whatever covered the tabs so it is never hidden behind a page.
         showSettings = false
@@ -490,7 +581,7 @@ class CodaController(
     }
 
     fun canGoBack(): Boolean =
-        sheet != null || showNowPlaying || showSettings || showSearch || detailStack.isNotEmpty() || returnLayers.isNotEmpty() || tab != CodaTab.Home
+        sheet != null || showNowPlaying || showSettings || showSearch || selecting || detailStack.isNotEmpty() || returnLayers.isNotEmpty() || tab != CodaTab.Home
 
     fun back() {
         when {
@@ -498,6 +589,7 @@ class CodaController(
             showNowPlaying -> showNowPlaying = false
             showSettings -> showSettings = false
             showSearch -> showSearch = false
+            selecting -> stopSelection()
             detailStack.isNotEmpty() -> backDetail()
             returnLayers.isNotEmpty() -> {
                 val top = returnLayers.last()
@@ -508,14 +600,16 @@ class CodaController(
         }
     }
 
-    fun addToPlaylist(track: Track, playlist: Playlist) {
-        PlaylistStore.addTracks(context, playlist.id, listOf(track))
+    fun addToPlaylist(trackIds: List<Long>, playlist: Playlist) {
+        if (trackIds.isNotEmpty()) PlaylistStore.addTrackIds(context, playlist.id, trackIds)
         sheet = null
+        stopSelection()
     }
 
-    fun createPlaylist(name: String, firstTrackId: Long?): Playlist {
-        val created = PlaylistStore.create(context, name, listOfNotNull(firstTrackId))
+    fun createPlaylist(name: String, firstTrackIds: List<Long>): Playlist {
+        val created = PlaylistStore.create(context, name, firstTrackIds)
         sheet = null
+        stopSelection()
         return created
     }
 }
@@ -897,7 +991,7 @@ private fun CodaPages(controller: CodaController, player: PlayerController) {
 
         val showChrome = !controller.showSearch && !controller.showSettings && !controller.showNowPlaying
         AnimatedVisibility(
-            visible = showChrome,
+            visible = showChrome && !controller.selecting,
             modifier = Modifier.align(Alignment.BottomCenter).then(coveredModifier),
             enter = CodaMotion.riseEnter(fraction = 3f),
             exit = CodaMotion.sinkExit(fraction = 3f),
@@ -913,6 +1007,15 @@ private fun CodaPages(controller: CodaController, player: PlayerController) {
                     onOpenPlayer = { controller.showNowPlaying = true },
                 )
             }
+        }
+        // While songs are picked, the selection bar takes the place of the tab bar and mini player.
+        AnimatedVisibility(
+            visible = showChrome && controller.selecting,
+            modifier = Modifier.align(Alignment.BottomCenter).then(coveredModifier),
+            enter = CodaMotion.riseEnter(fraction = 3f),
+            exit = CodaMotion.sinkExit(fraction = 3f),
+        ) {
+            SelectionActionBar(controller)
         }
 
         AnimatedVisibility(
@@ -1056,7 +1159,7 @@ private fun SheetBody(controller: CodaController, state: CodaSheetState) {
                 player.addToQueue(track)
                 controller.sheet = null
             }
-            SheetAction(CodaIcons.Plus, "Add to playlist") { controller.sheet = CodaSheetState.AddToPlaylist(track) }
+            SheetAction(CodaIcons.Plus, "Add to playlist") { controller.sheet = CodaSheetState.AddToPlaylist(listOf(track.id)) }
             val liked = track.id in controller.liked
             SheetAction(if (liked) CodaIcons.HeartOff else CodaIcons.Heart, if (liked) "Remove from Liked Songs" else "Add to Liked Songs") {
                 controller.toggleLike(track)
@@ -1078,7 +1181,7 @@ private fun SheetBody(controller: CodaController, state: CodaSheetState) {
                 player.addToQueue(track)
                 controller.sheet = null
             }
-            SheetAction(CodaIcons.Plus, "Add to playlist") { controller.sheet = CodaSheetState.AddToPlaylist(track) }
+            SheetAction(CodaIcons.Plus, "Add to playlist") { controller.sheet = CodaSheetState.AddToPlaylist(listOf(track.id)) }
             SheetAction(CodaIcons.Moon, "Sleep timer") { controller.sheet = CodaSheetState.SleepTimer }
             // open() hides the player and remembers it, so Back from the page returns to the player.
             SheetAction(CodaIcons.Album, "Go to album") { controller.sheet = null; controller.openAlbum(track) }
@@ -1087,7 +1190,7 @@ private fun SheetBody(controller: CodaController, state: CodaSheetState) {
             SheetAction(CodaIcons.Stats, "Song info") { controller.sheet = CodaSheetState.SongInfo(track) }
         }
         is CodaSheetState.AddToPlaylist -> {
-            val track = state.track
+            val trackIds = state.trackIds
             Box(Modifier.fillMaxWidth().padding(start = 22.dp, end = 22.dp, bottom = 8.dp)) {
                 CodaText("Add to playlist", style = CodaType.SectionTitle)
             }
@@ -1101,11 +1204,11 @@ private fun SheetBody(controller: CodaController, state: CodaSheetState) {
                 )
             }
             playlists.forEach { playlist ->
-                SheetAction(CodaIcons.List, playlist.name, detail = "${playlist.trackIds.size} songs") { controller.addToPlaylist(track, playlist) }
+                SheetAction(CodaIcons.List, playlist.name, detail = "${playlist.trackIds.size} songs") { controller.addToPlaylist(trackIds, playlist) }
             }
-            SheetAction(CodaIcons.Plus, "New playlist") { controller.sheet = CodaSheetState.NewPlaylist(track.id) }
+            SheetAction(CodaIcons.Plus, "New playlist") { controller.sheet = CodaSheetState.NewPlaylist(trackIds) }
         }
-        is CodaSheetState.NewPlaylist -> NewPlaylistSheet(controller, state.firstTrackId)
+        is CodaSheetState.NewPlaylist -> NewPlaylistSheet(controller, state.firstTrackIds)
         CodaSheetState.SleepTimer -> {
             Box(Modifier.fillMaxWidth().padding(start = 22.dp, end = 22.dp, bottom = 8.dp)) {
                 CodaText("Sleep timer", style = CodaType.SectionTitle)
@@ -1209,7 +1312,7 @@ private fun SheetTrackHeader(controller: CodaController, track: Track) {
 }
 
 @Composable
-private fun NewPlaylistSheet(controller: CodaController, firstTrackId: Long?) {
+private fun NewPlaylistSheet(controller: CodaController, firstTrackIds: List<Long>) {
     var name by remember { mutableStateOf("") }
     Box(Modifier.fillMaxWidth().padding(start = 22.dp, end = 22.dp, bottom = 10.dp)) {
         CodaText("New playlist", style = CodaType.SectionTitle)
@@ -1225,8 +1328,8 @@ private fun NewPlaylistSheet(controller: CodaController, firstTrackId: Long?) {
         text = "Create",
         onClick = {
             val clean = name.trim().ifEmpty { "New playlist" }
-            val created = controller.createPlaylist(clean, firstTrackId)
-            if (firstTrackId == null) controller.open(CodaDetail.Playlist(created.id))
+            val created = controller.createPlaylist(clean, firstTrackIds)
+            if (firstTrackIds.isEmpty()) controller.open(CodaDetail.Playlist(created.id))
         },
         icon = null,
         modifier = Modifier.fillMaxWidth().padding(horizontal = 22.dp),

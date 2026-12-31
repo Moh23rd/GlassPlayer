@@ -26,6 +26,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -49,6 +50,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
@@ -90,6 +92,20 @@ import app.phonokeep.player.ui.theme.CodaTheme
 import app.phonokeep.player.ui.theme.CodaType
 import app.phonokeep.player.ui.theme.sized
 import kotlinx.coroutines.launch
+
+/** Row tap in a song list: picks or unpicks the song during selection, else runs [play]. */
+private fun songRowClick(controller: CodaController, track: Track, selecting: Boolean, play: () -> Unit): () -> Unit = if (selecting) {
+    { controller.toggleSelection(track.id) }
+} else {
+    play
+}
+
+/** Long-press and ellipsis action of a song row: hidden while songs are picked. */
+private fun songMenu(controller: CodaController, track: Track, selecting: Boolean): (() -> Unit)? = if (selecting) {
+    null
+} else {
+    { controller.sheet = CodaSheetState.TrackMenu(track) }
+}
 
 /** Top row of a detail page: back button, an optional trailing action and an in-page search field. */
 @Composable
@@ -262,11 +278,17 @@ fun AlbumScreen(controller: CodaController, key: String) {
     var query by remember { mutableStateOf("") }
     val visible = remember(album.tracks, query) { if (query.isBlank()) album.tracks else filterTracks(album.tracks, query) }
     val currentId = controller.player.currentTrack?.id
+    val selecting = controller.selecting
+    val selectedIds = controller.selectedIds
 
     Box(Modifier.fillMaxSize()) {
         LightArtBackdrop(backdropArt, palette, Modifier.matchParentSize())
         PageScroll(bottomPad = chromeClearance(hasMini), edgeTint = Color.Transparent) {
-            DetailTopRow(controller, query, { query = it }, "Search in album", circleBack = false)
+            if (selecting) {
+                SelectionTopRow(controller, visible.map { it.id })
+            } else {
+                DetailTopRow(controller, query, { query = it }, "Search in album", circleBack = false, trailing = { SelectButton(controller) })
+            }
             HeroCover(coverArt, album.title, CodaIcons.Album)
             Spacer(Modifier.height(16.dp))
             CodaText(
@@ -337,12 +359,14 @@ fun AlbumScreen(controller: CodaController, key: String) {
             visible.forEach { track ->
                 TrackRow(
                     track = track,
-                    onClick = { controller.play(track, album.tracks) },
+                    onClick = songRowClick(controller, track, selecting) { controller.play(track, album.tracks) },
                     index = album.tracks.indexOf(track),
                     showArtwork = false,
                     subtitle = if (variedArtists) track.artist.trim() else "",
                     isActive = track.id == currentId,
-                    onMore = { controller.sheet = CodaSheetState.TrackMenu(track) },
+                    onMore = songMenu(controller, track, selecting),
+                    selecting = selecting,
+                    selected = selecting && track.id in selectedIds,
                     modifier = Modifier.padding(horizontal = 8.dp),
                 )
             }
@@ -381,11 +405,25 @@ fun ArtistScreen(controller: CodaController, name: String) {
     }
     val albums = remember(artist.tracks, parsing) { groupAlbums(artist.tracks, parsing) }
     val currentId = controller.player.currentTrack?.id
+    val selecting = controller.selecting
+    val selectedIds = controller.selectedIds
 
     Box(Modifier.fillMaxSize()) {
         LightArtBackdrop(portraitArt, palette, Modifier.matchParentSize())
         PageScroll(bottomPad = chromeClearance(hasMini), edgeTint = Color.Transparent) {
-            DetailTopRow(controller, null, {}, "", circleBack = false, trailing = { ArtistPhotoButton(name) })
+            if (selecting) {
+                SelectionTopRow(controller, ranked.map { it.id })
+            } else {
+                DetailTopRow(
+                    controller, null, {}, "", circleBack = false,
+                    trailing = {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            SelectButton(controller, show = ranked.isNotEmpty())
+                            ArtistPhotoButton(name)
+                        }
+                    },
+                )
+            }
             Box(Modifier.fillMaxWidth().padding(top = 6.dp), contentAlignment = Alignment.Center) {
                 Box(
                     Modifier
@@ -433,9 +471,11 @@ fun ArtistScreen(controller: CodaController, name: String) {
             ranked.forEach { track ->
                 TrackRow(
                     track = track,
-                    onClick = { controller.play(track, artist.tracks) },
+                    onClick = songRowClick(controller, track, selecting) { controller.play(track, artist.tracks) },
                     isActive = track.id == currentId,
-                    onMore = { controller.sheet = CodaSheetState.TrackMenu(track) },
+                    onMore = songMenu(controller, track, selecting),
+                    selecting = selecting,
+                    selected = selecting && track.id in selectedIds,
                     modifier = Modifier.padding(horizontal = 8.dp),
                 )
             }
@@ -534,8 +574,10 @@ fun PlaylistScreen(controller: CodaController, id: String) {
     val visible = remember(tracks, query) { if (query.isBlank()) tracks else filterTracks(tracks, query) }
     // The songs can be dragged into a new order while the whole list shows; a search
     // narrows the list, so the rows have no handles then.
-    val canReorder = query.isBlank() && tracks.size > 1
+    val selecting = controller.selecting
+    val canReorder = query.isBlank() && tracks.size > 1 && !selecting
     val currentId = controller.player.currentTrack?.id
+    val selectedIds = controller.selectedIds
     val state = rememberLazyListState()
     val view = LocalView.current
     val density = LocalDensity.current
@@ -583,7 +625,14 @@ fun PlaylistScreen(controller: CodaController, id: String) {
                         contentPadding = PaddingValues(top = top, bottom = bottomPad),
                     ) {
                         item(key = "top") {
-                            DetailTopRow(controller, query, { query = it }, "Search in playlist", circleBack = true)
+                            if (selecting) {
+                                SelectionTopRow(controller, visible.map { it.id })
+                            } else {
+                                DetailTopRow(
+                                    controller, query, { query = it }, "Search in playlist", circleBack = true,
+                                    trailing = { SelectButton(controller, show = tracks.isNotEmpty()) },
+                                )
+                            }
                         }
                         item(key = "cover") {
                             Column {
@@ -650,11 +699,19 @@ fun PlaylistScreen(controller: CodaController, id: String) {
                                 // A filtered row keeps the number of its place in the whole playlist.
                                 index = if (query.isBlank()) index else tracks.indexOf(entry.track),
                                 active = entry.active,
-                                onClick = { if (reorder.draggingKey == null) controller.play(entry.track, tracks) },
+                                onClick = {
+                                    if (selecting) {
+                                        controller.toggleSelection(entry.track.id)
+                                    } else if (reorder.draggingKey == null) {
+                                        controller.play(entry.track, tracks)
+                                    }
+                                },
                                 onMore = { controller.sheet = CodaSheetState.TrackMenu(entry.track) },
                                 modifier = rowModifier,
                                 reorderable = canReorder,
                                 dragHandle = handleDrag,
+                                selecting = selecting,
+                                selected = selecting && entry.track.id in selectedIds,
                                 onMoveUp = if (canReorder && index > 0) ({ CodaHaptics.tick(view); reorder.move(entry.key, -1) }) else null,
                                 onMoveDown = if (canReorder && index < entries.lastIndex) ({ CodaHaptics.tick(view); reorder.move(entry.key, 1) }) else null,
                             )
@@ -696,6 +753,8 @@ private fun PlaylistRow(
     modifier: Modifier = Modifier,
     reorderable: Boolean = false,
     dragHandle: Modifier = Modifier,
+    selecting: Boolean = false,
+    selected: Boolean = false,
     onMoveUp: (() -> Unit)? = null,
     onMoveDown: (() -> Unit)? = null,
 ) {
@@ -713,31 +772,43 @@ private fun PlaylistRow(
             .background(fill),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        val rowInput = if (selecting) {
+            Modifier.toggleable(value = selected, role = Role.Checkbox, onValueChange = { onClick() })
+        } else {
+            Modifier.tap(onClick, onLongClick = onMore)
+        }
         Row(
             modifier = Modifier
                 .weight(1f)
                 .fillMaxHeight()
-                .tap(onClick, onLongClick = onMore)
+                .then(rowInput)
                 .padding(start = 8.dp, end = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            CodaText(
-                text = "${index + 1}",
-                modifier = Modifier.width(24.dp),
-                style = CodaType.Body,
-                color = if (active) colors.accent else colors.textSecondary,
-                textAlign = TextAlign.Center,
-                maxLines = 1,
-            )
+            if (selecting) {
+                SelectionCheck(selected)
+            } else {
+                CodaText(
+                    text = "${index + 1}",
+                    modifier = Modifier.width(24.dp),
+                    style = CodaType.Body,
+                    color = if (active) colors.accent else colors.textSecondary,
+                    textAlign = TextAlign.Center,
+                    maxLines = 1,
+                )
+            }
             Column(Modifier.weight(1f)) {
-                CodaText(track.title, style = CodaType.TrackTitle, color = if (active) colors.accent else colors.text, maxLines = 1)
+                val titleColor = if (active || (selecting && selected)) colors.accent else colors.text
+                CodaText(track.title, style = CodaType.TrackTitle, color = titleColor, maxLines = 1)
                 val sub = trackSubtitle(track)
                 if (sub.isNotEmpty()) CodaText(sub, style = CodaType.Secondary, color = colors.textSecondary, maxLines = 1)
             }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                Box(Modifier.size(30.dp).clip(CircleShape).tap(onMore), contentAlignment = Alignment.Center) {
-                    CodaIcon(CodaIcons.More, colors.textSecondary, size = 18.dp, contentDescription = "More options")
+                if (!selecting) {
+                    Box(Modifier.size(30.dp).clip(CircleShape).tap(onMore), contentAlignment = Alignment.Center) {
+                        CodaIcon(CodaIcons.More, colors.textSecondary, size = 18.dp, contentDescription = "More options")
+                    }
                 }
                 CodaText(formatTime(track.durationMs), style = CodaType.Secondary, color = colors.textSecondary, maxLines = 1)
             }
@@ -772,10 +843,16 @@ fun SmartPlaylistScreen(controller: CodaController, id: String) {
         smartPlaylistTracks(controller.tracks, smart.rules, likedIds, System.currentTimeMillis() / 1000L)
     }
     val currentId = controller.player.currentTrack?.id
+    val selecting = controller.selecting
+    val selectedIds = controller.selectedIds
     Box(Modifier.fillMaxSize()) {
         Box(Modifier.matchParentSize().background(colors.background))
         PageScroll(bottomPad = chromeClearance(hasMini)) {
-            DetailTopRow(controller, null, {}, "", circleBack = true)
+            if (selecting) {
+                SelectionTopRow(controller, tracks.map { it.id })
+            } else {
+                DetailTopRow(controller, null, {}, "", circleBack = true, trailing = { SelectButton(controller, show = tracks.isNotEmpty()) })
+            }
             HeroCover(rememberTrackArt(tracks.firstOrNull(), 600), smart.name, CodaIcons.Shuffle)
             Spacer(Modifier.height(14.dp))
             CodaText(smart.name, style = CodaType.DetailTitle, textAlign = TextAlign.Center, maxLines = 2, modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp))
@@ -802,10 +879,12 @@ fun SmartPlaylistScreen(controller: CodaController, id: String) {
             tracks.forEach { track ->
                 TrackRow(
                     track = track,
-                    onClick = { controller.play(track, tracks) },
+                    onClick = songRowClick(controller, track, selecting) { controller.play(track, tracks) },
                     showArtwork = true,
                     isActive = track.id == currentId,
-                    onMore = { controller.sheet = CodaSheetState.TrackMenu(track) },
+                    onMore = songMenu(controller, track, selecting),
+                    selecting = selecting,
+                    selected = selecting && track.id in selectedIds,
                     modifier = Modifier.padding(horizontal = 8.dp),
                 )
             }
@@ -823,10 +902,16 @@ fun GenreScreen(controller: CodaController, name: String) {
     val backdrop = rememberTrackArt(tracks.firstOrNull(), 256)
     val palette = rememberPalette(tracks.firstOrNull())
     val currentId = controller.player.currentTrack?.id
+    val selecting = controller.selecting
+    val selectedIds = controller.selectedIds
     Box(Modifier.fillMaxSize()) {
         LightArtBackdrop(backdrop, palette, Modifier.matchParentSize())
         PageScroll(bottomPad = chromeClearance(hasMini), edgeTint = Color.Transparent) {
-            DetailTopRow(controller, null, {}, "", circleBack = false)
+            if (selecting) {
+                SelectionTopRow(controller, tracks.map { it.id })
+            } else {
+                DetailTopRow(controller, null, {}, "", circleBack = false, trailing = { SelectButton(controller, show = tracks.isNotEmpty()) })
+            }
             HeroCover(art, name, CodaIcons.Waveform)
             Spacer(Modifier.height(14.dp))
             CodaText(name, style = CodaType.DetailTitle, textAlign = TextAlign.Center, maxLines = 2, modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp))
@@ -845,10 +930,12 @@ fun GenreScreen(controller: CodaController, name: String) {
             tracks.forEach { track ->
                 TrackRow(
                     track = track,
-                    onClick = { controller.play(track, tracks) },
+                    onClick = songRowClick(controller, track, selecting) { controller.play(track, tracks) },
                     showArtwork = true,
                     isActive = track.id == currentId,
-                    onMore = { controller.sheet = CodaSheetState.TrackMenu(track) },
+                    onMore = songMenu(controller, track, selecting),
+                    selecting = selecting,
+                    selected = selecting && track.id in selectedIds,
                     modifier = Modifier.padding(horizontal = 8.dp),
                 )
             }
@@ -876,11 +963,17 @@ fun FolderScreen(controller: CodaController, path: String) {
     val backdrop = rememberTrackArt(node.cover, 256)
     val palette = rememberPalette(node.cover)
     val currentId = controller.player.currentTrack?.id
+    val selecting = controller.selecting
+    val selectedIds = controller.selectedIds
     val title = folderPageTitle(path)
     Box(Modifier.fillMaxSize()) {
         LightArtBackdrop(backdrop, palette, Modifier.matchParentSize())
         PageScroll(bottomPad = chromeClearance(hasMini), edgeTint = Color.Transparent) {
-            DetailTopRow(controller, null, {}, "", circleBack = true)
+            if (selecting) {
+                SelectionTopRow(controller, node.tracks.map { it.id })
+            } else {
+                DetailTopRow(controller, null, {}, "", circleBack = true, trailing = { SelectButton(controller, show = node.tracks.isNotEmpty()) })
+            }
             HeroCover(art, title, CodaIcons.Folder)
             Spacer(Modifier.height(14.dp))
             CodaText(title, style = CodaType.DetailTitle, textAlign = TextAlign.Center, maxLines = 2, modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp))
@@ -914,10 +1007,12 @@ fun FolderScreen(controller: CodaController, path: String) {
                 node.tracks.forEach { track ->
                     TrackRow(
                         track = track,
-                        onClick = { controller.play(track, all) },
+                        onClick = songRowClick(controller, track, selecting) { controller.play(track, all) },
                         showArtwork = true,
                         isActive = track.id == currentId,
-                        onMore = { controller.sheet = CodaSheetState.TrackMenu(track) },
+                        onMore = songMenu(controller, track, selecting),
+                        selecting = selecting,
+                        selected = selecting && track.id in selectedIds,
                         modifier = Modifier.padding(horizontal = 8.dp),
                     )
                 }
@@ -974,10 +1069,16 @@ fun MixScreen(controller: CodaController, kind: MixKind) {
     val backdrop = rememberTrackArt(lead, 256)
     val palette = rememberPalette(lead)
     val currentId = controller.player.currentTrack?.id
+    val selecting = controller.selecting
+    val selectedIds = controller.selectedIds
     Box(Modifier.fillMaxSize()) {
         LightArtBackdrop(backdrop, palette, Modifier.matchParentSize())
         PageScroll(bottomPad = chromeClearance(hasMini), edgeTint = Color.Transparent) {
-            DetailTopRow(controller, null, {}, "", circleBack = true)
+            if (selecting) {
+                SelectionTopRow(controller, tracks.map { it.id })
+            } else {
+                DetailTopRow(controller, null, {}, "", circleBack = true, trailing = { SelectButton(controller, show = tracks.isNotEmpty()) })
+            }
             HeroCover(art, kind.title, glyph)
             Spacer(Modifier.height(14.dp))
             CodaText(kind.title, style = CodaType.DetailTitle, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp))
@@ -1011,11 +1112,13 @@ fun MixScreen(controller: CodaController, kind: MixKind) {
             tracks.forEachIndexed { index, track ->
                 TrackRow(
                     track = track,
-                    onClick = { controller.play(track, tracks) },
+                    onClick = songRowClick(controller, track, selecting) { controller.play(track, tracks) },
                     index = index,
                     showArtwork = false,
                     isActive = track.id == currentId,
-                    onMore = { controller.sheet = CodaSheetState.TrackMenu(track) },
+                    onMore = songMenu(controller, track, selecting),
+                    selecting = selecting,
+                    selected = selecting && track.id in selectedIds,
                     modifier = Modifier.padding(horizontal = 8.dp),
                 )
             }
@@ -1142,7 +1245,7 @@ fun CollectionScreen(controller: CodaController, kind: CollectionKind) {
                             modifier = Modifier
                                 .weight(1f)
                                 .clip(RoundedCornerShape(50))
-                                .tap({ controller.sheet = CodaSheetState.NewPlaylist(null) })
+                                .tap({ controller.sheet = CodaSheetState.NewPlaylist(emptyList()) })
                                 .padding(vertical = 5.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -1198,6 +1301,8 @@ fun CollectionScreen(controller: CodaController, kind: CollectionKind) {
     val backdrop = rememberTrackArt(lead, 256)
     val palette = rememberPalette(lead)
     val currentId = controller.player.currentTrack?.id
+    val selecting = controller.selecting
+    val selectedIds = controller.selectedIds
     val accent = kind == CollectionKind.Liked
     val glyph = when (kind) {
         CollectionKind.Liked -> CodaIcons.Heart
@@ -1214,7 +1319,11 @@ fun CollectionScreen(controller: CodaController, kind: CollectionKind) {
     Box(Modifier.fillMaxSize()) {
         LightArtBackdrop(if (accent) null else backdrop, if (accent) null else palette, Modifier.matchParentSize())
         PageScroll(bottomPad = chromeClearance(hasMini), edgeTint = Color.Transparent) {
-            DetailTopRow(controller, null, {}, "", circleBack = true)
+            if (selecting) {
+                SelectionTopRow(controller, list.map { it.id })
+            } else {
+                DetailTopRow(controller, null, {}, "", circleBack = true, trailing = { SelectButton(controller, show = list.isNotEmpty()) })
+            }
             if (accent) {
                 // The Liked cover uses the accent gradient tile.
                 val maxSide = heroCoverMaxSide()
@@ -1265,11 +1374,13 @@ fun CollectionScreen(controller: CodaController, kind: CollectionKind) {
             list.forEachIndexed { index, track ->
                 TrackRow(
                     track = track,
-                    onClick = { controller.play(track, list) },
+                    onClick = songRowClick(controller, track, selecting) { controller.play(track, list) },
                     index = if (kind == CollectionKind.TopSongs) index else null,
                     showArtwork = kind != CollectionKind.TopSongs,
                     isActive = track.id == currentId,
-                    onMore = { controller.sheet = CodaSheetState.TrackMenu(track) },
+                    onMore = songMenu(controller, track, selecting),
+                    selecting = selecting,
+                    selected = selecting && track.id in selectedIds,
                     modifier = Modifier.padding(horizontal = 8.dp),
                 )
             }

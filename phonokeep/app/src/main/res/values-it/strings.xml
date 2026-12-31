@@ -507,4 +507,10 @@
     <string name="ui_0470">Aggiornamenti installati</string>
     <string name="ui_0471">Cartelle</string>
     <string name="ui_0472">Cartella non trovata</string>
+    <string name="ui_0473">Seleziona</string>
+    <string name="ui_0474">Seleziona tutto</string>
+    <string name="ui_0475">Deseleziona tutto</string>
+    <string name="ui_0476">Nascondi cartella</string>
+    <string name="ui_0477">Non mi piace più</string>
+    <string name="ui_t_selected">Selezionati: %1$s</string>
 </resources>

@@ -532,4 +532,10 @@
     <string name="ui_0470">Установленные обновления</string>
     <string name="ui_0471">Папки</string>
     <string name="ui_0472">Папка не найдена</string>
+    <string name="ui_0473">Выбрать</string>
+    <string name="ui_0474">Выбрать все</string>
+    <string name="ui_0475">Снять выбор</string>
+    <string name="ui_0476">Скрыть папку</string>
+    <string name="ui_0477">Не нравится</string>
+    <string name="ui_t_selected">Выбрано: %1$s</string>
 </resources>

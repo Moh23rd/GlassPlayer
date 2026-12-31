@@ -42,6 +42,7 @@ Phonokeep is published on GitHub Releases only.
 ### Your library
 
 - Songs, albums, artists, genres, folders, playlists and smart playlists, built from the audio files on the phone. The library refreshes itself when songs are added or removed.
+- Select many songs at once to add them to a playlist or the queue, like them or hide their folders.
 - Cover art and lyrics from the files, with plain and synced lyrics.
 - M3U playlist import and export.
 

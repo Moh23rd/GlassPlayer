@@ -130,6 +130,23 @@ class QueueLogicTest {
         assertEquals(0, updated.currentIndex)
     }
 
+    @Test
+    fun addToQueue_listAppendsAllInOrderAndKeepsCurrent() {
+        val state = startQueue(tracks, 1)
+        val updated = addToQueue(state, listOf(d, a))
+        assertEquals(listOf(a, b, c, d, a), updated.items)
+        assertEquals(1, updated.currentIndex)
+
+        // A shuffled queue also takes every track into its saved original order.
+        val shuffled = state.copy(shuffled = true, originalOrder = tracks, items = listOf(b, a, c))
+        assertEquals(listOf(a, b, c, d), addToQueue(shuffled, listOf(d)).originalOrder)
+
+        val fromEmpty = addToQueue(QueueState(), listOf(d, a))
+        assertEquals(listOf(d, a), fromEmpty.items)
+        assertEquals(0, fromEmpty.currentIndex)
+        assertEquals(state, addToQueue(state, emptyList()))
+    }
+
     // --- removeFromQueue / moveTo ------------------------------------------
 
     @Test

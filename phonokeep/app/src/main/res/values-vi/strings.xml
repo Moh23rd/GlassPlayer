@@ -507,4 +507,10 @@
     <string name="ui_0470">Bản cập nhật đã cài đặt</string>
     <string name="ui_0471">Thư mục</string>
     <string name="ui_0472">Không tìm thấy thư mục</string>
+    <string name="ui_0473">Chọn</string>
+    <string name="ui_0474">Chọn tất cả</string>
+    <string name="ui_0475">Bỏ chọn tất cả</string>
+    <string name="ui_0476">Ẩn thư mục</string>
+    <string name="ui_0477">Bỏ thích</string>
+    <string name="ui_t_selected">Đã chọn: %1$s</string>
 </resources>

@@ -94,9 +94,13 @@ fun playNext(state: QueueState, track: Track): QueueState {
 }
 
 /** Appends [track] to the end of the queue. An empty queue starts playing [track]. */
-fun addToQueue(state: QueueState, track: Track): QueueState {
-    if (state.items.isEmpty()) return QueueState(items = listOf(track), currentIndex = 0)
-    return state.copy(items = state.items + track, originalOrder = state.originalOrder?.plus(track))
+fun addToQueue(state: QueueState, track: Track): QueueState = addToQueue(state, listOf(track))
+
+/** Appends [tracks] to the end of the queue in order. An empty queue starts playing the first track. */
+fun addToQueue(state: QueueState, tracks: List<Track>): QueueState {
+    if (tracks.isEmpty()) return state
+    if (state.items.isEmpty()) return QueueState(items = tracks, currentIndex = 0)
+    return state.copy(items = state.items + tracks, originalOrder = state.originalOrder?.plus(tracks))
 }
 
 /** Removes the track at [index]. Removing the current track moves on to the next one. */

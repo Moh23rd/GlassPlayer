@@ -48,7 +48,8 @@ import app.phonokeep.player.backup.backupParts
 import app.phonokeep.player.backup.backupWarningText
 import app.phonokeep.player.i18n.AppLanguage
 import app.phonokeep.player.i18n.AppLocaleStore
-import app.phonokeep.player.library.folderPathOf
+import app.phonokeep.player.library.folderName
+import app.phonokeep.player.library.hiddenFolderRows
 import app.phonokeep.player.library.isFolderExcluded
 import app.phonokeep.player.library.songCountLabel
 import app.phonokeep.player.playback.PLAY_PAUSE_FADE_OPTIONS_MS
@@ -332,19 +333,18 @@ fun PlaybackToolsSheet(controller: CodaController) {
     }
 }
 
-/** Top-level library folders; switch a folder on to hide its songs (and its subfolders) from the library. */
+/**
+ * Folders that hold songs; switch a folder on to hide its songs (and its subfolders)
+ * from the library. The list holds every song folder, so a folder hidden by the batch
+ * "Hide folder" action shows here too and can be switched back on.
+ */
 @Composable
 fun HiddenFoldersSheet(controller: CodaController) {
     val context = controller.context
     val colors = CodaTheme.colors
     val excluded = AppSettings.excludedFoldersState
-    val folders = remember(controller.allTracks) {
-        controller.allTracks
-            .groupBy { folderPathOf(it.folder).substringBefore('/') }
-            .filterKeys { it.isNotEmpty() }
-            .map { (name, list) -> name to list.size }
-            .sortedBy { it.first.lowercase() }
-    }
+    // One row per folder that holds songs, plus any saved hidden folder that holds none now.
+    val folders = remember(controller.allTracks, excluded) { hiddenFolderRows(controller.allTracks, excluded) }
     SheetTitle("Hidden folders")
     SheetNote("Songs in a hidden folder do not show in your library.")
     if (folders.isEmpty()) {
@@ -363,19 +363,25 @@ fun HiddenFoldersSheet(controller: CodaController) {
             .verticalScroll(rememberScrollState())
             .padding(top = 6.dp, bottom = 8.dp),
     ) {
-        folders.forEach { (name, count) ->
-            val hidden = isFolderExcluded(name, excluded)
+        folders.forEach { (path, count) ->
+            val hidden = isFolderExcluded(path, excluded)
             Row(
                 modifier = Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}.padding(horizontal = 22.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Column(Modifier.weight(1f)) {
-                    CodaText(name, style = CodaType.Body, maxLines = 1)
-                    CodaText(songCountLabel(count), style = CodaType.Caption, color = colors.textSecondary, maxLines = 1)
+                    CodaText(folderName(path), style = CodaType.Body, maxLines = 1)
+                    val detail = if (count > 0) "$path · ${songCountLabel(count)}" else path
+                    CodaText(detail, style = CodaType.Caption, color = colors.textSecondary, maxLines = 1)
                 }
                 CodaSwitch(checked = hidden, onCheckedChange = { value ->
-                    if (value) AppSettings.excludeFolder(context, name) else AppSettings.includeFolder(context, name)
+                    if (value) {
+                        AppSettings.excludeFolder(context, path)
+                    } else {
+                        // A hidden parent hides this folder too: clear every hidden folder that covers it.
+                        excluded.filter { isFolderExcluded(path, setOf(it)) }.forEach { AppSettings.includeFolder(context, it) }
+                    }
                     controller.applyHiddenFolders()
                 })
             }

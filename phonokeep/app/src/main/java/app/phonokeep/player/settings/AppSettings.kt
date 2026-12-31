@@ -626,9 +626,14 @@ object AppSettings {
     }
     /** Hides a folder (and its subfolders) from folder browsing and saves the choice. */
     fun excludeFolder(context: Context, path: String) {
-        val folder = folderPathOf(path)
-        if (folder.isEmpty() || folder in excludedFoldersState) return
-        excludedFoldersState = excludedFoldersState + folder
+        excludeFolders(context, listOf(path))
+    }
+
+    /** Hides every folder in [paths] (and their subfolders) from folder browsing and saves the choice once. */
+    fun excludeFolders(context: Context, paths: Collection<String>) {
+        val added = paths.map { folderPathOf(it) }.filter { it.isNotEmpty() && it !in excludedFoldersState }
+        if (added.isEmpty()) return
+        excludedFoldersState = excludedFoldersState + added
         prefs(context).edit().putString(KEY_EXCLUDED_FOLDERS, encodeFolderList(excludedFoldersState)).apply()
     }
 

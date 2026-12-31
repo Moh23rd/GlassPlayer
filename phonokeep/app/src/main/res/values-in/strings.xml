@@ -507,4 +507,10 @@
     <string name="ui_0470">Pembaruan terpasang</string>
     <string name="ui_0471">Folder</string>
     <string name="ui_0472">Folder tidak ditemukan</string>
+    <string name="ui_0473">Pilih</string>
+    <string name="ui_0474">Pilih semua</string>
+    <string name="ui_0475">Hapus pilihan</string>
+    <string name="ui_0476">Sembunyikan folder</string>
+    <string name="ui_0477">Batal disukai</string>
+    <string name="ui_t_selected">%1$s dipilih</string>
 </resources>

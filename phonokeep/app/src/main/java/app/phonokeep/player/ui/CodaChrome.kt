@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -35,6 +36,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -86,6 +88,11 @@ fun chromeClearance(hasMiniPlayer: Boolean): Dp = (if (hasMiniPlayer) 160.dp els
  * the ellipsis button and the duration. The ellipsis and a press and hold on the
  * row both open the song's options menu. Used by the home lists, collection
  * pages and search results.
+ *
+ * In selection mode ([selecting]) the row becomes a checkbox: a round check takes
+ * the place of the rank number, a tap calls [onClick] to pick or unpick the song,
+ * and the ellipsis is hidden. Screen readers hear "checked" or "not checked" from
+ * the checkbox role, so no extra label is needed.
  */
 @Composable
 fun TrackRow(
@@ -98,17 +105,26 @@ fun TrackRow(
     subtitle: String? = null,
     isActive: Boolean = false,
     onMore: (() -> Unit)? = null,
+    selecting: Boolean = false,
+    selected: Boolean = false,
 ) {
     val colors = CodaTheme.colors
     val rowHeight = if (dense) 56.dp else 64.dp
     val artSize = if (dense) 44.dp else 48.dp
     val art = if (showArtwork) rememberTrackArt(track, 160) else null
+    val rowInput = if (selecting) {
+        Modifier.toggleable(value = selected, role = Role.Checkbox, onValueChange = { onClick() })
+    } else {
+        Modifier.tap(onClick, onLongClick = onMore)
+    }
     Row(
-        modifier = modifier.fillMaxWidth().height(rowHeight).tap(onClick, onLongClick = onMore).padding(horizontal = 12.dp),
+        modifier = modifier.fillMaxWidth().height(rowHeight).then(rowInput).padding(horizontal = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        if (index != null) {
+        if (selecting) {
+            SelectionCheck(selected)
+        } else if (index != null) {
             CodaText(
                 text = "${index + 1}",
                 modifier = Modifier.width(24.dp),
@@ -129,12 +145,13 @@ fun TrackRow(
             )
         }
         Column(Modifier.weight(1f)) {
-            CodaText(track.title, style = CodaType.TrackTitle, color = if (isActive) colors.accent else colors.text, maxLines = 1)
+            val titleColor = if (isActive || (selecting && selected)) colors.accent else colors.text
+            CodaText(track.title, style = CodaType.TrackTitle, color = titleColor, maxLines = 1)
             val sub = subtitle ?: trackSubtitle(track)
             if (sub.isNotEmpty()) CodaText(sub, style = CodaType.Secondary, color = colors.textSecondary, maxLines = 1)
         }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-            if (onMore != null) {
+            if (onMore != null && !selecting) {
                 Box(Modifier.size(30.dp).clip(CircleShape).tap(onMore), contentAlignment = Alignment.Center) {
                     CodaIcon(CodaIcons.More, colors.textSecondary, size = 18.dp, contentDescription = "More options")
                 }

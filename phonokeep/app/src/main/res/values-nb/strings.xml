@@ -507,4 +507,10 @@
     <string name="ui_0470">Installerte oppdateringer</string>
     <string name="ui_0471">Mapper</string>
     <string name="ui_0472">Fant ikke mappen</string>
+    <string name="ui_0473">Velg</string>
+    <string name="ui_0474">Velg alle</string>
+    <string name="ui_0475">Fjern alle valg</string>
+    <string name="ui_0476">Skjul mappe</string>
+    <string name="ui_0477">Liker ikke lenger</string>
+    <string name="ui_t_selected">%1$s valgt</string>
 </resources>

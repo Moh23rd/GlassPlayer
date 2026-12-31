@@ -507,4 +507,10 @@
     <string name="ui_0470">التحديثات المثبَّتة</string>
     <string name="ui_0471">المجلدات</string>
     <string name="ui_0472">المجلد غير موجود</string>
+    <string name="ui_0473">تحديد</string>
+    <string name="ui_0474">تحديد الكل</string>
+    <string name="ui_0475">إلغاء تحديد الكل</string>
+    <string name="ui_0476">إخفاء المجلد</string>
+    <string name="ui_0477">إلغاء الإعجاب</string>
+    <string name="ui_t_selected">تم تحديد %1$s</string>
 </resources>

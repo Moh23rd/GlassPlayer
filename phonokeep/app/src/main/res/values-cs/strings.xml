@@ -532,4 +532,10 @@
     <string name="ui_0470">Nainstalované aktualizace</string>
     <string name="ui_0471">Složky</string>
     <string name="ui_0472">Složka nenalezena</string>
+    <string name="ui_0473">Vybrat</string>
+    <string name="ui_0474">Vybrat vše</string>
+    <string name="ui_0475">Zrušit výběr</string>
+    <string name="ui_0476">Skrýt složku</string>
+    <string name="ui_0477">Odebrat z oblíbených</string>
+    <string name="ui_t_selected">Vybráno: %1$s</string>
 </resources>

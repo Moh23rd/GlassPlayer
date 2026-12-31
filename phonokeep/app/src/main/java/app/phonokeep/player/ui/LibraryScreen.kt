@@ -180,7 +180,7 @@ fun LibraryScreen(controller: CodaController) {
             trailing = {
                 CircleButton(
                     CodaIcons.Plus,
-                    onClick = { controller.sheet = CodaSheetState.NewPlaylist(null) },
+                    onClick = { controller.sheet = CodaSheetState.NewPlaylist(emptyList()) },
                     contentDescription = "New playlist",
                     background = colors.surface,
                     size = 32.dp,
