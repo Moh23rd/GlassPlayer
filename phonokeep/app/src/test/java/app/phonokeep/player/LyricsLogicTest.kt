@@ -2,6 +2,18 @@ package app.phonokeep.player
 
 import app.phonokeep.player.lyrics.LyricsParser
 import app.phonokeep.player.lyrics.TagLyrics
+import app.phonokeep.player.lyrics.decodeLyricsSongDelays
+import app.phonokeep.player.lyrics.encodeLyricsSongDelays
+import app.phonokeep.player.lyrics.lyricsDelayLabel
+import app.phonokeep.player.lyrics.lyricsSeekMs
+import app.phonokeep.player.lyrics.lyricsTextFraction
+import app.phonokeep.player.lyrics.lyricsTextPercent
+import app.phonokeep.player.lyrics.lyricsTextScaleAt
+import app.phonokeep.player.lyrics.lyricsTimeMs
+import app.phonokeep.player.lyrics.sanitizeLyricsDelayMs
+import app.phonokeep.player.lyrics.sanitizeLyricsTextScale
+import app.phonokeep.player.lyrics.stepLyricsDelayMs
+import app.phonokeep.player.lyrics.totalLyricsDelayMs
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -116,6 +128,95 @@ class LyricsLogicTest {
         assertNull(TagLyrics.extract(ByteArray(0)))
         assertNull(TagLyrics.extract("not audio at all".toByteArray()))
         assertNull(TagLyrics.extractMp4(ByteArray(64)))
+    }
+
+    // --- Lyrics display settings ------------------------------------------------
+
+    @Test
+    fun textScaleIsClampedAndSnappedToFivePercentSteps() {
+        assertEquals(1.0f, sanitizeLyricsTextScale(1.0f), 0.001f)
+        assertEquals(0.80f, sanitizeLyricsTextScale(0.3f), 0.001f)
+        assertEquals(1.50f, sanitizeLyricsTextScale(4f), 0.001f)
+        assertEquals(1.10f, sanitizeLyricsTextScale(1.12f), 0.001f)
+        assertEquals(1.15f, sanitizeLyricsTextScale(1.13f), 0.001f)
+        assertEquals(1.0f, sanitizeLyricsTextScale(Float.NaN), 0.001f)
+    }
+
+    @Test
+    fun textScaleReadsAsAPercentAndMapsToTheSlider() {
+        assertEquals(100, lyricsTextPercent(1.0f))
+        assertEquals(80, lyricsTextPercent(0.80f))
+        assertEquals(150, lyricsTextPercent(1.5f))
+        assertEquals(105, lyricsTextPercent(1.04f))
+        // The slider ends are the smallest and largest sizes; the normal size sits near a third.
+        assertEquals(0f, lyricsTextFraction(0.80f), 0.001f)
+        assertEquals(1f, lyricsTextFraction(1.50f), 0.001f)
+        assertEquals(2f / 7f, lyricsTextFraction(1.0f), 0.001f)
+        // Moving the slider snaps the size to a 5% step.
+        assertEquals(0.80f, lyricsTextScaleAt(0f), 0.001f)
+        assertEquals(1.50f, lyricsTextScaleAt(1f), 0.001f)
+        assertEquals(1.15f, lyricsTextScaleAt(0.5f), 0.001f)
+        assertEquals(1.0f, lyricsTextScaleAt(Float.NaN), 0.001f)
+    }
+
+    @Test
+    fun delayStepsByTenthsOfASecondAndStopsAtTheLimit() {
+        assertEquals(100, stepLyricsDelayMs(0, 1))
+        assertEquals(-100, stepLyricsDelayMs(0, -1))
+        assertEquals(5000, stepLyricsDelayMs(5000, 1))
+        assertEquals(-5000, stepLyricsDelayMs(-5000, -1))
+        assertEquals(300, stepLyricsDelayMs(240, 1))
+        assertEquals(-5000, stepLyricsDelayMs(-5000, 0))
+        assertEquals(5000, sanitizeLyricsDelayMs(9000))
+        assertEquals(0, sanitizeLyricsDelayMs(0))
+    }
+
+    @Test
+    fun delayLabelShowsSignAndSeconds() {
+        assertEquals("0.0 s", lyricsDelayLabel(0))
+        assertEquals("+0.3 s", lyricsDelayLabel(300))
+        assertEquals("-0.2 s", lyricsDelayLabel(-200))
+        assertEquals("+5.0 s", lyricsDelayLabel(5000))
+        assertEquals("-5.0 s", lyricsDelayLabel(-5000))
+        assertEquals("+0.1 s", lyricsDelayLabel(120))
+    }
+
+    @Test
+    fun laterDelayShowsLinesLaterAndSeeksLater() {
+        // A line timed at 10 s is read at 10 s with no delay, at 10.5 s with a 0.5 s later delay.
+        assertEquals(10_000L, lyricsTimeMs(10_000L, 0))
+        assertEquals(10_000L, lyricsTimeMs(10_500L, 500))
+        assertEquals(10_000L, lyricsTimeMs(9_500L, -500))
+        // Tapping the line seeks to the moment the delay makes that line active.
+        assertEquals(10_500L, lyricsSeekMs(10_000L, 500))
+        assertEquals(9_500L, lyricsSeekMs(10_000L, -500))
+        // An early line with an earlier delay never seeks before the start.
+        assertEquals(0L, lyricsSeekMs(200L, -500))
+    }
+
+    @Test
+    fun songDelayAddsToTheGlobalDelay() {
+        assertEquals(0, totalLyricsDelayMs(0, 0))
+        assertEquals(800, totalLyricsDelayMs(500, 300))
+        assertEquals(200, totalLyricsDelayMs(500, -300))
+        assertEquals(-800, totalLyricsDelayMs(-500, -300))
+        // Out-of-range values are clamped before they are added.
+        assertEquals(10_000, totalLyricsDelayMs(5000, 9000))
+    }
+
+    @Test
+    fun songDelaysSaveAndLoadAsPairs() {
+        assertEquals("", encodeLyricsSongDelays(emptyMap()))
+        assertEquals("", encodeLyricsSongDelays(mapOf(1L to 0)))
+        val saved = encodeLyricsSongDelays(mapOf(9L to -200, 3L to 500, 5L to 0))
+        assertEquals("3:500,9:-200", saved)
+        assertEquals(mapOf(3L to 500, 9L to -200), decodeLyricsSongDelays(saved))
+        // Broken pairs and zero delays are dropped.
+        assertEquals(mapOf(2L to 300), decodeLyricsSongDelays("x:100,2:300,3:,4:abc,5:0,7"))
+        assertEquals(emptyMap<Long, Int>(), decodeLyricsSongDelays(null))
+        assertEquals(emptyMap<Long, Int>(), decodeLyricsSongDelays("  "))
+        // Out-of-range values are clamped on the way in.
+        assertEquals(mapOf(1L to 5000), decodeLyricsSongDelays("1:9000"))
     }
 
     // --- Helpers ----------------------------------------------------------------

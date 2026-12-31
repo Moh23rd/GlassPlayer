@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
@@ -34,14 +35,17 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.phonokeep.player.backup.BackupCategory
@@ -53,12 +57,20 @@ import app.phonokeep.player.backup.RestoreCounts
 import app.phonokeep.player.backup.RestoreHistoryEntry
 import app.phonokeep.player.backup.backupParts
 import app.phonokeep.player.backup.backupWarningText
+import app.phonokeep.player.data.Track
 import app.phonokeep.player.i18n.AppLanguage
 import app.phonokeep.player.i18n.AppLocaleStore
 import app.phonokeep.player.library.folderName
 import app.phonokeep.player.library.hiddenFolderRows
 import app.phonokeep.player.library.isFolderExcluded
 import app.phonokeep.player.library.songCountLabel
+import app.phonokeep.player.lyrics.LYRICS_DELAY_MAX_MS
+import app.phonokeep.player.lyrics.LyricsDisplaySettings
+import app.phonokeep.player.lyrics.lyricsDelayLabel
+import app.phonokeep.player.lyrics.lyricsTextFraction
+import app.phonokeep.player.lyrics.lyricsTextPercent
+import app.phonokeep.player.lyrics.lyricsTextScaleAt
+import app.phonokeep.player.lyrics.stepLyricsDelayMs
 import app.phonokeep.player.playback.PLAY_PAUSE_FADE_OPTIONS_MS
 import app.phonokeep.player.playback.PlaybackToolsSession
 import app.phonokeep.player.playback.playPauseFadeLabel
@@ -822,5 +834,121 @@ private fun SleepDurationWheel(
                 }
             }
         }
+    }
+}
+
+// --- Lyrics settings sheet ---------------------------------------------------------
+
+/**
+ * Lyrics settings: text size, weight, alignment, blurred backdrop, following the song,
+ * the global delay and an extra delay for one song. Every change is saved at once, so
+ * the lyrics page behind the sheet redraws as it changes.
+ */
+@Composable
+fun LyricsSettingsSheet(controller: CodaController, track: Track) {
+    val context = controller.context
+    val colors = CodaTheme.colors
+    val display = AppSettings.lyricsDisplayState
+    val songDelay = AppSettings.lyricsSongDelay(track.id)
+    val update: (LyricsDisplaySettings) -> Unit = { next -> AppSettings.setLyricsDisplay(context, next) }
+    val percent = "${lyricsTextPercent(display.textScale)}%"
+    SheetTitle("Lyrics settings")
+    SheetSection("Appearance")
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(start = 22.dp, end = 22.dp, top = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        CodaText("Text size", style = CodaType.Body, modifier = Modifier.weight(1f))
+        CodaText(percent, style = CodaType.Body, color = colors.textSecondary)
+    }
+    CodaSlider(
+        value = lyricsTextFraction(display.textScale),
+        onValueChange = { fraction -> update(display.copy(textScale = lyricsTextScaleAt(fraction))) },
+        modifier = Modifier.padding(horizontal = 22.dp).padding(top = 2.dp, bottom = 4.dp),
+        activeColor = colors.accent,
+        inactiveColor = colors.surface,
+        thumbRadius = 8.dp,
+        label = "Text size",
+        valueText = percent,
+    )
+    SheetToggle("Bold lyrics", checked = display.bold) { value -> update(display.copy(bold = value)) }
+    SheetToggle("Center lyrics", checked = display.centered) { value -> update(display.copy(centered = value)) }
+    SheetToggle(
+        "Blurred backdrop",
+        detail = "Show the cover, blurred, behind the lyrics",
+        checked = display.backdropBlur,
+    ) { value -> update(display.copy(backdropBlur = value)) }
+    SheetToggle("Follow the song", checked = display.follow) { value -> update(display.copy(follow = value)) }
+    SheetSection("Lyrics delay")
+    LyricsDelayRow(
+        label = "Lyrics delay",
+        delayMs = display.delayMs,
+        earlierLabel = "Lyrics earlier",
+        laterLabel = "Lyrics later",
+    ) { direction -> update(display.copy(delayMs = stepLyricsDelayMs(display.delayMs, direction))) }
+    LyricsDelayRow(
+        label = "Extra delay for this song",
+        delayMs = songDelay,
+        earlierLabel = "This song earlier",
+        laterLabel = "This song later",
+    ) { direction -> AppSettings.setLyricsSongDelay(context, track.id, stepLyricsDelayMs(songDelay, direction)) }
+    // The reset row keeps its place even with no delay, so the sheet height holds still
+    // while the delay buttons above it are tapped.
+    Box(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 22.dp, vertical = 10.dp).height(32.dp),
+        contentAlignment = Alignment.CenterStart,
+    ) {
+        if (display.delayMs != 0 || songDelay != 0) {
+            PillButton(text = "Reset delays", onClick = {
+                update(display.copy(delayMs = 0))
+                AppSettings.setLyricsSongDelay(context, track.id, 0)
+            })
+        }
+    }
+}
+
+/** One delay row: a label, an earlier button, the value in seconds and a later button. */
+@Composable
+private fun LyricsDelayRow(
+    label: String,
+    delayMs: Int,
+    earlierLabel: String,
+    laterLabel: String,
+    onStep: (Int) -> Unit,
+) {
+    val colors = CodaTheme.colors
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 22.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        CodaText(label, style = CodaType.Body, modifier = Modifier.weight(1f))
+        StepButton(CodaIcons.Minus, earlierLabel, enabled = delayMs > -LYRICS_DELAY_MAX_MS) { onStep(-1) }
+        CodaText(
+            lyricsDelayLabel(delayMs),
+            style = CodaType.Body,
+            color = colors.textSecondary,
+            textAlign = TextAlign.Center,
+            maxLines = 1,
+            modifier = Modifier.widthIn(min = 50.dp),
+        )
+        StepButton(CodaIcons.Plus, laterLabel, enabled = delayMs < LYRICS_DELAY_MAX_MS) { onStep(1) }
+    }
+}
+
+/** A round -/+ button of the delay rows; it dims and stops answering at the delay limit. */
+@Composable
+private fun StepButton(icon: ImageVector, contentDescription: String, enabled: Boolean, onClick: () -> Unit) {
+    val colors = CodaTheme.colors
+    Box(
+        modifier = Modifier
+            .size(32.dp)
+            .clip(CircleShape)
+            .background(colors.surface)
+            .alpha(if (enabled) 1f else 0.35f)
+            .then(if (enabled) Modifier.tap(onClick, pressedScale = 0.9f) else Modifier),
+        contentAlignment = Alignment.Center,
+    ) {
+        CodaIcon(icon, tint = colors.text, size = 15.dp, contentDescription = contentDescription)
     }
 }

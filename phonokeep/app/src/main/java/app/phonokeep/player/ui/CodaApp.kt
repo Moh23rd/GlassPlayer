@@ -162,6 +162,7 @@ sealed interface CodaSheetState {
     /** A new playlist that starts with [firstTrackIds] (empty when made from the Library page). */
     data class NewPlaylist(val firstTrackIds: List<Long>) : CodaSheetState
     data object SleepTimer : CodaSheetState
+    data class LyricsSettings(val track: Track) : CodaSheetState
     data class PlaylistMenu(val playlist: Playlist) : CodaSheetState
     data class AlbumMenu(val key: String) : CodaSheetState
     data object AccentColor : CodaSheetState
@@ -1212,6 +1213,7 @@ private fun SheetBody(controller: CodaController, state: CodaSheetState) {
         }
         is CodaSheetState.NewPlaylist -> NewPlaylistSheet(controller, state.firstTrackIds)
         CodaSheetState.SleepTimer -> SleepTimerSheet(controller)
+        is CodaSheetState.LyricsSettings -> LyricsSettingsSheet(controller, state.track)
         CodaSheetState.AccentColor -> AccentSheet(controller)
         CodaSheetState.Language -> LanguageSheet(controller)
         CodaSheetState.EditProfile -> ProfileSheet(controller)

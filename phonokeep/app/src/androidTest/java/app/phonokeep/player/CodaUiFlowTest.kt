@@ -36,6 +36,7 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
@@ -52,6 +53,8 @@ import app.phonokeep.player.library.LibraryCache
 import app.phonokeep.player.library.SortOrder
 import app.phonokeep.player.library.sortTracks
 import app.phonokeep.player.library.trackArtistLinks
+import app.phonokeep.player.lyrics.ImportedLyricsStore
+import app.phonokeep.player.lyrics.LyricsDisplaySettings
 import app.phonokeep.player.playback.PreviousButtonMode
 import app.phonokeep.player.playlist.PlaylistStore
 import app.phonokeep.player.settings.AppSettings
@@ -206,6 +209,144 @@ class CodaUiFlowTest {
         pumpWaitFor(descIs("Pause"))
         pumpClick(descIs("Pause"))
         pumpWaitFor(descIs("Play"))
+    }
+
+    @Test
+    fun lyricsSettingsSheetChangesTheLookAndDelaysAndRemembersThem() {
+        // Playing music keeps the progress loop running: drive the frames by hand.
+        rule.mainClock.autoAdvance = false
+        // Remember what the test changes so the app goes back to how it was found.
+        val savedDisplay = AppSettings.lyricsDisplayState
+        val track = firstSongs(1).first()
+        val savedSongDelay = AppSettings.lyricsSongDelay(track.id)
+        ImportedLyricsStore.ensureLoaded(context)
+        val savedLyrics = ImportedLyricsStore.textFor(track.id)
+        val lrc = "[00:00.00]First test line\n[00:04.00]Second test line\n[00:08.00]Third test line\n"
+        // The sheet rows are merged for screen readers; the switch sits at the right end.
+        fun toggle(label: String) = textIs(label) and SemanticsMatcher.keyIsDefined(SemanticsProperties.ToggleableState)
+        fun toggleState(label: String): ToggleableState? = rule.onAllNodes(toggle(label)).fetchSemanticsNodes().firstOrNull()
+            ?.config?.getOrNull(SemanticsProperties.ToggleableState)
+        fun pumpTapSwitch(label: String) {
+            pump()
+            rule.onNode(toggle(label)).performTouchInput { click(Offset(right - 54.dp.toPx(), centerY)) }
+            pump(4)
+        }
+        val slider = SemanticsMatcher.keyIsDefined(SemanticsProperties.ProgressBarRangeInfo)
+        try {
+            AppSettings.setLyricsDisplay(context, LyricsDisplaySettings())
+            AppSettings.setLyricsSongDelay(context, track.id, 0)
+            // The seeded library has no lyrics; the test gives the first song three synced lines.
+            ImportedLyricsStore.save(context, track.id, lrc)
+            pumpPlayLibrarySongs()
+            pumpOpenThePlayer()
+            pumpClick(descIs("Lyrics"))
+            pump(40)
+            pumpWaitFor(textIs("First test line"))
+
+            // The gear in the lyrics header opens the sheet on the current values.
+            pumpClick(descIs("Lyrics settings"))
+            pumpWaitFor(textIs("Lyrics settings"))
+            pumpWaitFor(textIs("Bold lyrics"))
+            pump(20)
+            rule.onNodeWithText("100%").assertIsDisplayed()
+            assertEquals(ToggleableState.On, toggleState("Bold lyrics"))
+            assertEquals(ToggleableState.Off, toggleState("Center lyrics"))
+            assertEquals(ToggleableState.On, toggleState("Blurred backdrop"))
+            assertEquals(ToggleableState.On, toggleState("Follow the song"))
+            assertEquals(2, count(textIs("0.0 s")))
+            assertEquals(0, count(textIs("Reset delays") and hasClickAction()))
+
+            // Each switch saves at once.
+            pumpTapSwitch("Bold lyrics")
+            assertEquals(ToggleableState.Off, toggleState("Bold lyrics"))
+            assertFalse(AppSettings.lyricsDisplayState.bold)
+            pumpTapSwitch("Center lyrics")
+            assertEquals(ToggleableState.On, toggleState("Center lyrics"))
+            assertTrue(AppSettings.lyricsDisplayState.centered)
+            pumpTapSwitch("Blurred backdrop")
+            assertEquals(ToggleableState.Off, toggleState("Blurred backdrop"))
+            assertFalse(AppSettings.lyricsDisplayState.backdropBlur)
+            pumpTapSwitch("Follow the song")
+            assertEquals(ToggleableState.Off, toggleState("Follow the song"))
+            assertFalse(AppSettings.lyricsDisplayState.follow)
+
+            // The text size slider goes to the top: 150%.
+            pump()
+            rule.onAllNodes(slider).onFirst().performSemanticsAction(SemanticsActions.SetProgress) { it(1f) }
+            pump(4)
+            pumpWaitFor(textIs("150%"))
+            assertEquals(1.5f, AppSettings.lyricsDisplayState.textScale, 0.001f)
+
+            // The delay buttons move the lyrics a tenth of a second per tap, earlier or later.
+            pumpClick(descIs("Lyrics later"))
+            pumpWaitFor(textIs("+0.1 s"))
+            assertEquals(100, AppSettings.lyricsDisplayState.delayMs)
+            pumpClick(descIs("Lyrics later"))
+            pumpClick(descIs("Lyrics later"))
+            pumpWaitFor(textIs("+0.3 s"))
+            assertEquals(300, AppSettings.lyricsDisplayState.delayMs)
+            pumpClick(descIs("This song earlier"))
+            pumpWaitFor(textIs("-0.1 s"))
+            assertEquals(-100, AppSettings.lyricsSongDelay(track.id))
+
+            // With a delay set, Reset delays shows; one tap clears both rows.
+            pumpClick(textIs("Reset delays") and hasClickAction())
+            pumpWaitUntilGone(textIs("Reset delays") and hasClickAction())
+            assertEquals(0, AppSettings.lyricsDisplayState.delayMs)
+            assertEquals(0, AppSettings.lyricsSongDelay(track.id))
+            assertEquals(2, count(textIs("0.0 s")))
+
+            // Set both rows, close the sheet and reload the settings from storage.
+            pumpClick(descIs("Lyrics earlier"))
+            pumpClick(descIs("This song later"))
+            pumpWaitFor(textIs("-0.1 s"))
+            pumpWaitFor(textIs("+0.1 s"))
+            pressBack()
+            pump(40)
+            pumpWaitUntilGone(textIs("Lyrics settings"))
+            // Loading again reads the saved values back from storage.
+            AppSettings.load(context)
+            val after = AppSettings.lyricsDisplayState
+            assertEquals(1.5f, after.textScale, 0.001f)
+            assertFalse(after.bold)
+            assertTrue(after.centered)
+            assertFalse(after.backdropBlur)
+            assertFalse(after.follow)
+            assertEquals(-100, after.delayMs)
+            assertEquals(100, AppSettings.lyricsSongDelay(track.id))
+
+            // Opened again, the sheet shows the saved values and both delays; Reset clears them.
+            pumpClick(descIs("Lyrics settings"))
+            pumpWaitFor(textIs("Lyrics settings"))
+            pump(25) // let the sheet finish sliding in before its rows are tapped
+            pumpWaitFor(textIs("150%"))
+            pumpWaitFor(textIs("Reset delays") and hasClickAction())
+            pumpWaitFor(textIs("-0.1 s"))
+            pumpWaitFor(textIs("+0.1 s"))
+            assertEquals(ToggleableState.Off, toggleState("Bold lyrics"))
+            assertEquals(ToggleableState.On, toggleState("Center lyrics"))
+            assertEquals(ToggleableState.Off, toggleState("Blurred backdrop"))
+            assertEquals(ToggleableState.Off, toggleState("Follow the song"))
+            pumpClick(textIs("Reset delays") and hasClickAction())
+            pumpWaitUntilGone(textIs("Reset delays") and hasClickAction())
+            assertEquals(0, AppSettings.lyricsDisplayState.delayMs)
+            assertEquals(0, AppSettings.lyricsSongDelay(track.id))
+            pressBack()
+            pump(40)
+            pumpWaitUntilGone(textIs("Lyrics settings"))
+
+            // Back to the player page, close the player and pause the mini player.
+            pressBack()
+            pump(40)
+            pumpWaitFor(descIs("Close player"))
+            pumpCloseThePlayer()
+            pumpPauseFromThePill()
+        } finally {
+            AppSettings.setLyricsDisplay(context, savedDisplay)
+            AppSettings.setLyricsSongDelay(context, track.id, savedSongDelay)
+            if (savedLyrics == null) ImportedLyricsStore.remove(context, track.id) else ImportedLyricsStore.save(context, track.id, savedLyrics)
+            rule.mainClock.autoAdvance = true
+        }
     }
 
     @Test

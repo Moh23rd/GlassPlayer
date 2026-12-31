@@ -522,4 +522,18 @@
     <string name="ui_0484">Perpanjang hingga akhir lagu</string>
     <string name="ui_0485">Jika pengatur waktu habis saat lagu diputar, musik berhenti di akhir lagu.</string>
     <string name="ui_0486">Mulai pengatur waktu</string>
+    <string name="ui_0487">Pengaturan lirik</string>
+    <string name="ui_0488">Ukuran teks</string>
+    <string name="ui_0489">Lirik tebal</string>
+    <string name="ui_0490">Pusatkan lirik</string>
+    <string name="ui_0491">Latar belakang buram</string>
+    <string name="ui_0492">Tampilkan sampul, buram, di belakang lirik</string>
+    <string name="ui_0493">Ikuti lagu</string>
+    <string name="ui_0494">Jeda lirik</string>
+    <string name="ui_0495">Jeda tambahan untuk lagu ini</string>
+    <string name="ui_0496">Lirik lebih awal</string>
+    <string name="ui_0497">Lirik lebih lambat</string>
+    <string name="ui_0498">Lagu ini lebih awal</string>
+    <string name="ui_0499">Lagu ini lebih lambat</string>
+    <string name="ui_0500">Atur ulang jeda</string>
 </resources>

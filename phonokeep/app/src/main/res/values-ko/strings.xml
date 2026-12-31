@@ -522,4 +522,18 @@
     <string name="ui_0484">노래가 끝날 때까지 연장</string>
     <string name="ui_0485">타이머가 노래 재생 중에 끝나면, 노래가 끝날 때 음악이 멈춥니다.</string>
     <string name="ui_0486">타이머 시작</string>
+    <string name="ui_0487">가사 설정</string>
+    <string name="ui_0488">텍스트 크기</string>
+    <string name="ui_0489">굵은 가사</string>
+    <string name="ui_0490">가사 가운데 정렬</string>
+    <string name="ui_0491">흐린 배경</string>
+    <string name="ui_0492">가사 뒤에 흐린 표지 표시</string>
+    <string name="ui_0493">노래 따라가기</string>
+    <string name="ui_0494">가사 지연</string>
+    <string name="ui_0495">이 노래 추가 지연</string>
+    <string name="ui_0496">가사 앞당기기</string>
+    <string name="ui_0497">가사 늦추기</string>
+    <string name="ui_0498">이 노래 앞당기기</string>
+    <string name="ui_0499">이 노래 늦추기</string>
+    <string name="ui_0500">지연 초기화</string>
 </resources>

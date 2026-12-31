@@ -857,6 +857,39 @@ class BackupFlowTest {
         }
     }
 
+    @Test
+    fun lyricsSettingsStringsAreInTheMapAndTranslatedInEveryLocale() {
+        val defaultStrings = stringsByKey(File(resDir(), "values/strings.xml"))
+        val ids = (487..500).map { "ui_%04d".format(it) }
+        ids.forEach { id -> assertTrue("$id missing in default strings", !defaultStrings[id].isNullOrBlank()) }
+        assertEquals("Lyrics settings", defaultStrings["ui_0487"])
+        assertEquals("Reset delays", defaultStrings["ui_0500"])
+
+        // Every label of the lyrics settings sheet goes through the text map; its section
+        // title is the existing Appearance string.
+        val expected = listOf(
+            "Lyrics settings", "Text size", "Bold lyrics", "Center lyrics", "Blurred backdrop",
+            "Show the cover, blurred, behind the lyrics", "Follow the song", "Lyrics delay",
+            "Extra delay for this song", "Lyrics earlier", "Lyrics later", "This song earlier",
+            "This song later", "Reset delays", "Appearance",
+        )
+        val map = textMapKeys()
+        expected.forEach { text -> assertTrue("UiTextMap should hold \"$text\"", text in map) }
+
+        // Every locale translates the new text.
+        val locales = resDir().listFiles { file ->
+            file.isDirectory && file.name.startsWith("values-") && File(file, "strings.xml").isFile
+        }!!
+        assertEquals(15, locales.size)
+        locales.forEach { dir ->
+            val strings = stringsByKey(File(dir, "strings.xml"))
+            val missing = ids.filter { strings[it].isNullOrBlank() }
+            assertTrue("${dir.name} is missing: $missing", missing.isEmpty())
+            val copied = ids.filter { strings[it] == defaultStrings[it] }
+            assertTrue("${dir.name} copies new strings from English: $copied", copied.isEmpty())
+        }
+    }
+
     // --- Helpers ------------------------------------------------------------------------
 
     private fun resDir(): File {

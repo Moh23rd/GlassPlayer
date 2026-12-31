@@ -547,4 +547,18 @@
     <string name="ui_0484">Продлить до конца песни</string>
     <string name="ui_0485">Если таймер сработает во время песни, музыка остановится в конце песни.</string>
     <string name="ui_0486">Запустить таймер</string>
+    <string name="ui_0487">Настройки текстов песен</string>
+    <string name="ui_0488">Размер текста</string>
+    <string name="ui_0489">Жирный текст песен</string>
+    <string name="ui_0490">Текст песен по центру</string>
+    <string name="ui_0491">Размытый фон</string>
+    <string name="ui_0492">Показывать обложку в размытии за текстом песен</string>
+    <string name="ui_0493">Следовать за песней</string>
+    <string name="ui_0494">Задержка текста песен</string>
+    <string name="ui_0495">Дополнительная задержка для этой песни</string>
+    <string name="ui_0496">Текст песен раньше</string>
+    <string name="ui_0497">Текст песен позже</string>
+    <string name="ui_0498">Эта песня раньше</string>
+    <string name="ui_0499">Эта песня позже</string>
+    <string name="ui_0500">Сбросить задержки</string>
 </resources>

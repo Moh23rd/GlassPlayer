@@ -52,6 +52,11 @@ import app.phonokeep.player.player.decodeTrackIds
 import app.phonokeep.player.player.encodeLongTrackPositions
 import app.phonokeep.player.player.encodeQueueSnapshot
 import app.phonokeep.player.player.encodeTrackIds
+import app.phonokeep.player.lyrics.LyricsDisplaySettings
+import app.phonokeep.player.lyrics.decodeLyricsSongDelays
+import app.phonokeep.player.lyrics.encodeLyricsSongDelays
+import app.phonokeep.player.lyrics.sanitizeLyricsDelayMs
+import app.phonokeep.player.lyrics.sanitizeLyricsTextScale
 import app.phonokeep.player.sleep.SavedSleepCountdown
 import app.phonokeep.player.sleep.decodeSavedSleepCountdown
 import app.phonokeep.player.sleep.encodeSavedSleepCountdown
@@ -75,6 +80,13 @@ object AppSettings {
     private const val KEY_SLEEP_FADE = "sleep_fade_out"
     private const val KEY_SLEEP_EXTEND_TO_END = "sleep_extend_to_end"
     private const val KEY_SLEEP_TIMER = "sleep_timer_countdown"
+    private const val KEY_LYRICS_TEXT_SCALE = "lyrics_text_scale"
+    private const val KEY_LYRICS_BOLD = "lyrics_bold"
+    private const val KEY_LYRICS_CENTERED = "lyrics_centered"
+    private const val KEY_LYRICS_DELAY_MS = "lyrics_delay_ms"
+    private const val KEY_LYRICS_SONG_DELAYS = "lyrics_song_delays"
+    private const val KEY_LYRICS_BACKDROP_BLUR = "lyrics_backdrop_blur"
+    private const val KEY_LYRICS_FOLLOW = "lyrics_follow"
     private const val KEY_PLAY_PAUSE_FADE_MS = "play_pause_fade_ms"
     private const val KEY_CIRCULAR_QUEUE = "circular_queue"
     private const val KEY_REPEAT_MODE = "repeat_mode"
@@ -207,6 +219,14 @@ object AppSettings {
     var hapticFeedbackState by mutableStateOf(true)
         private set
 
+    /** The lyrics page look and timing, so the lyrics settings sheet changes the page at once. */
+    var lyricsDisplayState by mutableStateOf(LyricsDisplaySettings())
+        private set
+
+    /** Extra lyric delay per song id, from the lyrics settings sheet. */
+    var lyricsSongDelaysState by mutableStateOf<Map<Long, Int>>(emptyMap())
+        private set
+
     /** Reads the saved choices into memory. Missing values keep the defaults. */
     fun load(context: Context) {
         val prefs = prefs(context)
@@ -243,6 +263,15 @@ object AppSettings {
         keepPlayingEnabledState = prefs.getBoolean(KEY_KEEP_PLAYING, false)
         accentColorState = CodaAccent.fromName(prefs.getString(KEY_ACCENT_COLOR, null))
         themeModeState = CodaThemeMode.fromName(prefs.getString(KEY_THEME_MODE, null))
+        lyricsDisplayState = LyricsDisplaySettings(
+            textScale = sanitizeLyricsTextScale(prefs.getFloat(KEY_LYRICS_TEXT_SCALE, 1f)),
+            bold = prefs.getBoolean(KEY_LYRICS_BOLD, true),
+            centered = prefs.getBoolean(KEY_LYRICS_CENTERED, false),
+            delayMs = sanitizeLyricsDelayMs(prefs.getInt(KEY_LYRICS_DELAY_MS, 0)),
+            backdropBlur = prefs.getBoolean(KEY_LYRICS_BACKDROP_BLUR, true),
+            follow = prefs.getBoolean(KEY_LYRICS_FOLLOW, true),
+        )
+        lyricsSongDelaysState = decodeLyricsSongDelays(prefs.getString(KEY_LYRICS_SONG_DELAYS, null))
     }
 
     /** Saves the Theme choice and repaints the app at once. */
@@ -849,6 +878,36 @@ object AppSettings {
         prefs(context).edit().putBoolean(KEY_KEEP_PLAYING, enabled).apply()
     }
     // --- Lyrics display, importing and editing -------------------------------------
+
+    /** Saves the lyrics look and timing and changes the lyrics page at once. */
+    fun setLyricsDisplay(context: Context, settings: LyricsDisplaySettings) {
+        val clean = settings.copy(
+            textScale = sanitizeLyricsTextScale(settings.textScale),
+            delayMs = sanitizeLyricsDelayMs(settings.delayMs),
+        )
+        lyricsDisplayState = clean
+        prefs(context).edit().apply {
+            putFloat(KEY_LYRICS_TEXT_SCALE, clean.textScale)
+            putBoolean(KEY_LYRICS_BOLD, clean.bold)
+            putBoolean(KEY_LYRICS_CENTERED, clean.centered)
+            putInt(KEY_LYRICS_DELAY_MS, clean.delayMs)
+            putBoolean(KEY_LYRICS_BACKDROP_BLUR, clean.backdropBlur)
+            putBoolean(KEY_LYRICS_FOLLOW, clean.follow)
+        }.apply()
+    }
+
+    /** The extra lyric delay saved for one song, in milliseconds (0 when there is none). */
+    fun lyricsSongDelay(trackId: Long): Int = lyricsSongDelaysState[trackId] ?: 0
+
+    /** Saves the extra lyric delay of one song; zero removes it. */
+    fun setLyricsSongDelay(context: Context, trackId: Long, delayMs: Int) {
+        val clean = sanitizeLyricsDelayMs(delayMs)
+        val next = lyricsSongDelaysState.toMutableMap().apply {
+            if (clean == 0) remove(trackId) else put(trackId, clean)
+        }
+        lyricsSongDelaysState = next
+        prefs(context).edit().putString(KEY_LYRICS_SONG_DELAYS, encodeLyricsSongDelays(next)).apply()
+    }
 
     /** The saved imported or edited lyrics as text (see encodeImportedLyrics). */
     fun importedLyricsText(context: Context): String =

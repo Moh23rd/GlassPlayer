@@ -541,4 +541,18 @@
     <string name="ui_0484">Extend to the end of the song</string>
     <string name="ui_0485">If the timer runs out during a song, music stops when the song ends.</string>
     <string name="ui_0486">Start timer</string>
+    <string name="ui_0487">Lyrics settings</string>
+    <string name="ui_0488">Text size</string>
+    <string name="ui_0489">Bold lyrics</string>
+    <string name="ui_0490">Center lyrics</string>
+    <string name="ui_0491">Blurred backdrop</string>
+    <string name="ui_0492">Show the cover, blurred, behind the lyrics</string>
+    <string name="ui_0493">Follow the song</string>
+    <string name="ui_0494">Lyrics delay</string>
+    <string name="ui_0495">Extra delay for this song</string>
+    <string name="ui_0496">Lyrics earlier</string>
+    <string name="ui_0497">Lyrics later</string>
+    <string name="ui_0498">This song earlier</string>
+    <string name="ui_0499">This song later</string>
+    <string name="ui_0500">Reset delays</string>
 </resources>

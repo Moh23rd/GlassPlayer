@@ -522,4 +522,18 @@
     <string name="ui_0484">Şarkının sonuna kadar uzat</string>
     <string name="ui_0485">Zamanlayıcı bir şarkı çalarken dolarsa müzik, şarkı bittiğinde durur.</string>
     <string name="ui_0486">Zamanlayıcıyı başlat</string>
+    <string name="ui_0487">Şarkı sözü ayarları</string>
+    <string name="ui_0488">Metin boyutu</string>
+    <string name="ui_0489">Kalın şarkı sözleri</string>
+    <string name="ui_0490">Şarkı sözlerini ortala</string>
+    <string name="ui_0491">Bulanık arka plan</string>
+    <string name="ui_0492">Kapağı bulanık olarak şarkı sözlerinin arkasında göster</string>
+    <string name="ui_0493">Şarkıyı takip et</string>
+    <string name="ui_0494">Şarkı sözü gecikmesi</string>
+    <string name="ui_0495">Bu şarkı için ek gecikme</string>
+    <string name="ui_0496">Şarkı sözleri daha erken</string>
+    <string name="ui_0497">Şarkı sözleri daha geç</string>
+    <string name="ui_0498">Bu şarkı daha erken</string>
+    <string name="ui_0499">Bu şarkı daha geç</string>
+    <string name="ui_0500">Gecikmeleri sıfırla</string>
 </resources>

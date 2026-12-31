@@ -299,12 +299,16 @@ fun ArtworkImage(
     }
 }
 
-/** Full-screen blurred cover backdrop with a dark shade so white text stays readable. */
+/**
+ * Full-screen blurred cover backdrop with a dark shade so white text stays readable.
+ * With [blurred] false the cover photo is left out and only its colours and the shade show.
+ */
 @Composable
 fun BlurBackdrop(
     art: ImageBitmap?,
     palette: ArtPalette?,
     modifier: Modifier = Modifier,
+    blurred: Boolean = true,
 ) {
     val primary = palette?.primary ?: Color(0xFF4B3A7A)
     val secondary = palette?.secondary ?: Color(0xFF2A1F4A)
@@ -320,7 +324,7 @@ fun BlurBackdrop(
                 ),
             ),
         )
-        if (art != null) {
+        if (art != null && blurred) {
             // The blurred picture eases in over the palette colours once the cover is read.
             val fade = rememberArtFade(art, CodaMotion.SLOW + 80)
             Image(

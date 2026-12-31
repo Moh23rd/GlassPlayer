@@ -522,4 +522,18 @@
     <string name="ui_0484">延长至歌曲结束</string>
     <string name="ui_0485">如果定时器在歌曲播放期间结束，音乐会在歌曲结束时停止。</string>
     <string name="ui_0486">启动定时器</string>
+    <string name="ui_0487">歌词设置</string>
+    <string name="ui_0488">文字大小</string>
+    <string name="ui_0489">歌词加粗</string>
+    <string name="ui_0490">歌词居中</string>
+    <string name="ui_0491">模糊背景</string>
+    <string name="ui_0492">在歌词后面显示模糊的封面</string>
+    <string name="ui_0493">跟随歌曲</string>
+    <string name="ui_0494">歌词延迟</string>
+    <string name="ui_0495">本曲额外延迟</string>
+    <string name="ui_0496">歌词提前</string>
+    <string name="ui_0497">歌词延后</string>
+    <string name="ui_0498">本曲提前</string>
+    <string name="ui_0499">本曲延后</string>
+    <string name="ui_0500">重置延迟</string>
 </resources>

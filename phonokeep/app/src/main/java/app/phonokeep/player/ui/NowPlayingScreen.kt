@@ -113,6 +113,7 @@ import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.lerp
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
@@ -134,6 +135,9 @@ import app.phonokeep.player.lyrics.LyricLine
 import app.phonokeep.player.lyrics.Lyrics
 import app.phonokeep.player.lyrics.LyricsParser
 import app.phonokeep.player.lyrics.LyricsSource
+import app.phonokeep.player.lyrics.lyricsSeekMs
+import app.phonokeep.player.lyrics.lyricsTimeMs
+import app.phonokeep.player.lyrics.totalLyricsDelayMs
 import app.phonokeep.player.player.PlayerController
 import app.phonokeep.player.player.RepeatMode
 import app.phonokeep.player.player.SongSlidePart
@@ -178,10 +182,6 @@ private const val UnderDim = 0.24f
 
 // Allo styles for the lines that change size or weight on their own; built once.
 private val ArtistLineStyle = alloStyle(19f, 24f, FontWeight.Normal, tracking = 0.05f, roundness = AlloRound.Body)
-// A sung line grows into the active style; the styles differ only in size, so one can blend into the other.
-private val LyricActiveStyle = alloStyle(30f, 38f, FontWeight.Bold, tracking = -0.3f, roundness = AlloRound.Title)
-private val LyricIdleStyle = alloStyle(25f, 33f, FontWeight.Bold, tracking = -0.2f, roundness = AlloRound.Title)
-private val PlainLyricStyle = alloStyle(20f, 29f, FontWeight.SemiBold, tracking = -0.05f, roundness = AlloRound.Title)
 
 /**
  * Full-screen Now Playing layer: the player page, with the lyrics and queue pages stacked
@@ -530,7 +530,12 @@ fun AnimatedVisibilityScope.NowPlayingOverlay(controller: CodaController) {
                         scaleY = scale
                     },
             ) {
-                BlurBackdrop(backdropArt, palette, Modifier.matchParentSize())
+                BlurBackdrop(
+                    backdropArt,
+                    palette,
+                    Modifier.matchParentSize(),
+                    blurred = !(wide && mode == NowPlayingMode.Lyrics) || AppSettings.lyricsDisplayState.backdropBlur,
+                )
                 PlayerBody(
                     controller = controller,
                     track = track,
@@ -560,7 +565,12 @@ fun AnimatedVisibilityScope.NowPlayingOverlay(controller: CodaController) {
                     // The list under the page reports the travel it cannot scroll to
                     // [handover], on the same event in which it handled the drag.
                     Box(Modifier.fillMaxSize().nestedScroll(handover)) {
-                        BlurBackdrop(backdropArt, palette, Modifier.matchParentSize())
+                        BlurBackdrop(
+                            backdropArt,
+                            palette,
+                            Modifier.matchParentSize(),
+                            blurred = page != NowPlayingMode.Lyrics || AppSettings.lyricsDisplayState.backdropBlur,
+                        )
                         if (page == NowPlayingMode.Lyrics) {
                             LyricsBody(
                                 controller = controller,
@@ -1626,6 +1636,9 @@ private fun LyricsBody(
     val syncedState = rememberLazyListState()
     val plainScroll = rememberScrollState()
     val synced = current?.synced == true
+    // The lyrics look and delays come from the lyrics settings sheet, so changes show at once.
+    val display = AppSettings.lyricsDisplayState
+    val delayMs = totalLyricsDelayMs(display.delayMs, AppSettings.lyricsSongDelay(track.id))
     // A fast swipe that arrives as one lift scrolls this list back toward its top through
     // the page handover, the way a drag with move events would.
     SideEffect {
@@ -1678,6 +1691,7 @@ private fun LyricsBody(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         CodaText("Lyrics", style = CodaType.SectionTitle, color = Color.White, maxLines = 1, modifier = Modifier.weight(1f))
+                        IconTap(CodaIcons.Settings, contentDescription = "Lyrics settings", onClick = { controller.sheet = CodaSheetState.LyricsSettings(track) }, tint = Color.White)
                         CircleButton(CodaIcons.Close, onClick = onBack, contentDescription = "Back", background = Color.White.copy(alpha = 0.16f), tint = Color.White, size = 34.dp, iconSize = 17.dp)
                     }
                 }
@@ -1714,6 +1728,11 @@ private fun LyricsBody(
                                     bottomPad = if (inline) 40.dp else (if (compact) 160.dp else 240.dp) + nav,
                                     sidePad = side,
                                     compact = compact,
+                                    delayMs = delayMs,
+                                    textScale = display.textScale,
+                                    bold = display.bold,
+                                    centered = display.centered,
+                                    follow = display.follow,
                                     onSeek = { player.seekTo(it) },
                                 )
                             }
@@ -1723,7 +1742,17 @@ private fun LyricsBody(
                         }
                         else -> {
                             val list: @Composable () -> Unit = {
-                                PlainLyrics(current.lines, plainScroll, if (inline) 0.dp else topPad, if (inline) 40.dp else 120.dp + nav, side, compact)
+                                PlainLyrics(
+                                    current.lines,
+                                    plainScroll,
+                                    if (inline) 0.dp else topPad,
+                                    if (inline) 40.dp else 120.dp + nav,
+                                    side,
+                                    compact,
+                                    textScale = display.textScale,
+                                    bold = display.bold,
+                                    centered = display.centered,
+                                )
                             }
                             if (inline) list() else ScrollEdgeBlur(visible = plainScroll.value > 0, bandHeight = topPad + 16.dp, modifier = Modifier.fillMaxSize(), tint = Color.Transparent) { list() }
                         }
@@ -1798,6 +1827,7 @@ private fun LyricsBody(
                     }
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         LikeTap(liked = liked, onClick = { controller.toggleLike(track) }, iconSize = 22.dp)
+                        IconTap(CodaIcons.Settings, contentDescription = "Lyrics settings", onClick = { controller.sheet = CodaSheetState.LyricsSettings(track) }, tint = Color.White)
                         IconTap(CodaIcons.More, contentDescription = "More options", onClick = { controller.sheet = CodaSheetState.NowPlayingMore(track) }, tint = Color.White)
                         if (compact) {
                             Spacer(Modifier.width(2.dp))
@@ -1828,24 +1858,42 @@ private fun SyncedLyrics(
     bottomPad: Dp,
     sidePad: Dp,
     compact: Boolean,
+    delayMs: Int,
+    textScale: Float,
+    bold: Boolean,
+    centered: Boolean,
+    follow: Boolean,
     onSeek: (Long) -> Unit,
 ) {
     val lines = lyrics.lines
+    // A sung line grows into the active style; the styles differ only in size and weight,
+    // so one blends into the other. The sheet's text size and weight build them.
+    val activeStyle = remember(textScale, bold) {
+        alloStyle(30f * textScale, 38f * textScale, if (bold) FontWeight.Bold else FontWeight.SemiBold, tracking = -0.3f, roundness = AlloRound.Title)
+    }
+    val idleStyle = remember(textScale, bold) {
+        alloStyle(25f * textScale, 33f * textScale, if (bold) FontWeight.Bold else FontWeight.Normal, tracking = -0.2f, roundness = AlloRound.Title)
+    }
+
     // Only the active line index is state here, so the page redraws when the line changes, not on every tick.
-    val activeState = remember(lines, player) { derivedStateOf { LyricsParser.activeLineIndex(lines, player.positionMs) } }
+    // The delay shifts the reading time: a later delay shows each line later.
+    val activeState = remember(lines, player, delayMs) {
+        derivedStateOf { LyricsParser.activeLineIndex(lines, lyricsTimeMs(player.positionMs, delayMs)) }
+    }
     val active = activeState.value
     // The list follows the line being sung, but only until the listener scrolls the lyrics
     // by hand: then it stays where they put them, so the lines are never pulled back to
     // the line being sung while they read, and a downward pull toward the close gesture
     // always scrolls back to the top and then slides the page away. Following starts
-    // again when they tap a line, and when the page is opened again.
-    var following by remember(lines) { mutableStateOf(true) }
+    // again when they tap a line, and when the page is opened again. With Follow the song
+    // off in the lyrics settings sheet, the list never follows on its own.
+    var following by remember(lines, follow) { mutableStateOf(follow) }
     // The first time the lines are placed, the list is put straight at the line being sung
     // while the page is still fading in, so it never scrolls into view. Later line changes
     // glide.
     var firstPlace by remember(lines) { mutableStateOf(true) }
-    LaunchedEffect(active, following) {
-        if (active != null && lines.isNotEmpty() && following) {
+    LaunchedEffect(active, following, follow) {
+        if (active != null && lines.isNotEmpty() && follow && following) {
             // Keep the line being sung in the upper part of the page, with the next lines in view below it.
             val target = (active - if (compact) 1 else 2).coerceIn(0, lines.size - 1)
             if (firstPlace) {
@@ -1889,10 +1937,14 @@ private fun SyncedLyrics(
                 line = line,
                 active = index == active,
                 distance = distance,
-                // Tapping a line seeks to it and lets the list follow the song again.
+                idleStyle = idleStyle,
+                activeStyle = activeStyle,
+                centered = centered,
+                // Tapping a line seeks to it and, with following on, lets the list follow the song again.
+                // The delay shifts the seek: the line is reached when the position minus the delay gets to it.
                 onSeek = { time ->
-                    following = true
-                    onSeek(time)
+                    if (follow) following = true
+                    onSeek(lyricsSeekMs(time, delayMs))
                 },
             )
         }
@@ -1906,7 +1958,15 @@ private fun SyncedLyrics(
  * A tap on any line seeks the song to that line.
  */
 @Composable
-private fun SyncedLyricLine(line: LyricLine, active: Boolean, distance: Int, onSeek: (Long) -> Unit) {
+private fun SyncedLyricLine(
+    line: LyricLine,
+    active: Boolean,
+    distance: Int,
+    idleStyle: TextStyle,
+    activeStyle: TextStyle,
+    centered: Boolean,
+    onSeek: (Long) -> Unit,
+) {
     val targetAlpha = when {
         active -> 1f
         distance == 1 -> 0.50f
@@ -1920,7 +1980,7 @@ private fun SyncedLyricLine(line: LyricLine, active: Boolean, distance: Int, onS
         label = "lyricGrow",
     )
     val alpha by animateFloatAsState(targetAlpha, tween(if (active) 420 else 360, easing = CodaMotion.Ease), label = "lyricAlpha")
-    val baseStyle = lerp(LyricIdleStyle, LyricActiveStyle, emphasis)
+    val baseStyle = lerp(idleStyle, activeStyle, emphasis)
     val style = if (emphasis > 0.01f) {
         baseStyle.copy(shadow = Shadow(Color.White.copy(alpha = 0.22f * emphasis), Offset.Zero, blurRadius = 16f))
     } else {
@@ -1930,6 +1990,7 @@ private fun SyncedLyricLine(line: LyricLine, active: Boolean, distance: Int, onS
         text = line.text.ifBlank { " " },
         style = style,
         color = Color.White.copy(alpha = alpha),
+        textAlign = if (centered) TextAlign.Center else TextAlign.Start,
         // No clip: the soft glow of a growing line must be free to spread past the text box.
         modifier = Modifier
             .fillMaxWidth()
@@ -1938,7 +1999,20 @@ private fun SyncedLyricLine(line: LyricLine, active: Boolean, distance: Int, onS
 }
 
 @Composable
-private fun PlainLyrics(lines: List<LyricLine>, scroll: ScrollState, topPad: Dp, bottomPad: Dp, sidePad: Dp, compact: Boolean) {
+private fun PlainLyrics(
+    lines: List<LyricLine>,
+    scroll: ScrollState,
+    topPad: Dp,
+    bottomPad: Dp,
+    sidePad: Dp,
+    compact: Boolean,
+    textScale: Float,
+    bold: Boolean,
+    centered: Boolean,
+) {
+    val style = remember(textScale, bold) {
+        alloStyle(20f * textScale, 29f * textScale, if (bold) FontWeight.SemiBold else FontWeight.Normal, tracking = -0.05f, roundness = AlloRound.Title)
+    }
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -1949,8 +2023,9 @@ private fun PlainLyrics(lines: List<LyricLine>, scroll: ScrollState, topPad: Dp,
         lines.forEach { line ->
             CodaText(
                 line.text,
-                style = PlainLyricStyle,
+                style = style,
                 color = Color.White.copy(alpha = 0.88f),
+                textAlign = if (centered) TextAlign.Center else TextAlign.Start,
             )
         }
     }

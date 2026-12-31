@@ -522,4 +522,18 @@
     <string name="ui_0484">Estender até o fim da música</string>
     <string name="ui_0485">Se o temporizador acabar durante uma música, a reprodução para quando a música terminar.</string>
     <string name="ui_0486">Iniciar temporizador</string>
+    <string name="ui_0487">Configurações das letras</string>
+    <string name="ui_0488">Tamanho do texto</string>
+    <string name="ui_0489">Letras em negrito</string>
+    <string name="ui_0490">Centralizar letras</string>
+    <string name="ui_0491">Fundo desfocado</string>
+    <string name="ui_0492">Mostrar a capa, desfocada, atrás das letras</string>
+    <string name="ui_0493">Acompanhar a música</string>
+    <string name="ui_0494">Atraso das letras</string>
+    <string name="ui_0495">Atraso extra para esta música</string>
+    <string name="ui_0496">Letras mais cedo</string>
+    <string name="ui_0497">Letras mais tarde</string>
+    <string name="ui_0498">Esta música mais cedo</string>
+    <string name="ui_0499">Esta música mais tarde</string>
+    <string name="ui_0500">Redefinir atrasos</string>
 </resources>
