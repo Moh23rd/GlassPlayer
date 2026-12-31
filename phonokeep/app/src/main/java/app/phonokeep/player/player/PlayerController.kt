@@ -581,7 +581,7 @@ class PlayerController(private val player: MediaController, context: Context) {
             // A row further down the queue comes in from the right, a row above from the left.
             arrive(if (index > from) SongSide.Right else SongSide.Left)
         }
-        player.seekTo(index, 0L)
+        player.seekTo(index, startPositionFor(queue.items[index]))
         requestPlay()
         restartListeningClock()
         refreshProgress()
@@ -600,13 +600,21 @@ class PlayerController(private val player: MediaController, context: Context) {
         sendEqualizerOverride(playlist)
         awaitingLibrary = false
         playWhenLibraryReady = false
-        player.setMediaItems(state.items.map(TrackMediaItem::from), state.currentIndex, 0L)
+        val startPosition = state.current?.let(::startPositionFor) ?: 0L
+        player.setMediaItems(state.items.map(TrackMediaItem::from), state.currentIndex, startPosition)
         preparePlayer()
         player.play()
         restartListeningClock()
         refreshProgress()
         extendQueueIfNeeded()
     }
+
+    /**
+     * Where playback of [track] starts in the app: where the listener left it
+     * for a long track (see LongTrackLogic), otherwise the top of the track.
+     */
+    private fun startPositionFor(track: Track): Long =
+        resumePositionFor(AppSettings.longTrackPositions(appContext), track.id, track.durationMs)
 
     // --- Start radio -------------------------------------------------------------
 

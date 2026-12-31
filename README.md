@@ -53,6 +53,7 @@ Phonokeep is published on GitHub Releases only.
 - Likes, search and listening stats.
 - Now Playing with cover art, lyrics, the queue, a Close button and swipe down to close.
 - Long song titles and artist names glide smoothly instead of getting cut off.
+- Long tracks (15 minutes and over, such as mixes and audiobooks) keep their place: they resume where you left them, even after another song plays, and start from the beginning again when they have ended.
 - A short welcome tour on first launch, with theme and accent picks.
 
 ### Sound

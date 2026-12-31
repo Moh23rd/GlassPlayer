@@ -88,6 +88,9 @@ import kotlinx.coroutines.launch
  * modes, so the system media resume card and the headset Play button can
  * bring the last queue back through Media3 playback resumption
  * ([PlaybackSessionCallback.onPlaybackResumption]).
+ * [LongTrackKeeper] saves the position of each long track (15 minutes or
+ * more), resumes it there the next time it plays, and clears it when the
+ * track ends.
  *
  * The service is a [MediaLibraryService]: its session ([CarLibrary]) offers a
  * browse tree (Artists, Albums, Playlists and the personal mixes) to the
@@ -105,6 +108,7 @@ class PlaybackService : MediaLibraryService() {
     private var equalizer: EqualizerController? = null
     private var systemIntegration: SystemIntegrationController? = null
     private var lastQueueKeeper: LastQueueKeeper? = null
+    private var longTrackKeeper: LongTrackKeeper? = null
     private var widgetSync: WidgetSync? = null
     private var notificationSync: (() -> Unit)? = null
 
@@ -177,6 +181,9 @@ class PlaybackService : MediaLibraryService() {
         systemIntegration = system
         // Saves the last queue for the system resume card and the tiles.
         lastQueueKeeper = LastQueueKeeper(this, fadePlayer, serviceScope)
+        // Remembers where each long track was left, and resumes it there next time.
+        // Resuming through seekInFade keeps a crossfade into the track going.
+        longTrackKeeper = LongTrackKeeper(this, fadePlayer, serviceScope, seekTo = crossfadePlayer::seekInFade)
         // Keeps the home screen widget in step with playback, all in this one process.
         // The cover is loaded at the size of the largest placed widget, so it stays sharp.
         widgetSync = WidgetSync(this, fadePlayer, serviceScope) { uri, size ->
@@ -307,6 +314,8 @@ class PlaybackService : MediaLibraryService() {
         widgetSync = null
         lastQueueKeeper?.release()
         lastQueueKeeper = null
+        longTrackKeeper?.release()
+        longTrackKeeper = null
         systemIntegration?.release()
         systemIntegration = null
         sleepTimer?.release()

@@ -538,6 +538,21 @@ class CrossfadePlayer(
         afterManualChange()
     }
 
+    /**
+     * Seeks the current song to [positionMs] without ending a running
+     * crossfade. The long-track keeper uses it to resume a long track that is
+     * fading in, so the fade runs to its usual end. Outside a fade this is the
+     * same as [seekTo].
+     */
+    fun seekInFade(positionMs: Long) {
+        if (released) return
+        if (fade == null) {
+            seekTo(positionMs)
+            return
+        }
+        activeDeck.seekTo(positionMs)
+    }
+
     override fun seekBack() {
         beforeManualChange()
         super.seekBack()
