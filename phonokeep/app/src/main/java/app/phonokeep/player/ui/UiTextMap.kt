@@ -549,6 +549,12 @@ internal fun localizedTemplate(id: Int, arg: String): String {
     return remember(id, arg, config) { Brand.fill(runCatching { resources.getString(id, arg) }.getOrDefault(arg)) }
 }
 
+/**
+ * [text] in the selected app language for code outside a composition, such as
+ * the car and voice browse tree. Unknown texts come back unchanged.
+ */
+fun localizedLabel(context: Context, text: String): String = translateUiText(context, text)
+
 private fun translateUiText(context: Context, text: String): String {
     uiTextIds[text]?.let { id -> return Brand.fill(runCatching { context.getString(id) }.getOrDefault(text)) }
     if (" \u00b7 " in text) {

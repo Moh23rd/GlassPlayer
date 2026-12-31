@@ -10,23 +10,29 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.session.LibraryResult
+import androidx.media3.session.MediaLibraryService
+import androidx.media3.session.MediaLibraryService.MediaLibrarySession
 import androidx.media3.session.MediaSession
-import androidx.media3.session.MediaSessionService
 import androidx.media3.session.SessionCommand
 import androidx.media3.session.SessionError
 import androidx.media3.session.SessionResult
+import com.google.common.collect.ImmutableList
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 import app.phonokeep.player.artwork.ArtworkLoader
+import app.phonokeep.player.mixes.MixStore
 import app.phonokeep.player.player.PlaybackSync
 import app.phonokeep.player.player.TrackMediaItem
 import app.phonokeep.player.player.effectiveRepeatMode
 import app.phonokeep.player.player.toPlayerRepeatMode
+import app.phonokeep.player.playlist.PlaylistStore
 import app.phonokeep.player.settings.AppSettings
 import app.phonokeep.player.settings.LikedStore
 import app.phonokeep.player.settings.LoudnessStore
 import app.phonokeep.player.sleep.SleepTimerCommands
 import app.phonokeep.player.sleep.SleepTimerController
+import app.phonokeep.player.stats.StatsStore
 import app.phonokeep.player.system.LastQueueKeeper
 import app.phonokeep.player.system.SystemCommands
 import app.phonokeep.player.system.SystemIntegrationController
@@ -81,10 +87,17 @@ import kotlinx.coroutines.launch
  * modes, so the system media resume card and the headset Play button can
  * bring the last queue back through Media3 playback resumption
  * ([PlaybackSessionCallback.onPlaybackResumption]).
+ *
+ * The service is a [MediaLibraryService]: its session ([CarLibrary]) offers a
+ * browse tree (Artists, Albums, Playlists and the personal mixes) to the
+ * controllers Media3 trusts, so Android Auto, Android Automotive OS and voice
+ * assistants can browse the library, search it and start any song, artist,
+ * album, playlist or mix. Other apps keep the transport controls only.
  */
-class PlaybackService : MediaSessionService() {
+class PlaybackService : MediaLibraryService() {
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
-    private var mediaSession: MediaSession? = null
+    private var mediaSession: MediaLibrarySession? = null
+    private var carLibrary: CarLibrary? = null
     private var artworkLoader: TrackArtworkLoader? = null
     private var sleepTimer: SleepTimerController? = null
     private var playbackTools: PlaybackToolsController? = null
@@ -122,6 +135,12 @@ class PlaybackService : MediaSessionService() {
         LoudnessStore.load(this)
         // The notification's Like button reads and changes the same liked songs as the app.
         LikedStore.load(this)
+        // The browse tree also serves the car and voice assistants when the service starts
+        // without the app screen in front, so it loads the stores it reads itself.
+        AppSettings.load(this)
+        MixStore.load(this)
+        PlaylistStore.load(this)
+        StatsStore.load(this)
         // The notification uses the app's own small icon and adds Like and Repeat.
         setMediaNotificationProvider(PhonokeepNotificationProvider(this))
         val eq = EqualizerController(
@@ -174,11 +193,15 @@ class PlaybackService : MediaSessionService() {
         sleepTimer = timer
         val notificationSync: () -> Unit = { refreshNotificationButtons() }
         this.notificationSync = notificationSync
+        // The browse tree for Android Auto, Android Automotive OS and voice assistants.
+        val library = CarLibrary(this, serviceScope, eq)
+        carLibrary = library
         val callback = PlaybackSessionCallback(
             sleepTimer = timer,
             playbackTools = tools,
             equalizer = eq,
             system = system,
+            library = library,
             onToggleLike = {
                 val id = currentNotificationTrackId()
                 if (id != null) {
@@ -198,9 +221,8 @@ class PlaybackService : MediaSessionService() {
             },
             onSettingsReloaded = { refreshNotificationButtons() },
         )
-        val sessionBuilder = MediaSession.Builder(this, fadePlayer)
+        val sessionBuilder = MediaLibrarySession.Builder(this, fadePlayer, callback)
             .setBitmapLoader(loader)
-            .setCallback(callback)
         // The notification and lock screen open the app through its launcher
         // activity when the app has one.
         packageManager.getLaunchIntentForPackage(packageName)?.let { launch ->
@@ -261,7 +283,7 @@ class PlaybackService : MediaSessionService() {
         return replayGainVolume(info, settings)
     }
 
-    override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? = mediaSession
+    override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaLibrarySession? = mediaSession
 
     override fun onDestroy() {
         notificationSync?.let { PlaybackSync.removeListener(it) }
@@ -284,6 +306,7 @@ class PlaybackService : MediaSessionService() {
             release()
         }
         mediaSession = null
+        carLibrary = null
         artworkLoader?.release()
         artworkLoader = null
         super.onDestroy()
@@ -330,35 +353,45 @@ private val REMOTE_PLAYER_COMMANDS: Player.Commands = Player.Commands.Builder()
  * [EqualizerController], [SystemIntegrationController] and the service.
  * Also answers Media3 playback resumption (the system media resume card and
  * the headset Play button) with the last saved queue.
+ *
+ * It is also the media library callback: a trusted controller (the app, the
+ * system, Android Auto, Android Automotive OS, assistants and controllers with
+ * media content control) can browse the tree, search it and play a song or a
+ * container; the work runs in [CarLibrary].
  */
 private class PlaybackSessionCallback(
     private val sleepTimer: SleepTimerController,
     private val playbackTools: PlaybackToolsController,
     private val equalizer: EqualizerController,
     private val system: SystemIntegrationController,
+    private val library: CarLibrary,
     private val onToggleLike: () -> Unit,
     private val onCycleRepeat: () -> Unit,
     private val onSettingsReloaded: () -> Unit,
-) : MediaSession.Callback {
+) : MediaLibrarySession.Callback {
     override fun onConnect(
         session: MediaSession,
         controller: MediaSession.ControllerInfo,
     ): MediaSession.ConnectionResult {
-        val sessionCommands = MediaSession.ConnectionResult.DEFAULT_SESSION_COMMANDS
-            .buildUpon()
-            .apply {
-                // Only the app's own controllers (the UI, the notification, the tiles and the
-                // widget) get the app's session commands. Another app that binds the session
-                // gets the standard transport and seek commands only.
-                if (controller.isTrusted) {
+        // Only the app's own controllers (the UI, the notification, the tiles and the
+        // widget) get the app's session commands, and only trusted controllers (which
+        // include Android Auto, Android Automotive and assistants) get the library
+        // commands that browse the tree. Another app gets the standard transport and
+        // seek commands only.
+        val sessionCommands = if (controller.isTrusted) {
+            MediaSession.ConnectionResult.DEFAULT_SESSION_AND_LIBRARY_COMMANDS
+                .buildUpon()
+                .apply {
                     addSessionCommands(SleepTimerCommands.all)
                     addSessionCommands(PlaybackToolsCommands.all)
                     addSessionCommands(EqualizerCommands.all)
                     addSessionCommands(SystemCommands.all)
                     addSessionCommands(NotificationCommands.all)
                 }
-            }
-            .build()
+                .build()
+        } else {
+            MediaSession.ConnectionResult.DEFAULT_SESSION_COMMANDS
+        }
         return MediaSession.ConnectionResult.AcceptedResultBuilder(session, controller)
             .setAvailableSessionCommands(sessionCommands)
             // A controller from another app gets the transport and seek commands too, so a
@@ -411,4 +444,85 @@ private class PlaybackSessionCallback(
         controller: MediaSession.ControllerInfo,
         isForPlayback: Boolean,
     ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> = system.resumptionRequest()
+
+    // --- Media library: the browse tree, search and playing browsed items ---------------
+
+    override fun onGetLibraryRoot(
+        session: MediaLibrarySession,
+        browser: MediaSession.ControllerInfo,
+        params: MediaLibraryService.LibraryParams?,
+    ): ListenableFuture<LibraryResult<MediaItem>> = library.future(browser) {
+        LibraryResult.ofItem(library.toMediaItem(library.snapshot().root()), params)
+    }
+
+    override fun onGetChildren(
+        session: MediaLibrarySession,
+        browser: MediaSession.ControllerInfo,
+        parentId: String,
+        page: Int,
+        pageSize: Int,
+        params: MediaLibraryService.LibraryParams?,
+    ): ListenableFuture<LibraryResult<ImmutableList<MediaItem>>> = library.future(browser) {
+        val children = library.snapshot().children(parentId)
+            ?: return@future LibraryResult.ofError(SessionError.ERROR_BAD_VALUE, params)
+        LibraryResult.ofItemList(browsePage(children, page, pageSize).map(library::toMediaItem), params)
+    }
+
+    override fun onGetItem(
+        session: MediaLibrarySession,
+        browser: MediaSession.ControllerInfo,
+        mediaId: String,
+    ): ListenableFuture<LibraryResult<MediaItem>> = library.future(browser) {
+        val entry = library.snapshot().item(mediaId)
+            ?: return@future LibraryResult.ofError(SessionError.ERROR_BAD_VALUE)
+        LibraryResult.ofItem(library.toMediaItem(entry), null)
+    }
+
+    // Subscriptions are left to the Media3 default: it accepts every browsable item from
+    // onGetItem and tells Media3 browsers the children changed right after they subscribe.
+
+    override fun onSearch(
+        session: MediaLibrarySession,
+        browser: MediaSession.ControllerInfo,
+        query: String,
+        params: MediaLibraryService.LibraryParams?,
+    ): ListenableFuture<LibraryResult<Void>> = library.future(browser) {
+        val count = library.snapshot().search(query).size
+        session.notifySearchResultChanged(browser, query, count, params)
+        LibraryResult.ofVoid(params)
+    }
+
+    override fun onGetSearchResult(
+        session: MediaLibrarySession,
+        browser: MediaSession.ControllerInfo,
+        query: String,
+        page: Int,
+        pageSize: Int,
+        params: MediaLibraryService.LibraryParams?,
+    ): ListenableFuture<LibraryResult<ImmutableList<MediaItem>>> = library.future(browser) {
+        val results = library.snapshot().search(query)
+        LibraryResult.ofItemList(browsePage(results, page, pageSize).map(library::toMediaItem), params)
+    }
+
+    override fun onAddMediaItems(
+        session: MediaSession,
+        controller: MediaSession.ControllerInfo,
+        mediaItems: MutableList<MediaItem>,
+    ): ListenableFuture<MutableList<MediaItem>> = library.addMediaItems(controller, mediaItems)
+
+    override fun onSetMediaItems(
+        session: MediaSession,
+        controller: MediaSession.ControllerInfo,
+        mediaItems: MutableList<MediaItem>,
+        startIndex: Int,
+        startPositionMs: Long,
+    ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> {
+        // A queue started from the browse tree (car, voice) is a new listening context: it
+        // plays in order, without the app's shuffle state or a playlist's equaliser override.
+        // The app's own queue items come with their local URI and keep the app's state.
+        if (controller.isTrusted && mediaItems.any { it.localConfiguration == null }) {
+            library.resetAppState(session.player)
+        }
+        return library.setMediaItems(mediaItems, startIndex, startPositionMs)
+    }
 }

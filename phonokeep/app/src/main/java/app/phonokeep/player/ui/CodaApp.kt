@@ -75,17 +75,17 @@ import app.phonokeep.player.mixes.FOR_YOU_SIZE
 import app.phonokeep.player.mixes.ForYouPick
 import app.phonokeep.player.mixes.ForYouReason
 import app.phonokeep.player.mixes.HABIT_MIX_SIZE
-import app.phonokeep.player.mixes.MixExclusions
 import app.phonokeep.player.mixes.RECOMMENDED_MIX_SIZE
 import app.phonokeep.player.mixes.TasteProfile
 import app.phonokeep.player.mixes.backInRotationTracks
 import app.phonokeep.player.mixes.dailyMix
 import app.phonokeep.player.mixes.forYouTracks
 import app.phonokeep.player.mixes.freshPickTracks
-import app.phonokeep.player.mixes.isExcluded
 import app.phonokeep.player.mixes.lovedTracks
-import app.phonokeep.player.mixes.mixRotationStart
+import app.phonokeep.player.mixes.mixPeriod
+import app.phonokeep.player.mixes.mixPool
 import app.phonokeep.player.mixes.onRepeatTracks
+import app.phonokeep.player.mixes.rotatedMix
 import app.phonokeep.player.mixes.recommendedMix
 import app.phonokeep.player.mixes.tasteProfile
 import app.phonokeep.player.mixes.tasteStation
@@ -339,37 +339,13 @@ class CodaController(
     }
 
     /**
-     * The rotation in force now (it turns over once a day at [MIX_ROTATION_HOUR] local
-     * time). Every personal mix keeps its songs for the whole rotation.
+     * Personal mixes are held steady for the current rotation (they turn over once a day at
+     * MIX_ROTATION_HOUR local time). The mix helpers live in mixes/PersonalMixes.kt so the
+     * car and voice browse tree in PlaybackService shows the same songs as the app.
      */
-    private fun mixPeriod(): Long = mixRotationStart(System.currentTimeMillis())
-
-    /** The songs of [tracks] that are not excluded and still in the library, by id. */
-    private fun mixPool(exclusions: MixExclusions): Map<Long, Track> =
-        tracks.filter { !isExcluded(it, exclusions) }.associateBy { it.id }
-
-    /**
-     * One personal mix, held steady for the current rotation: the first call builds it and
-     * saves its songs; later calls in the same rotation give back those same songs, minus
-     * any the listener excluded or removed from the library. It is built again when the
-     * rotation turns over or when nothing of the saved mix is left.
-     */
-    private fun rotatedMix(key: String, compute: () -> List<Track>): List<Track> {
-        val period = mixPeriod()
-        val exclusions = AppSettings.mixExclusionsState
-        val pool = mixPool(exclusions)
-        val saved = MixStore.get(context, key, period)
-        if (saved != null) {
-            val kept = saved.split(',').mapNotNull { part -> pool[part.trim().toLongOrNull() ?: return@mapNotNull null] }
-            if (kept.isNotEmpty()) return kept
-        }
-        val fresh = compute()
-        MixStore.put(context, key, period, fresh.joinToString(",") { it.id.toString() })
-        return fresh
-    }
 
     /** Daily Mix of the current rotation. */
-    fun dailyMixTracks(): List<Track> = rotatedMix("daily") {
+    fun dailyMixTracks(): List<Track> = rotatedMix(context, "daily", tracks, AppSettings.mixExclusionsState) {
         dailyMix(
             tracks = tracks,
             stats = stats,
@@ -380,7 +356,7 @@ class CodaController(
     }
 
     /** Your Mix of the current rotation. */
-    fun yourMixTracks(): List<Track> = rotatedMix("yours") {
+    fun yourMixTracks(): List<Track> = rotatedMix(context, "yours", tracks, AppSettings.mixExclusionsState) {
         yourMix(
             tracks = tracks,
             stats = stats,
@@ -402,7 +378,7 @@ class CodaController(
     fun forYouPicks(): List<ForYouPick> {
         val period = mixPeriod()
         val exclusions = AppSettings.mixExclusionsState
-        val pool = mixPool(exclusions)
+        val pool = mixPool(tracks, exclusions)
         val saved = MixStore.get(context, "forYou", period)
         if (saved != null) {
             val picks = saved.split(',').mapNotNull { entry ->
@@ -429,11 +405,11 @@ class CodaController(
     fun mixTracks(kind: MixKind): List<Track> = when (kind) {
         MixKind.Daily -> dailyMixTracks()
         MixKind.Yours -> yourMixTracks()
-        MixKind.OnRepeat -> rotatedMix("onRepeat") { onRepeatTracks(tracks, stats, liked, AppSettings.mixExclusionsState, limit = HABIT_MIX_SIZE) }
-        MixKind.Forgotten -> rotatedMix("forgotten") { backInRotationTracks(tracks, stats, liked, AppSettings.mixExclusionsState, limit = HABIT_MIX_SIZE) }
-        MixKind.Loved -> rotatedMix("loved") { lovedTracks(tracks, stats, liked, AppSettings.mixExclusionsState, limit = HABIT_MIX_SIZE) }
-        MixKind.Fresh -> rotatedMix("fresh") { freshPickTracks(tracks, stats, liked, AppSettings.mixExclusionsState, limit = HABIT_MIX_SIZE) }
-        MixKind.Recommended -> rotatedMix("recommended") { recommendedMix(tracks, stats, liked, AppSettings.mixExclusionsState, limit = RECOMMENDED_MIX_SIZE) }
+        MixKind.OnRepeat -> rotatedMix(context, "onRepeat", tracks, AppSettings.mixExclusionsState) { onRepeatTracks(tracks, stats, liked, AppSettings.mixExclusionsState, limit = HABIT_MIX_SIZE) }
+        MixKind.Forgotten -> rotatedMix(context, "forgotten", tracks, AppSettings.mixExclusionsState) { backInRotationTracks(tracks, stats, liked, AppSettings.mixExclusionsState, limit = HABIT_MIX_SIZE) }
+        MixKind.Loved -> rotatedMix(context, "loved", tracks, AppSettings.mixExclusionsState) { lovedTracks(tracks, stats, liked, AppSettings.mixExclusionsState, limit = HABIT_MIX_SIZE) }
+        MixKind.Fresh -> rotatedMix(context, "fresh", tracks, AppSettings.mixExclusionsState) { freshPickTracks(tracks, stats, liked, AppSettings.mixExclusionsState, limit = HABIT_MIX_SIZE) }
+        MixKind.Recommended -> rotatedMix(context, "recommended", tracks, AppSettings.mixExclusionsState) { recommendedMix(tracks, stats, liked, AppSettings.mixExclusionsState, limit = RECOMMENDED_MIX_SIZE) }
     }
 
     /** A station order for [list] weighted by the listener's taste: loved songs come up earlier, every song still plays. */

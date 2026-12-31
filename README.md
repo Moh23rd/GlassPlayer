@@ -69,6 +69,12 @@ Phonokeep is published on GitHub Releases only.
 - Launcher shortcuts (long-press the app icon): Search, Shuffle all and Now Playing.
 - Quick Settings tiles for play/pause, shuffle all, last queue and sleep timer.
 
+### In the car and with your voice
+
+- Android Auto and voice assistants can browse Phonokeep by artist, album, playlist and mix (Made For You), search the library, and play a song, an artist, an album, a playlist or a mix. Android Automotive OS uses the same library service, but a separate car build of the app is not included.
+- Only the app, the Android system and controllers Android trusts (such as Android Auto, Android Automotive, the assistant and apps with media control access) can browse the library. Other apps keep the playback controls only.
+- Android Auto hides media apps that were not installed from Google Play until you allow them: in Android Auto's settings, tap **Version** ten times, open **Developer settings** and turn on **Unknown sources**.
+
 ### Updates
 
 - The app checks for a new release when it opens, and again when it comes back to the front if the last check is a day old.

@@ -34,6 +34,11 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.Phonokeep">
 
+        <!-- Android Auto looks for this entry to list Phonokeep as a media app (see res/xml/automotive_app_desc.xml). -->
+        <meta-data
+            android:name="com.google.android.gms.car.application"
+            android:resource="@xml/automotive_app_desc" />
+
         <activity
             android:name=".MainActivity"
             android:exported="true"
@@ -82,13 +87,17 @@
             android:name=".update.UpdateReminderReceiver"
             android:exported="false" />
 
-        <!-- Plays in the background and shows the media notification and lock screen controls. -->
+        <!-- Plays in the background, shows the media notification and lock screen controls,
+             and serves the browsable library to Android Auto, Android Automotive OS and voice
+             assistants. The platform MediaBrowserService action lets car and legacy browsers
+             find the service; Media3 answers it through the same library session. -->
         <service
             android:name=".playback.PlaybackService"
             android:exported="true"
             android:foregroundServiceType="mediaPlayback">
             <intent-filter>
-                <action android:name="androidx.media3.session.MediaSessionService" />
+                <action android:name="androidx.media3.session.MediaLibraryService" />
+                <action android:name="android.media.browse.MediaBrowserService" />
             </intent-filter>
         </service>
 
