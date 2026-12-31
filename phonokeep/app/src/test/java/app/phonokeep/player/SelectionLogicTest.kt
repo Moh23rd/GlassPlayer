@@ -160,7 +160,7 @@ class SelectionLogicTest {
 
         val ui = sourceFile("ui/SelectionUi.kt").readText()
         listOf(
-            "fun SelectButton(controller: CodaController, show: Boolean = true, modifier: Modifier = Modifier)",
+            "fun SelectButton(controller: CodaController, modifier: Modifier = Modifier, show: Boolean = true)",
             "fun SelectionTopRow(controller: CodaController, visibleIds: List<Long>, modifier: Modifier = Modifier)",
             "fun SelectionCheck(selected: Boolean, modifier: Modifier = Modifier)",
             "fun SelectionActionBar(controller: CodaController, modifier: Modifier = Modifier)",

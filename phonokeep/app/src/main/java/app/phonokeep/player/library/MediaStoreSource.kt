@@ -1,6 +1,7 @@
 package app.phonokeep.player.library
 
 import android.Manifest
+import android.annotation.SuppressLint
 import android.content.ContentUris
 import android.content.Context
 import android.content.pm.PackageManager
@@ -16,6 +17,7 @@ import app.phonokeep.player.data.Track
  */
 object MediaStoreSource {
     /** The storage permission that lets the app read audio files from MediaStore on [sdkInt]. */
+    @SuppressLint("InlinedApi") // READ_MEDIA_AUDIO is a string constant, used only on Android 13 and newer.
     fun audioPermissionFor(sdkInt: Int): String =
         if (sdkInt >= Build.VERSION_CODES.TIRAMISU) {
             Manifest.permission.READ_MEDIA_AUDIO

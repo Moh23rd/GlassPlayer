@@ -45,7 +45,7 @@ private fun SelectionTextAction(text: String, modifier: Modifier = Modifier, onC
 
 /** "Select" button in the top row of a song list. Puts the page into selection mode. */
 @Composable
-fun SelectButton(controller: CodaController, show: Boolean = true, modifier: Modifier = Modifier) {
+fun SelectButton(controller: CodaController, modifier: Modifier = Modifier, show: Boolean = true) {
     if (!show) return
     SelectionTextAction("Select", modifier, onClick = { controller.startSelection() })
 }

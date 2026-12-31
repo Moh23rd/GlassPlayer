@@ -11,6 +11,7 @@ import android.os.Build
 import android.provider.Settings
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
+import androidx.core.content.edit
 import app.phonokeep.player.diagnostics.DiagnosticSource
 import app.phonokeep.player.diagnostics.DiagnosticsLog
 import app.phonokeep.player.i18n.AppLanguage
@@ -156,10 +157,10 @@ object UpdateManager {
             val finishedAt = System.currentTimeMillis()
             // Every finished attempt waits a day before a return to the front asks again, even a failed one,
             // so an offline phone does not call the server on each resume. A failed check still lets the next open retry.
-            p.edit().apply {
+            p.edit {
                 putLong(KEY_LAST_ATTEMPT, finishedAt)
                 if (result !is UpdateCheck.Failed) putLong(KEY_LAST_CHECK, finishedAt)
-            }.apply()
+            }
             if (result is UpdateCheck.Available) {
                 val due = shouldPromptUpdate(
                     installedVersionCode = installedVersionCode(app),
@@ -200,10 +201,10 @@ object UpdateManager {
             val result = runCheck(app, manual = true)
             val finishedAt = System.currentTimeMillis()
             // A manual check counts as a check: a cold open waits a minute and a return to the front waits a day.
-            prefs(app).edit().apply {
+            prefs(app).edit {
                 putLong(KEY_LAST_ATTEMPT, finishedAt)
                 if (result !is UpdateCheck.Failed) putLong(KEY_LAST_CHECK, finishedAt)
-            }.apply()
+            }
             // A fresh check resets the downloaded file, so a changed release is fetched again.
             if (result !is UpdateCheck.Available) readyFile = null
         }

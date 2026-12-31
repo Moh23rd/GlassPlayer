@@ -3,9 +3,9 @@
 package app.phonokeep.player.playback
 
 import android.content.Context
-import android.net.Uri
 import android.os.SystemClock
 import androidx.annotation.OptIn
+import androidx.core.net.toUri
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
@@ -114,7 +114,7 @@ class CarLibrary(
             .setIsPlayable(entry.playable)
         if (entry.artist.isNotEmpty()) metadata.setArtist(entry.artist)
         if (entry.album.isNotEmpty()) metadata.setAlbumTitle(entry.album)
-        if (entry.artworkUri.isNotEmpty()) metadata.setArtworkUri(Uri.parse(entry.artworkUri))
+        if (entry.artworkUri.isNotEmpty()) metadata.setArtworkUri(entry.artworkUri.toUri())
         return MediaItem.Builder()
             .setMediaId(entry.id)
             .setMediaMetadata(metadata.build())

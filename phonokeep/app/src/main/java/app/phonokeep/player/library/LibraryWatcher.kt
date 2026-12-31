@@ -6,6 +6,7 @@ import android.database.ContentObserver
 import android.net.Uri
 import android.os.Handler
 import android.os.Looper
+import androidx.core.net.toUri
 
 /**
  * Watches MediaStore for song changes. [onSongsChanged] runs on the main thread
@@ -39,6 +40,6 @@ class LibraryWatcher(context: Context, private val onSongsChanged: () -> Unit) {
 
     companion object {
         /** The root of every MediaStore collection. */
-        val MEDIA_STORE_URI: Uri = Uri.parse("content://media")
+        val MEDIA_STORE_URI: Uri = "content://media".toUri()
     }
 }

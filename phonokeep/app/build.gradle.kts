@@ -122,6 +122,13 @@ android {
         // resValue("string", "app_name", ...) in defaultConfig needs this.
         resValues = true
     }
+    bundle {
+        // The app has its own language picker, so every language must stay in the base APK
+        // (app bundles must not split by language).
+        language {
+            enableSplit = false
+        }
+    }
 }
 
 dependencies {

@@ -5,6 +5,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.core.content.edit
 import app.phonokeep.player.artwork.ArtworkSettings
 import app.phonokeep.player.artwork.decodeArtworkSettings
 import app.phonokeep.player.artwork.encodeArtworkSettings
@@ -603,7 +604,7 @@ object AppSettings {
     /** Turns automatic update checks on or off and saves the choice; backups include it. */
     fun setAutoUpdateCheck(context: Context, enabled: Boolean) {
         autoUpdateCheckState = enabled
-        prefs(context).edit().putBoolean(KEY_AUTO_UPDATE_CHECK, enabled).apply()
+        prefs(context).edit { putBoolean(KEY_AUTO_UPDATE_CHECK, enabled) }
     }
 
     /** Shows or hides the audio quality badge under the player's progress bar. */

@@ -54,7 +54,7 @@ class LibraryRefreshTest {
             "class LibraryWatcher(context: Context, private val onSongsChanged: () -> Unit)",
             "override fun onChange(selfChange: Boolean, uri: Uri?)",
             "if (isAudioChange(uri?.toString())) onSongsChanged()",
-            "val MEDIA_STORE_URI: Uri = Uri.parse(\"content://media\")",
+            "val MEDIA_STORE_URI: Uri = \"content://media\".toUri()",
             "registerContentObserver(MEDIA_STORE_URI, true, observer)",
             "unregisterContentObserver(observer)",
         ).forEach { line -> assertTrue("LibraryWatcher.kt should contain $line", watcher.contains(line)) }

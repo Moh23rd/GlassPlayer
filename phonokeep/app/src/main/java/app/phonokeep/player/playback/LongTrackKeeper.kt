@@ -4,9 +4,11 @@ import android.content.Context
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import androidx.annotation.OptIn
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.common.Timeline
+import androidx.media3.common.util.UnstableApi
 import app.phonokeep.player.data.Track
 import app.phonokeep.player.player.LONG_TRACK_START_SLACK_MS
 import app.phonokeep.player.player.LongTrackSession
@@ -122,6 +124,7 @@ class LongTrackKeeper(
     }
 
     /** The player moved its position: a seek, Repeat One, a rebuilt queue or another song. */
+    @OptIn(UnstableApi::class)
     private fun onDiscontinuity(old: Player.PositionInfo, new: Player.PositionInfo, reason: Int) {
         val oldItem = old.mediaItem
         val newItem = new.mediaItem
