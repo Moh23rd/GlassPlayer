@@ -28,6 +28,10 @@ import kotlinx.coroutines.launch
  *   the start of the next track (or the start of this one with repeat-one),
  *   so pressing play continues normally. While the hold is armed the service's
  *   crossfade player starts no crossfade.
+ * - Extend to the end of the song: a countdown started with this choice on
+ *   does not pause (and does not fade) when its time runs out while music
+ *   plays. It switches to the end-of-track hold above instead, so the rest of
+ *   the current song plays and playback stops when the song ends.
  *
  * Every change is published to [SleepTimerSession] for the UI. The countdown
  * and fade jobs live in the service, so they keep running when the app's
@@ -46,6 +50,8 @@ class SleepTimerController(
 
     private var state: SleepTimerState = SleepTimerState.Off
     private var fadeOut: Boolean = AppSettings.sleepFadeOut(this.context)
+    // True while the running or paused countdown waits for the current song to end.
+    private var countdownExtendsToEnd: Boolean = false
     private var countdownJob: Job? = null
     private var fadeJob: Job? = null
     private var fadeStartVolume: Float = 1f
@@ -113,14 +119,21 @@ class SleepTimerController(
         val saved = AppSettings.sleepTimerCountdown(context) ?: return
         val restored = restoreSleepCountdown(saved, clock(), System.currentTimeMillis())
         state = restored ?: SleepTimerState.Off
+        countdownExtendsToEnd = restored != null && saved.extendToEndOfSong
         if (restored is SleepTimerState.Running) scheduleCountdownExpiry()
     }
 
     /** Runs a command sent from the UI through the MediaSession. */
     fun handleCommand(action: String, args: Bundle) {
         when (action) {
-            SleepTimerCommands.ACTION_START ->
-                startCountdown(args.getInt(SleepTimerCommands.EXTRA_MINUTES, 0))
+            SleepTimerCommands.ACTION_START -> startCountdown(
+                minutes = args.getInt(SleepTimerCommands.EXTRA_MINUTES, 0),
+                // The tile sends no choice: it uses the one saved in the sheet.
+                extendToEndOfSong = args.getBoolean(
+                    SleepTimerCommands.EXTRA_EXTEND_TO_END,
+                    AppSettings.sleepExtendToEnd(context),
+                ),
+            )
             SleepTimerCommands.ACTION_END_OF_TRACK -> startEndOfTrack()
             SleepTimerCommands.ACTION_PAUSE -> pauseCountdown()
             SleepTimerCommands.ACTION_RESUME -> resumeCountdown()
@@ -149,16 +162,18 @@ class SleepTimerController(
         // Keep a running or paused countdown in settings so it outlives the service.
         saveCountdown()
         state = SleepTimerState.Off
+        countdownExtendsToEnd = false
         SleepTimerSession.reset()
     }
 
     // --- Countdown -------------------------------------------------------------
 
-    private fun startCountdown(minutes: Int) {
+    private fun startCountdown(minutes: Int, extendToEndOfSong: Boolean) {
         if (minutes <= 0) return
         cancelCountdownJob()
         stopFadeAndRestoreVolume()
         setPauseAtEnd(false)
+        countdownExtendsToEnd = extendToEndOfSong
         state = startSleepCountdown(minutes, clock())
         publish()
         scheduleCountdownExpiry()
@@ -212,6 +227,19 @@ class SleepTimerController(
         val playing = player.playWhenReady &&
             player.playbackState != Player.STATE_ENDED &&
             player.playbackState != Player.STATE_IDLE
+        val after = sleepTimerAfterCountdown(
+            extendToEndOfSong = countdownExtendsToEnd,
+            playing = playing,
+            currentTrackId = player.currentMediaItem?.mediaId,
+        )
+        if (after is SleepTimerState.EndOfTrack) {
+            // The timer ran out in a song and the listener asked to play it to
+            // the end: hold at the end of this song instead of pausing (or fading) now.
+            state = after
+            setPauseAtEnd(true)
+            publish()
+            return
+        }
         if (fadeOut && playing) {
             beginFadeOut()
         } else {
@@ -274,6 +302,7 @@ class SleepTimerController(
         val trackId = player.currentMediaItem?.mediaId?.takeIf { it.isNotBlank() } ?: return
         cancelCountdownJob()
         stopFadeAndRestoreVolume()
+        countdownExtendsToEnd = false
         state = SleepTimerState.EndOfTrack(trackId)
         setPauseAtEnd(true)
         publish()
@@ -299,6 +328,7 @@ class SleepTimerController(
 
     private fun clearEndOfTrackState() {
         state = SleepTimerState.Off
+        countdownExtendsToEnd = false
         setPauseAtEnd(false)
         publish()
     }
@@ -312,6 +342,7 @@ class SleepTimerController(
         fadeJob = null
         if (wasFading) player.volume = fadeStartVolume
         state = SleepTimerState.Off
+        countdownExtendsToEnd = false
         setPauseAtEnd(false)
         publish()
     }
@@ -336,7 +367,9 @@ class SleepTimerController(
         val countdown = state as? SleepTimerState.Countdown
         AppSettings.setSleepTimerCountdown(
             context,
-            countdown?.let { toSavedSleepCountdown(it, clock(), System.currentTimeMillis()) },
+            countdown?.let {
+            toSavedSleepCountdown(it, clock(), System.currentTimeMillis(), countdownExtendsToEnd)
+        },
         )
     }
 

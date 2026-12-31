@@ -544,4 +544,7 @@
     <string name="ui_0481">Zatiaľ žiadne upozornenia ani chyby</string>
     <string name="ui_0482">Kopírovať</string>
     <string name="ui_0483">Skopírované</string>
+    <string name="ui_0484">Predĺžiť do konca skladby</string>
+    <string name="ui_0485">Ak časovač vyprší počas skladby, hudba sa zastaví na konci skladby.</string>
+    <string name="ui_0486">Spustiť časovač</string>
 </resources>

@@ -1,6 +1,7 @@
 package app.phonokeep.player
 
 import app.phonokeep.player.sleep.SLEEP_ADD_MINUTES
+import app.phonokeep.player.sleep.SLEEP_DEFAULT_MINUTES
 import app.phonokeep.player.sleep.SLEEP_FADE_DURATION_MS
 import app.phonokeep.player.sleep.SLEEP_MAX_MINUTES
 import app.phonokeep.player.sleep.SLEEP_PRESET_MINUTES
@@ -15,8 +16,10 @@ import app.phonokeep.player.sleep.pauseSleepCountdown
 import app.phonokeep.player.sleep.restoreSleepCountdown
 import app.phonokeep.player.sleep.resumeSleepCountdown
 import app.phonokeep.player.sleep.sleepCountdownRemainingMs
+import app.phonokeep.player.sleep.sleepDurationLabel
 import app.phonokeep.player.sleep.sleepFadeVolume
 import app.phonokeep.player.sleep.sleepTimerBanner
+import app.phonokeep.player.sleep.sleepTimerAfterCountdown
 import app.phonokeep.player.sleep.sleepTimerDurationMs
 import app.phonokeep.player.sleep.startSleepCountdown
 import app.phonokeep.player.sleep.toSavedSleepCountdown
@@ -33,7 +36,8 @@ class SleepTimerLogicTest {
 
     @Test
     fun presetsAndConstantsMatchTheSheet() {
-        assertEquals(listOf(15, 30, 45, 60), SLEEP_PRESET_MINUTES)
+        assertEquals(listOf(5, 15, 30, 60), SLEEP_PRESET_MINUTES)
+        assertEquals(30, SLEEP_DEFAULT_MINUTES)
         assertEquals(5, SLEEP_ADD_MINUTES)
         assertEquals(24 * 60, SLEEP_MAX_MINUTES)
         assertEquals(10_000L, SLEEP_FADE_DURATION_MS)
@@ -54,6 +58,45 @@ class SleepTimerLogicTest {
         assertEquals(minute, sleepTimerDurationMs(0))
         assertEquals(minute, sleepTimerDurationMs(-4))
         assertEquals(SLEEP_MAX_MINUTES * minute, sleepTimerDurationMs(SLEEP_MAX_MINUTES + 10))
+    }
+
+    @Test
+    fun chosenDurationReadsInMinutesAndInHours() {
+        assertEquals("1 min", sleepDurationLabel(1))
+        assertEquals("45 min", sleepDurationLabel(45))
+        assertEquals("1 h 00 min", sleepDurationLabel(60))
+        assertEquals("1 h 05 min", sleepDurationLabel(65))
+        assertEquals("24 h 00 min", sleepDurationLabel(SLEEP_MAX_MINUTES))
+        // Values outside the allowed range show the nearest allowed length.
+        assertEquals("1 min", sleepDurationLabel(0))
+        assertEquals("24 h 00 min", sleepDurationLabel(SLEEP_MAX_MINUTES + 100))
+    }
+
+    @Test
+    fun countdownThatRunsOutDuringASongWaitsForTheSongEndOnlyWhenAskedAndPlaying() {
+        assertEquals(
+            SleepTimerState.EndOfTrack("t1"),
+            sleepTimerAfterCountdown(extendToEndOfSong = true, playing = true, currentTrackId = "t1"),
+        )
+        // Without the choice the countdown is simply over (the controller pauses or fades).
+        assertEquals(
+            SleepTimerState.Off,
+            sleepTimerAfterCountdown(extendToEndOfSong = false, playing = true, currentTrackId = "t1"),
+        )
+        // Paused playback has no song to wait for.
+        assertEquals(
+            SleepTimerState.Off,
+            sleepTimerAfterCountdown(extendToEndOfSong = true, playing = false, currentTrackId = "t1"),
+        )
+        // No song id: nothing to hold at the end.
+        assertEquals(
+            SleepTimerState.Off,
+            sleepTimerAfterCountdown(extendToEndOfSong = true, playing = true, currentTrackId = null),
+        )
+        assertEquals(
+            SleepTimerState.Off,
+            sleepTimerAfterCountdown(extendToEndOfSong = true, playing = true, currentTrackId = "  "),
+        )
     }
 
     @Test
@@ -235,6 +278,48 @@ class SleepTimerLogicTest {
         listOf(null, "", "x", "r:1", "r:1:2:3", "q:1:2", "r:0:5", "r:5:-1", "r:x:5", "r:5:x", "p:5:-1").forEach {
             assertNull("expected null for $it", decodeSavedSleepCountdown(it))
         }
+    }
+
+    @Test
+    fun savedCountdownKeepsTheExtendChoiceAcrossTextAndRestore() {
+        val running = SleepTimerState.Running(totalMs = 30 * minute, endsAtElapsedMs = 1_000_000L)
+        val saved = toSavedSleepCountdown(
+            running,
+            nowElapsedMs = 400_000L,
+            nowWallMs = 50_000_000_000L,
+            extendToEndOfSong = true,
+        )!!
+        assertTrue(saved.extendToEndOfSong)
+        assertEquals("r:1800000:50000600000:1", encodeSavedSleepCountdown(saved))
+        val decoded = decodeSavedSleepCountdown(encodeSavedSleepCountdown(saved))
+        assertEquals(saved, decoded)
+        assertTrue(decoded!!.extendToEndOfSong)
+        // The time left does not change with the choice.
+        assertEquals(
+            SleepTimerState.Running(totalMs = 30 * minute, endsAtElapsedMs = 7_000L + 400_000L),
+            restoreSleepCountdown(decoded, nowElapsedMs = 7_000L, nowWallMs = 50_000_000_000L + 200_000L),
+        )
+
+        val paused = SleepTimerState.Paused(totalMs = 15 * minute, remainingMs = 300_000L)
+        val savedPaused = toSavedSleepCountdown(
+            paused,
+            nowElapsedMs = 10_000L,
+            nowWallMs = 50_000_000_000L,
+            extendToEndOfSong = true,
+        )!!
+        assertTrue(savedPaused.extendToEndOfSong)
+        assertEquals("p:900000:300000:1", encodeSavedSleepCountdown(savedPaused))
+        assertEquals(savedPaused, decodeSavedSleepCountdown(encodeSavedSleepCountdown(savedPaused)))
+
+        // Without the choice the saved text stays as it was and reads back with the choice off.
+        val plain = toSavedSleepCountdown(running, nowElapsedMs = 400_000L, nowWallMs = 50_000_000_000L)!!
+        assertFalse(plain.extendToEndOfSong)
+        assertEquals("r:1800000:50000600000", encodeSavedSleepCountdown(plain))
+        assertFalse(decodeSavedSleepCountdown(encodeSavedSleepCountdown(plain))!!.extendToEndOfSong)
+        // "0" as the optional field also reads as off; any other extra field is broken text.
+        assertFalse(decodeSavedSleepCountdown("r:5:10:0")!!.extendToEndOfSong)
+        assertNull(decodeSavedSleepCountdown("r:5:10:2"))
+        assertNull(decodeSavedSleepCountdown("r:5:10:1:9"))
     }
 
     @Test

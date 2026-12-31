@@ -22,6 +22,7 @@ object SleepTimerCommands {
     const val ACTION_SET_FADE_OUT = PREFIX + "SET_FADE_OUT"
 
     const val EXTRA_MINUTES = "app.phonokeep.player.extra.SLEEP_TIMER_MINUTES"
+    const val EXTRA_EXTEND_TO_END = "app.phonokeep.player.extra.SLEEP_TIMER_EXTEND_TO_END"
     const val EXTRA_ENABLED = "app.phonokeep.player.extra.SLEEP_TIMER_ENABLED"
 
     val start = SessionCommand(ACTION_START, Bundle.EMPTY)

@@ -519,4 +519,7 @@
     <string name="ui_0481">Chưa có cảnh báo hoặc lỗi</string>
     <string name="ui_0482">Sao chép</string>
     <string name="ui_0483">Đã sao chép</string>
+    <string name="ui_0484">Kéo dài đến hết bài hát</string>
+    <string name="ui_0485">Nếu hẹn giờ hết trong lúc đang phát một bài hát, nhạc sẽ dừng khi bài hát kết thúc.</string>
+    <string name="ui_0486">Bắt đầu hẹn giờ</string>
 </resources>

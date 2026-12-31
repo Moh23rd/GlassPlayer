@@ -1211,26 +1211,7 @@ private fun SheetBody(controller: CodaController, state: CodaSheetState) {
             SheetAction(CodaIcons.Plus, "New playlist") { controller.sheet = CodaSheetState.NewPlaylist(trackIds) }
         }
         is CodaSheetState.NewPlaylist -> NewPlaylistSheet(controller, state.firstTrackIds)
-        CodaSheetState.SleepTimer -> {
-            Box(Modifier.fillMaxWidth().padding(start = 22.dp, end = 22.dp, bottom = 8.dp)) {
-                CodaText("Sleep timer", style = CodaType.SectionTitle)
-            }
-            listOf(5, 15, 30, 60).forEach { minutes ->
-                val label = if (minutes == 60) "1 hour" else "$minutes minutes"
-                SheetAction(CodaIcons.Moon, label) {
-                    player.startSleepTimer(minutes)
-                    controller.sheet = null
-                }
-            }
-            SheetAction(CodaIcons.Clock, "End of current song") {
-                player.stopAtEndOfTrack()
-                controller.sheet = null
-            }
-            SheetAction(CodaIcons.Close, "Turn off timer", destructive = true) {
-                player.cancelSleepTimer()
-                controller.sheet = null
-            }
-        }
+        CodaSheetState.SleepTimer -> SleepTimerSheet(controller)
         CodaSheetState.AccentColor -> AccentSheet(controller)
         CodaSheetState.Language -> LanguageSheet(controller)
         CodaSheetState.EditProfile -> ProfileSheet(controller)

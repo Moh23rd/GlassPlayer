@@ -73,6 +73,7 @@ import app.phonokeep.player.ui.theme.CodaThemeMode
 object AppSettings {
     internal const val PREFS_NAME = "phonokeep_settings"
     private const val KEY_SLEEP_FADE = "sleep_fade_out"
+    private const val KEY_SLEEP_EXTEND_TO_END = "sleep_extend_to_end"
     private const val KEY_SLEEP_TIMER = "sleep_timer_countdown"
     private const val KEY_PLAY_PAUSE_FADE_MS = "play_pause_fade_ms"
     private const val KEY_CIRCULAR_QUEUE = "circular_queue"
@@ -282,6 +283,17 @@ object AppSettings {
 
     fun setSleepFadeOut(context: Context, enabled: Boolean) {
         prefs(context).edit().putBoolean(KEY_SLEEP_FADE, enabled).apply()
+    }
+
+    /**
+     * Whether a new countdown keeps the music playing to the end of the current
+     * song when it runs out. The sleep timer sheet and the tile start with it.
+     */
+    fun sleepExtendToEnd(context: Context): Boolean =
+        prefs(context).getBoolean(KEY_SLEEP_EXTEND_TO_END, false)
+
+    fun setSleepExtendToEnd(context: Context, enabled: Boolean) {
+        prefs(context).edit().putBoolean(KEY_SLEEP_EXTEND_TO_END, enabled).apply()
     }
 
     /**

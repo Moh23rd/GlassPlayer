@@ -3,16 +3,21 @@ package app.phonokeep.player.ui
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -26,10 +31,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -59,14 +66,24 @@ import app.phonokeep.player.playback.playbackSpeedLabel
 import app.phonokeep.player.playback.sanitizePlaybackSpeed
 import app.phonokeep.player.settings.AppSettings
 import app.phonokeep.player.settings.ProfileStore
+import app.phonokeep.player.sleep.SLEEP_DEFAULT_MINUTES
+import app.phonokeep.player.sleep.SLEEP_MAX_MINUTES
+import app.phonokeep.player.sleep.SLEEP_PRESET_MINUTES
 import app.phonokeep.player.sleep.SleepTimerSession
+import app.phonokeep.player.sleep.SleepTimerState
+import app.phonokeep.player.sleep.currentSleepTimer
+import app.phonokeep.player.sleep.sleepDurationLabel
 import app.phonokeep.player.system.AudioOutputSession
 import app.phonokeep.player.ui.theme.CodaAccent
 import app.phonokeep.player.ui.theme.CodaTheme
 import app.phonokeep.player.ui.theme.CodaType
+import app.phonokeep.player.ui.theme.sized
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
 import java.text.DateFormat
 import java.util.Date
+import kotlin.math.abs
 
 // Simple choices: enough for everyday listening without the full rule editors.
 private val CROSSFADE_CHOICES_MS = listOf(3_000, 5_000, 8_000, 12_000)
@@ -641,4 +658,169 @@ private fun historyCountsText(counts: RestoreCounts): String {
         localizedText("Stats") to counts.stats,
     )
     return parts.joinToString(" \u00b7 ") { (label, count) -> "$label $count" }
+}
+
+// --- Sleep timer ---------------------------------------------------------------
+
+/** The height of one row of the sleep timer's minutes wheel. */
+private val SLEEP_WHEEL_ROW = 46.dp
+
+/**
+ * Sleep timer sheet: any countdown length from 1 minute to 24 hours, picked on
+ * the minutes wheel or with a quick chip. The large line above the wheel shows
+ * the length picked so far. "Extend to the end of the song" keeps the music
+ * going when the timer runs out during a song, so playback stops when that
+ * song ends instead of at the timer's time. "End of current song" and "Turn
+ * off timer" sit below the start action.
+ */
+@Composable
+fun SleepTimerSheet(controller: CodaController) {
+    val context = controller.context
+    val player = controller.player
+    val colors = CodaTheme.colors
+    // Open on the length of a countdown that is already set, else on 30 minutes.
+    val initialMinutes = remember {
+        val countdown = currentSleepTimer(context) as? SleepTimerState.Countdown
+        val minutes = countdown?.let { (it.totalMs / 60_000L).toInt() } ?: SLEEP_DEFAULT_MINUTES
+        minutes.coerceIn(1, SLEEP_MAX_MINUTES)
+    }
+    var minutes by remember { mutableIntStateOf(initialMinutes) }
+    // Raised by a quick chip: the wheel glides to the new length.
+    var wheelJump by remember { mutableIntStateOf(0) }
+    var extendToEnd by remember { mutableStateOf(AppSettings.sleepExtendToEnd(context)) }
+    SheetTitle("Sleep timer")
+    Box(Modifier.fillMaxWidth().padding(horizontal = 22.dp, vertical = 2.dp)) {
+        CodaText(
+            sleepDurationLabel(minutes),
+            style = CodaType.PageTitle.sized(32f),
+            color = colors.text,
+            maxLines = 1,
+        )
+    }
+    ChipRow(
+        labels = SLEEP_PRESET_MINUTES.map { "$it min" },
+        selectedIndex = SLEEP_PRESET_MINUTES.indexOf(minutes),
+    ) { index ->
+        minutes = SLEEP_PRESET_MINUTES[index]
+        wheelJump++
+    }
+    SleepDurationWheel(
+        minutes = minutes,
+        jump = wheelJump,
+        onChange = { minutes = it },
+    )
+    SheetToggle(
+        label = "Extend to the end of the song",
+        detail = "If the timer runs out during a song, music stops when the song ends.",
+        checked = extendToEnd,
+    ) { value ->
+        extendToEnd = value
+        AppSettings.setSleepExtendToEnd(context, value)
+    }
+    SheetAction(CodaIcons.Play, "Start timer") {
+        player.startSleepTimer(minutes, extendToEnd)
+        controller.sheet = null
+    }
+    SheetAction(CodaIcons.Clock, "End of current song") {
+        player.stopAtEndOfTrack()
+        controller.sheet = null
+    }
+    SheetAction(CodaIcons.Close, "Turn off timer", destructive = true) {
+        player.cancelSleepTimer()
+        controller.sheet = null
+    }
+}
+
+/**
+ * The minutes wheel: one row per minute, from 1 to [SLEEP_MAX_MINUTES]. The row
+ * in the middle is the chosen length. It snaps there after a drag or flick,
+ * and a tap on a row above or below moves that row to the middle. [jump] lets
+ * a quick chip glide the wheel to [minutes]: pass a changing value when
+ * [minutes] is changed from outside the wheel.
+ */
+@Composable
+private fun SleepDurationWheel(
+    minutes: Int,
+    jump: Int,
+    onChange: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = CodaTheme.colors
+    val rowHeight = SLEEP_WHEEL_ROW
+    // A blank row at each end lets 1 min and the last minute sit in the middle
+    // slot like every other one: a value sits at list index value.
+    val state = rememberLazyListState(
+        initialFirstVisibleItemIndex = (minutes - 1).coerceIn(0, SLEEP_MAX_MINUTES),
+    )
+    val scope = rememberCoroutineScope()
+    // The row in the middle slot, as the wheel turns.
+    var centred by remember { mutableIntStateOf(minutes) }
+    LaunchedEffect(state) {
+        snapshotFlow {
+            val info = state.layoutInfo
+            if (info.visibleItemsInfo.isEmpty()) return@snapshotFlow null
+            val middle = (info.viewportStartOffset + info.viewportEndOffset) / 2f
+            info.visibleItemsInfo
+                .filter { it.index in 1..SLEEP_MAX_MINUTES }
+                .minByOrNull { abs((it.offset + it.size / 2f) - middle) }
+                ?.index
+        }.filterNotNull().distinctUntilChanged().collect { value ->
+            if (value != centred) {
+                centred = value
+                onChange(value)
+            }
+        }
+    }
+    // A quick chip picked a length: glide that row to the middle slot.
+    LaunchedEffect(jump) {
+        if (jump > 0) state.animateScrollToItem((minutes - 1).coerceIn(0, SLEEP_MAX_MINUTES))
+    }
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 22.dp, vertical = 4.dp)
+            .height(rowHeight * 3)
+            .clip(RoundedCornerShape(18.dp))
+            .background(colors.surface),
+        contentAlignment = Alignment.Center,
+    ) {
+        // The slot that holds the chosen row.
+        Box(Modifier.fillMaxWidth().height(rowHeight).background(colors.accentSoft))
+        LazyColumn(
+            state = state,
+            modifier = Modifier.fillMaxWidth().height(rowHeight * 3),
+            flingBehavior = rememberSnapFlingBehavior(lazyListState = state),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            items(count = SLEEP_MAX_MINUTES + 2) { index ->
+                if (index == 0 || index > SLEEP_MAX_MINUTES) {
+                    // Blank rows above 1 min and below the last minute.
+                    Box(Modifier.fillMaxWidth().height(rowHeight))
+                } else {
+                    val value = index
+                    val chosen = value == centred
+                    val fade by animateFloatAsState(if (chosen) 1f else 0.42f, label = "sleepWheelFade")
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(rowHeight)
+                            .tap {
+                                centred = value
+                                onChange(value)
+                                scope.launch { state.animateScrollToItem(value - 1) }
+                            }
+                            .graphicsLayer { alpha = fade },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        CodaText(
+                            sleepDurationLabel(value),
+                            style = if (chosen) CodaType.SectionTitle.sized(20f) else CodaType.Body.sized(16f),
+                            color = if (chosen) colors.accent else colors.text,
+                            maxLines = 1,
+                        )
+                    }
+                }
+            }
+        }
+    }
 }

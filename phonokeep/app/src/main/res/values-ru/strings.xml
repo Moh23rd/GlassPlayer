@@ -544,4 +544,7 @@
     <string name="ui_0481">Предупреждений и ошибок пока нет</string>
     <string name="ui_0482">Копировать</string>
     <string name="ui_0483">Скопировано</string>
+    <string name="ui_0484">Продлить до конца песни</string>
+    <string name="ui_0485">Если таймер сработает во время песни, музыка остановится в конце песни.</string>
+    <string name="ui_0486">Запустить таймер</string>
 </resources>

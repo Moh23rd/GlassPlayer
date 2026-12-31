@@ -1,7 +1,10 @@
 package app.phonokeep.player.sleep
 
-/** The preset countdown lengths, in minutes, offered in the sleep timer sheet. */
-val SLEEP_PRESET_MINUTES: List<Int> = listOf(15, 30, 45, 60)
+/** The quick countdown lengths, in minutes, offered in the sleep timer sheet. */
+val SLEEP_PRESET_MINUTES: List<Int> = listOf(5, 15, 30, 60)
+
+/** The countdown length the sleep timer sheet opens with, in minutes. */
+const val SLEEP_DEFAULT_MINUTES = 30
 
 /** How many minutes the "+5 min" button adds to a countdown. */
 const val SLEEP_ADD_MINUTES = 5
@@ -51,6 +54,37 @@ sealed interface SleepTimerState {
 /** The countdown length for [minutes], clamped to 1 minute through 24 hours. */
 fun sleepTimerDurationMs(minutes: Int): Long =
     minutes.coerceIn(1, SLEEP_MAX_MINUTES) * MINUTE_MS
+
+/**
+ * The chosen countdown length as words for the sleep timer sheet: "45 min"
+ * below one hour, and "1 h 05 min" from one hour up. The value is clamped to
+ * the allowed range.
+ */
+fun sleepDurationLabel(minutes: Int): String {
+    val clean = minutes.coerceIn(1, SLEEP_MAX_MINUTES)
+    val hours = clean / 60
+    val mins = clean % 60
+    return if (hours == 0) "$clean min" else "$hours h ${mins.toString().padStart(2, '0')} min"
+}
+
+/**
+ * The timer state after a running countdown reaches zero. With
+ * [extendToEndOfSong] on and music playing, the timer does not pause at once:
+ * it waits for the current song to end ([SleepTimerState.EndOfTrack]). In every
+ * other case the countdown is over ([SleepTimerState.Off]).
+ */
+fun sleepTimerAfterCountdown(
+    extendToEndOfSong: Boolean,
+    playing: Boolean,
+    currentTrackId: String?,
+): SleepTimerState {
+    val trackId = currentTrackId?.takeIf { it.isNotBlank() }
+    return if (extendToEndOfSong && playing && trackId != null) {
+        SleepTimerState.EndOfTrack(trackId)
+    } else {
+        SleepTimerState.Off
+    }
+}
 
 /** Starts a fresh countdown of [minutes] at [nowElapsedMs]. */
 fun startSleepCountdown(minutes: Int, nowElapsedMs: Long): SleepTimerState.Running {
@@ -123,6 +157,8 @@ data class SavedSleepCountdown(
     val totalMs: Long,
     val endWallMs: Long? = null,
     val remainingMs: Long? = null,
+    /** True when the timer waits for the current song to end instead of pausing at once. */
+    val extendToEndOfSong: Boolean = false,
 )
 
 /**
@@ -133,18 +169,31 @@ fun toSavedSleepCountdown(
     countdown: SleepTimerState.Countdown,
     nowElapsedMs: Long,
     nowWallMs: Long,
+    extendToEndOfSong: Boolean = false,
 ): SavedSleepCountdown? = when (countdown) {
     is SleepTimerState.Running -> {
         val remainingMs = (countdown.endsAtElapsedMs - nowElapsedMs).coerceAtLeast(0L)
         if (remainingMs <= 0L) {
             null
         } else {
-            SavedSleepCountdown(totalMs = countdown.totalMs, endWallMs = nowWallMs + remainingMs)
+            SavedSleepCountdown(
+                totalMs = countdown.totalMs,
+                endWallMs = nowWallMs + remainingMs,
+                extendToEndOfSong = extendToEndOfSong,
+            )
         }
     }
     is SleepTimerState.Paused -> {
         val remainingMs = countdown.remainingMs.coerceAtLeast(0L)
-        if (remainingMs <= 0L) null else SavedSleepCountdown(totalMs = countdown.totalMs, remainingMs = remainingMs)
+        if (remainingMs <= 0L) {
+            null
+        } else {
+            SavedSleepCountdown(
+                totalMs = countdown.totalMs,
+                remainingMs = remainingMs,
+                extendToEndOfSong = extendToEndOfSong,
+            )
+        }
     }
 }
 
@@ -187,23 +236,43 @@ fun displayedSleepTimer(
     return restoreSleepCountdown(saved, nowElapsedMs, nowWallMs) ?: SleepTimerState.Off
 }
 
-/** Saves a countdown as text: "r:totalMs:endWallMs" while running, "p:totalMs:remainingMs" while paused. */
+/**
+ * Saves a countdown as text: "r:totalMs:endWallMs" while running,
+ * "p:totalMs:remainingMs" while paused. ":1" is added when the timer waits
+ * for the end of the current song instead of pausing at once.
+ */
 fun encodeSavedSleepCountdown(saved: SavedSleepCountdown): String {
     val kind = if (saved.endWallMs != null) "r" else "p"
     val timeMs = saved.endWallMs ?: saved.remainingMs ?: 0L
-    return "$kind:${saved.totalMs}:$timeMs"
+    val text = "$kind:${saved.totalMs}:$timeMs"
+    return if (saved.extendToEndOfSong) "$text:1" else text
 }
 
 /** Reads a countdown written by [encodeSavedSleepCountdown]; null when the text is missing or broken. */
 fun decodeSavedSleepCountdown(text: String?): SavedSleepCountdown? {
     val parts = text?.split(":") ?: return null
-    if (parts.size != 3) return null
+    if (parts.size != 3 && parts.size != 4) return null
     val totalMs = parts[1].toLongOrNull() ?: return null
     val timeMs = parts[2].toLongOrNull() ?: return null
     if (totalMs <= 0L || timeMs < 0L) return null
+    val extendToEndOfSong = when (parts.getOrNull(3)) {
+        null, "0" -> false
+        "1" -> true
+        else -> return null
+    }
     return when (parts[0]) {
-        "r" -> SavedSleepCountdown(totalMs = totalMs, endWallMs = timeMs, remainingMs = null)
-        "p" -> SavedSleepCountdown(totalMs = totalMs, endWallMs = null, remainingMs = timeMs)
+        "r" -> SavedSleepCountdown(
+            totalMs = totalMs,
+            endWallMs = timeMs,
+            remainingMs = null,
+            extendToEndOfSong = extendToEndOfSong,
+        )
+        "p" -> SavedSleepCountdown(
+            totalMs = totalMs,
+            endWallMs = null,
+            remainingMs = timeMs,
+            extendToEndOfSong = extendToEndOfSong,
+        )
         else -> null
     }
 }

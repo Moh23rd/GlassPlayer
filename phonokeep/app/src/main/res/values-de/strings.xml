@@ -519,4 +519,7 @@
     <string name="ui_0481">Noch keine Warnungen oder Fehler</string>
     <string name="ui_0482">Kopieren</string>
     <string name="ui_0483">Kopiert</string>
+    <string name="ui_0484">Bis zum Ende des Liedes verlängern</string>
+    <string name="ui_0485">Wenn der Timer während eines Liedes abläuft, stoppt die Musik am Ende des Liedes.</string>
+    <string name="ui_0486">Timer starten</string>
 </resources>

@@ -1074,11 +1074,18 @@ class PlayerController(private val player: MediaController, context: Context) {
     // The timer runs in PlaybackService. These methods send custom session
     // commands; SleepTimerSession carries the state back to the UI.
 
-    /** Starts a countdown of [minutes] minutes. */
-    fun startSleepTimer(minutes: Int) {
+    /**
+     * Starts a countdown of [minutes] minutes. With [extendToEndOfSong] on, a
+     * countdown that runs out during a song keeps playing to the end of that
+     * song, then stops.
+     */
+    fun startSleepTimer(minutes: Int, extendToEndOfSong: Boolean = false) {
         sendSleepCommand(
             SleepTimerCommands.start,
-            Bundle().apply { putInt(SleepTimerCommands.EXTRA_MINUTES, minutes) },
+            Bundle().apply {
+                putInt(SleepTimerCommands.EXTRA_MINUTES, minutes)
+                putBoolean(SleepTimerCommands.EXTRA_EXTEND_TO_END, extendToEndOfSong)
+            },
         )
     }
 

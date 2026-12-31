@@ -519,4 +519,7 @@
     <string name="ui_0481">暂无警告或错误</string>
     <string name="ui_0482">复制</string>
     <string name="ui_0483">已复制</string>
+    <string name="ui_0484">延长至歌曲结束</string>
+    <string name="ui_0485">如果定时器在歌曲播放期间结束，音乐会在歌曲结束时停止。</string>
+    <string name="ui_0486">启动定时器</string>
 </resources>

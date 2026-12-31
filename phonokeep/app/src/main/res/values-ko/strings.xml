@@ -519,4 +519,7 @@
     <string name="ui_0481">아직 경고나 오류가 없습니다</string>
     <string name="ui_0482">복사</string>
     <string name="ui_0483">복사됨</string>
+    <string name="ui_0484">노래가 끝날 때까지 연장</string>
+    <string name="ui_0485">타이머가 노래 재생 중에 끝나면, 노래가 끝날 때 음악이 멈춥니다.</string>
+    <string name="ui_0486">타이머 시작</string>
 </resources>

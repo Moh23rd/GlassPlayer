@@ -19,6 +19,7 @@ import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasAnySibling
@@ -1272,15 +1273,17 @@ class CodaUiFlowTest {
         // Music plays and the countdown ticks, so the test clock runs by hand.
         rule.mainClock.autoAdvance = false
         // The bar's countdown reads "MM:SS". Song time is "00:SS" in this test and the
-        // song's time left has a minus sign, so only the bar title matches this.
-        val timerText = SemanticsMatcher("sleep timer countdown") { node ->
-            node.config.getOrNull(SemanticsProperties.Text)?.any { Regex("^(0[1-9]|10):\\d\\d$").matches(it.text) } == true
+        // song's time left has a minus sign, so only the bar title matches these.
+        fun timerText(pattern: String) = SemanticsMatcher("sleep timer countdown") { node ->
+            node.config.getOrNull(SemanticsProperties.Text)?.any { Regex(pattern).matches(it.text) } == true
         }
+        val shortTimer = timerText("^(0[1-9]|10):\\d\\d$")
+        val longTimer = timerText("^(30|31):\\d\\d$")
         // The song list under the player has More options buttons too; the player's one sits
         // next to its Like button.
         val playerMore = descIs("More options") and
             (hasAnySibling(descIs("Add to Liked Songs")) or hasAnySibling(descIs("Remove from Liked Songs")))
-        fun countdownMs(): Long? = rule.onAllNodes(timerText).fetchSemanticsNodes().firstOrNull()?.let { node ->
+        fun countdownMs(matcher: SemanticsMatcher): Long? = rule.onAllNodes(matcher).fetchSemanticsNodes().firstOrNull()?.let { node ->
             val parts = node.config.getOrNull(SemanticsProperties.Text)!!.first().text.split(":")
             (parts[0].toLong() * 60 + parts[1].toLong()) * 1000
         }
@@ -1293,10 +1296,10 @@ class CodaUiFlowTest {
             }
             pumpWaitFor(textIs("Sleep timer") and hasClickAction())
         }
-        fun waitForCountdown(timeoutMs: Long, accept: (Long) -> Boolean): Long {
+        fun waitForCountdown(matcher: SemanticsMatcher, timeoutMs: Long, accept: (Long) -> Boolean): Long {
             var found = -1L
             pumpUntil(timeoutMs) {
-                val ms = countdownMs()
+                val ms = countdownMs(matcher)
                 if (ms != null && accept(ms)) {
                     found = ms
                     true
@@ -1306,43 +1309,66 @@ class CodaUiFlowTest {
             }
             return found
         }
+        // Opens the sleep timer sheet from the player menu.
+        fun pumpOpenSleepSheet() {
+            pumpOpenPlayerMenu()
+            pumpClick(textIs("Sleep timer") and hasClickAction())
+            pumpWaitFor(textIs("Start timer") and hasClickAction())
+            pumpWaitFor(textIs("Extend to the end of the song"))
+            pump(20)
+        }
+        val extendToggle = textIs("Extend to the end of the song") and
+            SemanticsMatcher.keyIsDefined(SemanticsProperties.ToggleableState)
+        fun extendChoice(): ToggleableState? = rule.onAllNodes(extendToggle).fetchSemanticsNodes().firstOrNull()
+            ?.config?.getOrNull(SemanticsProperties.ToggleableState)
+        // The switch sits at the right end of its row; a tap on the row's middle would miss it.
+        fun pumpTapExtendSwitch() {
+            pump()
+            rule.onNode(extendToggle).performTouchInput { click(Offset(right - 54.dp.toPx(), centerY)) }
+            pump(4)
+        }
         try {
+            // Start from the default: the extend switch off.
+            AppSettings.setSleepExtendToEnd(context, false)
             pumpPlayLibrarySongs()
             pumpOpenThePlayer()
 
-            // More options > Sleep timer > 5 minutes puts the bar in the player.
-            pumpOpenPlayerMenu()
-            pumpClick(textIs("Sleep timer") and hasClickAction())
-            pumpWaitFor(textIs("5 minutes") and hasClickAction())
-            pump(20)
-            pumpClick(textIs("5 minutes") and hasClickAction())
-            pumpWaitUntilGone(textIs("5 minutes") and hasClickAction())
+            // More options > Sleep timer opens the sheet on 30 minutes. A quick chip picks
+            // 5 minutes (the wheel glides to it) and Start timer puts the bar in the player.
+            pumpOpenSleepSheet()
+            assertEquals(ToggleableState.Off, extendChoice())
+            pumpClick(textIs("5 min") and hasClickAction())
+            // Chip, readout and the wheel row all read "5 min" once the wheel rests on 5.
+            pumpUntil(5_000) { count(textIs("5 min")) >= 3 }
+            pump(10)
+            pumpClick(textIs("Start timer") and hasClickAction())
+            pumpWaitUntilGone(textIs("Start timer") and hasClickAction())
             pump(20)
             pumpWaitFor(descIs("Pause sleep timer"))
             pumpWaitFor(textIs("Sleep timer"))
 
             // The bar shows the countdown and it runs down.
-            val startedMs = waitForCountdown(3_000) { it in 280_000L..300_000L }
-            val tickedMs = waitForCountdown(5_000) { it < startedMs }
+            val startedMs = waitForCountdown(shortTimer, 3_000) { it in 280_000L..300_000L }
+            val tickedMs = waitForCountdown(shortTimer, 5_000) { it < startedMs }
             assertTrue("The countdown should run down ($startedMs -> $tickedMs)", tickedMs < startedMs)
 
             // Pause freezes the countdown and the button turns into Resume.
             pumpClick(descIs("Pause sleep timer"))
             pumpWaitFor(textIs("Sleep timer · Paused"))
             pumpWaitFor(descIs("Resume sleep timer"))
-            val pausedMs = waitForCountdown(2_000) { true }
+            val pausedMs = waitForCountdown(shortTimer, 2_000) { true }
             Thread.sleep(1_000)
             pump(4)
-            assertEquals("A paused countdown must not move", pausedMs, countdownMs())
+            assertEquals("A paused countdown must not move", pausedMs, countdownMs(shortTimer))
 
             // Resume runs the countdown again; +5 min adds five minutes.
             pumpClick(descIs("Resume sleep timer"))
             pumpWaitUntilGone(textIs("Sleep timer · Paused"))
             pumpWaitFor(descIs("Pause sleep timer"))
-            waitForCountdown(4_000) { it < pausedMs }
-            val beforeAddMs = waitForCountdown(2_000) { true }
+            waitForCountdown(shortTimer, 4_000) { it < pausedMs }
+            val beforeAddMs = waitForCountdown(shortTimer, 2_000) { true }
             pumpClick(textIs("+5 min"))
-            waitForCountdown(3_000) { it > beforeAddMs + 290_000L }
+            waitForCountdown(shortTimer, 3_000) { it > beforeAddMs + 290_000L }
 
             // Turn off removes the bar.
             pumpClick(descIs("Turn off timer"))
@@ -1350,13 +1376,34 @@ class CodaUiFlowTest {
             pump(10)
             assertEquals(0, count(descIs("Pause sleep timer")))
 
-            // End of current song: the bar names the stop and offers only Turn off.
-            pumpOpenPlayerMenu()
-            pumpClick(textIs("Sleep timer") and hasClickAction())
-            pumpWaitFor(textIs("End of current song") and hasClickAction())
+            // The wheel picks any minute and the extend switch is saved with the tap:
+            // tap 31 min (the row below 30), turn the switch on and start. The bar shows
+            // the 31 minute countdown.
+            pumpOpenSleepSheet()
+            assertEquals(ToggleableState.Off, extendChoice())
+            pumpTapExtendSwitch()
+            assertEquals(ToggleableState.On, extendChoice())
+            pumpClick(textIs("31 min") and hasClickAction())
             pump(20)
+            pumpClick(textIs("Start timer") and hasClickAction())
+            pumpWaitUntilGone(textIs("Start timer") and hasClickAction())
+            pump(20)
+            pumpWaitFor(descIs("Pause sleep timer"))
+            val customMs = waitForCountdown(longTimer, 3_000) { it in 30 * 60_000L..31 * 60_000L }
+            assertTrue("A 31 minute timer should show about 31 minutes ($customMs)", customMs >= 30 * 60_000L)
+            pumpClick(descIs("Turn off timer"))
+            pumpWaitUntilGone(descIs("Pause sleep timer"))
+            pumpWaitUntilGone(textIs("Sleep timer"))
+            pump(10)
+
+            // The sheet remembers the extend switch. Switched back off, End of current song
+            // sets the bar to name the stop and offer only Turn off.
+            pumpOpenSleepSheet()
+            assertEquals(ToggleableState.On, extendChoice())
+            pumpTapExtendSwitch()
+            assertEquals(ToggleableState.Off, extendChoice())
             pumpClick(textIs("End of current song") and hasClickAction())
-            pumpWaitUntilGone(textIs("End of current song") and hasClickAction())
+            pumpWaitUntilGone(textIs("Start timer") and hasClickAction())
             pumpWaitFor(textIs("End of current song"))
             pumpWaitFor(textIs("Sleep timer"))
             pumpWaitFor(descIs("Turn off timer"))
@@ -1374,7 +1421,7 @@ class CodaUiFlowTest {
             SleepTimerSession.publish(SleepTimerState.Fading(SystemClock.elapsedRealtime() + 90_000L), fadeOut = true)
             pump(4)
             pumpWaitFor(textIs("Sleep timer · Fading out"))
-            waitForCountdown(2_000) { it in 80_000L..90_000L }
+            waitForCountdown(shortTimer, 2_000) { it in 80_000L..90_000L }
             assertEquals(0, count(descIs("Pause sleep timer")))
             assertEquals(0, count(textIs("+5 min")))
             // Turn off sends the cancel command to the service, which publishes Off.
@@ -1388,6 +1435,8 @@ class CodaUiFlowTest {
             if (count(descIs("Pause")) > 0) pumpPauseFromThePill()
         } finally {
             SleepTimerSession.reset()
+            // The test leaves the extend switch off, as it found it.
+            AppSettings.setSleepExtendToEnd(context, false)
             rule.mainClock.autoAdvance = true
         }
     }
