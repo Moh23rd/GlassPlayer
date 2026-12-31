@@ -18,13 +18,14 @@ Get the latest APKs from the [Releases page](https://github.com/Moh23rd/Phonokee
 | --- | --- | --- |
 | Android 14 and newer | arm64-v8a (most phones) | `Phonokeep-<version>-arm64-v8a.apk` |
 | Android 14 and newer | armeabi-v7a (older 32-bit phones) | `Phonokeep-<version>-armeabi-v7a.apk` |
-| Android 13 | arm64-v8a (most phones) | `Phonokeep-<version>-compat-android13-arm64-v8a.apk` |
-| Android 13 | armeabi-v7a (older 32-bit phones) | `Phonokeep-<version>-compat-android13-armeabi-v7a.apk` |
+| Android 11 to 13 | arm64-v8a (most phones) | `Phonokeep-<version>-compat-android11-arm64-v8a.apk` |
+| Android 11 to 13 | armeabi-v7a (older 32-bit phones) | `Phonokeep-<version>-compat-android11-armeabi-v7a.apk` |
 
-- The four files are not duplicates. They are two CPU types (arm64-v8a for most phones, armeabi-v7a for older 32-bit phones) for each of two Android versions (Android 14 and newer, and Android 13). Each file holds only the code for its CPU type, so a phone installs just one of them.
-- On Android 14 or newer use the `arm64-v8a` or `armeabi-v7a` file; on Android 13 use the `compat-android13` files.
+- The four files are not duplicates. They are two CPU types (arm64-v8a for most phones, armeabi-v7a for older 32-bit phones) for each of two Android versions (Android 14 and newer, and Android 11 to 13). Each file holds only the code for its CPU type, so a phone installs just one of them.
+- On Android 14 or newer use the `arm64-v8a` or `armeabi-v7a` file; on Android 11 to 13 use the `compat-android11` files.
 - All four APKs have the same features, package name and signing key.
-- Android 12 and older are not supported.
+- Android 10 and older are not supported.
+- Known issue on Android 11 and 12: a media key event with no sender package name (some Oppo and Redmi phones send these) can close the app. This is a bug in the Media3 playback library ([androidx/media#3563](https://github.com/androidx/media/issues/3563)), which the app cannot fix on its own.
 - To update later, open Software update in Settings in the app, or install a newer APK over the old one. Your data stays.
 
 ## Installing outside Google Play

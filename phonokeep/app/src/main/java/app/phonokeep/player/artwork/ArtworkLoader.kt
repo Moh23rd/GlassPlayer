@@ -7,6 +7,7 @@ import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.util.LruCache
 import app.phonokeep.player.data.Track
+import app.phonokeep.player.data.readAtMost
 import app.phonokeep.player.library.ArtCache
 import app.phonokeep.player.library.LibraryCache
 import app.phonokeep.player.settings.AppSettings
@@ -146,7 +147,7 @@ object ArtworkLoader {
     /** Reads image bytes from a SAF document URI. */
     private fun readDocument(app: Context, uri: String): ByteArray? = runCatching {
         app.contentResolver.openInputStream(Uri.parse(uri))?.use { input ->
-            input.readNBytes(MAX_EMBEDDED_BYTES)
+            input.readAtMost(MAX_EMBEDDED_BYTES)
         }
     }.getOrNull()
 

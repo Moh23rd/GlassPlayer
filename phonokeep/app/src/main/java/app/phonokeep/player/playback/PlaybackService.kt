@@ -21,6 +21,7 @@ import com.google.common.collect.ImmutableList
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 import app.phonokeep.player.artwork.ArtworkLoader
+import app.phonokeep.player.i18n.AppLocaleStore
 import app.phonokeep.player.mixes.MixStore
 import app.phonokeep.player.player.PlaybackSync
 import app.phonokeep.player.player.TrackMediaItem
@@ -141,8 +142,9 @@ class PlaybackService : MediaLibraryService() {
         MixStore.load(this)
         PlaylistStore.load(this)
         StatsStore.load(this)
-        // The notification uses the app's own small icon and adds Like and Repeat.
-        setMediaNotificationProvider(PhonokeepNotificationProvider(this))
+        // The notification uses the app's own small icon and adds Like and Repeat. On Android 12
+        // and older its text follows the saved app language through a localized context.
+        setMediaNotificationProvider(PhonokeepNotificationProvider(AppLocaleStore.localizedContext(this)))
         val eq = EqualizerController(
             context = this,
             sessionIdA = crossfadePlayer.deckAAudioSessionId,
@@ -251,6 +253,17 @@ class PlaybackService : MediaLibraryService() {
         serviceScope.launch {
             snapshotFlow { LikedStore.ids }.collect { refreshNotificationButtons() }
         }
+        serviceScope.launch {
+            // Android 12 and older have no per-app language: when the language changes while
+            // playback is running, rebuild the notification in the new language right away.
+            val startedRevision = AppLocaleStore.revision
+            snapshotFlow { AppLocaleStore.revision }.collect { revision ->
+                if (revision != startedRevision) {
+                    setMediaNotificationProvider(PhonokeepNotificationProvider(AppLocaleStore.localizedContext(this@PlaybackService)))
+                    refreshNotificationButtons()
+                }
+            }
+        }
         refreshNotificationButtons()
     }
 
@@ -263,7 +276,9 @@ class PlaybackService : MediaLibraryService() {
     /** Rebuilds the Like and Repeat buttons of the notification for the current state. */
     private fun refreshNotificationButtons() {
         val session = mediaSession ?: return
-        session.setMediaButtonPreferences(notificationButtons(this, currentNotificationTrackId(), AppSettings.repeatMode(this)))
+        session.setMediaButtonPreferences(
+            notificationButtons(AppLocaleStore.localizedContext(this), currentNotificationTrackId(), AppSettings.repeatMode(this)),
+        )
     }
 
     /** The ReplayGain volume for [item]'s song, from its tags or its saved local loudness result. */

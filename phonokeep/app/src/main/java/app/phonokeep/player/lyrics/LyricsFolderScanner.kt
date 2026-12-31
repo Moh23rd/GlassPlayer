@@ -4,6 +4,7 @@ import android.content.Context
 import android.net.Uri
 import android.provider.DocumentsContract
 import app.phonokeep.player.data.Track
+import app.phonokeep.player.data.readAtMost
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -74,7 +75,7 @@ object LyricsFolderScanner {
                     val docUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, id)
                     val text = runCatching {
                         resolver.openInputStream(docUri)?.use { input ->
-                            val bytes = input.readNBytes(MAX_FILE_BYTES)
+                            val bytes = input.readAtMost(MAX_FILE_BYTES)
                             String(bytes, Charsets.UTF_8).trimStart('\uFEFF')
                         }
                     }.getOrNull()

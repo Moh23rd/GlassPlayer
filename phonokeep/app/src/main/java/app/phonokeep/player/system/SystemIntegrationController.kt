@@ -4,6 +4,7 @@ import android.content.Context
 import android.media.AudioDeviceCallback
 import android.media.AudioDeviceInfo
 import android.media.AudioManager
+import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -234,8 +235,13 @@ class SystemIntegrationController(
         kind = audioOutputKind(info.type),
     )
 
-    /** Where the phone itself routes media, as far as Android can tell us. */
+    /**
+     * Where the phone itself routes media, as far as Android can tell us.
+     * Android 13 added the question; Android 11 and 12 do not answer it, so
+     * the picker falls back to the saved choice and the device priorities.
+     */
     private fun systemRoute(manager: AudioManager, infos: List<AudioDeviceInfo>): OutputDevice? {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return null
         val route = runCatching { manager.getAudioDevicesForAttributes(mediaAttributes).firstOrNull() }.getOrNull() ?: return null
         val match = infos.firstOrNull { info -> info.type == route.type && info.address == route.address }
         return toOutputDevice(match ?: route)

@@ -8,6 +8,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import app.phonokeep.player.Brand
 import app.phonokeep.player.R
+import app.phonokeep.player.i18n.AppLocaleStore
 
 /** English UI text to the string resource that holds its translation. Generated from the UI text; do not edit by hand. */
 internal val uiTextIds: Map<String, Int> = mapOf(
@@ -553,7 +554,7 @@ internal fun localizedTemplate(id: Int, arg: String): String {
  * [text] in the selected app language for code outside a composition, such as
  * the car and voice browse tree. Unknown texts come back unchanged.
  */
-fun localizedLabel(context: Context, text: String): String = translateUiText(context, text)
+fun localizedLabel(context: Context, text: String): String = translateUiText(AppLocaleStore.localizedContext(context), text)
 
 private fun translateUiText(context: Context, text: String): String {
     uiTextIds[text]?.let { id -> return Brand.fill(runCatching { context.getString(id) }.getOrDefault(text)) }

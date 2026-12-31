@@ -5,14 +5,30 @@ import android.content.ContentUris
 import android.content.Context
 import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Build
 import android.provider.MediaStore
 import androidx.core.content.ContextCompat
 import app.phonokeep.player.data.Track
 
-/** Reads local audio files from MediaStore. Needs READ_MEDIA_AUDIO at runtime. */
+/**
+ * Reads local audio files from MediaStore. Needs READ_MEDIA_AUDIO at runtime
+ * on Android 13 and newer, and READ_EXTERNAL_STORAGE on Android 12 and older.
+ */
 object MediaStoreSource {
+    /** The storage permission that lets the app read audio files from MediaStore on [sdkInt]. */
+    fun audioPermissionFor(sdkInt: Int): String =
+        if (sdkInt >= Build.VERSION_CODES.TIRAMISU) {
+            Manifest.permission.READ_MEDIA_AUDIO
+        } else {
+            Manifest.permission.READ_EXTERNAL_STORAGE
+        }
+
+    /** The permission this Android version asks for to read audio files from MediaStore. */
+    val audioPermission: String
+        get() = audioPermissionFor(Build.VERSION.SDK_INT)
+
     fun hasPermission(context: Context): Boolean =
-        ContextCompat.checkSelfPermission(context, Manifest.permission.READ_MEDIA_AUDIO) ==
+        ContextCompat.checkSelfPermission(context, audioPermission) ==
             PackageManager.PERMISSION_GRANTED
 
     /**

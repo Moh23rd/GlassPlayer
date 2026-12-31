@@ -45,7 +45,8 @@ android {
 
     // Two APKs from the same code, with the same applicationId and signature:
     // "modern" is the main build for Android 14 and newer; "compat" is the
-    // second APK for phones on Android 13, with the same behaviour.
+    // second APK for phones on Android 11 to 13 (Android 12 and older read
+    // songs from MediaStore with the storage permission), with the same behaviour.
     flavorDimensions += "android"
     productFlavors {
         create("modern") {
@@ -53,7 +54,7 @@ android {
         }
         create("compat") {
             dimension = "android"
-            minSdk = 33
+            minSdk = 30
         }
     }
 

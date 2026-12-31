@@ -1,6 +1,7 @@
 package app.phonokeep.player
 
 import android.content.ComponentName
+import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import android.view.WindowManager
@@ -27,6 +28,7 @@ import androidx.core.content.ContextCompat
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import com.google.common.util.concurrent.ListenableFuture
+import app.phonokeep.player.i18n.AppLocaleStore
 import app.phonokeep.player.library.ArtCache
 import app.phonokeep.player.lyrics.ImportedLyricsStore
 import app.phonokeep.player.playback.LoudnessAnalysis
@@ -59,6 +61,11 @@ class MainActivity : ComponentActivity() {
 
     /** A launcher shortcut or widget tap waiting for the app to open its page. */
     private val launchAction = mutableStateOf<String?>(null)
+
+    // Android 12 and older have no per-app language: give the screen the chosen language here.
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(AppLocaleStore.localizedContext(newBase))
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -113,6 +120,13 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             CodaTheme {
+                // Android 12 and older have no per-app language: rebuild the screen when the
+                // language is changed (in Settings, or by restoring a backup).
+                val startedRevision = remember { AppLocaleStore.revision }
+                val languageRevision = AppLocaleStore.revision
+                LaunchedEffect(languageRevision) {
+                    if (languageRevision != startedRevision) recreate()
+                }
                 val player = playerState.value
                 // Only a fresh launch shows the splash. A screen recreated by a
                 // rotation or restored after process death goes straight to the app.

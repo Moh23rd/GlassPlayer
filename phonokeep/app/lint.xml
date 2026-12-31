@@ -7,4 +7,11 @@
         so their absence is intentional.
     -->
     <issue id="MissingQuantity" severity="ignore" />
+    <!--
+        The library is a Media3 MediaLibraryService: Android Auto and the assistant
+        search it through the session's onSearch and getSearchResult callbacks. The
+        legacy MEDIA_PLAY_FROM_SEARCH activity intent is not used, so MainActivity
+        does not declare it.
+    -->
+    <issue id="MissingIntentFilterForMediaSearch" severity="ignore" />
 </lint>

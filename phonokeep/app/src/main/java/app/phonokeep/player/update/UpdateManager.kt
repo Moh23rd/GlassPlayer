@@ -1,12 +1,16 @@
 package app.phonokeep.player.update
 
-import android.os.Build
+import android.Manifest
 import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
 import android.content.pm.PackageInstaller
+import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Build
 import android.provider.Settings
+import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
 import app.phonokeep.player.i18n.AppLanguage
 import app.phonokeep.player.i18n.AppLocaleStore
 import app.phonokeep.player.info.ChangelogVersion
@@ -292,9 +296,19 @@ object UpdateManager {
         }
     }
 
-    /** True when Android lets the app post notifications (needed for the reminder notification). */
+    /**
+     * True when Android lets the app post notifications (needed for the reminder
+     * and "update installed" notifications). Android 13 and newer ask for the
+     * notification permission first; Android 12 and older let the app post
+     * notifications unless the user turned them off in system settings.
+     */
     fun canPostNotifications(context: Context): Boolean = runCatching {
-        context.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) == android.content.pm.PackageManager.PERMISSION_GRANTED
+        val app = context.applicationContext
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            ContextCompat.checkSelfPermission(app, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+        } else {
+            NotificationManagerCompat.from(app).areNotificationsEnabled()
+        }
     }.getOrDefault(false)
 
     /** Version name saved with the 24-hour reminder, or "" when there is none. */

@@ -3,6 +3,10 @@
 
     <!-- Local audio files only. The app is local-first: the network is used only by the in-app updater. -->
     <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
+    <!-- Android 12 and older let the app read audio files from MediaStore with the storage permission. -->
+    <uses-permission
+        android:name="android.permission.READ_EXTERNAL_STORAGE"
+        android:maxSdkVersion="32" />
     <!-- In-app updates: read the latest release from GitHub and download its APK. No other network use. -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />

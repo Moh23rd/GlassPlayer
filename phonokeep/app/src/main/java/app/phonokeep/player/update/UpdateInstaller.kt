@@ -7,6 +7,7 @@ import android.content.pm.PackageInfo
 import android.content.pm.PackageInstaller
 import android.content.pm.PackageManager
 import android.app.PendingIntent
+import android.os.Build
 import app.phonokeep.player.Brand
 import java.io.File
 import java.security.MessageDigest
@@ -59,11 +60,17 @@ internal object UpdateInstaller {
                 setAppPackageName(app.packageName)
                 setSize(apkFile.length())
                 // The update is a file this app downloaded from the internet and checked.
-                setPackageSource(PackageInstaller.PACKAGE_SOURCE_DOWNLOADED_FILE)
-                // With UPDATE_PACKAGES_WITHOUT_USER_ACTION and a recent target SDK, Android
-                // installs a self-update with no confirmation screen. Where that does not
-                // apply it sends STATUS_PENDING_USER_ACTION, and the normal dialog opens.
-                setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED)
+                // Android 13 added the package source; older versions do not need it.
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    setPackageSource(PackageInstaller.PACKAGE_SOURCE_DOWNLOADED_FILE)
+                }
+                // Android 12 and newer, with UPDATE_PACKAGES_WITHOUT_USER_ACTION on Android 14
+                // and newer, install a self-update with no confirmation screen. Where that does
+                // not apply (Android 11, or an older target) Android sends
+                // STATUS_PENDING_USER_ACTION, and the normal dialog opens.
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED)
+                }
             }
             val sessionId = installer.createSession(params)
             installer.openSession(sessionId).use { session ->
@@ -72,12 +79,14 @@ internal object UpdateInstaller {
                     session.fsync(out)
                 }
                 val statusIntent = Intent(app, UpdateInstallReceiver::class.java).setAction(ACTION_INSTALL_STATUS)
-                // The system fills in the status extras, so the intent must be mutable; it is explicit to this receiver.
+                // The system fills in the status extras, so the intent must be mutable; it is explicit
+                // to this receiver. Android 11 and older make it mutable by default (no flag exists).
+                val mutable = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) PendingIntent.FLAG_MUTABLE else 0
                 val pending = PendingIntent.getBroadcast(
                     app,
                     REQUEST_CODE,
                     statusIntent,
-                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE,
+                    PendingIntent.FLAG_UPDATE_CURRENT or mutable,
                 )
                 session.commit(pending.intentSender)
             }
@@ -105,7 +114,7 @@ class UpdateInstallReceiver : BroadcastReceiver() {
         val status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)
         if (status == PackageInstaller.STATUS_PENDING_USER_ACTION) {
             // Android asks the user to confirm the install in its own screen.
-            val confirm = intent.getParcelableExtra(Intent.EXTRA_INTENT, Intent::class.java)
+            val confirm = confirmIntent(intent)
             if (confirm != null) {
                 confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 runCatching { context.startActivity(confirm) }
@@ -115,4 +124,13 @@ class UpdateInstallReceiver : BroadcastReceiver() {
         val message = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE)
         UpdateManager.onInstallResult(status, message)
     }
+
+    /** The confirmation intent Android attaches on Android 11 and 12, where the typed getter does not exist. */
+    private fun confirmIntent(intent: Intent): Intent? =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            intent.getParcelableExtra(Intent.EXTRA_INTENT, Intent::class.java)
+        } else {
+            @Suppress("DEPRECATION")
+            (intent.getParcelableExtra(Intent.EXTRA_INTENT) as? Intent)
+        }
 }

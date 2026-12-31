@@ -3,6 +3,7 @@ package app.phonokeep.player.ui
 import android.Manifest
 import android.app.Activity
 import android.net.Uri
+import android.os.Build
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -743,11 +744,17 @@ fun CodaApp(
         controller.denied = !granted
         if (granted) controller.requestLibrary()
     }
-    controller.requestPermission = { permissionLauncher.launch(Manifest.permission.READ_MEDIA_AUDIO) }
+    // READ_MEDIA_AUDIO on Android 13 and newer, READ_EXTERNAL_STORAGE on Android 12 and older.
+    controller.requestPermission = { permissionLauncher.launch(MediaStoreSource.audioPermission) }
     // The update reminder asks for notification access through the root launcher, so the
-    // system dialog stays up when the update prompt closes.
+    // system dialog stays up when the update prompt closes. Android 12 and older have
+    // no notification permission: notifications are on unless the user turned them off.
     val notificationPermissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
-    controller.requestNotificationPermission = { notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS) }
+    controller.requestNotificationPermission = {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
     // Start reading the library as soon as the app has access, so the pages are
     // already full when the welcome tour ends: no empty "No music yet" frame.
     LaunchedEffect(Unit) {

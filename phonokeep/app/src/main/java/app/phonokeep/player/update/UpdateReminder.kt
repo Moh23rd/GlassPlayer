@@ -1,6 +1,6 @@
 package app.phonokeep.player.update
 
-import android.Manifest
+import android.annotation.SuppressLint
 import android.app.AlarmManager
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -8,12 +8,11 @@ import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import android.content.pm.PackageManager
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
-import androidx.core.content.ContextCompat
 import app.phonokeep.player.Brand
 import app.phonokeep.player.R
+import app.phonokeep.player.i18n.AppLocaleStore
 
 /**
  * The "Remind me in 24 hours" reminder: an inexact alarm at the chosen time
@@ -56,10 +55,13 @@ internal object UpdateReminder {
         if (at > now) schedule(app, at)
     }
 
+    @SuppressLint("MissingPermission") // Checked by UpdateManager.canPostNotifications just below.
     private fun postNotification(app: Context) {
-        if (ContextCompat.checkSelfPermission(app, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return
+        if (!UpdateManager.canPostNotifications(app)) return
         val manager = app.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager ?: return
-        val channel = NotificationChannel(CHANNEL_ID, app.getString(R.string.ui_0463), NotificationManager.IMPORTANCE_DEFAULT)
+        // The chosen app language applies to the text on Android 12 and older too.
+        val text = AppLocaleStore.localizedContext(app)
+        val channel = NotificationChannel(CHANNEL_ID, text.getString(R.string.ui_0463), NotificationManager.IMPORTANCE_DEFAULT)
         manager.createNotificationChannel(channel)
         val launch = app.packageManager.getLaunchIntentForPackage(app.packageName)?.apply {
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
@@ -72,11 +74,11 @@ internal object UpdateReminder {
         )
         val versionName = UpdateManager.snoozedVersionName(app)
         // "{app} 1.1 is ready"; without a saved version name it still reads "{app} is ready".
-        val title = Brand.fill(app.getString(R.string.ui_t_update_ready, versionName)).replace(Regex(" {2,}"), " ")
+        val title = Brand.fill(text.getString(R.string.ui_t_update_ready, versionName)).replace(Regex(" {2,}"), " ")
         val notification = NotificationCompat.Builder(app, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(title)
-            .setContentText(app.getString(R.string.ui_0462))
+            .setContentText(text.getString(R.string.ui_0462))
             .setContentIntent(tap)
             .setAutoCancel(true)
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)

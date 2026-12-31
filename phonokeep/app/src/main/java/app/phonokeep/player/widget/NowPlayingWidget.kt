@@ -16,6 +16,7 @@ import android.graphics.Rect
 import android.graphics.RectF
 import android.graphics.Shader
 import android.graphics.Typeface
+import android.os.Build
 import android.os.Bundle
 import android.text.TextPaint
 import android.util.LruCache
@@ -27,6 +28,7 @@ import app.phonokeep.player.LaunchActions
 import app.phonokeep.player.MainActivity
 import app.phonokeep.player.R
 import app.phonokeep.player.artwork.ArtworkLoader
+import app.phonokeep.player.i18n.AppLocaleStore
 import app.phonokeep.player.settings.AppSettings
 import kotlin.math.max
 import kotlin.math.min
@@ -429,8 +431,10 @@ object NowPlayingWidget {
         // sp, so the system font size never changes the widget's layout. Each text is then
         // fit to the room that is left: it shrinks and, when it must, wraps to more lines,
         // so the whole title and the whole artist name show on every card size.
-        val titleText = if (hasTrack) widgetTitleLabel(snapshot.title) else app.getString(R.string.ui_0381)
-        val artistText = if (hasTrack) widgetArtistLabel(snapshot.artist) else app.getString(R.string.ui_0382)
+        // The widget text follows the app language on Android 12 and older too.
+        val text = AppLocaleStore.localizedContext(app)
+        val titleText = if (hasTrack) widgetTitleLabel(snapshot.title) else text.getString(R.string.ui_0381)
+        val artistText = if (hasTrack) widgetArtistLabel(snapshot.artist) else text.getString(R.string.ui_0382)
         val room = textRoomFor(kind, widthDp, heightDp, metrics)
         val titleFit = fitTextFor(app, titleText, TITLE_WEIGHT, metrics.titleDp, TITLE_MIN_DP, room.columnDp, room.titleHeightDp)
         val artistFit = fitTextFor(app, artistText, ARTIST_WEIGHT, metrics.artistDp, ARTIST_MIN_DP, room.columnDp, room.artistHeightDp)
@@ -444,17 +448,23 @@ object NowPlayingWidget {
         // Padding around the content, the app note in the top right corner and its size.
         val padPx = (metrics.padDp * density).roundToInt()
         views.setViewPadding(R.id.widget_content, padPx, padPx, padPx, padPx)
-        views.setViewLayoutWidth(R.id.widget_brand, metrics.brandDp, TypedValue.COMPLEX_UNIT_DIP)
-        views.setViewLayoutHeight(R.id.widget_brand, metrics.brandDp, TypedValue.COMPLEX_UNIT_DIP)
+        // Sizing individual views inside a widget needs Android 12; Android 11 keeps the layout sizes.
+        val sizesViews = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+        if (sizesViews) {
+            views.setViewLayoutWidth(R.id.widget_brand, metrics.brandDp, TypedValue.COMPLEX_UNIT_DIP)
+            views.setViewLayoutHeight(R.id.widget_brand, metrics.brandDp, TypedValue.COMPLEX_UNIT_DIP)
+        }
 
         // The play / pause glyph alone: a plain white icon, no badge behind it, sized to the card.
         views.setImageViewResource(R.id.widget_toggle, if (playing) R.drawable.ic_widget_pause else R.drawable.ic_widget_play)
-        views.setViewLayoutWidth(R.id.widget_toggle, metrics.toggleDp, TypedValue.COMPLEX_UNIT_DIP)
-        views.setViewLayoutHeight(R.id.widget_toggle, metrics.toggleDp, TypedValue.COMPLEX_UNIT_DIP)
+        if (sizesViews) {
+            views.setViewLayoutWidth(R.id.widget_toggle, metrics.toggleDp, TypedValue.COMPLEX_UNIT_DIP)
+            views.setViewLayoutHeight(R.id.widget_toggle, metrics.toggleDp, TypedValue.COMPLEX_UNIT_DIP)
+        }
         // The touch box keeps its size; the glyph inside is padded so it stays small and quiet.
         val togglePad = (metrics.togglePadDp * density).roundToInt()
         views.setViewPadding(R.id.widget_toggle, togglePad, togglePad, togglePad, togglePad)
-        views.setContentDescription(R.id.widget_toggle, app.getString(if (playing) R.string.ui_0268 else R.string.ui_0102))
+        views.setContentDescription(R.id.widget_toggle, text.getString(if (playing) R.string.ui_0268 else R.string.ui_0102))
 
         // The pillar and tall cards carry the previous and next glyphs under the song.
         if (withControls) {
@@ -463,13 +473,17 @@ object NowPlayingWidget {
             views.setViewVisibility(R.id.widget_next, skips)
             // The gap above the controls and the boxes around the skip glyphs follow the
             // same scale as the glyphs, so the row stays centred and never clips.
-            views.setViewLayoutHeight(R.id.widget_controls_gap, metrics.gapDp, TypedValue.COMPLEX_UNIT_DIP)
-            for (box in intArrayOf(R.id.widget_previous_box, R.id.widget_next_box)) {
-                views.setViewLayoutHeight(box, metrics.toggleDp, TypedValue.COMPLEX_UNIT_DIP)
+            if (sizesViews) {
+                views.setViewLayoutHeight(R.id.widget_controls_gap, metrics.gapDp, TypedValue.COMPLEX_UNIT_DIP)
+                for (box in intArrayOf(R.id.widget_previous_box, R.id.widget_next_box)) {
+                    views.setViewLayoutHeight(box, metrics.toggleDp, TypedValue.COMPLEX_UNIT_DIP)
+                }
             }
             for (id in intArrayOf(R.id.widget_previous, R.id.widget_next)) {
-                views.setViewLayoutWidth(id, metrics.skipDp, TypedValue.COMPLEX_UNIT_DIP)
-                views.setViewLayoutHeight(id, metrics.skipDp, TypedValue.COMPLEX_UNIT_DIP)
+                if (sizesViews) {
+                    views.setViewLayoutWidth(id, metrics.skipDp, TypedValue.COMPLEX_UNIT_DIP)
+                    views.setViewLayoutHeight(id, metrics.skipDp, TypedValue.COMPLEX_UNIT_DIP)
+                }
                 val skipPad = (metrics.skipPadDp * density).roundToInt()
                 views.setViewPadding(id, skipPad, skipPad, skipPad, skipPad)
             }
