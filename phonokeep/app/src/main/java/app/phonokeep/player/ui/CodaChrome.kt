@@ -5,9 +5,12 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -27,14 +30,19 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
@@ -46,6 +54,7 @@ import app.phonokeep.player.data.Track
 import app.phonokeep.player.library.formatTime
 import app.phonokeep.player.player.PlayerController
 import app.phonokeep.player.player.SongSlidePart
+import app.phonokeep.player.player.miniPlayerLiftCommits
 import app.phonokeep.player.ui.glass.FrostedTabBar
 import app.phonokeep.player.ui.glass.GlassTabItem
 import app.phonokeep.player.ui.glass.LocalGlassBackdrop
@@ -169,10 +178,11 @@ fun TrackRow(
  * slides in beside them, while the glass and the two controls stay in place.
  * A short pull springs back; a longer one, or a quick flick, carries the next
  * song into the pill. A song that changes from anywhere else slides in from
- * the side it came from.
+ * the side it came from. Swipe up to open the player: the pill rises with the
+ * finger on the slot [lift] that holds it, and drops back if let go too soon.
  */
 @Composable
-fun MiniPlayer(player: PlayerController, track: Track, onOpen: () -> Unit, modifier: Modifier = Modifier) {
+fun MiniPlayer(player: PlayerController, track: Track, onOpen: () -> Unit, lift: DragMotion, modifier: Modifier = Modifier) {
     val shape = RoundedCornerShape(50)
     val palette = LocalGlassPalette.current
     val backdrop = LocalGlassBackdrop.current
@@ -200,6 +210,7 @@ fun MiniPlayer(player: PlayerController, track: Track, onOpen: () -> Unit, modif
             .frostedShadow(shape)
             .frostedSurface(backdrop, shape, palette)
             .songSwipe(swipe, player)
+            .miniPlayerLift(lift, onOpen)
             .tap(onOpen, onClickLabel = "Open player"),
     ) {
         // Fine grain over the glass, under the cover, text and controls.
@@ -280,6 +291,52 @@ private fun MiniPlayerButton(icon: ImageVector, contentDescription: String, onCl
 }
 
 /**
+ * Swipe up on the pill to open the player. The pill rises with the finger (the
+ * lift sits on the slot that holds the pill in [BottomChrome], so the whole
+ * glass pill moves and the tab bar stays still) and springs back when let go
+ * early. A drag past the mark, or a quick flick up, opens Now Playing. A
+ * horizontal swipe still changes the song: the first direction the finger
+ * takes owns the gesture.
+ */
+@Composable
+private fun Modifier.miniPlayerLift(lift: DragMotion, onOpen: () -> Unit): Modifier {
+    val density = LocalDensity.current
+    val view = LocalView.current
+    val currentOnOpen by rememberUpdatedState(onOpen)
+    return pointerInput(lift, density) {
+        val tracker = VelocityTracker()
+        val settle = spring<Float>(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow, visibilityThreshold = 0.5f)
+        val liftAt = with(density) { 48.dp.toPx() }
+        val flingAt = with(density) { 700.dp.toPx() }
+        val maxLift = with(density) { 140.dp.toPx() }
+        detectVerticalDragGestures(
+            onDragStart = { tracker.resetTracking() },
+            onVerticalDrag = { change, dragAmount ->
+                // Only an upward drag lifts the pill; a downward pull leaves it at rest.
+                if (dragAmount < 0f || lift.value > 0f) {
+                    change.consume()
+                    tracker.addPosition(change.uptimeMillis, change.position)
+                    lift.dragBy(-dragAmount, 0f..maxLift)
+                }
+            },
+            onDragEnd = {
+                if (lift.value > 0f) {
+                    val velocity = tracker.calculateVelocity().y
+                    if (miniPlayerLiftCommits(lift.value, velocity, liftAt, flingAt)) {
+                        CodaHaptics.gesture(view)
+                        currentOnOpen()
+                        lift.launch { animateTo(0f, tween(CodaMotion.QUICK, easing = CodaMotion.Leave)) }
+                    } else {
+                        lift.launch { animateTo(0f, settle, initialVelocity = velocity) }
+                    }
+                }
+            },
+            onDragCancel = { if (lift.value > 0f) lift.launch { animateTo(0f, settle) } },
+        )
+    }
+}
+
+/**
  * Floating tab bar: a static frosted blur with fine grain. A tap switches
  * tabs; the accent pill slides to the chosen tab.
  */
@@ -309,6 +366,9 @@ fun BottomChrome(
     onOpenPlayer: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    // Swipe up on the mini player: the lift moves the pill's own slot, so the whole
+    // glass pill rises with the finger while the tab bar below stays put.
+    val lift = rememberDragMotion()
     // On wide screens the floating chrome stays a comfortable width in the middle of the display.
     Column(
         modifier = modifier.widthIn(max = 560.dp).fillMaxWidth().navigationBarsPadding().cutoutSidePadding().padding(start = 12.dp, end = 12.dp, bottom = 8.dp),
@@ -318,11 +378,12 @@ fun BottomChrome(
         // contentKey: a track change while it is shown updates the text with no new animation.
         AnimatedContent(
             targetState = player.currentTrack,
+            modifier = Modifier.graphicsLayer { translationY = -lift.value },
             contentKey = { it != null },
             transitionSpec = { CodaMotion.riseEnter(fraction = 2f) togetherWith CodaMotion.sinkExit(fraction = 2f) },
             label = "miniPlayer",
         ) { track ->
-            if (track != null) MiniPlayer(player, track, onOpenPlayer)
+            if (track != null) MiniPlayer(player, track, onOpenPlayer, lift)
         }
         CodaTabBar(currentTab, onSelectTab, Modifier.padding(horizontal = 4.dp))
     }

@@ -239,6 +239,15 @@ fun swipeCommits(forward: Boolean, distance: Float, velocity: Float, commitAt: F
     return abs(distance) > commitAt || flick
 }
 
+/**
+ * True when a released upward drag on the mini player opens the player: the
+ * pill rose past [liftAt] px, or the finger flicked up at [flingAt] px/s or
+ * more. [lift] is positive upward and [velocityY] is negative upward. A
+ * downward flick on a short lift does not count, so the pill only springs back.
+ */
+fun miniPlayerLiftCommits(lift: Float, velocityY: Float, liftAt: Float, flingAt: Float): Boolean =
+    lift > liftAt || -velocityY > flingAt
+
 /** The side of the queue a song came in from: Left means an earlier row, Right a later one. */
 enum class SongSide { Left, Right }
 

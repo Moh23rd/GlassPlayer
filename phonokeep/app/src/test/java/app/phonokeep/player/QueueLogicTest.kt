@@ -8,6 +8,7 @@ import app.phonokeep.player.player.SongSide
 import app.phonokeep.player.player.SongSlidePart
 import app.phonokeep.player.player.addToQueue
 import app.phonokeep.player.player.effectiveRepeatMode
+import app.phonokeep.player.player.miniPlayerLiftCommits
 import app.phonokeep.player.player.moveSide
 import app.phonokeep.player.player.moveTo
 import app.phonokeep.player.player.nextIndex
@@ -460,6 +461,22 @@ class QueueLogicTest {
         // The same on the previous side: a fast right flick carries it in, a flick back left does not.
         assertTrue(swipeCommits(forward = false, distance = 30f, velocity = 800f, commitAt = 87f, flingAt = 480f))
         assertFalse(swipeCommits(forward = false, distance = 30f, velocity = -800f, commitAt = 87f, flingAt = 480f))
+    }
+
+    @Test
+    fun miniPlayerLiftCommits_pastTheDistanceOrWithAnUpwardFlick() {
+        // A drag past the mark opens the player.
+        assertTrue(miniPlayerLiftCommits(lift = 120f, velocityY = 0f, liftAt = 48f, flingAt = 700f))
+        // A short, slow lift springs back.
+        assertFalse(miniPlayerLiftCommits(lift = 20f, velocityY = -100f, liftAt = 48f, flingAt = 700f))
+        // A short, fast upward flick opens the player.
+        assertTrue(miniPlayerLiftCommits(lift = 20f, velocityY = -1200f, liftAt = 48f, flingAt = 700f))
+        // A downward flick back does not count as an upward flick.
+        assertFalse(miniPlayerLiftCommits(lift = 20f, velocityY = 1200f, liftAt = 48f, flingAt = 700f))
+        // A lift past the mark opens even when the finger slows or flicks down at release.
+        assertTrue(miniPlayerLiftCommits(lift = 60f, velocityY = 900f, liftAt = 48f, flingAt = 700f))
+        // A lift right at the mark with no speed does not open.
+        assertFalse(miniPlayerLiftCommits(lift = 48f, velocityY = 0f, liftAt = 48f, flingAt = 700f))
     }
 
     // --- slide-in sides ------------------------------------------------------

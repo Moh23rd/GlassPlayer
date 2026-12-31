@@ -43,6 +43,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.printToString
 import androidx.compose.ui.test.swipe
 import androidx.compose.ui.test.swipeDown
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -764,6 +765,29 @@ class CodaUiFlowTest {
         pumpOpenThePlayer()
         pumpSetTransport(savedShuffle, savedRepeat)
         pumpCloseThePlayer()
+    }
+
+    @Test
+    fun miniPlayerPillSwipesUpToOpenThePlayer() {
+        // Playing music keeps the progress loop running, which keeps Compose busy
+        // under the automatic test clock. Drive the frames by hand in this test.
+        rule.mainClock.autoAdvance = false
+        pumpPlayLibrarySongs()
+
+        // A short, slow lift stays under the commit point: the pill springs back and the player stays closed.
+        liftPill(by = 20.dp, durationMillis = 800)
+        pump(SETTLED)
+        assertEquals("A short lift should not open the player", 0, count(descIs("Queue")))
+
+        // A lift past the commit point opens Now Playing.
+        liftPill(by = 90.dp, durationMillis = 600)
+        pumpWaitFor(descIs("Queue"))
+        pump(40) // let the slide-in finish
+        rule.onNodeWithContentDescription("Queue").assertIsDisplayed()
+
+        // Close the player, and pause from the mini player so the test leaves no music playing.
+        pumpCloseThePlayer()
+        pumpPauseFromThePill()
     }
 
     @Test
@@ -2204,6 +2228,14 @@ class CodaUiFlowTest {
         rule.onNode(opensThePlayer).performTouchInput {
             val y = height / 2f
             swipe(start = Offset(width * from, y), end = Offset(width * to, y), durationMillis = durationMillis)
+        }
+    }
+
+    /** Drags the mini player pill straight up by [by] dp along its middle. */
+    private fun liftPill(by: Dp, durationMillis: Long) {
+        val distance = with(rule.density) { by.toPx() }
+        rule.onNode(opensThePlayer).performTouchInput {
+            swipe(start = center, end = Offset(center.x, center.y - distance), durationMillis = durationMillis)
         }
     }
 
