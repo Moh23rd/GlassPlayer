@@ -130,12 +130,16 @@ object AppSettings {
     private const val KEY_THEME_MODE = "theme_mode"
     private const val KEY_ONBOARDING_DONE = "onboarding_done"
     private const val KEY_AUDIO_BADGE = "audio_quality_badge"
+    private const val KEY_AUTO_UPDATE_CHECK = "auto_update_check"
 
     /** In-process copy of the Keep screen awake switch, so the player screen reacts at once. */
     var keepScreenAwakeState by mutableStateOf(false)
         private set
     /** True when the player shows the audio quality badge (FLAC, MP3, ...) under the progress bar. */
     var audioBadgeState by mutableStateOf(true)
+        private set
+    /** True when the app may look for updates by itself when it opens and returns to the front. */
+    var autoUpdateCheckState by mutableStateOf(true)
         private set
     /** Folders the listener hid from folder browsing (the folder and its subfolders). */
     var excludedFoldersState by mutableStateOf<Set<String>>(emptySet())
@@ -202,6 +206,7 @@ object AppSettings {
         val prefs = prefs(context)
         keepScreenAwakeState = prefs.getBoolean(KEY_KEEP_SCREEN_AWAKE, false)
         audioBadgeState = prefs.getBoolean(KEY_AUDIO_BADGE, true)
+        autoUpdateCheckState = prefs.getBoolean(KEY_AUTO_UPDATE_CHECK, true)
         hapticFeedbackState = prefs.getBoolean(KEY_HAPTIC_FEEDBACK, true)
         excludedFoldersState = decodeFolderList(prefs.getString(KEY_EXCLUDED_FOLDERS, null))
         searchHistoryState = decodeSearchHistory(prefs.getString(KEY_SEARCH_HISTORY, null))
@@ -585,6 +590,16 @@ object AppSettings {
     fun setHapticFeedback(context: Context, enabled: Boolean) {
         hapticFeedbackState = enabled
         prefs(context).edit().putBoolean(KEY_HAPTIC_FEEDBACK, enabled).apply()
+    }
+
+    /** True when the app may look for updates by itself when it opens and returns to the front. */
+    fun autoUpdateCheck(context: Context): Boolean =
+        prefs(context).getBoolean(KEY_AUTO_UPDATE_CHECK, true)
+
+    /** Turns automatic update checks on or off and saves the choice; backups include it. */
+    fun setAutoUpdateCheck(context: Context, enabled: Boolean) {
+        autoUpdateCheckState = enabled
+        prefs(context).edit().putBoolean(KEY_AUTO_UPDATE_CHECK, enabled).apply()
     }
 
     /** Shows or hides the audio quality badge under the player's progress bar. */

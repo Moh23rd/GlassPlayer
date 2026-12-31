@@ -537,5 +537,6 @@
     <string name="ui_0475">Снять выбор</string>
     <string name="ui_0476">Скрыть папку</string>
     <string name="ui_0477">Не нравится</string>
+    <string name="ui_0478">Автоматически проверять обновления</string>
     <string name="ui_t_selected">Выбрано: %1$s</string>
 </resources>

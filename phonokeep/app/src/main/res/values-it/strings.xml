@@ -512,5 +512,6 @@
     <string name="ui_0475">Deseleziona tutto</string>
     <string name="ui_0476">Nascondi cartella</string>
     <string name="ui_0477">Non mi piace più</string>
+    <string name="ui_0478">Controlla automaticamente gli aggiornamenti</string>
     <string name="ui_t_selected">Selezionati: %1$s</string>
 </resources>

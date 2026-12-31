@@ -512,5 +512,6 @@
     <string name="ui_0475">Hapus pilihan</string>
     <string name="ui_0476">Sembunyikan folder</string>
     <string name="ui_0477">Batal disukai</string>
+    <string name="ui_0478">Periksa pembaruan secara otomatis</string>
     <string name="ui_t_selected">%1$s dipilih</string>
 </resources>

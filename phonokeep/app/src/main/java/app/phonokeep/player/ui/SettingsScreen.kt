@@ -91,6 +91,8 @@ fun SettingsScreen(controller: CodaController) {
     }
     // Live update state: the Settings row follows the check, download and install as they happen.
     val updatePhase by UpdateManager.phase.collectAsState()
+    // The automatic update-check switch: on unless the user turned it off for zero network use.
+    val autoUpdateCheck = AppSettings.autoUpdateCheckState
 
     val top = statusBarHeight()
     val topPad = top + 56.dp
@@ -160,6 +162,10 @@ fun SettingsScreen(controller: CodaController) {
                     SettingsSection("About")
                     SettingsCard {
                         SettingsRow(label = "Software update", detail = updateRowDetail(context, updatePhase), onClick = { controller.sheet = CodaSheetState.SoftwareUpdate() })
+                        SettingsDivider()
+                        SettingsToggle(label = "Check for updates automatically", checked = autoUpdateCheck) { value ->
+                            AppSettings.setAutoUpdateCheck(context, value)
+                        }
                         SettingsDivider()
                         CollapsibleRow(label = "About ${Brand.NAME}", detail = localizedTemplate(R.string.ui_t_version, versionName), expanded = aboutOpen, onToggle = { aboutOpen = !aboutOpen }) {
                             CodaText(

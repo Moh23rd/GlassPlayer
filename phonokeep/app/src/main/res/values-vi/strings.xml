@@ -512,5 +512,6 @@
     <string name="ui_0475">Bỏ chọn tất cả</string>
     <string name="ui_0476">Ẩn thư mục</string>
     <string name="ui_0477">Bỏ thích</string>
+    <string name="ui_0478">Tự động kiểm tra cập nhật</string>
     <string name="ui_t_selected">Đã chọn: %1$s</string>
 </resources>

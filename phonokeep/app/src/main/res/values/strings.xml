@@ -531,5 +531,6 @@
     <string name="ui_0475">Deselect all</string>
     <string name="ui_0476">Hide folder</string>
     <string name="ui_0477">Unlike</string>
+    <string name="ui_0478">Check for updates automatically</string>
     <string name="ui_t_selected">%1$s selected</string>
 </resources>

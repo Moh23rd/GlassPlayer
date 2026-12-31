@@ -1,6 +1,7 @@
 package app.phonokeep.player
 
 import app.phonokeep.player.update.CHECK_INTERVAL_MS
+import app.phonokeep.player.update.FOREGROUND_CHECK_INTERVAL_MS
 import app.phonokeep.player.update.REMIND_INTERVAL_MS
 import app.phonokeep.player.update.remindAt
 import app.phonokeep.player.update.JsonReader
@@ -19,6 +20,7 @@ import app.phonokeep.player.update.parseRelease
 import app.phonokeep.player.update.percentLabel
 import app.phonokeep.player.update.sameSha256
 import app.phonokeep.player.update.sha256Hex
+import app.phonokeep.player.update.shouldCheckOnForeground
 import app.phonokeep.player.update.shouldCheckOnLaunch
 import app.phonokeep.player.update.shouldPromptUpdate
 import app.phonokeep.player.update.updateRowDetail
@@ -29,6 +31,7 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.File
 
 /** Unit tests of the in-app updater's pure logic: JSON reading, version decisions, notes and launch rules. */
 class UpdateLogicTest {
@@ -437,5 +440,60 @@ class UpdateLogicTest {
         assertEquals("1.4 available", updateRowDetail("1.3", UpdatePhase.Failed("1.4", "No connection")))
         assertEquals("Version 1.3", updateRowDetail("1.3", UpdatePhase.Failed("", "No connection")))
         assertEquals("Update finished", updateRowDetail("1.3", UpdatePhase.Installed("1.4")))
+    }
+
+    // --- Automatic checks on return to the front -----------------------------------------
+
+    @Test
+    fun foregroundCheckRunsWhenAutoIsOnAndTheLastAttemptIsADayOld() {
+        val day = FOREGROUND_CHECK_INTERVAL_MS
+        assertEquals(24L * 60L * 60L * 1000L, day)
+        val start = 10 * day
+        assertTrue(shouldCheckOnForeground(nowMs = start + day, lastAttemptMs = start, autoCheck = true))
+        assertFalse(shouldCheckOnForeground(nowMs = start + day - 1, lastAttemptMs = start, autoCheck = true))
+        assertFalse(shouldCheckOnForeground(nowMs = start + day, lastAttemptMs = start, autoCheck = false))
+        // Nothing tried yet: an open asks, not a return to the front.
+        assertFalse(shouldCheckOnForeground(nowMs = start + day, lastAttemptMs = 0L, autoCheck = true))
+        assertFalse(shouldCheckOnForeground(nowMs = start + day, lastAttemptMs = 0L, autoCheck = false))
+        // A clock that moved backwards asks again rather than waiting a day.
+        assertTrue(shouldCheckOnForeground(nowMs = 1_000L, lastAttemptMs = start, autoCheck = true))
+        assertFalse(shouldCheckOnForeground(nowMs = 1_000L, lastAttemptMs = start, autoCheck = false))
+    }
+
+    @Test
+    fun automaticCheckSwitchAndForegroundCheckAreWiredIntoTheApp() {
+        val settings = sourceFile("settings/AppSettings.kt").readText()
+        listOf(
+            "private const val KEY_AUTO_UPDATE_CHECK = \"auto_update_check\"",
+            "var autoUpdateCheckState by mutableStateOf(true)",
+            "fun autoUpdateCheck(context: Context): Boolean",
+            "fun setAutoUpdateCheck(context: Context, enabled: Boolean)",
+        ).forEach { line -> assertTrue("AppSettings.kt should contain $line", settings.contains(line)) }
+
+        val manager = sourceFile("update/UpdateManager.kt").readText()
+        listOf(
+            "private const val KEY_LAST_ATTEMPT = \"last_attempt_ms\"",
+            "if (!AppSettings.autoUpdateCheck(app)) return",
+            "val lastAttempt = p.getLong(KEY_LAST_ATTEMPT, 0L).takeIf { it > 0L } ?: p.getLong(KEY_LAST_CHECK, 0L)",
+            "shouldCheckOnForeground(System.currentTimeMillis(), lastAttempt, AppSettings.autoUpdateCheck(app))",
+            "if (onboardingDone) UpdateManager.checkOnForeground(context) {",
+        ).forEach { line ->
+            val where = if (line.startsWith("if (onboardingDone)")) "ui/CodaApp.kt" else "update/UpdateManager.kt"
+            assertTrue("$where should contain $line", sourceFile(where).readText().contains(line))
+        }
+        // Both a quiet check and a manual check save the attempt time.
+        assertEquals(2, Regex("putLong\\(KEY_LAST_ATTEMPT, finishedAt\\)").findAll(manager).count())
+
+        val screen = sourceFile("ui/SettingsScreen.kt").readText()
+        assertTrue(screen.contains("val autoUpdateCheck = AppSettings.autoUpdateCheckState"))
+        assertTrue(screen.contains("label = \"Check for updates automatically\""))
+        assertTrue(screen.contains("AppSettings.setAutoUpdateCheck(context, value)"))
+        val map = sourceFile("ui/UiTextMap.kt").readText()
+        assertTrue(map.contains("\"Check for updates automatically\" to R.string.ui_0478,"))
+    }
+
+    private fun sourceFile(relative: String): File {
+        val direct = File("src/main/java/app/phonokeep/player/$relative")
+        return if (direct.isFile) direct else File("app/src/main/java/app/phonokeep/player/$relative")
     }
 }

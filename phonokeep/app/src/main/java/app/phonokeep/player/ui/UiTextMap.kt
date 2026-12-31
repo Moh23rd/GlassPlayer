@@ -91,6 +91,7 @@ internal val uiTextIds: Map<String, Int> = mapOf(
     "Changelog" to R.string.ui_0032,
     "Channels" to R.string.ui_0207,
     "Check again" to R.string.ui_0416,
+    "Check for updates automatically" to R.string.ui_0478,
     "Check the spelling or try a different word." to R.string.ui_0033,
     "Checking for updates…" to R.string.ui_0414,
     "Checking…" to R.string.ui_0410,

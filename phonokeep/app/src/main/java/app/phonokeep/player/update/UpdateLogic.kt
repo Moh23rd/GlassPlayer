@@ -100,6 +100,9 @@ sealed interface UpdatePhase {
  */
 const val CHECK_INTERVAL_MS: Long = 60L * 1000L
 
+/** How old the last finished check must be before a return to the front checks again. */
+const val FOREGROUND_CHECK_INTERVAL_MS: Long = 24L * 60L * 60L * 1000L
+
 /** How long "Remind me in 24 hours" keeps the update prompt away. */
 const val REMIND_INTERVAL_MS: Long = 24L * 60L * 60L * 1000L
 
@@ -432,6 +435,22 @@ fun percentLabel(fraction: Float): String = "${(fraction.coerceIn(0f, 1f) * 100f
 /** True when the quiet launch check may run: the first time, or after [intervalMs] since the last check. */
 fun shouldCheckOnLaunch(nowMs: Long, lastCheckMs: Long, intervalMs: Long = CHECK_INTERVAL_MS): Boolean =
     lastCheckMs <= 0L || nowMs < lastCheckMs || nowMs - lastCheckMs >= intervalMs
+
+/**
+ * True when coming back to the front may run the quiet check again: automatic
+ * checks are on, a check has been tried before, and the last attempt is a day
+ * old (or the clock moved back). A failed attempt counts too, so an offline
+ * phone does not call the server on every return; a cold open still retries.
+ */
+fun shouldCheckOnForeground(
+    nowMs: Long,
+    lastAttemptMs: Long,
+    autoCheck: Boolean,
+    intervalMs: Long = FOREGROUND_CHECK_INTERVAL_MS,
+): Boolean {
+    if (!autoCheck || lastAttemptMs <= 0L) return false
+    return nowMs < lastAttemptMs || nowMs - lastAttemptMs >= intervalMs
+}
 
 /**
  * True when a new version should be offered: it is newer, the user has not set

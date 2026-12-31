@@ -3,6 +3,7 @@ package app.phonokeep.player.update
 import android.os.Build
 import android.content.Context
 import android.content.Intent
+import android.content.SharedPreferences
 import android.content.pm.PackageInstaller
 import android.net.Uri
 import android.provider.Settings
@@ -10,6 +11,7 @@ import app.phonokeep.player.i18n.AppLanguage
 import app.phonokeep.player.i18n.AppLocaleStore
 import app.phonokeep.player.info.ChangelogVersion
 import app.phonokeep.player.info.releaseFor
+import app.phonokeep.player.settings.AppSettings
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -34,6 +36,7 @@ import java.io.File
 object UpdateManager {
     private const val PREFS = "phonokeep_update"
     private const val KEY_LAST_CHECK = "last_check_ms"
+    private const val KEY_LAST_ATTEMPT = "last_attempt_ms"
     private const val KEY_DISMISSED = "dismissed_version_code"
     private const val KEY_SEEN = "last_seen_version_code"
     private const val KEY_SNOOZE_CODE = "snooze_version_code"
@@ -109,20 +112,48 @@ object UpdateManager {
 
     /**
      * Quiet check when the app starts: it runs on every open, at most once a
-     * minute. When a newer version is out, the user has not set that version
-     * aside, and its 24-hour reminder has passed, [onUpdate] runs on the main
-     * thread so the app can show the update prompt. Errors stay silent.
+     * minute, unless automatic checks are turned off in Settings. When a newer
+     * version is out, the user has not set that version aside, and its 24-hour
+     * reminder has passed, [onUpdate] runs on the main thread so the app can
+     * show the update prompt. Errors stay silent.
      */
     fun checkOnLaunch(context: Context, onUpdate: (UpdateCheck.Available) -> Unit) {
         if (checkJob?.isActive == true || workJob?.isActive == true) return
         val app = context.applicationContext
         val p = prefs(app)
-        val now = System.currentTimeMillis()
-        if (!shouldCheckOnLaunch(now, p.getLong(KEY_LAST_CHECK, 0L))) return
+        if (!AppSettings.autoUpdateCheck(app)) return
+        if (!shouldCheckOnLaunch(System.currentTimeMillis(), p.getLong(KEY_LAST_CHECK, 0L))) return
+        runQuietCheck(app, p, onUpdate)
+    }
+
+    /**
+     * Quiet check when the app comes back to the front: runs only when
+     * automatic checks are on and the last check attempt (a failure counts
+     * too) is a day old, so a release that came out while the app stayed open
+     * is offered without a cold start. Uses the same prompt rules as
+     * [checkOnLaunch]; errors stay silent.
+     */
+    fun checkOnForeground(context: Context, onUpdate: (UpdateCheck.Available) -> Unit) {
+        if (checkJob?.isActive == true || workJob?.isActive == true) return
+        val app = context.applicationContext
+        val p = prefs(app)
+        // Prefs from before the attempt time was saved only hold the last good check: count it as the attempt.
+        val lastAttempt = p.getLong(KEY_LAST_ATTEMPT, 0L).takeIf { it > 0L } ?: p.getLong(KEY_LAST_CHECK, 0L)
+        if (!shouldCheckOnForeground(System.currentTimeMillis(), lastAttempt, AppSettings.autoUpdateCheck(app))) return
+        runQuietCheck(app, p, onUpdate)
+    }
+
+    /** Runs one quiet check, saves the attempt time (and the check time on success), and offers a due update. */
+    private fun runQuietCheck(app: Context, p: SharedPreferences, onUpdate: (UpdateCheck.Available) -> Unit) {
         checkJob = scope.launch {
             val result = runCheck(app, manual = false)
-            // A failed check (for example offline) does not count, so the next launch asks again.
-            if (result !is UpdateCheck.Failed) p.edit().putLong(KEY_LAST_CHECK, System.currentTimeMillis()).apply()
+            val finishedAt = System.currentTimeMillis()
+            // Every finished attempt waits a day before a return to the front asks again, even a failed one,
+            // so an offline phone does not call the server on each resume. A failed check still lets the next open retry.
+            p.edit().apply {
+                putLong(KEY_LAST_ATTEMPT, finishedAt)
+                if (result !is UpdateCheck.Failed) putLong(KEY_LAST_CHECK, finishedAt)
+            }.apply()
             if (result is UpdateCheck.Available) {
                 val due = shouldPromptUpdate(
                     installedVersionCode = installedVersionCode(app),
@@ -161,6 +192,12 @@ object UpdateManager {
         _phase.value = UpdatePhase.Checking
         checkJob = scope.launch {
             val result = runCheck(app, manual = true)
+            val finishedAt = System.currentTimeMillis()
+            // A manual check counts as a check: a cold open waits a minute and a return to the front waits a day.
+            prefs(app).edit().apply {
+                putLong(KEY_LAST_ATTEMPT, finishedAt)
+                if (result !is UpdateCheck.Failed) putLong(KEY_LAST_CHECK, finishedAt)
+            }.apply()
             // A fresh check resets the downloaded file, so a changed release is fetched again.
             if (result !is UpdateCheck.Available) readyFile = null
         }

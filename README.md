@@ -8,7 +8,7 @@
 
 Phonokeep plays the audio files that are already on your phone. Playlists, likes, lyrics, stats and settings stay on the device, and the app works fully offline. There are no accounts, no ads and no tracking.
 
-The only network use is the in-app updater. It checks GitHub Releases for a new version, shows you the release notes, and downloads and installs the update only when you ask.
+The only network use is the in-app updater. It checks GitHub Releases for a new version when the app opens, and again when the app comes back to the front if the last check is a day old. The "Check for updates automatically" switch in Settings turns these checks off, so the app uses no network unless you open Software update. The updater shows you the release notes and downloads and installs an update only when you ask.
 
 ## Download
 
@@ -68,6 +68,11 @@ Phonokeep is published on GitHub Releases only.
 - A Now Playing widget in four sizes, with live covers, controls and progress.
 - Launcher shortcuts (long-press the app icon): Search, Shuffle all and Now Playing.
 - Quick Settings tiles for play/pause, shuffle all, last queue and sleep timer.
+
+### Updates
+
+- The app checks for a new release when it opens, and again when it comes back to the front if the last check is a day old.
+- The "Check for updates automatically" switch in Settings turns automatic checks off for zero network use. Software update in Settings still checks when you ask.
 
 ### Backup and privacy
 

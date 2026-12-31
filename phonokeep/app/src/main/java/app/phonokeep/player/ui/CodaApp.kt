@@ -818,7 +818,7 @@ fun CodaApp(
         }
     }
     val lifecycleOwner = LocalLifecycleOwner.current
-    DisposableEffect(lifecycleOwner) {
+    DisposableEffect(lifecycleOwner, onboardingDone) {
         // Set when the app leaves the screen, so the return to it reads the library again:
         // songs may have been added or removed while the app was in the background.
         var wasStopped = false
@@ -829,6 +829,10 @@ fun CodaApp(
                 UpdateManager.onResume(context)
                 // A 24-hour reminder that is due brings the update prompt back when the app comes to the front.
                 UpdateManager.promptIfDue(context) {
+                    if (controller.sheet == null) controller.sheet = CodaSheetState.SoftwareUpdate(fromLaunch = true)
+                }
+                // With automatic checks on, a check that is a day old runs again when the app comes to the front.
+                if (onboardingDone) UpdateManager.checkOnForeground(context) {
                     if (controller.sheet == null) controller.sheet = CodaSheetState.SoftwareUpdate(fromLaunch = true)
                 }
                 val granted = MediaStoreSource.hasPermission(context)
