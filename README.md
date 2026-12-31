@@ -94,7 +94,10 @@ Requirements: JDK 21, and the Android SDK with platform 37.1, build-tools 37.0.0
 cd phonokeep
 ./gradlew :app:assembleDebug    # debug APKs for both Android versions and CPU types
 ./gradlew :app:testModernDebugUnitTest :app:testCompatDebugUnitTest    # unit tests
+./gradlew :app:connectedModernDebugAndroidTest    # Compose UI test on a connected emulator with at least 8 songs
 ```
+
+The GitHub workflow runs the unit tests and the Compose UI test on an Android emulator. For a `v*` tag it also checks that the built APKs carry the tag's version name and the version code from `app/build.gradle.kts`, and that every release note maps to a UiTextMap entry with text in English and all 15 languages, before it publishes the APKs and `update.json`. The release checks run locally from the `phonokeep` folder: `python3 tools/release_checks.py apk <tag> <apk>...` checks built APKs against the tag, and `python3 tools/release_checks.py notes <app_name> <notes.txt> <arm64.apk> <armv7.apk>` checks the notes and writes `update.json` from the two compat APKs in `dist/`. `tools/seed_emulator_library.py` puts the test songs on a booted emulator.
 
 ## Licence
 

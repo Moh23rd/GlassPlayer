@@ -278,45 +278,57 @@ class CodaController(
     suspend fun loadLibrary() {
         if (loading) return
         val granted = MediaStoreSource.hasPermission(context)
-        hasPermission = granted
         if (!granted) {
-            allTracks = emptyList()
-            tracks = emptyList()
-            LibraryCache.tracks = emptyList()
-            LibraryCache.allTracks = emptyList()
-            // No songs to check a restored queue against; let the player try it as saved.
-            player.reconcileWithLibrary(emptyList())
+            onMain {
+                hasPermission = false
+                allTracks = emptyList()
+                tracks = emptyList()
+                LibraryCache.tracks = emptyList()
+                LibraryCache.allTracks = emptyList()
+                // No songs to check a restored queue against; let the player try it as saved.
+                player.reconcileWithLibrary(emptyList())
+            }
             return
         }
+        onMain { hasPermission = true }
         loading = true
         try {
             do {
                 reloadQueued = false
                 val fresh = withContext(Dispatchers.IO) { MediaStoreSource.load(context) }
-                allTracks = fresh
-                LibraryCache.allTracks = fresh
-                val visible = visibleTracks(fresh, AppSettings.excludedFoldersState)
-                LibraryCache.tracks = visible
-                tracks = visible
-                // Songs that left the library while they were picked drop out of the selection.
-                if (selecting) {
-                    val present = visible.mapTo(HashSet()) { it.id }
-                    val kept = selectedIds.filterTo(LinkedHashSet()) { it in present }
-                    if (kept.size != selectedIds.size) selectedIds = kept
+                // The player's MediaController and the screen state belong to the main thread. In the app
+                // the load already resumes there; a Compose test resumes it on the test thread instead.
+                onMain {
+                    allTracks = fresh
+                    LibraryCache.allTracks = fresh
+                    val visible = visibleTracks(fresh, AppSettings.excludedFoldersState)
+                    LibraryCache.tracks = visible
+                    tracks = visible
+                    // Songs that left the library while they were picked drop out of the selection.
+                    if (selecting) {
+                        val present = visible.mapTo(HashSet()) { it.id }
+                        val kept = selectedIds.filterTo(LinkedHashSet()) { it in present }
+                        if (kept.size != selectedIds.size) selectedIds = kept
+                    }
+                    // The restored queue can hold songs that MediaStore now lists under a new id or no longer lists.
+                    player.reconcileWithLibrary(fresh)
+                    LoudnessAnalysis.notifyLibraryLoaded()
                 }
-                // The restored queue can hold songs that MediaStore now lists under a new id or no longer lists.
-                player.reconcileWithLibrary(fresh)
-                LoudnessAnalysis.notifyLibraryLoaded()
             } while (reloadQueued)
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
         } catch (e: Exception) {
             // Keep what was loaded before. A restored queue still waiting has nothing to check against.
-            player.reconcileWithLibrary(emptyList())
+            onMain { player.reconcileWithLibrary(emptyList()) }
             android.util.Log.w("${Brand.NAME}Library", "Library load failed", e)
         } finally {
             loading = false
         }
+    }
+
+    /** Runs [block] on the Android main thread at once when already there. */
+    private suspend fun onMain(block: () -> Unit) {
+        withContext(Dispatchers.Main.immediate) { block() }
     }
 
     /** Rebuilds the visible library after the hidden folders changed. */

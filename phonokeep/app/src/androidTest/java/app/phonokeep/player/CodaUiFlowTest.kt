@@ -18,6 +18,7 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasAnySibling
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasSetTextAction
@@ -30,6 +31,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.printToString
@@ -1154,13 +1156,15 @@ class CodaUiFlowTest {
         complete(songs[2], nowSec - 5 * day)
         complete(songs[2], nowSec - 3 * day)
         val before = StatsStore.stats
-        StatsStore.replaceAll(context, seeded)
-        // Mix picks are kept for the day (MixStore), so the saved picks are dropped to let
-        // the seeded listening history build the Recommended row and its mix fresh.
+        // Mix picks are kept for the day (MixStore), so the saved picks are dropped BEFORE the
+        // seeded history is stored: storing it recomposes Home, which then builds the
+        // Recommended row and its mix fresh from the seeded history. Clearing them after the
+        // seed left the picks from earlier tests on screen.
         fun clearSavedMixes() {
             context.getSharedPreferences("phonokeep_mixes", Context.MODE_PRIVATE).edit().clear().commit()
         }
         clearSavedMixes()
+        StatsStore.replaceAll(context, seeded)
         try {
             rule.mainClock.autoAdvance = false
             pump(10)
@@ -1168,9 +1172,22 @@ class CodaUiFlowTest {
             pumpWaitFor(textIs("Recommended for You"))
             pumpWaitFor(textIs("Back in your rotation"))
             pumpWaitFor(textIs("On repeat lately"))
+            // A shelf keeps its place by card when the picks change, so the rebuilt row can
+            // still be scrolled to a card from its old order. Bring it back to the first
+            // card before reading the order.
+            val shelf = SemanticsMatcher.keyIsDefined(SemanticsProperties.HorizontalScrollAxisRange) and
+                hasAnyDescendant(textIs("Back in your rotation"))
+            rule.onNode(shelf).performScrollToIndex(0)
+            pump(10)
+            val labels = setOf("Back in your rotation", "On repeat lately", "One you love", "Fresh pick for you")
+            val row = rule.onAllNodes(SemanticsMatcher("Recommended card") { node ->
+                node.config.getOrNull(SemanticsProperties.Text)?.any { it.text in labels } == true
+            }).fetchSemanticsNodes().joinToString(" | ") { node ->
+                node.config.getOrNull(SemanticsProperties.Text)?.joinToString("/") { it.text } + " x=" + node.positionInRoot.x
+            }
             val backX = rule.onNode(textIs("Back in your rotation")).fetchSemanticsNode().positionInRoot.x
             val repeatX = rule.onNode(textIs("On repeat lately")).fetchSemanticsNode().positionInRoot.x
-            assertTrue("A song back in rotation should come before an on-repeat song", backX < repeatX)
+            assertTrue("A song back in rotation should come before an on-repeat song (backX=$backX repeatX=$repeatX; row: $row)", backX < repeatX)
 
             // The header opens the full mix, built from the same picks.
             pumpClick(textIs("Recommended for You") and hasClickAction())

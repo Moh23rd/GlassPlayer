@@ -225,7 +225,7 @@ private fun UpdateNotes(notes: List<String>) {
         notes.forEach { line ->
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 CodaText("•", style = CodaType.Body, color = colors.textSecondary)
-                CodaText(line, style = CodaType.Body, color = colors.text, modifier = Modifier.weight(1f))
+                CodaText(Brand.fill(line), style = CodaType.Body, color = colors.text, modifier = Modifier.weight(1f))
             }
         }
     }
