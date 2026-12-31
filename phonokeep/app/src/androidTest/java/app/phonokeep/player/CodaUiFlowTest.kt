@@ -1,11 +1,13 @@
 package app.phonokeep.player
 
 import android.Manifest
+import android.accessibilityservice.AccessibilityServiceInfo
 import android.content.Context
 import android.graphics.Bitmap
 import android.net.Uri
 import android.os.SystemClock
 import android.view.KeyEvent
+import android.view.accessibility.AccessibilityNodeInfo
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
@@ -25,6 +27,7 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -33,6 +36,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.printToString
 import androidx.compose.ui.test.swipe
@@ -1386,6 +1390,100 @@ class CodaUiFlowTest {
             SleepTimerSession.reset()
             rule.mainClock.autoAdvance = true
         }
+    }
+
+    @Test
+    fun tagEditorDenySaysTheTagsWereNotChangedAndKeepsTheFile() {
+        rule.waitUntil(WAIT) { LibraryCache.tracks.size >= 8 }
+        val track = sortTracks(LibraryCache.tracks, SortOrder.Title).first()
+        val uri = Uri.parse(track.uri)
+        fun songBytes(): ByteArray =
+            context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                ?: error("The song file should be readable")
+        // The editor saves through MediaStore; remember the song file as it is now.
+        val before = songBytes()
+
+        // Open the song's menu under Library > Songs and choose Edit tags.
+        rule.onNode(textIs("Library") and hasClickAction()).performClick()
+        waitFor(onLibraryPage)
+        rule.onNode(descIs("Songs")).performClick()
+        waitFor(textIs("Play"))
+        rule.waitForIdle()
+        rule.onAllNodes(descIs("More options")).onFirst().performClick()
+        waitFor(textIs("Edit tags") and hasClickAction())
+        rule.onNode(textIs("Edit tags") and hasClickAction()).performClick()
+
+        // The editor reads the tags of the song in the first row; change the title so a
+        // save would really rewrite the song.
+        val titleField = hintIs("Title") and hasSetTextAction()
+        waitFor(titleField and hasText(track.title))
+        rule.onNode(titleField).performTextReplacement("${track.title} Denied")
+        rule.onNode(textIs("Save") and hasClickAction()).performScrollTo().performClick()
+
+        // Android asks whether Phonokeep may change another app's audio file: tap Deny.
+        tapSystemDialogButton("Deny")
+
+        // The editor says the tags were not changed, and the file is byte for byte the same.
+        val notChanged = textIs("The tags were not changed.")
+        waitFor(notChanged)
+        rule.onNode(notChanged).performScrollTo().assertIsDisplayed()
+        assertTrue("The song file must stay unchanged after Deny", before.contentEquals(songBytes()))
+    }
+
+    /**
+     * Finds a button named [label] in a system dialog (such as the media write request's
+     * Deny) and clicks it. Compose tests cannot see system dialogs, so the dialog is read
+     * and clicked through UiAutomation's accessibility tree instead.
+     */
+    private fun tapSystemDialogButton(label: String) {
+        val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
+        // Let UiAutomation see every window, so the dialog is found whichever window is active.
+        runCatching {
+            val info = automation.serviceInfo
+            info.flags = info.flags or AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS
+            automation.serviceInfo = info
+        }
+        val deadline = SystemClock.uptimeMillis() + WAIT
+        var seen = emptyList<String>()
+        while (SystemClock.uptimeMillis() < deadline) {
+            val roots = ArrayList<AccessibilityNodeInfo>()
+            runCatching { automation.windows }.getOrNull()?.forEach { window -> window.root?.let { roots.add(it) } }
+            automation.rootInActiveWindow?.let { root -> if (roots.none { it == root }) roots.add(root) }
+            // Keep the screen texts, so a changed dialog wording can be read from a failed run.
+            seen = roots.flatMap { nodeTexts(it) }.distinct().take(40)
+            for (root in roots) {
+                val button = findSystemButton(root, label)
+                if (button != null && button.performAction(AccessibilityNodeInfo.ACTION_CLICK)) return
+            }
+            Thread.sleep(100)
+        }
+        throw AssertionError("The system dialog button \"$label\" did not appear; screen texts: $seen")
+    }
+
+    /** The texts and labels in the accessibility tree under [node]. */
+    private fun nodeTexts(node: AccessibilityNodeInfo): List<String> {
+        val texts = listOfNotNull(node.text?.toString(), node.contentDescription?.toString())
+            .filter { it.isNotBlank() }
+            .toMutableList()
+        for (index in 0 until node.childCount) {
+            node.getChild(index)?.let { child -> texts.addAll(nodeTexts(child)) }
+        }
+        return texts
+    }
+
+    /** The clickable node named [label] in the accessibility tree under [node], if there is one. */
+    private fun findSystemButton(node: AccessibilityNodeInfo, label: String): AccessibilityNodeInfo? {
+        val texts = listOfNotNull(node.text?.toString(), node.contentDescription?.toString())
+        if (texts.any { it.equals(label, ignoreCase = true) }) {
+            var target: AccessibilityNodeInfo? = node
+            while (target != null && !target.isClickable) target = target.parent
+            if (target != null) return target
+        }
+        for (index in 0 until node.childCount) {
+            val child = node.getChild(index) ?: continue
+            findSystemButton(child, label)?.let { return it }
+        }
+        return null
     }
 
     private fun pressBack() {
