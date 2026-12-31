@@ -539,4 +539,9 @@
     <string name="ui_0477">Не нравится</string>
     <string name="ui_0478">Автоматически проверять обновления</string>
     <string name="ui_t_selected">Выбрано: %1$s</string>
+    <string name="ui_0479">Диагностика</string>
+    <string name="ui_0480">Последние предупреждения и ошибки из библиотеки, при изменении тегов и обновлении приложения. Они остаются на этом телефоне.</string>
+    <string name="ui_0481">Предупреждений и ошибок пока нет</string>
+    <string name="ui_0482">Копировать</string>
+    <string name="ui_0483">Скопировано</string>
 </resources>

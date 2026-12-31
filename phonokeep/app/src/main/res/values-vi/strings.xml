@@ -514,4 +514,9 @@
     <string name="ui_0477">Bỏ thích</string>
     <string name="ui_0478">Tự động kiểm tra cập nhật</string>
     <string name="ui_t_selected">Đã chọn: %1$s</string>
+    <string name="ui_0479">Chẩn đoán</string>
+    <string name="ui_0480">Các cảnh báo và lỗi gần đây từ thư viện, chỉnh sửa thẻ và cập nhật ứng dụng. Chúng được giữ trên điện thoại này.</string>
+    <string name="ui_0481">Chưa có cảnh báo hoặc lỗi</string>
+    <string name="ui_0482">Sao chép</string>
+    <string name="ui_0483">Đã sao chép</string>
 </resources>

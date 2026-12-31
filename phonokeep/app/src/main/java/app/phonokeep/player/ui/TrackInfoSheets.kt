@@ -121,7 +121,8 @@ fun TagEditorSheet(controller: CodaController, track: Track) {
             scope.launch {
                 val result = try {
                     MetadataWriter.save(context, track, title.trim(), artist.trim(), album.trim(), lyrics, CoverChange.Keep)
-                } catch (_: Exception) {
+                } catch (e: Exception) {
+                    MetadataWriter.recordSaveFailure(context, track, error = e)
                     SaveResult.Failed("save failed")
                 }
                 when (result) {

@@ -514,4 +514,9 @@
     <string name="ui_0477">Batal disukai</string>
     <string name="ui_0478">Periksa pembaruan secara otomatis</string>
     <string name="ui_t_selected">%1$s dipilih</string>
+    <string name="ui_0479">Diagnostik</string>
+    <string name="ui_0480">Peringatan dan kesalahan terakhir dari perpustakaan, edit tag, dan pembaruan aplikasi. Semuanya tetap di ponsel ini.</string>
+    <string name="ui_0481">Belum ada peringatan atau kesalahan</string>
+    <string name="ui_0482">Salin</string>
+    <string name="ui_0483">Disalin</string>
 </resources>

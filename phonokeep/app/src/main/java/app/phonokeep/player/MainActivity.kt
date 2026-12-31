@@ -28,6 +28,7 @@ import androidx.core.content.ContextCompat
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import com.google.common.util.concurrent.ListenableFuture
+import app.phonokeep.player.diagnostics.DiagnosticsLog
 import app.phonokeep.player.i18n.AppLocaleStore
 import app.phonokeep.player.library.ArtCache
 import app.phonokeep.player.lyrics.ImportedLyricsStore
@@ -91,6 +92,7 @@ class MainActivity : ComponentActivity() {
 
         // Load the saved feature data the pages read.
         AppSettings.load(applicationContext)
+        DiagnosticsLog.load(applicationContext)
         ProfileStore.load(applicationContext)
         ArtCache.configure(applicationContext)
         LikedStore.load(applicationContext)

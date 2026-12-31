@@ -12,6 +12,8 @@ import android.os.SystemClock
 import androidx.media3.common.Player
 import androidx.media3.session.MediaSession
 import app.phonokeep.player.data.Track
+import app.phonokeep.player.diagnostics.DiagnosticSource
+import app.phonokeep.player.diagnostics.DiagnosticsLog
 import app.phonokeep.player.library.LibraryCache
 import app.phonokeep.player.library.MediaStoreSource
 import app.phonokeep.player.playback.CrossfadePlayer
@@ -405,7 +407,9 @@ class SystemIntegrationController(
                 if (cached.isNotEmpty()) {
                     cached
                 } else {
-                    runCatching { MediaStoreSource.load(context) }.getOrDefault(emptyList())
+                    runCatching { MediaStoreSource.load(context) }.onFailure { e ->
+                        DiagnosticsLog.record(context, DiagnosticSource.LIBRARY, "Library load failed (chosen playlist from headset or Bluetooth)", e)
+                    }.getOrDefault(emptyList())
                 }
             }
             if (released || queueToken() != token || loaded.isEmpty()) return@launch
@@ -510,7 +514,9 @@ class SystemIntegrationController(
      */
     private suspend fun libraryForQueueCheck(): List<Track> {
         val loaded = withContext(Dispatchers.IO) {
-            runCatching { MediaStoreSource.load(context) }.getOrDefault(emptyList())
+            runCatching { MediaStoreSource.load(context) }.onFailure { e ->
+                DiagnosticsLog.record(context, DiagnosticSource.LIBRARY, "Library load failed (last queue check)", e)
+            }.getOrDefault(emptyList())
         }
         if (loaded.isNotEmpty()) {
             if (LibraryCache.tracks.isEmpty()) LibraryCache.tracks = loaded
@@ -557,7 +563,9 @@ class SystemIntegrationController(
                 if (cached.isNotEmpty()) {
                     cached
                 } else {
-                    runCatching { MediaStoreSource.load(context) }.getOrDefault(emptyList())
+                    runCatching { MediaStoreSource.load(context) }.onFailure { e ->
+                        DiagnosticsLog.record(context, DiagnosticSource.LIBRARY, "Library load failed (shuffle all from widget or tiles)", e)
+                    }.getOrDefault(emptyList())
                 }
             }
             if (released || queueToken() != token || loaded.isEmpty()) return@launch

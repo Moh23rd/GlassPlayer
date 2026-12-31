@@ -514,4 +514,9 @@
     <string name="ui_0477">Liker ikke lenger</string>
     <string name="ui_0478">Se etter oppdateringer automatisk</string>
     <string name="ui_t_selected">%1$s valgt</string>
+    <string name="ui_0479">Diagnostikk</string>
+    <string name="ui_0480">De siste advarslene og feilene fra biblioteket, taggredigering og appoppdateringer. De blir på denne telefonen.</string>
+    <string name="ui_0481">Ingen advarsler eller feil ennå</string>
+    <string name="ui_0482">Kopier</string>
+    <string name="ui_0483">Kopiert</string>
 </resources>

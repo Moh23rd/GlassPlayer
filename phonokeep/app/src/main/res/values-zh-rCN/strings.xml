@@ -514,4 +514,9 @@
     <string name="ui_0477">取消喜欢</string>
     <string name="ui_0478">自动检查更新</string>
     <string name="ui_t_selected">已选择 %1$s 项</string>
+    <string name="ui_0479">诊断</string>
+    <string name="ui_0480">来自库、标签编辑和应用更新的最近警告和错误。它们只保存在此手机上。</string>
+    <string name="ui_0481">暂无警告或错误</string>
+    <string name="ui_0482">复制</string>
+    <string name="ui_0483">已复制</string>
 </resources>

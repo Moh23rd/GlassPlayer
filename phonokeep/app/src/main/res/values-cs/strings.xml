@@ -539,4 +539,9 @@
     <string name="ui_0477">Odebrat z oblíbených</string>
     <string name="ui_0478">Automaticky kontrolovat aktualizace</string>
     <string name="ui_t_selected">Vybráno: %1$s</string>
+    <string name="ui_0479">Diagnostika</string>
+    <string name="ui_0480">Poslední upozornění a chyby z knihovny, úprav štítků a aktualizací aplikace. Zůstávají v tomto telefonu.</string>
+    <string name="ui_0481">Zatím žádná upozornění ani chyby</string>
+    <string name="ui_0482">Kopírovat</string>
+    <string name="ui_0483">Zkopírováno</string>
 </resources>

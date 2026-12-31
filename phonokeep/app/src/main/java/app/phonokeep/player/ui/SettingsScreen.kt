@@ -48,6 +48,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.phonokeep.player.Brand
 import app.phonokeep.player.R
+import app.phonokeep.player.diagnostics.DiagnosticsLog
 import app.phonokeep.player.i18n.AppLocaleStore
 import app.phonokeep.player.info.APP_CHANGELOG
 import app.phonokeep.player.info.APP_LICENCES
@@ -81,6 +82,9 @@ fun SettingsScreen(controller: CodaController) {
     var aboutOpen by remember { mutableStateOf(false) }
     var changelogOpen by remember { mutableStateOf(false) }
     var licencesOpen by remember { mutableStateOf(false) }
+    // The local diagnostics log: the last warnings and errors, with a Copy button.
+    var diagnosticsOpen by remember { mutableStateOf(false) }
+    val diagnostics = DiagnosticsLog.entries
     val keepAwake = AppSettings.keepScreenAwakeState
     val audioBadge = AppSettings.audioBadgeState
     val hapticFeedback = AppSettings.hapticFeedbackState
@@ -216,6 +220,15 @@ fun SettingsScreen(controller: CodaController) {
                                     CodaText(licence.licence.label, style = CodaType.Caption, color = colors.textSecondary)
                                 }
                             }
+                        }
+                        SettingsDivider()
+                        CollapsibleRow(
+                            label = "Diagnostics",
+                            detail = if (diagnostics.isEmpty()) null else "Warnings: ${diagnostics.size}",
+                            expanded = diagnosticsOpen,
+                            onToggle = { diagnosticsOpen = !diagnosticsOpen },
+                        ) {
+                            DiagnosticsPanel()
                         }
                     }
                     Box(Modifier.fillMaxWidth().padding(top = 22.dp), contentAlignment = Alignment.Center) {

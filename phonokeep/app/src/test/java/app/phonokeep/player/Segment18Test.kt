@@ -579,9 +579,9 @@ class Segment18Test {
             "last_queue", "analysed_loudness", "liked_tracks",
             "shuffle_enabled", "shuffle_original_order",
             "playlists", "smart_playlists", "listening_stats", "imported_lyrics", "crossfade_rules",
-            "sleep_timer_countdown", "long_track_positions",
+            "sleep_timer_countdown", "long_track_positions", "diagnostics_log",
         ).forEach { key -> assertTrue("missing excluded key $key", key in excluded) }
-        assertEquals(12, excluded.size)
+        assertEquals(13, excluded.size)
         assertEquals("phonokeep_settings", AppSettings.PREFS_NAME)
     }
 

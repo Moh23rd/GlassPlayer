@@ -8,6 +8,8 @@ import android.net.Uri
 import android.os.Environment
 import android.provider.MediaStore
 import app.phonokeep.player.data.Track
+import app.phonokeep.player.diagnostics.DiagnosticSource
+import app.phonokeep.player.diagnostics.DiagnosticsLog
 import app.phonokeep.player.playlist.M3uFiles
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -88,13 +90,13 @@ object MetadataWriter {
 
         val originalFields = try {
             val stream = resolver.openInputStream(uri)
-                ?: return@withContext SaveResult.Failed("Could not read the music file")
+                ?: return@withContext failed(app, track, "Could not read the music file")
             stream.use { TagEditor.readStream(it) }
-        } catch (_: Exception) {
-            return@withContext SaveResult.Failed("Could not read the music file")
+        } catch (e: Exception) {
+            return@withContext failed(app, track, "Could not read the music file", e)
         }
         if (originalFields == null) {
-            return@withContext SaveResult.Failed("This file format is not supported")
+            return@withContext failed(app, track, "This file format is not supported")
         }
         val expectCover = when (cover) {
             CoverChange.Keep -> originalFields.hasCover
@@ -105,6 +107,7 @@ object MetadataWriter {
         // Build the edited file in a temporary file. The tag or metadata
         // container is in memory; the audio payload is streamed in chunks.
         val tempFile = File(app.cacheDir, "metadata_edit_${track.id}.tmp")
+        var editError: Throwable? = null
         val editResult: Boolean? = try {
             tempFile.delete()
             val input = resolver.openInputStream(uri) ?: error("no input stream")
@@ -113,23 +116,24 @@ object MetadataWriter {
                     TagEditor.editStream(src, dst, title, artist, album, lyrics, cover)
                 }
             }
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            editError = e
             null
         }
         if (editResult == null) {
             tempFile.delete()
-            return@withContext SaveResult.Failed("Could not read the music file")
+            return@withContext failed(app, track, "Could not read the music file", editError)
         }
         if (!editResult) {
             tempFile.delete()
-            return@withContext SaveResult.Failed("This file format is not supported")
+            return@withContext failed(app, track, "This file format is not supported")
         }
         val editedFields = runCatching {
             tempFile.inputStream().buffered().use { TagEditor.readStream(it) }
         }.getOrNull()
         if (!TagEditor.verifyFields(editedFields, title, artist, album, lyrics, expectCover)) {
             tempFile.delete()
-            return@withContext SaveResult.Failed("The new tags did not pass the check")
+            return@withContext failed(app, track, "The new tags did not pass the check")
         }
 
         // Keep a backup copy of the original file before anything is written.
@@ -138,7 +142,7 @@ object MetadataWriter {
             app.getExternalFilesDir(BACKUP_DIR) ?: File(app.filesDir, BACKUP_DIR),
             "${track.id}.bak",
         )
-        val backupSaved = runCatching {
+        val backup = runCatching {
             backupFile.parentFile?.mkdirs()
             val input = resolver.openInputStream(uri) ?: error("no input stream")
             input.use { src ->
@@ -147,13 +151,14 @@ object MetadataWriter {
                 }
             }
             true
-        }.getOrDefault(false)
-        if (!backupSaved) {
+        }
+        if (!backup.getOrDefault(false)) {
             tempFile.delete()
-            return@withContext SaveResult.Failed("Could not save a backup copy of the original file")
+            return@withContext failed(app, track, "Could not save a backup copy of the original file", backup.exceptionOrNull())
         }
 
         var streamOpened = false
+        var writeError: Throwable? = null
         val written = try {
             val out = resolver.openOutputStream(uri, "wt") ?: error("no stream")
             streamOpened = true
@@ -163,7 +168,8 @@ object MetadataWriter {
                 }
             }
             true
-        } catch (_: SecurityException) {
+        } catch (e: SecurityException) {
+            writeError = e
             // Permission was lost after the output opened and may have cut the
             // file short, so copy the backup back instead of just returning.
             if (streamOpened) {
@@ -174,11 +180,12 @@ object MetadataWriter {
                 } else {
                     "Permission was lost while writing and the original file could not be restored"
                 }
-                return@withContext SaveResult.Failed(message)
+                return@withContext failed(app, track, message, e)
             }
             tempFile.delete()
             return@withContext SaveResult.NeedsPermission
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            writeError = e
             false
         }
         if (!written) {
@@ -189,20 +196,20 @@ object MetadataWriter {
             } else {
                 "Could not write the music file"
             }
-            return@withContext SaveResult.Failed(message)
+            return@withContext failed(app, track, message, writeError)
         }
 
         // Read the file back and compare it with the temporary file, then
         // check the tags. Restore the backup when either check fails.
-        val ok = runCatching {
+        val check = runCatching {
             val same = resolver.openInputStream(uri)?.use { actual ->
                 tempFile.inputStream().buffered().use { expected -> streamsEqual(actual, expected) }
             } ?: false
             if (!same) return@runCatching false
             val fields = resolver.openInputStream(uri)?.use { TagEditor.readStream(it) }
             TagEditor.verifyFields(fields, title, artist, album, lyrics, expectCover)
-        }.getOrDefault(false)
-        if (!ok) {
+        }
+        if (!check.getOrDefault(false)) {
             val restored = restoreFromBackup(resolver, uri, backupFile)
             tempFile.delete()
             val message = if (restored) {
@@ -210,7 +217,7 @@ object MetadataWriter {
             } else {
                 "The check failed and the original file could not be restored"
             }
-            return@withContext SaveResult.Failed(message)
+            return@withContext failed(app, track, message, check.exceptionOrNull())
         }
 
         tempFile.delete()
@@ -220,6 +227,22 @@ object MetadataWriter {
         TagReadStore.forget(app, track.id)
         LibraryEvents.requestReload()
         SaveResult.Saved
+    }
+
+    /**
+     * Records a failed tag save of [track] in the local diagnostics log;
+     * [detail] says what went wrong. Also used when the save throws.
+     */
+    fun recordSaveFailure(context: Context, track: Track, detail: String? = null, error: Throwable? = null) {
+        val song = "song: ${track.title}, ${track.artist}"
+        val text = if (detail.isNullOrBlank()) "Tag save failed ($song)" else "Tag save failed: $detail ($song)"
+        DiagnosticsLog.record(context, DiagnosticSource.TAGS, text, error)
+    }
+
+    /** Records a failed save in the local diagnostics log and builds the result the tag editor shows. */
+    private fun failed(app: Context, track: Track, message: String, error: Throwable? = null): SaveResult.Failed {
+        recordSaveFailure(app, track, message, error)
+        return SaveResult.Failed(message)
     }
 
     private fun restoreFromBackup(resolver: ContentResolver, uri: Uri, backupFile: File): Boolean =

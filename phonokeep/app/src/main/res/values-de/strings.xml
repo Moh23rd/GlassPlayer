@@ -514,4 +514,9 @@
     <string name="ui_0477">Gefällt mir nicht mehr</string>
     <string name="ui_0478">Automatisch nach Updates suchen</string>
     <string name="ui_t_selected">%1$s ausgewählt</string>
+    <string name="ui_0479">Diagnose</string>
+    <string name="ui_0480">Die letzten Warnungen und Fehler aus der Bibliothek, von Tag-Änderungen und App-Updates. Sie bleiben auf diesem Telefon.</string>
+    <string name="ui_0481">Noch keine Warnungen oder Fehler</string>
+    <string name="ui_0482">Kopieren</string>
+    <string name="ui_0483">Kopiert</string>
 </resources>

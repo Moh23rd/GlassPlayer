@@ -107,6 +107,7 @@ object AppSettings {
     private const val KEY_BLUETOOTH_AUTOPLAY = "bluetooth_autoplay"
     private const val KEY_LAST_QUEUE = "last_queue"
     private const val KEY_LONG_TRACK_POSITIONS = "long_track_positions"
+    private const val KEY_DIAGNOSTICS_LOG = "diagnostics_log"
     private const val KEY_EXCLUDED_FOLDERS = "excluded_folders"
     private const val KEY_SEARCH_HISTORY = "search_history"
     private const val KEY_PLAYLISTS = "playlists"
@@ -653,6 +654,18 @@ object AppSettings {
             if (text.isEmpty()) remove(KEY_LONG_TRACK_POSITIONS) else putString(KEY_LONG_TRACK_POSITIONS, text)
         }.apply()
     }
+
+    /** The saved local diagnostics log as text (see DiagnosticsLogic). */
+    fun diagnosticsLog(context: Context): String? =
+        prefs(context).getString(KEY_DIAGNOSTICS_LOG, null)
+
+    /** Saves the local diagnostics log; "" removes it. */
+    fun setDiagnosticsLog(context: Context, text: String) {
+        prefs(context).edit().apply {
+            if (text.isEmpty()) remove(KEY_DIAGNOSTICS_LOG) else putString(KEY_DIAGNOSTICS_LOG, text)
+        }.apply()
+    }
+
     /** Hides a folder (and its subfolders) from folder browsing and saves the choice. */
     fun excludeFolder(context: Context, path: String) {
         excludeFolders(context, listOf(path))
@@ -837,13 +850,14 @@ object AppSettings {
 
     /**
      * Preference keys that backups leave out: caches, playback session state,
-     * likes (restored separately by matching song details) and the data groups
-     * that have their own backup sections (playlists, lyrics, transitions and
-     * stats).
+     * the local diagnostics log, likes (restored separately by matching song
+     * details) and the data groups that have their own backup sections
+     * (playlists, lyrics, transitions and stats).
      */
     val backupExcludedKeys: Set<String> = setOf(
         KEY_LAST_QUEUE,
         KEY_LONG_TRACK_POSITIONS,
+        KEY_DIAGNOSTICS_LOG,
         KEY_SLEEP_TIMER,
         KEY_ANALYSED_LOUDNESS,
         KEY_LIKED_TRACKS,

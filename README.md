@@ -81,6 +81,7 @@ Phonokeep is published on GitHub Releases only.
 
 - The app checks for a new release when it opens, and again when it comes back to the front if the last check is a day old.
 - The "Check for updates automatically" switch in Settings turns automatic checks off for zero network use. Software update in Settings still checks when you ask.
+- A local diagnostics log in Settings keeps the last warnings and errors from the library, tag edits and app updates, with a Copy button for a bug report. It stays on the phone, is left out of backups and is never sent anywhere.
 
 ### Backup and privacy
 

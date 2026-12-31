@@ -514,4 +514,9 @@
     <string name="ui_0477">Descurtir</string>
     <string name="ui_0478">Verificar atualizações automaticamente</string>
     <string name="ui_t_selected">Selecionadas: %1$s</string>
+    <string name="ui_0479">Diagnóstico</string>
+    <string name="ui_0480">Os últimos avisos e erros da biblioteca, das edições de tags e das atualizações do aplicativo. Eles ficam neste telefone.</string>
+    <string name="ui_0481">Nenhum aviso ou erro ainda</string>
+    <string name="ui_0482">Copiar</string>
+    <string name="ui_0483">Copiado</string>
 </resources>

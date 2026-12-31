@@ -514,4 +514,9 @@
     <string name="ui_0477">إلغاء الإعجاب</string>
     <string name="ui_0478">التحقق من التحديثات تلقائيًا</string>
     <string name="ui_t_selected">تم تحديد %1$s</string>
+    <string name="ui_0479">التشخيص</string>
+    <string name="ui_0480">آخر التحذيرات والأخطاء من المكتبة وتعديل الوسوم وتحديثات التطبيق. تبقى على هذا الهاتف.</string>
+    <string name="ui_0481">لا توجد تحذيرات أو أخطاء بعد</string>
+    <string name="ui_0482">نسخ</string>
+    <string name="ui_0483">تم النسخ</string>
 </resources>

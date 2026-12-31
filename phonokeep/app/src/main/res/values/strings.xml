@@ -533,4 +533,9 @@
     <string name="ui_0477">Unlike</string>
     <string name="ui_0478">Check for updates automatically</string>
     <string name="ui_t_selected">%1$s selected</string>
+    <string name="ui_0479">Diagnostics</string>
+    <string name="ui_0480">The last warnings and errors from the library, tag edits and app updates. They stay on this phone.</string>
+    <string name="ui_0481">No warnings or errors yet</string>
+    <string name="ui_0482">Copy</string>
+    <string name="ui_0483">Copied</string>
 </resources>

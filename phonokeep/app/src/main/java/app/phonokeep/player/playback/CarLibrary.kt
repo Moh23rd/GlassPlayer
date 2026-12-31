@@ -14,6 +14,8 @@ import androidx.media3.session.LibraryResult
 import androidx.media3.session.MediaSession
 import androidx.media3.session.SessionError
 import app.phonokeep.player.data.Track
+import app.phonokeep.player.diagnostics.DiagnosticSource
+import app.phonokeep.player.diagnostics.DiagnosticsLog
 import app.phonokeep.player.library.MediaStoreSource
 import app.phonokeep.player.library.visibleTracks
 import app.phonokeep.player.mixes.personalMixes
@@ -80,7 +82,9 @@ class CarLibrary(
         val now = SystemClock.elapsedRealtime()
         if (cachedAtMs != 0L && now - cachedAtMs in 0 until TRACK_CACHE_MS) return cachedTracks
         val fresh = withContext(Dispatchers.IO) {
-            runCatching { MediaStoreSource.load(appContext) }.getOrDefault(emptyList())
+            runCatching { MediaStoreSource.load(appContext) }.onFailure { e ->
+                DiagnosticsLog.record(appContext, DiagnosticSource.LIBRARY, "Library load failed (car and voice browse)", e)
+            }.getOrDefault(emptyList())
         }
         val visible = visibleTracks(fresh, AppSettings.excludedFoldersState)
         cachedTracks = visible

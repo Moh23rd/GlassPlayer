@@ -58,6 +58,8 @@ import androidx.lifecycle.LifecycleEventObserver
 import app.phonokeep.player.Brand
 import app.phonokeep.player.LaunchActions
 import app.phonokeep.player.data.Track
+import app.phonokeep.player.diagnostics.DiagnosticSource
+import app.phonokeep.player.diagnostics.DiagnosticsLog
 import app.phonokeep.player.library.ArtistParsing
 import app.phonokeep.player.library.LIBRARY_REFRESH_DELAY_MS
 import app.phonokeep.player.library.LibraryCache
@@ -322,6 +324,7 @@ class CodaController(
             // Keep what was loaded before. A restored queue still waiting has nothing to check against.
             onMain { player.reconcileWithLibrary(emptyList()) }
             android.util.Log.w("${Brand.NAME}Library", "Library load failed", e)
+            DiagnosticsLog.record(context, DiagnosticSource.LIBRARY, "Library load failed", e)
         } finally {
             loading = false
         }

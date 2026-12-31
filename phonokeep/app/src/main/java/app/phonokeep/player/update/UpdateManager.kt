@@ -11,6 +11,8 @@ import android.os.Build
 import android.provider.Settings
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
+import app.phonokeep.player.diagnostics.DiagnosticSource
+import app.phonokeep.player.diagnostics.DiagnosticsLog
 import app.phonokeep.player.i18n.AppLanguage
 import app.phonokeep.player.i18n.AppLocaleStore
 import app.phonokeep.player.info.ChangelogVersion
@@ -363,6 +365,7 @@ object UpdateManager {
                     val digest = withContext(Dispatchers.IO) { sha256Hex(file) }
                     if (!sameSha256(digest, offer.apk.sha256)) {
                         file.delete()
+                        DiagnosticsLog.record(app, DiagnosticSource.UPDATE, "Update $versionName was not installed: the downloaded file did not pass its safety check")
                         _phase.value = UpdatePhase.Failed(versionName, "The downloaded file did not pass its safety check. Try again.")
                         return@launch
                     }
@@ -373,17 +376,22 @@ object UpdateManager {
                 if (refusal != null) {
                     readyFile = null
                     file.delete()
+                    DiagnosticsLog.record(app, DiagnosticSource.UPDATE, "Update $versionName was not installed: $refusal")
                     _phase.value = UpdatePhase.Failed(versionName, refusal)
                     return@launch
                 }
                 _phase.value = UpdatePhase.Installing(versionName)
                 if (!withContext(Dispatchers.IO) { UpdateInstaller.install(app, file, versionName) }) {
+                    DiagnosticsLog.record(app, DiagnosticSource.UPDATE, "Update $versionName was not installed: Android did not accept it")
                     _phase.value = UpdatePhase.Failed(versionName, "Android did not accept the update. Try again.")
                 }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                if (workToken == token) _phase.value = UpdatePhase.Failed(versionName, "The update could not be downloaded. Check your connection and try again.")
+                if (workToken == token) {
+                    DiagnosticsLog.record(app, DiagnosticSource.UPDATE, "Update $versionName failed", e)
+                    _phase.value = UpdatePhase.Failed(versionName, "The update could not be downloaded. Check your connection and try again.")
+                }
             }
         }
     }
@@ -428,7 +436,7 @@ object UpdateManager {
         runCatching { context.packageManager.canRequestPackageInstalls() }.getOrDefault(false)
 
     /** Result of the install from Android's package installer. */
-    internal fun onInstallResult(status: Int, message: String?) {
+    internal fun onInstallResult(context: Context, status: Int, message: String?) {
         val offer = available
         val versionName = offer?.manifest?.versionName.orEmpty()
         workJob = null
@@ -436,7 +444,14 @@ object UpdateManager {
             PackageInstaller.STATUS_SUCCESS -> _phase.value = UpdatePhase.Installed(versionName)
             // The user closed Android's confirmation screen: keep the offer so they can try again.
             PackageInstaller.STATUS_FAILURE_ABORTED -> _phase.value = offer?.let { toPhase(it) } ?: UpdatePhase.Idle
-            else -> _phase.value = UpdatePhase.Failed(versionName, UpdateInstaller.statusMessage(status, message))
+            else -> {
+                val text = UpdateInstaller.statusMessage(status, message)
+                val detail = message?.trim().orEmpty()
+                val suffix = if (detail.isEmpty()) "" else " [$detail]"
+                val name = versionName.ifBlank { "the offered update" }
+                DiagnosticsLog.record(context, DiagnosticSource.UPDATE, "Install of $name failed (status $status): $text$suffix")
+                _phase.value = UpdatePhase.Failed(versionName, text)
+            }
         }
     }
 

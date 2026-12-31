@@ -9,6 +9,8 @@ import android.content.pm.PackageManager
 import android.app.PendingIntent
 import android.os.Build
 import app.phonokeep.player.Brand
+import app.phonokeep.player.diagnostics.DiagnosticSource
+import app.phonokeep.player.diagnostics.DiagnosticsLog
 import java.io.File
 import java.security.MessageDigest
 
@@ -92,6 +94,7 @@ internal object UpdateInstaller {
             }
             true
         } catch (e: Exception) {
+            DiagnosticsLog.record(app, DiagnosticSource.UPDATE, "Install request failed for $versionName", e)
             false
         }
     }
@@ -122,7 +125,7 @@ class UpdateInstallReceiver : BroadcastReceiver() {
             return
         }
         val message = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE)
-        UpdateManager.onInstallResult(status, message)
+        UpdateManager.onInstallResult(context.applicationContext, status, message)
     }
 
     /** The confirmation intent Android attaches on Android 11 and 12, where the typed getter does not exist. */

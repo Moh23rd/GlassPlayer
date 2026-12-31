@@ -514,4 +514,9 @@
     <string name="ui_0477">Je n\'aime plus</string>
     <string name="ui_0478">Rechercher automatiquement les mises à jour</string>
     <string name="ui_t_selected">Sélection : %1$s</string>
+    <string name="ui_0479">Diagnostics</string>
+    <string name="ui_0480">Les derniers avertissements et erreurs de la bibliothèque, des modifications de balises et des mises à jour de l\'application. Ils restent sur ce téléphone.</string>
+    <string name="ui_0481">Aucun avertissement ni erreur pour l\'instant</string>
+    <string name="ui_0482">Copier</string>
+    <string name="ui_0483">Copié</string>
 </resources>

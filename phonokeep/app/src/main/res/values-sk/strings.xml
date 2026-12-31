@@ -539,4 +539,9 @@
     <string name="ui_0477">Odstrániť z obľúbených</string>
     <string name="ui_0478">Automaticky kontrolovať aktualizácie</string>
     <string name="ui_t_selected">Vybrané: %1$s</string>
+    <string name="ui_0479">Diagnostika</string>
+    <string name="ui_0480">Posledné upozornenia a chyby z knižnice, úprav štítkov a aktualizácií aplikácie. Zostávajú v tomto telefóne.</string>
+    <string name="ui_0481">Zatiaľ žiadne upozornenia ani chyby</string>
+    <string name="ui_0482">Kopírovať</string>
+    <string name="ui_0483">Skopírované</string>
 </resources>

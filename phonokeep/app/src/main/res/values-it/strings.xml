@@ -514,4 +514,9 @@
     <string name="ui_0477">Non mi piace più</string>
     <string name="ui_0478">Controlla automaticamente gli aggiornamenti</string>
     <string name="ui_t_selected">Selezionati: %1$s</string>
+    <string name="ui_0479">Diagnostica</string>
+    <string name="ui_0480">Gli ultimi avvisi ed errori da libreria, modifiche ai tag e aggiornamenti dell\'app. Restano su questo telefono.</string>
+    <string name="ui_0481">Ancora nessun avviso o errore</string>
+    <string name="ui_0482">Copia</string>
+    <string name="ui_0483">Copiato</string>
 </resources>

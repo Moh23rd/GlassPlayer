@@ -514,4 +514,9 @@
     <string name="ui_0477">좋아요 취소</string>
     <string name="ui_0478">업데이트 자동 확인</string>
     <string name="ui_t_selected">%1$s개 선택됨</string>
+    <string name="ui_0479">진단</string>
+    <string name="ui_0480">라이브러리, 태그 편집, 앱 업데이트에서 발생한 최근 경고와 오류입니다. 이 휴대전화에만 보관됩니다.</string>
+    <string name="ui_0481">아직 경고나 오류가 없습니다</string>
+    <string name="ui_0482">복사</string>
+    <string name="ui_0483">복사됨</string>
 </resources>
