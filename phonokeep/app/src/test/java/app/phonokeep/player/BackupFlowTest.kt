@@ -890,6 +890,34 @@ class BackupFlowTest {
         }
     }
 
+    @Test
+    fun wordAnimationStringsAreInTheMapAndTranslatedInEveryLocale() {
+        val defaultStrings = stringsByKey(File(resDir(), "values/strings.xml"))
+        val ids = (501..502).map { "ui_%04d".format(it) }
+        ids.forEach { id -> assertTrue("$id missing in default strings", !defaultStrings[id].isNullOrBlank()) }
+        assertEquals("Word animation", defaultStrings["ui_0501"])
+        assertEquals("Light up each word with a soft float as it is sung", defaultStrings["ui_0502"])
+
+        // The lyrics settings sheet's word animation switch reads its text through the map.
+        val map = textMapKeys()
+        listOf("Word animation", "Light up each word with a soft float as it is sung").forEach { text ->
+            assertTrue("UiTextMap should hold \"$text\"", text in map)
+        }
+
+        // Every locale translates the new text.
+        val locales = resDir().listFiles { file ->
+            file.isDirectory && file.name.startsWith("values-") && File(file, "strings.xml").isFile
+        }!!
+        assertEquals(15, locales.size)
+        locales.forEach { dir ->
+            val strings = stringsByKey(File(dir, "strings.xml"))
+            val missing = ids.filter { strings[it].isNullOrBlank() }
+            assertTrue("${dir.name} is missing: $missing", missing.isEmpty())
+            val copied = ids.filter { strings[it] == defaultStrings[it] }
+            assertTrue("${dir.name} copies new strings from English: $copied", copied.isEmpty())
+        }
+    }
+
     // --- Helpers ------------------------------------------------------------------------
 
     private fun resDir(): File {

@@ -350,6 +350,82 @@ class CodaUiFlowTest {
     }
 
     @Test
+    fun wordAnimationSplitsTimedWordsAndTheSheetSwitchTurnsItOff() {
+        // Playing music keeps the progress loop running: drive the frames by hand.
+        rule.mainClock.autoAdvance = false
+        val savedDisplay = AppSettings.lyricsDisplayState
+        val track = firstSongs(1).first()
+        ImportedLyricsStore.ensureLoaded(context)
+        val savedLyrics = ImportedLyricsStore.textFor(track.id)
+        val lrc = "[00:00.00] <00:00.00>Golden <00:00.40>lanterns <00:00.80>drift <00:01.10>softly <00:01.40>home\n" +
+            "[00:08.00] <00:08.00>Silver <00:08.50>rivers <00:08.90>hum <00:09.20>along\n"
+        // The switch sits at the right end of its merged row.
+        fun toggle(label: String) = textIs(label) and SemanticsMatcher.keyIsDefined(SemanticsProperties.ToggleableState)
+        fun toggleState(label: String): ToggleableState? = rule.onAllNodes(toggle(label)).fetchSemanticsNodes().firstOrNull()
+            ?.config?.getOrNull(SemanticsProperties.ToggleableState)
+        fun pumpTapSwitch(label: String) {
+            pump()
+            rule.onNode(toggle(label)).performTouchInput { click(Offset(right - 54.dp.toPx(), centerY)) }
+            pump(4)
+        }
+        try {
+            AppSettings.setLyricsDisplay(context, LyricsDisplaySettings(wordAnimation = true))
+            // The seeded library has no lyrics; the test gives the first song word-timed lines.
+            ImportedLyricsStore.save(context, track.id, lrc)
+            pumpPlayLibrarySongs()
+            pumpOpenThePlayer()
+            pumpClick(descIs("Lyrics"))
+            pump(40)
+
+            // Word animation is on: the timed line shows as single word nodes.
+            pumpWaitFor(textIs("Golden"))
+            assertTrue(count(textIs("lanterns")) >= 1)
+            assertEquals(0, count(textIs("Golden lanterns drift softly home")))
+
+            // The sheet switch turns word animation off; the line reads as one text again.
+            pumpClick(descIs("Lyrics settings"))
+            pumpWaitFor(textIs("Lyrics settings"))
+            pump(25) // let the sheet finish sliding in before its rows are tapped
+            pumpWaitFor(textIs("Word animation"))
+            assertEquals(ToggleableState.On, toggleState("Word animation"))
+            pumpTapSwitch("Word animation")
+            assertEquals(ToggleableState.Off, toggleState("Word animation"))
+            assertFalse(AppSettings.lyricsDisplayState.wordAnimation)
+            pressBack()
+            pump(40)
+            pumpWaitUntilGone(textIs("Lyrics settings"))
+            pumpWaitFor(textIs("Golden lanterns drift softly home"))
+            assertEquals(0, count(textIs("Golden")))
+
+            // Opened again, the switch is off; turning it on splits the line into words again.
+            pumpClick(descIs("Lyrics settings"))
+            pumpWaitFor(textIs("Lyrics settings"))
+            pump(25)
+            pumpWaitFor(textIs("Word animation"))
+            assertEquals(ToggleableState.Off, toggleState("Word animation"))
+            pumpTapSwitch("Word animation")
+            assertEquals(ToggleableState.On, toggleState("Word animation"))
+            assertTrue(AppSettings.lyricsDisplayState.wordAnimation)
+            pressBack()
+            pump(40)
+            pumpWaitUntilGone(textIs("Lyrics settings"))
+            pumpWaitFor(textIs("Golden"))
+            assertEquals(0, count(textIs("Golden lanterns drift softly home")))
+
+            // Back to the player page, close the player and pause the mini player.
+            pressBack()
+            pump(40)
+            pumpWaitFor(descIs("Close player"))
+            pumpCloseThePlayer()
+            pumpPauseFromThePill()
+        } finally {
+            AppSettings.setLyricsDisplay(context, savedDisplay)
+            if (savedLyrics == null) ImportedLyricsStore.remove(context, track.id) else ImportedLyricsStore.save(context, track.id, savedLyrics)
+            rule.mainClock.autoAdvance = true
+        }
+    }
+
+    @Test
     fun nowPlayingClosesWithTheAccessibleCloseButton() {
         // Playing music keeps the progress loop running, which keeps Compose busy
         // under the automatic test clock. Drive the frames by hand in this test.

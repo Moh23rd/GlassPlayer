@@ -536,4 +536,6 @@
     <string name="ui_0498">Esta música mais cedo</string>
     <string name="ui_0499">Esta música mais tarde</string>
     <string name="ui_0500">Redefinir atrasos</string>
+    <string name="ui_0501">Animação das palavras</string>
+    <string name="ui_0502">Iluminar cada palavra com um leve flutuar enquanto é cantada</string>
 </resources>

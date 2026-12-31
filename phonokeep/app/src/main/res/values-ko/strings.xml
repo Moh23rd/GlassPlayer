@@ -536,4 +536,6 @@
     <string name="ui_0498">이 노래 앞당기기</string>
     <string name="ui_0499">이 노래 늦추기</string>
     <string name="ui_0500">지연 초기화</string>
+    <string name="ui_0501">단어 애니메이션</string>
+    <string name="ui_0502">노래하는 동안 각 단어를 부드럽게 떠오르며 밝히기</string>
 </resources>

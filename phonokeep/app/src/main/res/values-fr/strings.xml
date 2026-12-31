@@ -536,4 +536,6 @@
     <string name="ui_0498">Cette chanson plus tôt</string>
     <string name="ui_0499">Cette chanson plus tard</string>
     <string name="ui_0500">Réinitialiser les décalages</string>
+    <string name="ui_0501">Animation des mots</string>
+    <string name="ui_0502">Illuminer chaque mot avec un léger flottement pendant qu\'il est chanté</string>
 </resources>

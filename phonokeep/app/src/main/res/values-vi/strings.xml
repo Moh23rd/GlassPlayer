@@ -536,4 +536,6 @@
     <string name="ui_0498">Bài hát này sớm hơn</string>
     <string name="ui_0499">Bài hát này muộn hơn</string>
     <string name="ui_0500">Đặt lại độ trễ</string>
+    <string name="ui_0501">Hiệu ứng chữ</string>
+    <string name="ui_0502">Thắp sáng từng chữ với chuyển động bồng bềnh nhẹ khi được hát</string>
 </resources>

@@ -536,4 +536,6 @@
     <string name="ui_0498">Dieses Lied früher</string>
     <string name="ui_0499">Dieses Lied später</string>
     <string name="ui_0500">Verzögerungen zurücksetzen</string>
+    <string name="ui_0501">Wortanimation</string>
+    <string name="ui_0502">Jedes Wort beim Singen sanft aufleuchten und schweben lassen</string>
 </resources>

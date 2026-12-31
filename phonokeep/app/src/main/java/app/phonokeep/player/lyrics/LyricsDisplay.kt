@@ -34,6 +34,8 @@ data class LyricsDisplaySettings(
     val backdropBlur: Boolean = true,
     /** True to scroll the lines along with the song. */
     val follow: Boolean = true,
+    /** True to fill timed lyrics word by word, with a soft float as each word is sung. */
+    val wordAnimation: Boolean = true,
 )
 
 /** Rounds [scale] to the sheet's 5% steps inside the allowed range. */

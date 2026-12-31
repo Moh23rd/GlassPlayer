@@ -39,6 +39,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -61,6 +62,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -76,7 +78,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -131,13 +135,23 @@ import app.phonokeep.player.library.LibraryCache
 import app.phonokeep.player.library.formatTime
 import app.phonokeep.player.library.withLibraryFacts
 import app.phonokeep.player.library.trackArtistLinks
+import app.phonokeep.player.lyrics.LYRICS_BACKGROUND_ALPHA
+import app.phonokeep.player.lyrics.LYRICS_BACKGROUND_SCALE
+import app.phonokeep.player.lyrics.LYRICS_UNSUNG_ALPHA
+import app.phonokeep.player.lyrics.LYRICS_WORD_FLOAT_DP
 import app.phonokeep.player.lyrics.LyricLine
+import app.phonokeep.player.lyrics.LyricWordState
 import app.phonokeep.player.lyrics.Lyrics
 import app.phonokeep.player.lyrics.LyricsParser
 import app.phonokeep.player.lyrics.LyricsSource
+import app.phonokeep.player.lyrics.duetTintSlot
+import app.phonokeep.player.lyrics.lyricWordLift
+import app.phonokeep.player.lyrics.lyricWordSlots
+import app.phonokeep.player.lyrics.lyricWordState
 import app.phonokeep.player.lyrics.lyricsSeekMs
 import app.phonokeep.player.lyrics.lyricsTimeMs
 import app.phonokeep.player.lyrics.totalLyricsDelayMs
+import app.phonokeep.player.playback.PlaybackToolsSession
 import app.phonokeep.player.player.PlayerController
 import app.phonokeep.player.player.RepeatMode
 import app.phonokeep.player.player.SongSlidePart
@@ -1733,6 +1747,7 @@ private fun LyricsBody(
                                     bold = display.bold,
                                     centered = display.centered,
                                     follow = display.follow,
+                                    wordAnimation = display.wordAnimation,
                                     onSeek = { player.seekTo(it) },
                                 )
                             }
@@ -1863,6 +1878,7 @@ private fun SyncedLyrics(
     bold: Boolean,
     centered: Boolean,
     follow: Boolean,
+    wordAnimation: Boolean,
     onSeek: (Long) -> Unit,
 ) {
     val lines = lyrics.lines
@@ -1874,6 +1890,11 @@ private fun SyncedLyrics(
     val idleStyle = remember(textScale, bold) {
         alloStyle(25f * textScale, 33f * textScale, if (bold) FontWeight.Bold else FontWeight.Normal, tracking = -0.2f, roundness = AlloRound.Title)
     }
+    // Background (harmony) lines read a little smaller than the main lines.
+    val quietActiveStyle = remember(activeStyle) { activeStyle.scaled(LYRICS_BACKGROUND_SCALE) }
+    val quietIdleStyle = remember(idleStyle) { idleStyle.scaled(LYRICS_BACKGROUND_SCALE) }
+    // The word-by-word fill rides the frame clock while a word-timed song is open.
+    val wordTime = if (wordAnimation && lyrics.wordSynced) rememberSmoothLyricTimeMs(player, delayMs) else null
 
     // Only the active line index is state here, so the page redraws when the line changes, not on every tick.
     // The delay shifts the reading time: a later delay shows each line later.
@@ -1933,13 +1954,19 @@ private fun SyncedLyrics(
     ) {
         itemsIndexed(lines) { index, line ->
             val distance = if (active == null) 99 else abs(index - active)
+            val background = line.background
             SyncedLyricLine(
                 line = line,
                 active = index == active,
                 distance = distance,
-                idleStyle = idleStyle,
-                activeStyle = activeStyle,
+                idleStyle = if (background) quietIdleStyle else idleStyle,
+                activeStyle = if (background) quietActiveStyle else activeStyle,
                 centered = centered,
+                // Duet lines take the colour of their singer; solo lines stay white.
+                tint = duetTint(duetTintSlot(line.agent, lyrics.agents)),
+                background = background,
+                wordAnimation = wordAnimation,
+                wordTime = wordTime,
                 // Tapping a line seeks to it and, with following on, lets the list follow the song again.
                 // The delay shifts the seek: the line is reached when the position minus the delay gets to it.
                 onSeek = { time ->
@@ -1951,10 +1978,108 @@ private fun SyncedLyrics(
     }
 }
 
+// Duet colours: the first singer stays white like a solo song; each further singer
+// gets a soft colour that reads on the dark backdrop.
+private val DuetTints = listOf(
+    Color.White,
+    Color(0xFFFFC46B),
+    Color(0xFF8ECBFF),
+    Color(0xFFC9A6FF),
+    Color(0xFF8FE6C0),
+)
+
+/** The text colour of a line: white for a solo song, the singer's colour in a duet. */
+private fun duetTint(slot: Int?): Color = if (slot == null) Color.White else DuetTints[slot % DuetTints.size]
+
+/** The same style at a smaller size, for background (harmony) lines. */
+private fun TextStyle.scaled(factor: Float): TextStyle =
+    copy(fontSize = fontSize * factor, lineHeight = lineHeight * factor)
+
+/**
+ * The lyric time (position minus delay) for word-by-word animation. The player reads
+ * its position four times a second, so between reads this rides the frame clock at the
+ * current playback speed to keep the word fill smooth. Only the line being sung reads
+ * [State.value], so the rest of the page does not redraw each frame.
+ */
+@Composable
+private fun rememberSmoothLyricTimeMs(player: PlayerController, delayMs: Int): State<Long> {
+    val smooth = remember { mutableLongStateOf(player.positionMs - delayMs) }
+    val playing = player.isPlaying
+    val observed = player.positionMs
+    val speed = PlaybackToolsSession.state.collectAsState().value.currentSpeed
+    LaunchedEffect(observed, playing, delayMs, speed) {
+        val anchor = observed - delayMs
+        if (!playing || speed <= 0f) {
+            smooth.longValue = anchor
+            return@LaunchedEffect
+        }
+        var startNs = -1L
+        while (true) {
+            withFrameNanos { now ->
+                if (startNs < 0L) startNs = now
+                smooth.longValue = anchor + ((now - startNs) / 1_000_000.0 * speed).toLong()
+            }
+        }
+    }
+    return smooth
+}
+
+/**
+ * A word-timed line drawn as its single words. On the line being sung each word
+ * brightens from its dim unsung look to the line's tint as it is sung, and the word
+ * being sung lifts a little and glows (the karaoke fill with a soft float). Other
+ * lines show their words at the normal line fade. [timeMs] is null when the line is
+ * not being sung.
+ */
+@Composable
+private fun LyricWordLine(
+    line: LyricLine,
+    timeMs: Long?,
+    style: TextStyle,
+    tint: Color,
+    alpha: Float,
+    emphasis: Float,
+    centered: Boolean,
+) {
+    val slots = remember(line) { lyricWordSlots(line) }
+    val gap = with(LocalDensity.current) { (style.fontSize.toDp() * 0.26f).coerceAtLeast(2.dp) }
+    FlowRow(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = if (centered) Arrangement.Center else Arrangement.Start,
+        verticalArrangement = Arrangement.Top,
+    ) {
+        slots.forEach { slot ->
+            val state = if (timeMs != null) lyricWordState(slot.word, timeMs) else LyricWordState(1f, false)
+            val lift = lyricWordLift(state)
+            val wordAlpha = alpha * (LYRICS_UNSUNG_ALPHA + (1f - LYRICS_UNSUNG_ALPHA) * state.fill)
+            // Sung words keep the line's soft glow; the word being sung glows a little more.
+            val glow = if (timeMs == null) {
+                0.22f * emphasis
+            } else {
+                (0.22f * emphasis * state.fill + 0.30f * lift).coerceAtMost(1f)
+            }
+            val wordStyle = if (glow > 0.01f) {
+                style.copy(shadow = Shadow(tint.copy(alpha = glow), Offset.Zero, blurRadius = 16f))
+            } else {
+                style
+            }
+            BasicText(
+                text = slot.word.text,
+                style = wordStyle.copy(color = tint.copy(alpha = wordAlpha.coerceIn(0f, 1f))),
+                modifier = Modifier
+                    .padding(end = if (slot.spaceAfter) gap else 0.dp)
+                    .graphicsLayer { translationY = -lift * LYRICS_WORD_FLOAT_DP.dp.toPx() },
+            )
+        }
+    }
+}
+
 /**
  * One synced line. The line being sung grows into the larger bold style, brightens
  * and picks up a soft glow; the line that was just sung settles back. Size, glow
  * and brightness move on the same calm curve, so the page breathes with the song.
+ * Lines with word timings fill word by word while Word animation is on; duet lines
+ * take their singer's colour; background (harmony) lines read smaller and dimmer.
  * A tap on any line seeks the song to that line.
  */
 @Composable
@@ -1965,6 +2090,10 @@ private fun SyncedLyricLine(
     idleStyle: TextStyle,
     activeStyle: TextStyle,
     centered: Boolean,
+    tint: Color,
+    background: Boolean,
+    wordAnimation: Boolean,
+    wordTime: State<Long>?,
     onSeek: (Long) -> Unit,
 ) {
     val targetAlpha = when {
@@ -1973,7 +2102,7 @@ private fun SyncedLyricLine(
         distance == 2 -> 0.30f
         distance == 3 -> 0.20f
         else -> 0.14f
-    }
+    } * if (background) LYRICS_BACKGROUND_ALPHA else 1f
     val emphasis by animateFloatAsState(
         targetValue = if (active) 1f else 0f,
         animationSpec = tween(if (active) 460 else 380, easing = CodaMotion.Ease),
@@ -1981,20 +2110,38 @@ private fun SyncedLyricLine(
     )
     val alpha by animateFloatAsState(targetAlpha, tween(if (active) 420 else 360, easing = CodaMotion.Ease), label = "lyricAlpha")
     val baseStyle = lerp(idleStyle, activeStyle, emphasis)
+    val lineTap = Modifier
+        .fillMaxWidth()
+        .then(if (line.timeMs != null) Modifier.tap(onClick = { onSeek(line.timeMs) }, pressedScale = 0.985f) else Modifier)
+    if (wordAnimation && line.words.isNotEmpty() && wordTime != null) {
+        // Only the line being sung reads the frame clock, so the rest of the page stays still.
+        val time = if (active) wordTime.value else null
+        val lineLabel = line.text
+        Box(modifier = lineTap.semantics { contentDescription = lineLabel }) {
+            LyricWordLine(
+                line = line,
+                timeMs = time,
+                style = baseStyle,
+                tint = tint,
+                alpha = alpha,
+                emphasis = emphasis,
+                centered = centered,
+            )
+        }
+        return
+    }
     val style = if (emphasis > 0.01f) {
-        baseStyle.copy(shadow = Shadow(Color.White.copy(alpha = 0.22f * emphasis), Offset.Zero, blurRadius = 16f))
+        baseStyle.copy(shadow = Shadow(tint.copy(alpha = 0.22f * emphasis), Offset.Zero, blurRadius = 16f))
     } else {
         baseStyle
     }
     CodaText(
         text = line.text.ifBlank { " " },
         style = style,
-        color = Color.White.copy(alpha = alpha),
+        color = tint.copy(alpha = alpha),
         textAlign = if (centered) TextAlign.Center else TextAlign.Start,
         // No clip: the soft glow of a growing line must be free to spread past the text box.
-        modifier = Modifier
-            .fillMaxWidth()
-            .then(if (line.timeMs != null) Modifier.tap(onClick = { onSeek(line.timeMs) }, pressedScale = 0.985f) else Modifier),
+        modifier = lineTap,
     )
 }
 

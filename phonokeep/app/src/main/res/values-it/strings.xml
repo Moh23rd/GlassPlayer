@@ -536,4 +536,6 @@
     <string name="ui_0498">Questo brano prima</string>
     <string name="ui_0499">Questo brano dopo</string>
     <string name="ui_0500">Reimposta i ritardi</string>
+    <string name="ui_0501">Animazione delle parole</string>
+    <string name="ui_0502">Illumina ogni parola con un leggero galleggiamento mentre viene cantata</string>
 </resources>

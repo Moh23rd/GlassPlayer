@@ -561,4 +561,6 @@
     <string name="ui_0498">Эта песня раньше</string>
     <string name="ui_0499">Эта песня позже</string>
     <string name="ui_0500">Сбросить задержки</string>
+    <string name="ui_0501">Анимация слов</string>
+    <string name="ui_0502">Подсвечивать каждое слово с мягким всплытием по мере пения</string>
 </resources>

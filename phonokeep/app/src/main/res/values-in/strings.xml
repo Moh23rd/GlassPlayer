@@ -536,4 +536,6 @@
     <string name="ui_0498">Lagu ini lebih awal</string>
     <string name="ui_0499">Lagu ini lebih lambat</string>
     <string name="ui_0500">Atur ulang jeda</string>
+    <string name="ui_0501">Animasi kata</string>
+    <string name="ui_0502">Nyalakan setiap kata dengan sedikit melayang saat dinyanyikan</string>
 </resources>

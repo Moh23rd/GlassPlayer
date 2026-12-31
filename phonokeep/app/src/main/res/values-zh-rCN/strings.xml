@@ -536,4 +536,6 @@
     <string name="ui_0498">本曲提前</string>
     <string name="ui_0499">本曲延后</string>
     <string name="ui_0500">重置延迟</string>
+    <string name="ui_0501">逐词动画</string>
+    <string name="ui_0502">演唱时逐词点亮并轻轻上浮</string>
 </resources>

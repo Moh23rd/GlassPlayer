@@ -536,4 +536,6 @@
     <string name="ui_0498">Bu şarkı daha erken</string>
     <string name="ui_0499">Bu şarkı daha geç</string>
     <string name="ui_0500">Gecikmeleri sıfırla</string>
+    <string name="ui_0501">Kelime animasyonu</string>
+    <string name="ui_0502">Söylenirken her kelimeyi hafif bir süzülmeyle aydınlat</string>
 </resources>

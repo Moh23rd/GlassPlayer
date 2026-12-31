@@ -87,6 +87,7 @@ object AppSettings {
     private const val KEY_LYRICS_SONG_DELAYS = "lyrics_song_delays"
     private const val KEY_LYRICS_BACKDROP_BLUR = "lyrics_backdrop_blur"
     private const val KEY_LYRICS_FOLLOW = "lyrics_follow"
+    private const val KEY_LYRICS_WORD_ANIMATION = "lyrics_word_animation"
     private const val KEY_PLAY_PAUSE_FADE_MS = "play_pause_fade_ms"
     private const val KEY_CIRCULAR_QUEUE = "circular_queue"
     private const val KEY_REPEAT_MODE = "repeat_mode"
@@ -270,6 +271,7 @@ object AppSettings {
             delayMs = sanitizeLyricsDelayMs(prefs.getInt(KEY_LYRICS_DELAY_MS, 0)),
             backdropBlur = prefs.getBoolean(KEY_LYRICS_BACKDROP_BLUR, true),
             follow = prefs.getBoolean(KEY_LYRICS_FOLLOW, true),
+            wordAnimation = prefs.getBoolean(KEY_LYRICS_WORD_ANIMATION, true),
         )
         lyricsSongDelaysState = decodeLyricsSongDelays(prefs.getString(KEY_LYRICS_SONG_DELAYS, null))
     }
@@ -893,6 +895,7 @@ object AppSettings {
             putInt(KEY_LYRICS_DELAY_MS, clean.delayMs)
             putBoolean(KEY_LYRICS_BACKDROP_BLUR, clean.backdropBlur)
             putBoolean(KEY_LYRICS_FOLLOW, clean.follow)
+            putBoolean(KEY_LYRICS_WORD_ANIMATION, clean.wordAnimation)
         }.apply()
     }
 

@@ -879,6 +879,11 @@ fun LyricsSettingsSheet(controller: CodaController, track: Track) {
         checked = display.backdropBlur,
     ) { value -> update(display.copy(backdropBlur = value)) }
     SheetToggle("Follow the song", checked = display.follow) { value -> update(display.copy(follow = value)) }
+    SheetToggle(
+        "Word animation",
+        detail = "Light up each word with a soft float as it is sung",
+        checked = display.wordAnimation,
+    ) { value -> update(display.copy(wordAnimation = value)) }
     SheetSection("Lyrics delay")
     LyricsDelayRow(
         label = "Lyrics delay",
