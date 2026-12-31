@@ -156,10 +156,11 @@ jobs:
           profile: pixel_5
           disable-animations: true
           emulator-options: -no-snapshot-save -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect
+          # The action runs each line in its own shell from the repo root, so every
+          # command changes into the Android project folder first.
           script: |
-            cd "$GITHUB_WORKSPACE/phonokeep"
-            python3 tools/seed_emulator_library.py
-            ./gradlew :app:connectedModernDebugAndroidTest --no-daemon -Dorg.gradle.jvmargs="-Xmx3g -XX:MaxMetaspaceSize=1024m"
+            cd "$GITHUB_WORKSPACE/phonokeep" && python3 tools/seed_emulator_library.py
+            cd "$GITHUB_WORKSPACE/phonokeep" && ./gradlew :app:connectedModernDebugAndroidTest --no-daemon -Dorg.gradle.jvmargs="-Xmx3g -XX:MaxMetaspaceSize=1024m"
 
   # Publishing an update: push an annotated tag such as v1.0. This job builds the
   # signed release APKs, checks them against the tag, writes update.json next to
