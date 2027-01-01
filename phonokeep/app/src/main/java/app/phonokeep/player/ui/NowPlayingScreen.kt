@@ -14,6 +14,7 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
@@ -34,11 +35,15 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.gestures.drag
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -99,6 +104,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.Offset
@@ -128,10 +134,15 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.setProgress
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.TextStyle
@@ -415,6 +426,59 @@ private fun DragHandle() {
     }
 }
 
+/**
+ * Top handle of the portrait player: a 38 × 5 dp grabber in a 30 dp band. It is also a
+ * button labelled "Close player": tap it to close, or drag down on the band to pull the
+ * player down. It dims after four seconds without a touch.
+ */
+@Composable
+private fun CloseGrabber(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val view = LocalView.current
+    val source = remember { MutableInteractionSource() }
+    val pressed by source.collectIsPressedAsState()
+    var idle by remember { mutableStateOf(false) }
+    LaunchedEffect(pressed) {
+        if (pressed) {
+            idle = false
+        } else {
+            delay(4000)
+            idle = true
+        }
+    }
+    val grabberAlpha by animateFloatAsState(
+        targetValue = if (pressed) 0.6f else if (idle) 0.15f else 0.6f,
+        animationSpec = tween(if (pressed) 0 else 500, easing = CodaMotion.Ease),
+        label = "grabberAlpha",
+    )
+    val spokenLabel = localizedText("Close player")
+    Box(modifier.fillMaxWidth().height(30.dp), contentAlignment = Alignment.Center) {
+        Box(
+            modifier = Modifier
+                .size(64.dp, 30.dp)
+                .clickable(
+                    interactionSource = source,
+                    indication = null,
+                    role = Role.Button,
+                    onClick = {
+                        CodaHaptics.tick(view)
+                        onClick()
+                    },
+                )
+                .semantics { contentDescription = spokenLabel },
+            contentAlignment = Alignment.Center,
+        ) {
+            Box(
+                Modifier
+                    .width(38.dp)
+                    .height(5.dp)
+                    .graphicsLayer { alpha = grabberAlpha }
+                    .clip(RoundedCornerShape(50))
+                    .background(Color.White),
+            )
+        }
+    }
+}
+
 @Composable
 private fun IconTap(icon: ImageVector, contentDescription: String, onClick: () -> Unit, tint: Color, size: Dp = 24.dp) {
     Box(Modifier.size(40.dp).clip(CircleShape).tap(onClick, pressedScale = 0.82f), contentAlignment = Alignment.Center) {
@@ -677,7 +741,7 @@ internal fun PlayerBody(
         if (wide) {
             val paneWidth = ((maxWidth - 72.dp) / 2).coerceAtLeast(120.dp)
             val paneHeight = (maxHeight - navigationBarHeight() - 16.dp).coerceAtLeast(140.dp)
-            PlayerWide(controller, track, swipe, liked, likeFromCover, likeBump, mode, onOpenLyrics, onOpenQueue, onClosePage, paneWidth, paneHeight)
+            PlayerWide(controller, track, swipe, liked, likeFromCover, likeBump, mode, onOpenLyrics, onOpenQueue, onClosePage, paneWidth, paneHeight, onCoverBounds, coverAlpha)
         } else {
             // The cover takes what is left above and below the fixed controls (larger transport row included).
             val artMax = (maxHeight - 336.dp - navigationBarHeight() - sleepBarSpace).coerceIn(140.dp, (maxWidth - 48.dp).coerceAtLeast(140.dp))
@@ -703,21 +767,8 @@ private fun PlayerTall(
 ) {
     val player = controller.player
     Column(Modifier.fillMaxSize()) {
-        // The drag handle is no control for screen readers, so the page has a
-        // labelled Close button in the same top band.
-        Box(Modifier.fillMaxWidth()) {
-            DragHandle()
-            CircleButton(
-                icon = CodaIcons.Close,
-                onClick = { controller.showNowPlaying = false },
-                modifier = Modifier.align(Alignment.CenterEnd).padding(end = 14.dp),
-                contentDescription = "Close player",
-                background = Color.White.copy(alpha = 0.16f),
-                tint = Color.White,
-                size = 36.dp,
-                iconSize = 18.dp,
-            )
-        }
+        // The top band holds one control: the grabber. Tap it to close, or drag it down.
+        CloseGrabber(onClick = { controller.showNowPlaying = false })
         Column(Modifier.fillMaxWidth().weight(1f).padding(horizontal = 24.dp)) {
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                 ArtworkCarousel(player, track, swipe, liked, likeFromCover, Modifier.padding(top = 2.dp).widthIn(max = artMax), onBounds = onCoverBounds, coverAlpha = coverAlpha)
@@ -730,17 +781,15 @@ private fun PlayerTall(
             Spacer(Modifier.weight(1f))
             TransportRow(player)
             Spacer(Modifier.weight(1f))
-            VolumeRow()
-            Spacer(Modifier.height(10.dp))
         }
-        // Output pill: the active audio output; tap it to pick another one.
+        // Bottom bar: volume line, output pill and the Lyrics | Queue pill.
         Box(
             Modifier
                 .fillMaxWidth()
                 .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.38f))))
                 .navigationBarsPadding(),
         ) {
-            OutputRow(controller, onOpenQueue, onOpenLyrics, Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 6.dp))
+            PlayerBottomBar(controller, onOpenQueue, onOpenLyrics, Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 6.dp))
         }
     }
 }
@@ -759,6 +808,8 @@ private fun PlayerWide(
     onClosePage: () -> Unit,
     paneWidth: Dp,
     paneHeight: Dp,
+    onCoverBounds: (Rect) -> Unit,
+    coverAlpha: () -> Float,
 ) {
     val player = controller.player
     // As tall as the pane allows, never wider than the pane, with a calm cap on big tablets.
@@ -773,7 +824,7 @@ private fun PlayerWide(
                 horizontalArrangement = Arrangement.spacedBy(24.dp),
             ) {
                 Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
-                    ArtworkCarousel(player, track, swipe, liked, likeFromCover, Modifier.widthIn(max = cover))
+                    ArtworkCarousel(player, track, swipe, liked, likeFromCover, Modifier.widthIn(max = cover), onBounds = onCoverBounds, coverAlpha = coverAlpha)
                 }
                 Box(Modifier.weight(1f).fillMaxHeight()) {
                     // The right pane holds the controls. Lyrics and queue open here, in the
@@ -801,9 +852,7 @@ private fun PlayerWide(
                                 Spacer(Modifier.weight(1f))
                                 TransportRow(player)
                                 Spacer(Modifier.weight(1f))
-                                VolumeRow()
-                                Spacer(Modifier.height(14.dp))
-                                OutputRow(controller, onOpenQueue, onOpenLyrics)
+                                PlayerBottomBar(controller, onOpenQueue, onOpenLyrics)
                             }
                             NowPlayingMode.Lyrics -> LyricsBody(
                                 controller = controller,
@@ -891,39 +940,6 @@ private fun TitleSlide(controller: CodaController, track: Track, offsetX: () -> 
             color = Color.White.copy(alpha = 0.86f),
             style = ArtistLineStyle,
         )
-    }
-}
-
-/** Output pill and the Queue and Lyrics links. */
-@Composable
-private fun OutputRow(controller: CodaController, onOpenQueue: () -> Unit, onOpenLyrics: () -> Unit, modifier: Modifier = Modifier) {
-    val output by AudioOutputSession.state.collectAsState()
-    val outputName = output.active?.name ?: "This phone"
-    Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Row(
-            modifier = Modifier
-                .clip(RoundedCornerShape(50))
-                .background(Color.White.copy(alpha = 0.12f))
-                .tap { controller.sheet = CodaSheetState.AudioOutput }
-                .padding(start = 12.dp, end = 9.dp, top = 8.dp, bottom = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            CodaIcon(CodaIcons.Device, Color.White, size = 18.dp)
-            Spacer(Modifier.width(7.dp))
-            CodaText(
-                outputName,
-                style = CodaType.Secondary.sized(15f, weight = FontWeight.SemiBold),
-                color = Color.White.copy(alpha = 0.95f),
-                maxLines = 1,
-                modifier = Modifier.widthIn(max = 190.dp),
-            )
-            Spacer(Modifier.width(3.dp))
-            CodaIcon(CodaIcons.ChevronRight, Color.White.copy(alpha = 0.7f), size = 15.dp)
-        }
-        Spacer(Modifier.weight(1f))
-        IconTap(CodaIcons.Queue, contentDescription = "Queue", onClick = onOpenQueue, tint = Color.White)
-        Spacer(Modifier.width(4.dp))
-        IconTap(CodaIcons.Lyrics, contentDescription = "Lyrics", onClick = onOpenLyrics, tint = Color.White)
     }
 }
 
@@ -1119,22 +1135,25 @@ private fun TransportRow(player: PlayerController) {
 @Composable
 private fun PlayPauseButton(player: PlayerController) {
     Box(Modifier.size(80.dp).clip(CircleShape).tap({ player.togglePlayPause() }, pressedScale = 0.86f), contentAlignment = Alignment.Center) {
-        AnimatedContent(
-            targetState = player.isPlaying,
-            transitionSpec = {
-                (fadeIn(tween(CodaMotion.QUICK, easing = CodaMotion.Ease)) +
-                    scaleIn(spring(dampingRatio = 0.5f, stiffness = 520f), initialScale = 0.55f)) togetherWith
-                    (fadeOut(tween(110, easing = CodaMotion.Leave)) +
-                        scaleOut(tween(CodaMotion.QUICK, easing = CodaMotion.Leave), targetScale = 0.55f))
-            },
-            label = "playPause",
-        ) { playing ->
-            Image(
-                imageVector = if (playing) CodaFilledIcons.Pause else CodaFilledIcons.Play,
-                contentDescription = localizedText(if (playing) "Pause" else "Play"),
-                modifier = Modifier.size(56.dp),
-                colorFilter = ColorFilter.tint(Color.White),
-            )
+        // A solid white circle with the dark glyph in the middle.
+        Box(Modifier.size(56.dp).clip(CircleShape).background(Color.White), contentAlignment = Alignment.Center) {
+            AnimatedContent(
+                targetState = player.isPlaying,
+                transitionSpec = {
+                    (fadeIn(tween(CodaMotion.QUICK, easing = CodaMotion.Ease)) +
+                        scaleIn(spring(dampingRatio = 0.5f, stiffness = 520f), initialScale = 0.55f)) togetherWith
+                        (fadeOut(tween(110, easing = CodaMotion.Leave)) +
+                            scaleOut(tween(CodaMotion.QUICK, easing = CodaMotion.Leave), targetScale = 0.55f))
+                },
+                label = "playPause",
+            ) { playing ->
+                Image(
+                    imageVector = if (playing) CodaFilledIcons.Pause else CodaFilledIcons.Play,
+                    contentDescription = localizedText(if (playing) "Pause" else "Play"),
+                    modifier = Modifier.size(28.dp),
+                    colorFilter = ColorFilter.tint(Color(0xFF1A1420)),
+                )
+            }
         }
     }
 }
@@ -1177,14 +1196,36 @@ private fun TransportToggle(icon: ImageVector, contentDescription: String, activ
     }
 }
 
+/**
+ * Bottom bar of the player: the volume line on top, then the output pill on the left and
+ * the Lyrics | Queue pill on the right. The portrait page and the wide right pane share it.
+ */
 @Composable
-private fun VolumeRow() {
+private fun PlayerBottomBar(controller: CodaController, onOpenQueue: () -> Unit, onOpenLyrics: () -> Unit, modifier: Modifier = Modifier) {
+    Column(modifier.fillMaxWidth()) {
+        VolumeLine()
+        Spacer(Modifier.height(15.dp))
+        Row(Modifier.fillMaxWidth().height(41.dp), verticalAlignment = Alignment.CenterVertically) {
+            OutputPill(controller)
+            Spacer(Modifier.weight(1f))
+            LyricsQueuePill(onOpenLyrics, onOpenQueue)
+        }
+    }
+}
+
+/**
+ * Volume line: a thin line between the two speaker icons. While a finger drags it, the
+ * line swells to 12 dp; pulled past either end it stretches out and springs back on
+ * release. It drives the same music stream volume and screen-reader slider as before.
+ */
+@Composable
+private fun VolumeLine(modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val audio = remember { context.getSystemService(AudioManager::class.java) }
     val max = remember { (audio?.getStreamMaxVolume(AudioManager.STREAM_MUSIC) ?: 1).coerceAtLeast(1) }
     var volume by remember { mutableIntStateOf(audio?.getStreamVolume(AudioManager.STREAM_MUSIC) ?: 0) }
     // The volume buttons change the music stream behind Compose's back: follow the system
-    // volume setting, so the slider moves the moment a phone button is pressed.
+    // volume setting, so the line moves the moment a phone button is pressed.
     DisposableEffect(audio, context) {
         val resolver = context.applicationContext.contentResolver
         val observer = object : ContentObserver(Handler(Looper.getMainLooper())) {
@@ -1200,24 +1241,149 @@ private fun VolumeRow() {
         onDispose { runCatching { resolver.unregisterContentObserver(observer) } }
     }
     val fraction = (volume.toFloat() / max).coerceIn(0f, 1f)
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+    val view = LocalView.current
+    val scope = rememberCoroutineScope()
+    var widthPx by remember { mutableIntStateOf(1) }
+    var dragging by remember { mutableStateOf(false) }
+    // Rubber-band stretch past either end while the finger is out of the line, in px.
+    var stretch by remember { mutableFloatStateOf(0f) }
+    val springBack = remember { Animatable(0f) }
+    val setFraction: (Float) -> Unit = { f ->
+        val v = (f.coerceIn(0f, 1f) * max).roundToInt().coerceIn(0, max)
+        if (audio != null) runCatching { audio.setStreamVolume(AudioManager.STREAM_MUSIC, v, 0) }
+        volume = v
+    }
+    val spokenLabel = localizedText("Volume")
+    val thickness by animateDpAsState(
+        targetValue = if (dragging) 12.dp else 3.dp,
+        animationSpec = spring(dampingRatio = 0.62f, stiffness = 480f, visibilityThreshold = 0.01.dp),
+        label = "volumeSwell",
+    )
+    Row(modifier.fillMaxWidth().height(28.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         CodaIcon(CodaIcons.VolumeLow, Color.White.copy(alpha = 0.9f), size = 20.dp)
-        CodaSlider(
-            value = fraction,
-            onValueChange = { f ->
-                val v = (f * max).roundToInt().coerceIn(0, max)
-                if (audio != null) runCatching { audio.setStreamVolume(AudioManager.STREAM_MUSIC, v, 0) }
-                volume = v
-            },
-            modifier = Modifier.weight(1f),
-            activeColor = Color.White,
-            inactiveColor = Color.White.copy(alpha = 0.30f),
-            height = 24.dp,
-            trackHeight = 5.dp,
-            label = "Volume",
-            valueText = "${(fraction * 100).roundToInt()}%",
-        )
+        Canvas(
+            Modifier
+                .weight(1f)
+                .fillMaxHeight()
+                .onSizeChanged { widthPx = it.width.coerceAtLeast(1) }
+                .semantics {
+                    contentDescription = spokenLabel
+                    stateDescription = "${(fraction * 100).roundToInt()}%"
+                    progressBarRangeInfo = ProgressBarRangeInfo(fraction, 0f..1f)
+                    setProgress { target ->
+                        setFraction(target)
+                        true
+                    }
+                }
+                .pointerInput(widthPx) {
+                    awaitEachGesture {
+                        val down = awaitFirstDown()
+                        CodaHaptics.tick(view)
+                        dragging = true
+                        stretch = 0f
+                        fun move(x: Float) {
+                            val raw = x / widthPx
+                            setFraction(raw)
+                            // Pulled past an end, the line gives a little and springs back later.
+                            val over = (raw - raw.coerceIn(0f, 1f)) * widthPx * 0.35f
+                            stretch = over.coerceIn(-widthPx * 0.08f, widthPx * 0.08f)
+                        }
+                        move(down.position.x)
+                        drag(down.id) { change ->
+                            move(change.position.x)
+                            change.consume()
+                        }
+                        dragging = false
+                        val start = stretch
+                        stretch = 0f
+                        scope.launch {
+                            springBack.snapTo(start)
+                            springBack.animateTo(0f, spring(dampingRatio = 0.55f, stiffness = 320f, visibilityThreshold = 0.2f))
+                        }
+                    }
+                },
+        ) {
+            val cy = size.height / 2f
+            val th = thickness.toPx()
+            val radius = CornerRadius(th / 2f, th / 2f)
+            val over = if (dragging) stretch else springBack.value
+            val x0 = over.coerceAtMost(0f)
+            val x1 = size.width + over.coerceAtLeast(0f)
+            val inactive = Color.White.copy(alpha = 0.30f)
+            drawRoundRect(inactive, topLeft = Offset(x0, cy - th / 2f), size = Size((x1 - x0).coerceAtLeast(1f), th), cornerRadius = radius)
+            val activeEnd = x0 + (x1 - x0) * fraction
+            if (activeEnd - x0 > 0.5f) {
+                drawRoundRect(Color.White, topLeft = Offset(x0, cy - th / 2f), size = Size(activeEnd - x0, th), cornerRadius = radius)
+            }
+        }
         CodaIcon(CodaIcons.VolumeHigh, Color.White.copy(alpha = 0.9f), size = 20.dp)
+    }
+}
+
+/** Output pill: the active audio output; tap it to pick another one. */
+@Composable
+private fun OutputPill(controller: CodaController, modifier: Modifier = Modifier) {
+    val output by AudioOutputSession.state.collectAsState()
+    val outputName = output.active?.name ?: "This phone"
+    Box(
+        modifier = modifier
+            .widthIn(min = 99.dp, max = 200.dp)
+            .height(41.dp)
+            .clip(RoundedCornerShape(50))
+            .tap { controller.sheet = CodaSheetState.AudioOutput },
+        contentAlignment = Alignment.CenterStart,
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(32.dp)
+                .clip(RoundedCornerShape(50))
+                .background(Color.White.copy(alpha = 0.18f))
+                .padding(start = 12.dp, end = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            CodaIcon(CodaIcons.Device, Color.White, size = 15.dp)
+            Spacer(Modifier.width(7.dp))
+            CodaText(
+                outputName,
+                style = CodaType.Secondary.sized(14f, weight = FontWeight.SemiBold),
+                color = Color.White.copy(alpha = 0.95f),
+                maxLines = 1,
+                modifier = Modifier.weight(1f, fill = false),
+            )
+            Spacer(Modifier.width(4.dp))
+            CodaIcon(CodaIcons.ChevronRight, Color.White.copy(alpha = 0.7f), size = 14.dp)
+        }
+    }
+}
+
+/** Lyrics | Queue pill: two halves in one pill, split by a short divider. */
+@Composable
+private fun LyricsQueuePill(onOpenLyrics: () -> Unit, onOpenQueue: () -> Unit, modifier: Modifier = Modifier) {
+    Row(
+        modifier = modifier
+            .height(41.dp)
+            .clip(RoundedCornerShape(50))
+            .background(Color.White.copy(alpha = 0.18f)),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.width(46.dp).fillMaxHeight().tap(onOpenLyrics), contentAlignment = Alignment.Center) {
+            Image(
+                imageVector = CodaIcons.Lyrics,
+                contentDescription = localizedText("Lyrics"),
+                modifier = Modifier.size(20.dp),
+                colorFilter = ColorFilter.tint(Color.White),
+            )
+        }
+        Box(Modifier.width(1.dp).height(16.dp).background(Color.White.copy(alpha = 0.35f)))
+        Box(Modifier.width(46.dp).fillMaxHeight().tap(onOpenQueue), contentAlignment = Alignment.Center) {
+            Image(
+                imageVector = CodaIcons.Queue,
+                contentDescription = localizedText("Queue"),
+                modifier = Modifier.size(20.dp),
+                colorFilter = ColorFilter.tint(Color.White),
+            )
+        }
     }
 }
 
@@ -1232,6 +1398,7 @@ internal fun LyricsBody(
     onCoverBounds: ((Rect) -> Unit)? = null,
     coverAlpha: () -> Float = { 1f },
     entryLift: () -> Float = { 0f },
+    onDragBand: ((Rect) -> Unit)? = null,
 ) {
     val player = controller.player
     val liked = track.id in controller.liked
@@ -1483,6 +1650,7 @@ internal fun LyricsBody(
                         .align(Alignment.TopCenter)
                         .fillMaxWidth()
                         .statusBarsPadding()
+                        .onGloballyPositioned { onDragBand?.invoke(it.boundsInRoot()) }
                         .padding(bottom = if (compact) 12.dp else 20.dp),
                 ) {
                     // The drag handle is no control for screen readers, so the header has
@@ -2097,6 +2265,7 @@ internal fun QueueBody(
     onClose: () -> Unit,
     inline: Boolean = false,
     entryLift: () -> Float = { 0f },
+    onDragBand: ((Rect) -> Unit)? = null,
 ) {
     val player = controller.player
     val queue = player.queue
@@ -2230,6 +2399,7 @@ internal fun QueueBody(
                         .align(Alignment.TopCenter)
                         .fillMaxWidth()
                         .statusBarsPadding()
+                        .onGloballyPositioned { onDragBand?.invoke(it.boundsInRoot()) }
                         .padding(bottom = if (compact) 10.dp else 20.dp),
                 ) {
                     if (!compact) DragHandle()
