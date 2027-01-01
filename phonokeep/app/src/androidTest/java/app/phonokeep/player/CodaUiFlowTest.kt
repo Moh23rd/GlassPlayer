@@ -43,6 +43,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.printToString
 import androidx.compose.ui.test.swipe
 import androidx.compose.ui.test.swipeDown
+import androidx.compose.ui.test.swipeWithVelocity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -815,7 +816,8 @@ class CodaUiFlowTest {
         )
 
         // A pull past the arm point holds the page open while the library reloads, then closes.
-        pullPageDown(by = 120.dp, durationMillis = 500)
+        // The pull is long enough for a tall status bar inset: the arm point is the inset plus 48 dp.
+        pullPageDown(by = 160.dp, durationMillis = 500)
         pump(3)
         val heldTop = rule.onNodeWithText("Top Picks").fetchSemanticsNode().positionInRoot.y
         assertTrue("The page should rest open while it refreshes, but moved from $restTop to $heldTop", heldTop > restTop + 40f)
@@ -1306,6 +1308,9 @@ class CodaUiFlowTest {
             pump(30) // let the page transition finish
             rule.onNode(textIs(name) and hasClickAction()).performScrollTo()
             pump(10)
+            // The mini player and tabs sit over the bottom of the page: move the card up first.
+            scrollPageUpPastChrome()
+            pump(20)
             pumpClick(textIs(name) and hasClickAction())
             pumpWaitFor(descIs("Reorder ${first.title}"))
             pump(30) // let the page transition finish
@@ -1383,7 +1388,12 @@ class CodaUiFlowTest {
             rule.onNode(textIs("Library") and hasClickAction()).performClick()
             waitFor(onLibraryPage)
             rule.waitForIdle()
-            rule.onNode(textIs(name) and hasClickAction()).performScrollTo().performClick()
+            rule.onNode(textIs(name) and hasClickAction()).performScrollTo()
+            rule.waitForIdle()
+            // The mini player and tabs sit over the bottom of the page: move the card up first.
+            scrollPageUpPastChrome()
+            rule.waitForIdle()
+            rule.onNode(textIs(name) and hasClickAction()).performClick()
             waitFor(descIs("Reorder ${songs.first().title}"))
             rule.waitForIdle()
             // Drive the drag frames by hand: the edge auto-scroll runs once per frame while the
@@ -2275,6 +2285,23 @@ class CodaUiFlowTest {
         val distance = with(rule.density) { by.toPx() }
         rule.onNode(opensThePlayer).performTouchInput {
             swipe(start = center, end = Offset(center.x, center.y - distance), durationMillis = durationMillis)
+        }
+    }
+
+    /**
+     * Scrolls the open page up by a quarter of its height, with no fling, so a card near
+     * the bottom of the page moves clear of the mini player and the tabs.
+     */
+    private fun scrollPageUpPastChrome() {
+        rule.onRoot().performTouchInput {
+            val x = width * 0.5f
+            val from = height * 0.62f
+            swipeWithVelocity(
+                start = Offset(x, from),
+                end = Offset(x, from - height * 0.25f),
+                endVelocity = 0f,
+                durationMillis = 400,
+            )
         }
     }
 
