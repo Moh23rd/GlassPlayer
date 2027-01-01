@@ -989,6 +989,12 @@ private fun CodaPages(controller: CodaController, player: PlayerController) {
     val playerShowing by remember(morph) {
         derivedStateOf { controller.showNowPlaying || morph.progress > 0f || morph.dragging }
     }
+    // The tab bar and mini player stay under the player sheet while it is on its way up or
+    // down, so the sheet sweeps over them instead of leaving an empty space behind it. Once
+    // the sheet has covered them, the chrome leaves so the player owns the screen.
+    val chromeHiddenByPlayer by remember(morph) {
+        derivedStateOf { controller.showNowPlaying && morph.progress >= 0.85f }
+    }
     val covered = controller.showSearch || controller.showSettings || playerShowing || controller.sheet != null
     val coveredModifier = if (covered) Modifier.semantics { hideFromAccessibility() } else Modifier
     // Search, Settings and Now Playing stay composed under an open sheet; hide them from
@@ -1043,7 +1049,7 @@ private fun CodaPages(controller: CodaController, player: PlayerController) {
         // a clean, flat page colour). The Search and Settings layers carry the same scrim.
         BottomScrim(Modifier.align(Alignment.BottomCenter))
 
-        val showChrome = !controller.showSearch && !controller.showSettings && !controller.showNowPlaying
+        val showChrome = !controller.showSearch && !controller.showSettings && !chromeHiddenByPlayer
         AnimatedVisibility(
             visible = showChrome && !controller.selecting,
             modifier = Modifier.align(Alignment.BottomCenter).then(coveredModifier),
