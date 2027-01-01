@@ -296,7 +296,7 @@ internal fun LazyItemScope.reorderRowModifier(held: Boolean, reorder: ReorderSta
         .graphicsLayer {
             val lifted = lift.value
             translationY = if (held) reorder.dragOffset else 0f
-            val scale = 1f + 0.02f * lifted
+            val scale = 1f + 0.032f * lifted
             scaleX = scale
             scaleY = scale
             shape = ReorderRowShape

@@ -40,6 +40,8 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -208,6 +210,11 @@ fun MiniPlayer(player: PlayerController, track: Track, onOpen: () -> Unit, morph
         modifier = modifier
             .fillMaxWidth()
             .height(62.dp)
+            // Where the pill rests, so the player sheet can grow out of this exact card.
+            .onGloballyPositioned { coords ->
+                if (morph.progress <= 0.001f && !morph.dragging) morph.miniBounds = coords.boundsInRoot()
+            }
+            .graphicsLayer { alpha = if (morph.progress > 0.004f || morph.dragging) 0f else 1f }
             .frostedShadow(shape)
             .frostedSurface(backdrop, shape, palette)
             .songSwipe(swipe, player)

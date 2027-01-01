@@ -32,6 +32,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -52,7 +53,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredHeight
+import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
@@ -87,10 +91,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.BlurredEdgeTreatment
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.BlendMode
@@ -102,6 +109,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -111,6 +119,8 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -144,10 +154,8 @@ import app.phonokeep.player.library.withLibraryFacts
 import app.phonokeep.player.library.trackArtistLinks
 import app.phonokeep.player.lyrics.LYRICS_BACKGROUND_ALPHA
 import app.phonokeep.player.lyrics.LYRICS_BACKGROUND_SCALE
-import app.phonokeep.player.lyrics.LYRICS_UNSUNG_ALPHA
 import app.phonokeep.player.lyrics.ExternalLyricsStore
 import app.phonokeep.player.lyrics.ImportedLyricsStore
-import app.phonokeep.player.lyrics.LYRICS_WORD_FLOAT_DP
 import app.phonokeep.player.lyrics.LyricLine
 import app.phonokeep.player.lyrics.LyricsFolderScanner
 import app.phonokeep.player.lyrics.LyricWordState
@@ -157,7 +165,6 @@ import app.phonokeep.player.lyrics.LyricsSource
 import app.phonokeep.player.lyrics.duetTintSlot
 import app.phonokeep.player.lyrics.translationFor
 import app.phonokeep.player.lyrics.translationLanguageLabel
-import app.phonokeep.player.lyrics.lyricWordLift
 import app.phonokeep.player.lyrics.lyricWordSlots
 import app.phonokeep.player.lyrics.lyricWordState
 import app.phonokeep.player.lyrics.lyricsSeekMs
@@ -221,6 +228,9 @@ class PlayerMorph internal constructor(private val motion: DragMotion, initial: 
 
     /** Full travel of the sheet in px: the screen height. */
     var travelPx: Float = 1f
+
+    /** Where the mini player pill rests, in root px; set by the pill itself. */
+    var miniBounds by mutableStateOf(Rect.Zero)
 
     private var pendingVelocity = 0f
 
@@ -302,7 +312,7 @@ private val ArtistLineStyle = alloStyle(19f, 24f, FontWeight.Normal, tracking = 
  * sheet over the app.
  */
 @Composable
-fun NowPlayingOverlay(controller: CodaController, morph: PlayerMorph, modifier: Modifier = Modifier) {
+internal fun LegacyNowPlayingOverlay(controller: CodaController, morph: PlayerMorph, modifier: Modifier = Modifier) {
     val track = controller.player.currentTrack
     // The open page (lyrics or queue) is kept with the screen, so a rotation comes back to
     // the same page: over the player in portrait, in the side pane in landscape.
@@ -703,7 +713,7 @@ fun NowPlayingOverlay(controller: CodaController, morph: PlayerMorph, modifier: 
  * [scrollList], then gives the travel past the list top to [latePull]. Plain list
  * scrolling never reaches this handover, so it is left exactly as it was.
  */
-private class PullHandover : NestedScrollConnection {
+internal class PullHandover : NestedScrollConnection {
     /** True while a touch that began on the page may still pull it, or is settling. */
     var watching = false
         private set
@@ -992,9 +1002,15 @@ private fun ArtworkCarousel(
     liked: Boolean,
     onDoubleTapLike: () -> Unit,
     modifier: Modifier = Modifier,
+    onBounds: ((Rect) -> Unit)? = null,
+    coverAlpha: () -> Float = { 1f },
 ) {
     val shape = RoundedCornerShape(22.dp)
     val view = LocalView.current
+    val density = LocalDensity.current
+    // The cover card tilts back for a moment while a like bursts over it, then settles
+    // level again, like a sleeve pressed and let go.
+    val tilt = remember { Animatable(0f) }
     // While the music is paused the cover rests a little smaller; it grows back when the music plays.
     val restScale by animateFloatAsState(
         targetValue = if (player.isPlaying) 1f else 0.90f,
@@ -1015,15 +1031,26 @@ private fun ArtworkCarousel(
         fade.snapTo(1f)
         launch { pop.animateTo(1f, spring(dampingRatio = 0.42f, stiffness = 320f, visibilityThreshold = 0.002f)) }
         launch { spark.animateTo(1f, tween(560, easing = CodaMotion.Leave)) }
+        launch {
+            tilt.snapTo(0f)
+            tilt.animateTo(1f, tween(130, easing = CodaMotion.Ease))
+            tilt.animateTo(0f, spring(dampingRatio = 0.55f, stiffness = 240f, visibilityThreshold = 0.002f))
+        }
         fade.animateTo(0f, tween(280, delayMillis = 460, easing = CodaMotion.Ease))
     }
     Box(
         modifier = modifier
             .fillMaxWidth()
             .aspectRatio(1f)
+            .onGloballyPositioned { onBounds?.invoke(it.boundsInRoot()) }
             .graphicsLayer {
-                scaleX = restScale
-                scaleY = restScale
+                val tiltNow = tilt.value
+                val scale = restScale * (1f - 0.035f * tiltNow)
+                scaleX = scale
+                scaleY = scale
+                alpha = coverAlpha()
+                rotationX = -13f * tiltNow
+                cameraDistance = 14f * density.density
             }
             .shadow(24.dp, shape, clip = false, ambientColor = Color.Black.copy(alpha = 0.5f), spotColor = Color.Black.copy(alpha = 0.5f))
             .clip(shape)
@@ -1127,7 +1154,7 @@ private fun ArtworkSlide(track: Track, offsetX: () -> Float, hidden: Boolean = f
  * scales the cover down so every control still fits above the bottom bar.
  */
 @Composable
-private fun PlayerBody(
+internal fun PlayerBody(
     controller: CodaController,
     track: Track,
     mode: NowPlayingMode,
@@ -1136,6 +1163,8 @@ private fun PlayerBody(
     onOpenLyrics: () -> Unit,
     onOpenQueue: () -> Unit,
     onClosePage: () -> Unit,
+    onCoverBounds: (Rect) -> Unit = {},
+    coverAlpha: () -> Float = { 1f },
 ) {
     // One swipe drives the cover and the title line together.
     val swipe = rememberSongSwipe(controller.player, track.id, SongSlidePart.NowPlaying, hold = holdSwipe)
@@ -1173,7 +1202,7 @@ private fun PlayerBody(
         } else {
             // The cover takes what is left above and below the fixed controls (larger transport row included).
             val artMax = (maxHeight - 336.dp - navigationBarHeight() - sleepBarSpace).coerceIn(140.dp, (maxWidth - 48.dp).coerceAtLeast(140.dp))
-            PlayerTall(controller, track, swipe, liked, likeFromCover, likeBump, onOpenLyrics, onOpenQueue, artMax)
+            PlayerTall(controller, track, swipe, liked, likeFromCover, likeBump, onOpenLyrics, onOpenQueue, artMax, onCoverBounds, coverAlpha)
         }
     }
 }
@@ -1189,6 +1218,8 @@ private fun PlayerTall(
     onOpenLyrics: () -> Unit,
     onOpenQueue: () -> Unit,
     artMax: Dp,
+    onCoverBounds: (Rect) -> Unit,
+    coverAlpha: () -> Float,
 ) {
     val player = controller.player
     Column(Modifier.fillMaxSize()) {
@@ -1209,7 +1240,7 @@ private fun PlayerTall(
         }
         Column(Modifier.fillMaxWidth().weight(1f).padding(horizontal = 24.dp)) {
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                ArtworkCarousel(player, track, swipe, liked, likeFromCover, Modifier.padding(top = 2.dp).widthIn(max = artMax))
+                ArtworkCarousel(player, track, swipe, liked, likeFromCover, Modifier.padding(top = 2.dp).widthIn(max = artMax), onBounds = onCoverBounds, coverAlpha = coverAlpha)
             }
             Spacer(Modifier.height(14.dp))
             PlayerTitleRow(controller, track, swipe, likeBump = likeBump)
@@ -1702,13 +1733,16 @@ private fun VolumeRow() {
 
 /** Lyrics page: small header with the song facts, then the big scrolling lines. */
 @Composable
-private fun LyricsBody(
+internal fun LyricsBody(
     controller: CodaController,
     track: Track,
     coverArt: ImageBitmap?,
     onBack: () -> Unit,
     inline: Boolean = false,
     handover: PullHandover? = null,
+    onCoverBounds: ((Rect) -> Unit)? = null,
+    coverAlpha: () -> Float = { 1f },
+    entryLift: () -> Float = { 0f },
 ) {
     val player = controller.player
     val liked = track.id in controller.liked
@@ -1843,7 +1877,7 @@ private fun LyricsBody(
                         // Loading and empty states show at once; loaded lines rise in softly.
                         val shown = if (current != null) reveal.value else 1f
                         alpha = shown
-                        translationY = (1f - shown) * 16.dp.toPx()
+                        translationY = (1f - shown) * 16.dp.toPx() + entryLift()
                     },
                 ) {
                     when {
@@ -1996,6 +2030,8 @@ private fun LyricsBody(
                     Box(
                         modifier = Modifier
                             .size(if (compact) 44.dp else 60.dp)
+                            .onGloballyPositioned { onCoverBounds?.invoke(it.boundsInRoot()) }
+                            .graphicsLayer { alpha = coverAlpha() }
                             .clip(RoundedCornerShape(13.dp))
                             // The cover has no text, so its description names the button; no second click label.
                             .tap(onBack, pressedScale = 0.92f)
@@ -2082,6 +2118,9 @@ private fun SyncedLyrics(
     val quietStyle = remember(activeStyle) { activeStyle.scaled(LYRICS_BACKGROUND_SCALE) }
     // The word-by-word fill rides the frame clock while a word-timed song is open.
     val wordTime = if (wordAnimation && lyrics.wordSynced) rememberSmoothLyricTimeMs(player, delayMs) else null
+    // The active line is also washed left to right across the time of the line, so even
+    // a line without word timings fills smoothly as it is sung.
+    val lineTime = rememberSmoothLyricTimeMs(player, delayMs)
 
     // Only the active line index is state here, so the page redraws when the line changes, not on every tick.
     // The delay shifts the reading time: a later delay shows each line later.
@@ -2102,8 +2141,9 @@ private fun SyncedLyrics(
     var firstPlace by remember(lines) { mutableStateOf(true) }
     LaunchedEffect(active, following, follow) {
         if (active != null && lines.isNotEmpty() && follow && following) {
-            // Keep the line being sung in the upper part of the page, with the next lines in view below it.
-            val target = (active - if (compact) 1 else 2).coerceIn(0, lines.size - 1)
+            // Keep the line being sung in the upper part of the page, with the line just sung
+            // above it and the next lines in view below it, as the list glides line by line.
+            val target = (active - 1).coerceIn(0, lines.size - 1)
             if (firstPlace) {
                 firstPlace = false
                 state.scrollToItem(target)
@@ -2156,6 +2196,16 @@ private fun SyncedLyrics(
                     background = background,
                     wordAnimation = wordAnimation,
                     wordTime = wordTime,
+                    sweep = {
+                        val start = line.timeMs
+                        if (start == null) {
+                            1f
+                        } else {
+                            val end = lines.getOrNull(index + 1)?.timeMs?.takeIf { it > start } ?: (start + 3500L)
+                            val elapsed = lineTime.value - start
+                            (elapsed.toFloat() / (end - start).toFloat()).coerceIn(0f, 1f)
+                        }
+                    },
                     // Tapping a line seeks to it and, with following on, lets the list follow the song again.
                     // The delay shifts the seek: the line is reached when the position minus the delay gets to it.
                     onSeek = { time ->
@@ -2353,12 +2403,8 @@ private fun LyricWordLine(
                             alpha = 1f
                         } else {
                             val state = lyricWordState(slot.word, time)
-                            val lift = lyricWordLift(state)
-                            alpha = LYRICS_UNSUNG_ALPHA + (1f - LYRICS_UNSUNG_ALPHA) * state.fill
-                            translationY = -lift * LYRICS_WORD_FLOAT_DP.dp.toPx()
-                            val pop = 1f + 0.05f * lift
-                            scaleX = pop
-                            scaleY = pop
+                            // Sung words are full white; words not yet reached stay dim and fill as they are sung.
+                            alpha = 0.34f + 0.66f * state.fill
                         }
                     },
             )
@@ -2368,6 +2414,9 @@ private fun LyricWordLine(
 
 /** Idle lines draw at this share of the active size, grown on a layer with no layout change. */
 private const val LYRIC_IDLE_SCALE = 25f / 30f
+
+/** Share of the colour the not-yet-sung part of the active line shows before the wash reaches it. */
+private const val UNSUNG_ACTIVE_LINE_ALPHA = 0.36f
 
 /**
  * One synced line. The line being sung grows into the larger bold look, brightens
@@ -2388,14 +2437,15 @@ private fun SyncedLyricLine(
     background: Boolean,
     wordAnimation: Boolean,
     wordTime: State<Long>?,
+    sweep: () -> Float,
     onSeek: (Long) -> Unit,
 ) {
     val targetAlpha = when {
         active -> 1f
-        distance == 1 -> 0.50f
-        distance == 2 -> 0.30f
-        distance == 3 -> 0.20f
-        else -> 0.14f
+        distance == 1 -> 0.58f
+        distance == 2 -> 0.36f
+        distance == 3 -> 0.22f
+        else -> 0.15f
     } * if (background) LYRICS_BACKGROUND_ALPHA else 1f
     // Read on draw layers only: the lines never recompose frame by frame while they grow or fade.
     val emphasisState = animateFloatAsState(
@@ -2408,6 +2458,19 @@ private fun SyncedLyricLine(
         animationSpec = tween(if (active) 420 else 360, easing = CodaMotion.Ease),
         label = "lyricAlpha",
     )
+    // Lines away from the one being sung soften and blur with distance, so the active
+    // line stands clear while its neighbours stay readable.
+    val blur by animateFloatAsState(
+        targetValue = when {
+            active -> 0f
+            distance == 1 -> 1.1f
+            distance == 2 -> 2.2f
+            else -> 3.2f
+        } * if (background) 0.6f else 1f,
+        animationSpec = tween(if (active) 420 else 340, easing = CodaMotion.Ease),
+        label = "lyricBlur",
+    )
+    val blurLayer = if (blur > 0.05f) Modifier.blur(blur.dp, BlurredEdgeTreatment.Unbounded) else Modifier
     val lineLayer = Modifier.graphicsLayer {
         val scale = LYRIC_IDLE_SCALE + (1f - LYRIC_IDLE_SCALE) * emphasisState.value
         scaleX = scale
@@ -2423,7 +2486,7 @@ private fun SyncedLyricLine(
     }
     if (wordAnimation && line.words.isNotEmpty() && wordTime != null) {
         val lineLabel = line.text
-        Box(modifier = lineTap.then(lineLayer).semantics { contentDescription = lineLabel }) {
+        Box(modifier = lineTap.then(blurLayer).then(lineLayer).semantics { contentDescription = lineLabel }) {
             LyricWordLine(
                 line = line,
                 timeState = if (active) wordTime else null,
@@ -2434,13 +2497,46 @@ private fun SyncedLyricLine(
         }
         return
     }
+    // The active line is a dim base with a bright copy washed in from left to right as the
+    // line is sung. The bright copy is drawn only; the base keeps the text and click semantics.
+    if (active && line.timeMs != null) {
+        val text = line.text.ifBlank { " " }
+        val align = if (centered) TextAlign.Center else TextAlign.Start
+        val washLayer = Modifier.graphicsLayer {
+            val scale = LYRIC_IDLE_SCALE + (1f - LYRIC_IDLE_SCALE) * emphasisState.value
+            scaleX = scale
+            scaleY = scale
+            alpha = alphaState.value
+            transformOrigin = TransformOrigin(if (centered) 0.5f else 0f, 0f)
+        }.drawWithContent {
+            val s = sweep().coerceIn(0f, 1f)
+            clipRect(right = size.width * s) { this@drawWithContent.drawContent() }
+        }
+        Box(modifier = Modifier.fillMaxWidth()) {
+            CodaText(
+                text = text,
+                style = style,
+                color = tint.copy(alpha = UNSUNG_ACTIVE_LINE_ALPHA),
+                textAlign = align,
+                modifier = lineTap.then(lineLayer),
+            )
+            CodaText(
+                text = text,
+                style = activeStyle,
+                color = tint,
+                textAlign = align,
+                modifier = Modifier.clearAndSetSemantics {}.then(washLayer),
+            )
+        }
+        return
+    }
     CodaText(
         text = line.text.ifBlank { " " },
         style = if (active) activeStyle else style,
         color = tint,
         textAlign = if (centered) TextAlign.Center else TextAlign.Start,
         // No clip: the soft glow of a growing line must be free to spread past the text box.
-        modifier = lineTap.then(lineLayer),
+        modifier = lineTap.then(blurLayer).then(lineLayer),
     )
 }
 
@@ -2498,11 +2594,12 @@ private fun PlainLyrics(
 
 /** Queue page: the playing song and everything after it, on the same blurred backdrop. */
 @Composable
-private fun QueueBody(
+internal fun QueueBody(
     controller: CodaController,
     onClose: () -> Unit,
     inline: Boolean = false,
     handover: PullHandover? = null,
+    entryLift: () -> Float = { 0f },
 ) {
     val player = controller.player
     val queue = player.queue
@@ -2575,7 +2672,10 @@ private fun QueueBody(
                             // fade masks the list itself, so it never leaves a dark box over a row.
                             modifier = Modifier
                                 .fillMaxSize()
-                                .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                                .graphicsLayer {
+                                    compositingStrategy = CompositingStrategy.Offscreen
+                                    translationY = entryLift()
+                                }
                                 .drawWithContent {
                                     drawContent()
                                     val h = bottomFade.toPx().coerceAtMost(size.height)
@@ -2688,7 +2788,8 @@ private fun QueueRow(
         modifier = modifier
             .fillMaxWidth()
             .clip(ReorderRowShape)
-            .background(fill),
+            .background(fill)
+            .then(if (held) Modifier.border(1.dp, Color.White.copy(alpha = 0.32f), ReorderRowShape) else Modifier),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Row(
