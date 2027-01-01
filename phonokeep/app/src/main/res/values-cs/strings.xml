@@ -604,4 +604,9 @@
     <string name="ui_0539">Uložit jako playlist</string>
     <string name="ui_0540">Uloženo jako playlist</string>
     <string name="ui_0541">V tomto roce se zatím nic nepřehrálo</string>
+    <string name="ui_0542">Kopírovat text písně</string>
+    <string name="ui_0543">Text písně zkopírován</string>
+    <string name="ui_0544">Hledat v textech písní</string>
+    <string name="ui_0545">Hledám v textech písní…</string>
+    <string name="ui_0546">Napište slova a najděte je v textech písní.</string>
 </resources>

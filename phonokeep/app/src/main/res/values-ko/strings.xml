@@ -579,4 +579,9 @@
     <string name="ui_0539">재생 목록으로 저장</string>
     <string name="ui_0540">재생 목록으로 저장됨</string>
     <string name="ui_0541">올해는 아직 재생한 곡이 없습니다</string>
+    <string name="ui_0542">가사 복사</string>
+    <string name="ui_0543">가사 복사됨</string>
+    <string name="ui_0544">가사에서 검색</string>
+    <string name="ui_0545">가사에서 검색 중…</string>
+    <string name="ui_0546">단어를 입력하면 가사에서 찾습니다.</string>
 </resources>

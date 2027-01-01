@@ -579,4 +579,9 @@
     <string name="ui_0539">Enregistrer comme liste de lecture</string>
     <string name="ui_0540">Enregistré comme liste de lecture</string>
     <string name="ui_0541">Aucune écoute cette année pour l\'instant</string>
+    <string name="ui_0542">Copier les paroles</string>
+    <string name="ui_0543">Paroles copiées</string>
+    <string name="ui_0544">Rechercher dans les paroles</string>
+    <string name="ui_0545">Recherche dans les paroles…</string>
+    <string name="ui_0546">Saisissez des mots pour les trouver dans vos paroles.</string>
 </resources>

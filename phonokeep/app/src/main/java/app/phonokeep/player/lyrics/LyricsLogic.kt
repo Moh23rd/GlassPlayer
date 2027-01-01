@@ -1,14 +1,23 @@
 package app.phonokeep.player.lyrics
 
+import java.util.Locale
+
 /** One word (or syllable) with its own start and end time inside a timed line. */
 data class LyricWord(val startMs: Long, val endMs: Long, val text: String)
+
+/**
+ * One translated line in another language, from a TTML file. [lang] is the file's
+ * language tag, for example "fr" or "zh-Hans".
+ */
+data class LyricTranslation(val lang: String, val text: String)
 
 /**
  * One line of lyrics. [timeMs] is the line's start time, or null for plain
  * text. [endMs] is the line's end time when the source gives one (TTML).
  * [words] holds word timings (TTML or enhanced LRC) and is empty when the line
  * has only line timing. [agent] is the duet singer id (TTML `ttm:agent`, for
- * example "v1"). [background] is true for backing vocals.
+ * example "v1"). [background] is true for backing vocals. [translations]
+ * holds the line in other languages when the file gives them (TTML), in file order.
  */
 data class LyricLine(
     val timeMs: Long?,
@@ -17,6 +26,7 @@ data class LyricLine(
     val words: List<LyricWord> = emptyList(),
     val agent: String? = null,
     val background: Boolean = false,
+    val translations: List<LyricTranslation> = emptyList(),
 )
 
 /**
@@ -29,7 +39,35 @@ data class Lyrics(
     val synced: Boolean,
     val wordSynced: Boolean = false,
     val agents: List<String> = emptyList(),
-)
+) {
+    /** The languages of the line translations, in the order they first appear. */
+    val translationLanguages: List<String>
+        get() = lines.flatMap { line -> line.translations.map { it.lang } }
+            .distinctBy { it.lowercase(Locale.ROOT) }
+}
+
+/** The text of this line in [language] (language tags compare without case), or null when it has none. */
+fun LyricLine.translationFor(language: String?): String? {
+    if (language.isNullOrBlank()) return null
+    return translations.firstOrNull { it.lang.equals(language, ignoreCase = true) }?.text
+}
+
+/** The whole lyrics as plain text, one line per row, for copying. */
+fun Lyrics.plainText(): String =
+    lines.mapNotNull { line -> line.text.trim().takeIf { it.isNotEmpty() } }.joinToString("\n")
+
+/**
+ * The name of a translation language tag in [locale], for example "fr" to
+ * "French" or "zh-Hans" to "Chinese (Simplified)". The tag itself comes back
+ * when there is no name for it.
+ */
+fun translationLanguageLabel(tag: String, locale: Locale = Locale.getDefault()): String {
+    val clean = tag.trim().replace('_', '-')
+    if (clean.isEmpty()) return ""
+    val parsed = runCatching { Locale.forLanguageTag(clean) }.getOrNull() ?: return clean
+    val name = parsed.getDisplayName(locale).trim()
+    return name.ifEmpty { clean }
+}
 
 /**
  * Parses LRC text (plain and enhanced with word tags), plain lyrics and TTML.

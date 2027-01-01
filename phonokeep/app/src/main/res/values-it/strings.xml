@@ -579,4 +579,9 @@
     <string name="ui_0539">Salva come playlist</string>
     <string name="ui_0540">Salvato come playlist</string>
     <string name="ui_0541">Non è stato ancora riprodotto nulla quest\'anno</string>
+    <string name="ui_0542">Copia testo</string>
+    <string name="ui_0543">Testo copiato</string>
+    <string name="ui_0544">Cerca nei testi</string>
+    <string name="ui_0545">Ricerca nei testi…</string>
+    <string name="ui_0546">Digita delle parole per trovarle nei testi dei tuoi brani.</string>
 </resources>

@@ -4,6 +4,7 @@ import android.Manifest
 import android.app.Activity
 import android.net.Uri
 import android.os.Build
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -75,6 +76,8 @@ import app.phonokeep.player.library.toggleSelected
 import app.phonokeep.player.library.trackArtistLinks
 import app.phonokeep.player.library.visibleTracks
 import app.phonokeep.player.lyrics.LyricsFolderScanner
+import app.phonokeep.player.lyrics.LyricsSource
+import app.phonokeep.player.lyrics.plainText
 import app.phonokeep.player.mixes.FOR_YOU_SIZE
 import app.phonokeep.player.mixes.ForYouPick
 import app.phonokeep.player.mixes.ForYouReason
@@ -1178,6 +1181,7 @@ private fun SheetBody(controller: CodaController, state: CodaSheetState) {
     val player = controller.player
     val context = controller.context
     val colors = CodaTheme.colors
+    val scope = rememberCoroutineScope()
     when (state) {
         is CodaSheetState.TrackMenu -> {
             val track = state.track
@@ -1220,6 +1224,24 @@ private fun SheetBody(controller: CodaController, state: CodaSheetState) {
             SheetAction(CodaIcons.Artist, "Go to artist") { controller.sheet = null; controller.openArtist(track) }
             SheetAction(CodaIcons.Pencil, "Edit tags") { controller.sheet = CodaSheetState.TagEditor(track) }
             SheetAction(CodaIcons.Pencil, "Edit lyrics") { controller.sheet = CodaSheetState.LyricsEditor(track) }
+            // Copies the whole lyrics text; the lookup and the clipboard write run off the main thread.
+            SheetAction(CodaIcons.Copy, "Copy lyrics") {
+                scope.launch {
+                    val text = withContext(Dispatchers.IO) { LyricsSource.load(context, track)?.plainText() }.orEmpty()
+                    // The clipboard write and the Toast run on the main thread, whatever
+                    // dispatcher resumed this coroutine.
+                    withContext(Dispatchers.Main) {
+                        val copied = text.isNotBlank() && copyLyricsText(context, text)
+                        controller.sheet = null
+                        val message = when {
+                            text.isBlank() -> "No lyrics for this song"
+                            copied -> "Lyrics copied"
+                            else -> "Could not copy the lyrics"
+                        }
+                        Toast.makeText(context.applicationContext, localizedLabel(context, message), Toast.LENGTH_SHORT).show()
+                    }
+                }
+            }
             SheetAction(CodaIcons.Stats, "Song info") { controller.sheet = CodaSheetState.SongInfo(track) }
         }
         is CodaSheetState.AddToPlaylist -> {

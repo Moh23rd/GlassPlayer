@@ -579,4 +579,9 @@
     <string name="ui_0539">Salvar como lista de reprodução</string>
     <string name="ui_0540">Salvo como lista de reprodução</string>
     <string name="ui_0541">Nada reproduzido neste ano ainda</string>
+    <string name="ui_0542">Copiar letra</string>
+    <string name="ui_0543">Letra copiada</string>
+    <string name="ui_0544">Pesquisar nas letras</string>
+    <string name="ui_0545">Pesquisando nas letras…</string>
+    <string name="ui_0546">Digite palavras para encontrá-las nas letras das suas músicas.</string>
 </resources>

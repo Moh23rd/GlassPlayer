@@ -579,4 +579,9 @@
     <string name="ui_0539">Als Playlist speichern</string>
     <string name="ui_0540">Als Playlist gespeichert</string>
     <string name="ui_0541">In diesem Jahr wurde noch nichts gespielt</string>
+    <string name="ui_0542">Songtext kopieren</string>
+    <string name="ui_0543">Songtext kopiert</string>
+    <string name="ui_0544">Songtexte durchsuchen</string>
+    <string name="ui_0545">Songtexte werden durchsucht…</string>
+    <string name="ui_0546">Gib Wörter ein, um sie in deinen Songtexten zu finden.</string>
 </resources>

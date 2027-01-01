@@ -79,6 +79,7 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.setValue
@@ -108,11 +109,13 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
@@ -150,6 +153,8 @@ import app.phonokeep.player.lyrics.Lyrics
 import app.phonokeep.player.lyrics.LyricsParser
 import app.phonokeep.player.lyrics.LyricsSource
 import app.phonokeep.player.lyrics.duetTintSlot
+import app.phonokeep.player.lyrics.translationFor
+import app.phonokeep.player.lyrics.translationLanguageLabel
 import app.phonokeep.player.lyrics.lyricWordLift
 import app.phonokeep.player.lyrics.lyricWordSlots
 import app.phonokeep.player.lyrics.lyricWordState
@@ -1691,6 +1696,14 @@ private fun LyricsBody(
     // The lyrics look and delays come from the lyrics settings sheet, so changes show at once.
     val display = AppSettings.lyricsDisplayState
     val delayMs = totalLyricsDelayMs(display.delayMs, AppSettings.lyricsSongDelay(track.id))
+    // Translations come from the file itself (TTML); nothing is fetched online. A file with
+    // more than one translation language gets a chip for each, and the first is shown
+    // until the listener picks another.
+    val translationLangs = remember(current) { current?.translationLanguages.orEmpty() }
+    var pickedLang by rememberSaveable(track.id) { mutableStateOf<String?>(null) }
+    val translationLang = pickedLang?.let { pick -> translationLangs.firstOrNull { it.equals(pick, ignoreCase = true) } }
+        ?: translationLangs.firstOrNull()
+    val showLangChips = translationLangs.size > 1
     // A fast swipe that arrives as one lift scrolls this list back toward its top through
     // the page handover, the way a drag with move events would.
     SideEffect {
@@ -1711,7 +1724,7 @@ private fun LyricsBody(
         val compact = maxHeight < 480.dp
         // Inline is the landscape side pane: the page sits beside the cover, inside the
         // player, with a small header of its own and no system bar insets.
-        val topPad = if (inline) 54.dp else statusBarHeight() + if (compact) 74.dp else 108.dp
+        val topPad = (if (inline) 54.dp else statusBarHeight() + if (compact) 74.dp else 108.dp) + if (showLangChips) 38.dp else 0.dp
         val nav = if (inline) 0.dp else navigationBarHeight()
         // On wide displays the lines keep a comfortable reading measure in the middle.
         val side = if (inline) 0.dp else ((maxWidth - 680.dp) / 2).coerceAtLeast(if (compact) 20.dp else 24.dp)
@@ -1738,13 +1751,18 @@ private fun LyricsBody(
                 // no blur strip and no cut shape over the lines.
                 if (inline) {
                     // No start padding: the title sits on the same left edge as the lines below it.
-                    Row(
-                        Modifier.fillMaxWidth().padding(top = 2.dp, bottom = 18.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        CodaText("Lyrics", style = CodaType.SectionTitle, color = Color.White, maxLines = 1, modifier = Modifier.weight(1f))
-                        IconTap(CodaIcons.Settings, contentDescription = "Lyrics settings", onClick = { controller.sheet = CodaSheetState.LyricsSettings(track) }, tint = Color.White)
-                        CircleButton(CodaIcons.Close, onClick = onBack, contentDescription = "Back", background = Color.White.copy(alpha = 0.16f), tint = Color.White, size = 34.dp, iconSize = 17.dp)
+                    Column(Modifier.fillMaxWidth().padding(top = 2.dp, bottom = if (showLangChips) 8.dp else 18.dp)) {
+                        Row(
+                            Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            CodaText("Lyrics", style = CodaType.SectionTitle, color = Color.White, maxLines = 1, modifier = Modifier.weight(1f))
+                            IconTap(CodaIcons.Settings, contentDescription = "Lyrics settings", onClick = { controller.sheet = CodaSheetState.LyricsSettings(track) }, tint = Color.White)
+                            CircleButton(CodaIcons.Close, onClick = onBack, contentDescription = "Back", background = Color.White.copy(alpha = 0.16f), tint = Color.White, size = 34.dp, iconSize = 17.dp)
+                        }
+                        if (showLangChips) {
+                            TranslationLangRow(translationLangs, translationLang, { pickedLang = it })
+                        }
                     }
                 }
                 Box(
@@ -1823,6 +1841,7 @@ private fun LyricsBody(
                                     lyrics = current,
                                     player = player,
                                     state = syncedState,
+                                    translationLang = translationLang,
                                     topPad = if (inline) 0.dp else topPad,
                                     // The inline pane pads past its bottom fade, so the last line scrolls clear of it.
                                     bottomPad = if (inline) 40.dp else (if (compact) 160.dp else 240.dp) + nav,
@@ -1853,6 +1872,7 @@ private fun LyricsBody(
                                     textScale = display.textScale,
                                     bold = display.bold,
                                     centered = display.centered,
+                                    translationLang = translationLang,
                                 )
                             }
                             if (inline) list() else ScrollEdgeBlur(visible = plainScroll.value > 0, bandHeight = topPad + 16.dp, modifier = Modifier.fillMaxSize(), tint = Color.Transparent) { list() }
@@ -1944,6 +1964,15 @@ private fun LyricsBody(
                         }
                     }
                 }
+                // Under the header row, when the file holds more than one translation language.
+                if (showLangChips) {
+                    TranslationLangRow(
+                        languages = translationLangs,
+                        chosen = translationLang,
+                        onPick = { pickedLang = it },
+                        modifier = Modifier.padding(start = 20.dp, end = 10.dp, top = 2.dp, bottom = if (compact) 2.dp else 8.dp),
+                    )
+                }
                 }
             }
         }
@@ -1955,6 +1984,7 @@ private fun SyncedLyrics(
     lyrics: Lyrics,
     player: PlayerController,
     state: LazyListState,
+    translationLang: String?,
     topPad: Dp,
     bottomPad: Dp,
     sidePad: Dp,
@@ -2041,25 +2071,40 @@ private fun SyncedLyrics(
         itemsIndexed(lines) { index, line ->
             val distance = if (active == null) 99 else abs(index - active)
             val background = line.background
-            SyncedLyricLine(
-                line = line,
-                active = index == active,
-                distance = distance,
-                idleStyle = if (background) quietIdleStyle else idleStyle,
-                activeStyle = if (background) quietActiveStyle else activeStyle,
-                centered = centered,
-                // Duet lines take the colour of their singer; solo lines stay white.
-                tint = duetTint(duetTintSlot(line.agent, lyrics.agents)),
-                background = background,
-                wordAnimation = wordAnimation,
-                wordTime = wordTime,
-                // Tapping a line seeks to it and, with following on, lets the list follow the song again.
-                // The delay shifts the seek: the line is reached when the position minus the delay gets to it.
-                onSeek = { time ->
-                    if (follow) following = true
-                    onSeek(lyricsSeekMs(time, delayMs))
-                },
-            )
+            // Duet lines take the colour of their singer; solo lines stay white.
+            val tint = duetTint(duetTintSlot(line.agent, lyrics.agents))
+            val translation = line.translationFor(translationLang)
+            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                SyncedLyricLine(
+                    line = line,
+                    active = index == active,
+                    distance = distance,
+                    idleStyle = if (background) quietIdleStyle else idleStyle,
+                    activeStyle = if (background) quietActiveStyle else activeStyle,
+                    centered = centered,
+                    tint = tint,
+                    background = background,
+                    wordAnimation = wordAnimation,
+                    wordTime = wordTime,
+                    // Tapping a line seeks to it and, with following on, lets the list follow the song again.
+                    // The delay shifts the seek: the line is reached when the position minus the delay gets to it.
+                    onSeek = { time ->
+                        if (follow) following = true
+                        onSeek(lyricsSeekMs(time, delayMs))
+                    },
+                )
+                if (translation != null) {
+                    LyricTranslationRow(
+                        text = translation,
+                        active = index == active,
+                        distance = distance,
+                        tint = tint,
+                        centered = centered,
+                        textScale = textScale,
+                        background = background,
+                    )
+                }
+            }
         }
     }
 }
@@ -2080,6 +2125,76 @@ private fun duetTint(slot: Int?): Color = if (slot == null) Color.White else Due
 /** The same style at a smaller size, for background (harmony) lines. */
 private fun TextStyle.scaled(factor: Float): TextStyle =
     copy(fontSize = fontSize * factor, lineHeight = lineHeight * factor)
+
+/**
+ * The language chips of a song's translations (TTML). The chosen language is filled
+ * white, the others sit on a soft white tint. A file with one language shows no chips.
+ */
+@Composable
+private fun TranslationLangRow(
+    languages: List<String>,
+    chosen: String?,
+    onPick: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val locale = LocalConfiguration.current.locales[0]
+    FlowRow(
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        languages.forEach { lang ->
+            val isChosen = lang.equals(chosen, ignoreCase = true)
+            val label = remember(lang, locale) { translationLanguageLabel(lang, locale) }
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(50))
+                    .background(if (isChosen) Color.White else Color.White.copy(alpha = 0.16f))
+                    .semantics { selected = isChosen }
+                    .tap { onPick(lang) }
+                    .padding(horizontal = 12.dp, vertical = 6.dp),
+            ) {
+                CodaText(
+                    label,
+                    style = CodaType.Secondary.copy(fontWeight = FontWeight.SemiBold),
+                    color = if (isChosen) Color.Black else Color.White,
+                    maxLines = 1,
+                )
+            }
+        }
+    }
+}
+
+/** A translated line under the original line: smaller, dimmer and in the same colour. */
+@Composable
+private fun LyricTranslationRow(
+    text: String,
+    active: Boolean,
+    distance: Int,
+    tint: Color,
+    centered: Boolean,
+    textScale: Float,
+    background: Boolean,
+) {
+    val targetAlpha = when {
+        active -> 0.88f
+        distance == 1 -> 0.58f
+        distance == 2 -> 0.42f
+        else -> 0.30f
+    } * if (background) LYRICS_BACKGROUND_ALPHA else 1f
+    val alpha by animateFloatAsState(targetAlpha, tween(if (active) 420 else 360, easing = CodaMotion.Ease), label = "lyricTranslation")
+    val style = remember(textScale, background) {
+        val base = alloStyle(17f * textScale, 23f * textScale, FontWeight.Normal, tracking = 0.01f, roundness = AlloRound.Body)
+        if (background) base.scaled(LYRICS_BACKGROUND_SCALE) else base
+    }
+    CodaText(
+        text = text,
+        style = style,
+        color = tint.copy(alpha = alpha.coerceIn(0f, 1f)),
+        textAlign = if (centered) TextAlign.Center else TextAlign.Start,
+        modifier = Modifier.fillMaxWidth(),
+    )
+}
 
 /**
  * The lyric time (position minus delay) for word-by-word animation. The player reads
@@ -2242,6 +2357,7 @@ private fun PlainLyrics(
     textScale: Float,
     bold: Boolean,
     centered: Boolean,
+    translationLang: String?,
 ) {
     val style = remember(textScale, bold) {
         alloStyle(20f * textScale, 29f * textScale, if (bold) FontWeight.SemiBold else FontWeight.Normal, tracking = -0.05f, roundness = AlloRound.Title)
@@ -2254,12 +2370,30 @@ private fun PlainLyrics(
         verticalArrangement = Arrangement.spacedBy(if (compact) 12.dp else 15.dp),
     ) {
         lines.forEach { line ->
-            CodaText(
-                line.text,
-                style = style,
-                color = Color.White.copy(alpha = 0.88f),
-                textAlign = if (centered) TextAlign.Center else TextAlign.Start,
-            )
+            val translation = line.translationFor(translationLang)
+            if (translation == null) {
+                CodaText(
+                    line.text,
+                    style = style,
+                    color = Color.White.copy(alpha = 0.88f),
+                    textAlign = if (centered) TextAlign.Center else TextAlign.Start,
+                )
+            } else {
+                Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    CodaText(
+                        line.text,
+                        style = style,
+                        color = Color.White.copy(alpha = 0.88f),
+                        textAlign = if (centered) TextAlign.Center else TextAlign.Start,
+                    )
+                    CodaText(
+                        translation,
+                        style = style.scaled(0.68f),
+                        color = Color.White.copy(alpha = 0.62f),
+                        textAlign = if (centered) TextAlign.Center else TextAlign.Start,
+                    )
+                }
+            }
         }
     }
 }

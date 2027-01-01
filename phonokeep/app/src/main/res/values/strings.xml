@@ -598,4 +598,9 @@
     <string name="ui_0539">Save as playlist</string>
     <string name="ui_0540">Saved as playlist</string>
     <string name="ui_0541">Nothing played in this year yet</string>
+    <string name="ui_0542">Copy lyrics</string>
+    <string name="ui_0543">Lyrics copied</string>
+    <string name="ui_0544">Search lyrics</string>
+    <string name="ui_0545">Searching lyrics…</string>
+    <string name="ui_0546">Type words to find them in your lyrics.</string>
 </resources>

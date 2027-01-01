@@ -604,4 +604,9 @@
     <string name="ui_0539">Сохранить как плейлист</string>
     <string name="ui_0540">Сохранено как плейлист</string>
     <string name="ui_0541">В этом году ещё ничего не воспроизводилось</string>
+    <string name="ui_0542">Копировать текст песни</string>
+    <string name="ui_0543">Текст песни скопирован</string>
+    <string name="ui_0544">Поиск по текстам песен</string>
+    <string name="ui_0545">Поиск по текстам песен…</string>
+    <string name="ui_0546">Введите слова, чтобы найти их в текстах песен.</string>
 </resources>

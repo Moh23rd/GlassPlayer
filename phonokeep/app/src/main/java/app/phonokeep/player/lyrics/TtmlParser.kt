@@ -18,6 +18,13 @@ import kotlin.math.roundToLong
  * [LyricWord]s. A background `<span ttm:role="x-bg">` inside a line becomes
  * its own background line. Clock times (`hh:mm:ss.mmm`, `mm:ss.mmm`,
  * `ss.mmm`) and offset times (`1.5s`, `1250ms`, `1.5m`, `1h`) are read.
+ *
+ * Translated lines are kept as [LyricTranslation]s: inline
+ * `<span ttm:role="x-translation" xml:lang="...">` (or a plain `<translation>`
+ * element) inside a line, and an Apple `iTunesMetadata` block with
+ * `<translations><translation xml:lang="..."><text for="L1">` linked to the
+ * line's `itunes:key`. Other `x-` roles (a romanised reading, `x-roman`) are not
+ * sung text and are left out of the line.
  */
 object TtmlParser {
     private val spaces = Regex("""\s+""")
@@ -49,8 +56,9 @@ object TtmlParser {
 
         val paragraphs = mutableListOf<Element>()
         collect(root, "p", paragraphs)
+        val headTranslations = readHeadTranslations(root)
         val lines = mutableListOf<LyricLine>()
-        for (paragraph in paragraphs) appendParagraph(paragraph, lines)
+        for (paragraph in paragraphs) appendParagraph(paragraph, headTranslations, lines)
         val kept = lines.filter { it.text.isNotBlank() }
         if (kept.isEmpty()) return null
         val sorted = kept.sortedBy { it.timeMs ?: Long.MAX_VALUE }
@@ -107,7 +115,39 @@ object TtmlParser {
 
     private data class Draft(var text: String, val startMs: Long, val endMs: Long?)
 
-    private fun appendParagraph(paragraph: Element, out: MutableList<LyricLine>) {
+    /**
+     * Translations from an Apple `iTunesMetadata` block, by the `itunes:key` of
+     * their line: `<translations><translation xml:lang="..."><text for="L1">`.
+     */
+    private fun readHeadTranslations(root: Element): Map<String, List<LyricTranslation>> {
+        val metadata = mutableListOf<Element>()
+        collect(root, "itunesmetadata", metadata)
+        if (metadata.isEmpty()) return emptyMap()
+        val out = LinkedHashMap<String, MutableList<LyricTranslation>>()
+        for (block in metadata) {
+            val translated = mutableListOf<Element>()
+            collect(block, "translation", translated)
+            for (translation in translated) {
+                val lang = attribute(translation, "lang")?.trim().orEmpty()
+                if (lang.isEmpty()) continue
+                for (text in childNodes(translation)) {
+                    if (text.nodeType != Node.ELEMENT_NODE || localName(text as Element) != "text") continue
+                    val key = attribute(text, "for")?.trim().orEmpty()
+                    val body = normalise(text.textContent.orEmpty())
+                    if (key.isNotEmpty() && body.isNotEmpty()) {
+                        out.getOrPut(key) { mutableListOf() } += LyricTranslation(lang, body)
+                    }
+                }
+            }
+        }
+        return out
+    }
+
+    private fun appendParagraph(
+        paragraph: Element,
+        headTranslations: Map<String, List<LyricTranslation>>,
+        out: MutableList<LyricLine>,
+    ) {
         val begin = attribute(paragraph, "begin")?.let(::parseTime)
         val end = attribute(paragraph, "end")?.let(::parseTime)
         val agent = attribute(paragraph, "agent")?.trim()?.takeIf { it.isNotEmpty() }
@@ -115,8 +155,11 @@ object TtmlParser {
 
         val pieces = mutableListOf<Piece>()
         val backgrounds = mutableListOf<Element>()
-        for (node in childNodes(paragraph)) appendNode(node, pieces, backgrounds)
+        val translations = mutableListOf<LyricTranslation>()
+        for (node in childNodes(paragraph)) appendNode(node, pieces, backgrounds, translations)
         val text = normalise(pieces.joinToString("") { it.text })
+        val key = attribute(paragraph, "key")?.trim()
+        val fromHead = if (key.isNullOrEmpty()) emptyList() else headTranslations[key].orEmpty()
         if (text.isNotEmpty()) {
             out += LyricLine(
                 timeMs = begin,
@@ -125,6 +168,7 @@ object TtmlParser {
                 words = buildWords(pieces, end),
                 agent = agent,
                 background = background,
+                translations = mergeTranslations(translations, fromHead),
             )
         }
 
@@ -134,7 +178,8 @@ object TtmlParser {
             val bgAgent = attribute(bg, "agent")?.trim()?.takeIf { it.isNotEmpty() } ?: agent
             val bgPieces = mutableListOf<Piece>()
             val ignored = mutableListOf<Element>()
-            for (node in childNodes(bg)) appendNode(node, bgPieces, ignored)
+            val bgTranslations = mutableListOf<LyricTranslation>()
+            for (node in childNodes(bg)) appendNode(node, bgPieces, ignored, bgTranslations)
             val bgText = normalise(bgPieces.joinToString("") { it.text })
             if (bgText.isNotEmpty()) {
                 out += LyricLine(
@@ -144,6 +189,7 @@ object TtmlParser {
                     words = buildWords(bgPieces, bgEnd),
                     agent = bgAgent,
                     background = true,
+                    translations = mergeTranslations(bgTranslations, emptyList()),
                 )
             }
         }
@@ -153,6 +199,7 @@ object TtmlParser {
         node: Node,
         pieces: MutableList<Piece>,
         backgrounds: MutableList<Element>,
+        translations: MutableList<LyricTranslation>,
     ) {
         when (node.nodeType) {
             Node.TEXT_NODE, Node.CDATA_SECTION_NODE -> pieces += Piece(node.nodeValue.orEmpty(), null, null)
@@ -160,26 +207,53 @@ object TtmlParser {
                 val element = node as Element
                 when (localName(element)) {
                     "br" -> pieces += Piece(" ", null, null)
+                    "translation" -> addTranslation(element, translations)
                     "span" -> {
-                        if (attribute(element, "role")?.trim() == "x-bg") {
-                            backgrounds += element
-                        } else {
-                            val explicitStart = attribute(element, "begin")?.let(::parseTime)
-                            val explicitEnd = attribute(element, "end")?.let(::parseTime)
-                            val hasChildren = childNodes(element).any { it.nodeType == Node.ELEMENT_NODE }
-                            if (hasChildren) {
-                                for (child in childNodes(element)) appendNode(child, pieces, backgrounds)
-                            } else if (explicitStart != null) {
-                                pieces += Piece(element.textContent.orEmpty(), explicitStart, explicitEnd)
-                            } else {
-                                pieces += Piece(element.textContent.orEmpty(), null, null)
+                        val role = attribute(element, "role")?.trim()?.lowercase(Locale.ROOT).orEmpty()
+                        when {
+                            role == "x-bg" -> backgrounds += element
+                            role == "x-translation" -> addTranslation(element, translations)
+                            // Other roles (for example x-roman, a romanised reading) are not sung text.
+                            role.startsWith("x-") -> Unit
+                            else -> {
+                                val explicitStart = attribute(element, "begin")?.let(::parseTime)
+                                val explicitEnd = attribute(element, "end")?.let(::parseTime)
+                                val hasChildren = childNodes(element).any { it.nodeType == Node.ELEMENT_NODE }
+                                if (hasChildren) {
+                                    for (child in childNodes(element)) appendNode(child, pieces, backgrounds, translations)
+                                } else if (explicitStart != null) {
+                                    pieces += Piece(element.textContent.orEmpty(), explicitStart, explicitEnd)
+                                } else {
+                                    pieces += Piece(element.textContent.orEmpty(), null, null)
+                                }
                             }
                         }
                     }
-                    else -> for (child in childNodes(element)) appendNode(child, pieces, backgrounds)
+                    else -> for (child in childNodes(element)) appendNode(child, pieces, backgrounds, translations)
                 }
             }
         }
+    }
+
+    /** Adds a translation element to [out] when it names its language and holds words. */
+    private fun addTranslation(element: Element, out: MutableList<LyricTranslation>) {
+        val lang = attribute(element, "lang")?.trim().orEmpty()
+        if (lang.isEmpty()) return
+        val text = normalise(element.textContent.orEmpty())
+        if (text.isNotEmpty()) out += LyricTranslation(lang, text)
+    }
+
+    /** The line's translation in each language: the inline ones first, then those from the head. */
+    private fun mergeTranslations(
+        inline: List<LyricTranslation>,
+        head: List<LyricTranslation>,
+    ): List<LyricTranslation> {
+        if (inline.isEmpty() && head.isEmpty()) return emptyList()
+        val byLang = LinkedHashMap<String, LyricTranslation>()
+        for (translation in inline + head) {
+            byLang.putIfAbsent(translation.lang.lowercase(Locale.ROOT), translation)
+        }
+        return byLang.values.toList()
     }
 
     /** Builds the words of a line from its pieces. Untimed text joins the timed word next to it. */

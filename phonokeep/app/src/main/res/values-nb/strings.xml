@@ -579,4 +579,9 @@
     <string name="ui_0539">Lagre som spilleliste</string>
     <string name="ui_0540">Lagret som spilleliste</string>
     <string name="ui_0541">Ingenting spilt i år ennå</string>
+    <string name="ui_0542">Kopier sangtekst</string>
+    <string name="ui_0543">Sangtekst kopiert</string>
+    <string name="ui_0544">Søk i sangtekster</string>
+    <string name="ui_0545">Søker i sangtekster…</string>
+    <string name="ui_0546">Skriv ord for å finne dem i sangtekstene dine.</string>
 </resources>

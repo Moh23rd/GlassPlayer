@@ -579,4 +579,9 @@
     <string name="ui_0539">Simpan sebagai daftar putar</string>
     <string name="ui_0540">Tersimpan sebagai daftar putar</string>
     <string name="ui_0541">Belum ada yang diputar tahun ini</string>
+    <string name="ui_0542">Salin lirik</string>
+    <string name="ui_0543">Lirik disalin</string>
+    <string name="ui_0544">Cari di lirik</string>
+    <string name="ui_0545">Mencari di lirik…</string>
+    <string name="ui_0546">Ketik kata untuk menemukannya di lirik lagu Anda.</string>
 </resources>

@@ -2,6 +2,7 @@ package app.phonokeep.player
 
 import android.Manifest
 import android.accessibilityservice.AccessibilityServiceInfo
+import android.content.ClipboardManager
 import android.content.Context
 import android.graphics.Bitmap
 import android.net.Uri
@@ -523,6 +524,140 @@ class CodaUiFlowTest {
         } finally {
             AppSettings.setLrcFolderUri(context, savedFolder)
             if (savedLyrics == null) ImportedLyricsStore.remove(context, track.id) else ImportedLyricsStore.save(context, track.id, savedLyrics)
+            rule.mainClock.autoAdvance = true
+        }
+    }
+
+    @Test
+    fun lyricsPageShowsFileTranslationsWithALanguageSwitchAndCopiesTheLyrics() {
+        // Playing music keeps the progress loop running: drive the frames by hand.
+        rule.mainClock.autoAdvance = false
+        val savedDisplay = AppSettings.lyricsDisplayState
+        val savedFolder = AppSettings.lrcFolderUriState
+        val track = firstSongs(1).first()
+        ImportedLyricsStore.ensureLoaded(context)
+        val savedLyrics = ImportedLyricsStore.textFor(track.id)
+        val ttml = """
+            <tt xmlns="http://www.w3.org/ns/ttml" xmlns:ttm="http://www.w3.org/ns/ttml#metadata" xml:lang="en"><body><div>
+            <p begin="00:00.000" end="00:04.000">Night falls<span ttm:role="x-translation" xml:lang="fr">La nuit tombe</span><span ttm:role="x-translation" xml:lang="de">Die Nacht fällt</span></p>
+            <p begin="00:10.000" end="00:14.000">Stars appear<span ttm:role="x-translation" xml:lang="fr">Les étoiles brillent</span><span ttm:role="x-translation" xml:lang="de">Sterne erscheinen</span></p>
+            </div></body></tt>
+        """.trimIndent()
+        val lyricsMore = descIs("More options") and hasAnySibling(descIs("Lyrics settings"))
+        try {
+            AppSettings.setLrcFolderUri(context, "")
+            AppSettings.setLyricsDisplay(context, LyricsDisplaySettings(wordAnimation = false))
+            ImportedLyricsStore.save(context, track.id, ttml)
+            pumpPlayLibrarySongs()
+            pumpOpenThePlayer()
+            pumpClick(descIs("Lyrics"))
+            pump(40)
+
+            // The file holds French and German translations: the lines show in French first,
+            // with a chip for each language under the header.
+            pumpWaitFor(textIs("Night falls"))
+            pumpWaitFor(textIs("La nuit tombe"))
+            assertEquals(0, count(textIs("Die Nacht fällt")))
+            pumpWaitFor(textIs("French") and hasClickAction())
+            pumpWaitFor(textIs("German") and hasClickAction())
+
+            // The German chip switches the translation lines under the same original lines.
+            pumpClick(textIs("German") and hasClickAction())
+            pump(60)
+            pumpWaitFor(textIs("Die Nacht fällt"))
+            assertEquals(0, count(textIs("La nuit tombe")))
+            assertEquals(1, count(textIs("Night falls")))
+
+            // More options -> Copy lyrics closes the sheet and copies the whole lyrics text.
+            pumpClick(lyricsMore)
+            pumpWaitFor(textIs("Copy lyrics") and hasClickAction())
+            pump(20)
+            pumpClick(textIs("Copy lyrics") and hasClickAction())
+            pump(40)
+            pumpWaitUntilGone(textIs("Copy lyrics"))
+            val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+            assertEquals("Night falls\nStars appear", clipboard.primaryClip?.getItemAt(0)?.text?.toString())
+
+            // Back to the player page, close the player and pause the mini player.
+            pressBack()
+            pump(40)
+            pumpWaitFor(descIs("Close player"))
+            pumpCloseThePlayer()
+            pumpPauseFromThePill()
+        } finally {
+            AppSettings.setLrcFolderUri(context, savedFolder)
+            AppSettings.setLyricsDisplay(context, savedDisplay)
+            if (savedLyrics == null) ImportedLyricsStore.remove(context, track.id) else ImportedLyricsStore.save(context, track.id, savedLyrics)
+            rule.mainClock.autoAdvance = true
+        }
+    }
+
+    @Test
+    fun lyricsSearchFindsWordsInLyricsAndOpensTheLyricsPage() {
+        // Playing music keeps the progress loop running: drive the frames by hand.
+        rule.mainClock.autoAdvance = false
+        val savedDisplay = AppSettings.lyricsDisplayState
+        val savedFolder = AppSettings.lrcFolderUriState
+        val savedHistory = AppSettings.searchHistoryState.toList()
+        val track = firstSongs(2).first()
+        ImportedLyricsStore.ensureLoaded(context)
+        val savedLyrics = ImportedLyricsStore.textFor(track.id)
+        val ttml = """
+            <tt xmlns="http://www.w3.org/ns/ttml" xmlns:ttm="http://www.w3.org/ns/ttml#metadata" xml:lang="en"><body><div>
+            <p begin="00:00.000" end="00:04.000">Crimson zephyr drifts<span ttm:role="x-translation" xml:lang="fr">Zéphyr pourpre</span></p>
+            <p begin="00:10.000" end="00:14.000">Quiet evening falls</p>
+            </div></body></tt>
+        """.trimIndent()
+        try {
+            AppSettings.setLrcFolderUri(context, "")
+            AppSettings.setLyricsDisplay(context, LyricsDisplaySettings(wordAnimation = false))
+            ImportedLyricsStore.save(context, track.id, ttml)
+            pump(2)
+            pumpClick(textIs("Explore") and hasClickAction())
+            pump(30)
+            pumpWaitFor(opensSearch)
+            pumpClick(opensSearch)
+            pump(40)
+            val search = hintIs("Search") and hasSetTextAction()
+            pumpWaitFor(search)
+            rule.onNode(search).performTextInput("zephyr")
+            pump(10)
+
+            // Song search finds no title with that word ...
+            pumpWaitFor(textIs("No results for \u201Czephyr\u201D"))
+
+            // ... the Lyrics switch reads every song's lyrics and lists the line that holds it.
+            pumpWaitFor(textIs("Lyrics") and hasClickAction())
+            pumpClick(textIs("Lyrics") and hasClickAction())
+            pump(10)
+            pumpWaitFor(textIs("Crimson zephyr drifts"))
+
+            // A tap on the hit plays the song and opens the player on its Lyrics page, with
+            // the translation from the file under the matched line.
+            pumpClick(textIs("Crimson zephyr drifts"))
+            pump(40)
+            pumpWaitFor(descIs("Lyrics settings"))
+            pumpWaitFor(textIs("Zéphyr pourpre"))
+            // The hit in the search page behind the player also holds the matched line.
+            assertTrue(count(textIs("Crimson zephyr drifts")) >= 1)
+
+            // Back to the player page. The search page stays open behind the player (it has
+            // no mini player pill), so pause on the player page, then close the player.
+            pressBack()
+            pump(40)
+            pumpWaitFor(descIs("Close player"))
+            pumpWaitFor(descIs("Pause"))
+            pumpClick(descIs("Pause"))
+            pumpWaitFor(descIs("Play"))
+            pumpClick(descIs("Close player"))
+            pump(4)
+            pumpWaitUntilGone(descIs("Queue"))
+        } finally {
+            AppSettings.setLrcFolderUri(context, savedFolder)
+            AppSettings.setLyricsDisplay(context, savedDisplay)
+            if (savedLyrics == null) ImportedLyricsStore.remove(context, track.id) else ImportedLyricsStore.save(context, track.id, savedLyrics)
+            AppSettings.clearSearchHistory(context)
+            for (term in savedHistory.reversed()) AppSettings.addSearchHistory(context, term)
             rule.mainClock.autoAdvance = true
         }
     }

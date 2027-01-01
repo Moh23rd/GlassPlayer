@@ -579,4 +579,9 @@
     <string name="ui_0539">Çalma listesi olarak kaydet</string>
     <string name="ui_0540">Çalma listesi olarak kaydedildi</string>
     <string name="ui_0541">Bu yıl henüz bir şey çalınmadı</string>
+    <string name="ui_0542">Şarkı sözlerini kopyala</string>
+    <string name="ui_0543">Şarkı sözleri kopyalandı</string>
+    <string name="ui_0544">Şarkı sözlerinde ara</string>
+    <string name="ui_0545">Şarkı sözlerinde aranıyor…</string>
+    <string name="ui_0546">Sözlerinizde bulmak için kelimeler yazın.</string>
 </resources>

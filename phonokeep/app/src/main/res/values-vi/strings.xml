@@ -579,4 +579,9 @@
     <string name="ui_0539">Lưu thành danh sách phát</string>
     <string name="ui_0540">Đã lưu thành danh sách phát</string>
     <string name="ui_0541">Chưa có gì được phát trong năm nay</string>
+    <string name="ui_0542">Sao chép lời bài hát</string>
+    <string name="ui_0543">Đã sao chép lời bài hát</string>
+    <string name="ui_0544">Tìm trong lời bài hát</string>
+    <string name="ui_0545">Đang tìm trong lời bài hát…</string>
+    <string name="ui_0546">Nhập từ để tìm thấy chúng trong lời bài hát của bạn.</string>
 </resources>

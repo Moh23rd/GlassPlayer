@@ -579,4 +579,9 @@
     <string name="ui_0539">Guardar como lista de reproducción</string>
     <string name="ui_0540">Guardado como lista de reproducción</string>
     <string name="ui_0541">Aún no se ha reproducido nada en este año</string>
+    <string name="ui_0542">Copiar letra</string>
+    <string name="ui_0543">Letra copiada</string>
+    <string name="ui_0544">Buscar en las letras</string>
+    <string name="ui_0545">Buscando en las letras…</string>
+    <string name="ui_0546">Escribe palabras para encontrarlas en las letras de tus canciones.</string>
 </resources>

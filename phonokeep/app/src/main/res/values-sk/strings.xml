@@ -604,4 +604,9 @@
     <string name="ui_0539">Uložiť ako zoznam skladieb</string>
     <string name="ui_0540">Uložené ako zoznam skladieb</string>
     <string name="ui_0541">V tomto roku sa zatiaľ nič nehralo</string>
+    <string name="ui_0542">Kopírovať text piesne</string>
+    <string name="ui_0543">Text piesne skopírovaný</string>
+    <string name="ui_0544">Hľadať v textoch piesní</string>
+    <string name="ui_0545">Hľadám v textoch piesní…</string>
+    <string name="ui_0546">Napíšte slová a nájdite ich v textoch piesní.</string>
 </resources>

@@ -579,4 +579,9 @@
     <string name="ui_0539">حفظ كقائمة تشغيل</string>
     <string name="ui_0540">تم الحفظ كقائمة تشغيل</string>
     <string name="ui_0541">لم يُشغَّل شيء في هذه السنة بعد</string>
+    <string name="ui_0542">نسخ الكلمات</string>
+    <string name="ui_0543">تم نسخ الكلمات</string>
+    <string name="ui_0544">البحث في الكلمات</string>
+    <string name="ui_0545">جارٍ البحث في الكلمات…</string>
+    <string name="ui_0546">اكتب كلمات للعثور عليها في كلمات الأغاني.</string>
 </resources>

@@ -64,6 +64,12 @@ import kotlinx.coroutines.withContext
 /** The largest lyrics file the Lyrics screen and its editor import, in bytes. */
 const val MAX_LYRICS_IMPORT_BYTES = 512 * 1024
 
+/** Copies [text] to the system clipboard as plain lyrics text. True when the copy worked. */
+fun copyLyricsText(context: Context, text: String): Boolean {
+    val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager ?: return false
+    return runCatching { clipboard.setPrimaryClip(ClipData.newPlainText("Lyrics", text)) }.isSuccess
+}
+
 /**
  * Reads a lyrics text file (`.lrc`, `.ttml`, `.xml` or `.txt`) chosen with the
  * system file picker. Returns null when the file cannot be read. Nothing
@@ -131,10 +137,7 @@ fun LyricsEditorSheet(controller: CodaController, track: Track) {
         offsetMs += delta
     }
     val copyToClipboard: () -> Unit = {
-        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
-        val copied = clipboard != null && runCatching {
-            clipboard.setPrimaryClip(ClipData.newPlainText("Lyrics", text))
-        }.isSuccess
+        val copied = copyLyricsText(context, text)
         message = if (copied) "Copied" else "Could not copy the lyrics"
         messageIsError = !copied
     }
