@@ -47,6 +47,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import app.phonokeep.player.data.Track
 import app.phonokeep.player.player.PlayerController
 import app.phonokeep.player.settings.AppSettings
@@ -162,9 +163,23 @@ fun NowPlayingOverlay(controller: CodaController, morph: PlayerMorph, modifier: 
     }
     val closePage: () -> Unit = {
         if (mode != NowPlayingMode.Player) {
+            // The player becomes the live page at once; the page that is leaving stays
+            // beneath it as a still picture while the player fades in over the top.
+            val fromQueue = queueFade.value > 0.001f
+            val fromLyrics = lyricsMorph.value > 0.001f
             mode = NowPlayingMode.Player
             if (!wide) {
-                // The player takes over at once, so its controls work on the first frame.
+                if (fromQueue) {
+                    if (fromLyrics) lyricsMorph.jumpTo(0f)
+                    queueFade.launch {
+                        animateTo(0f, tween(CodaMotion.NORMAL + 40, easing = CodaMotion.Ease), range = 0f..1f)
+                    }
+                } else if (fromLyrics) {
+                    lyricsMorph.launch {
+                        animateTo(0f, tween(CodaMotion.NORMAL + 60, easing = CodaMotion.Ease), range = 0f..1f)
+                    }
+                }
+            } else {
                 lyricsMorph.jumpTo(0f)
                 queueFade.jumpTo(0f)
             }
@@ -467,8 +482,6 @@ private fun PortraitPlayerSheet(
     val boxH = (bottom - top).coerceAtLeast(1f)
     val boxWDp = with(density) { boxW.toDp() }
     val boxHDp = with(density) { boxH.toDp() }
-    val fullWDp = with(density) { w.toDp() }
-    val fullHDp = with(density) { h.toDp() }
 
     Box(Modifier.fillMaxSize()) {
         Box(
@@ -506,20 +519,26 @@ private fun PortraitPlayerSheet(
                     },
                     blurred = true,
                 )
-                // Player page: eases in as the card opens and bends away as lyrics arrive.
+                // Player page: the live bottom page. While Lyrics or Queue is on top, the
+                // player stays below at full alpha; while the player is the live page, it
+                // sits above a leaving ghost and fades in over it as the ghost fades out.
                 Box(
                     Modifier
                         .fillMaxSize()
+                        .zIndex(if (mode == NowPlayingMode.Player) 2f else 0f)
                         .then(if (mode != NowPlayingMode.Player) Modifier.clearAndSetSemantics {} else Modifier)
+                        .then(if (mode == NowPlayingMode.Player) Modifier.pointerInput(Unit) {
+                            awaitPointerEventScope { while (true) awaitPointerEvent() }
+                        } else Modifier)
                         .graphicsLayer {
                             val m = morph.progress.coerceIn(0f, 1f)
                             val t = smooth(0.30f, 0.92f, m)
                             val l = lyricsMorph.value.coerceIn(0f, 1f)
-                            val toLyrics = smooth(0.05f, 0.6f, l)
                             val q = queueFade.value.coerceIn(0f, 1f)
-                            val toQueue = if (mode == NowPlayingMode.Queue || q > 0f) smooth(0.05f, 0.7f, q) else 0f
-                            alpha = t * (1f - toLyrics) * (1f - toQueue)
-                            translationY = (1f - t) * 18.dp.toPx() + toLyrics * 14.dp.toPx() + toQueue * 12.dp.toPx()
+                            val covered = if (mode == NowPlayingMode.Player || mode == NowPlayingMode.Queue) maxOf(l, q) else l
+                            val fade = smooth(0.12f, 0.88f, covered)
+                            alpha = t * (1f - fade)
+                            translationY = (1f - t) * 18.dp.toPx() + fade * 12.dp.toPx()
                         },
                 ) {
                     PlayerBody(
@@ -537,17 +556,20 @@ private fun PortraitPlayerSheet(
                 }
                 // Lyrics page: fades and rises in behind the shared cover. While the queue
                 // fades in over it, lyrics stay drawn beneath as the ghost the queue melts through;
-                // once the queue has fully arrived they leave the drawing.
+                // once the queue has fully arrived they leave the drawing. While the player is
+                // live and lyrics are leaving, lyrics stay still and opaque beneath the player.
                 if ((mode == NowPlayingMode.Lyrics || lyricsMorph.value > 0.001f) &&
-                    (mode != NowPlayingMode.Queue || queueFade.value < 0.999f)
+                    (mode != NowPlayingMode.Queue || queueFade.value < 0.999f) &&
+                    (mode != NowPlayingMode.Player || queueFade.value <= 0.001f)
                 ) {
                     Box(
                         Modifier
                             .fillMaxSize()
+                            .zIndex(1f)
                             .then(if (mode != NowPlayingMode.Lyrics) Modifier.clearAndSetSemantics {} else Modifier)
                             .graphicsLayer {
                                 val l = lyricsMorph.value.coerceIn(0f, 1f)
-                                alpha = smooth(0.35f, 0.95f, l)
+                                alpha = if (mode == NowPlayingMode.Player) 1f else smooth(0.12f, 0.88f, l)
                             }
                             .then(if (mode == NowPlayingMode.Lyrics) Modifier.pointerInput(Unit) {
                                 awaitPointerEventScope { while (true) awaitPointerEvent() }
@@ -558,7 +580,6 @@ private fun PortraitPlayerSheet(
                             track = track,
                             coverArt = coverArt,
                             onBack = onClosePage,
-                            handover = null,
                             onCoverBounds = onLyricCover,
                             coverAlpha = coverAlpha,
                             entryLift = lyricsEntryLift,
@@ -571,15 +592,18 @@ private fun PortraitPlayerSheet(
                     SharedCoverMorph(coverArt, track, playerCover, lyricCover, lv)
                 }
                 // Queue page: cross-dissolves over the page below and rises softly into place.
+                // While the player is live and the queue is leaving, the queue stays opaque
+                // beneath the player as the player fades in over it.
                 if (mode == NowPlayingMode.Queue || queueFade.value > 0.001f) {
                     Box(
                         Modifier
                             .fillMaxSize()
+                            .zIndex(if (mode == NowPlayingMode.Player) 1.5f else 2f)
                             .then(if (mode != NowPlayingMode.Queue) Modifier.clearAndSetSemantics {} else Modifier)
                             .graphicsLayer {
                                 queueFade.value.coerceIn(0f, 1f).let { q ->
-                                    alpha = q
-                                    translationY = (1f - q) * 18.dp.toPx()
+                                    alpha = if (mode == NowPlayingMode.Player) 1f else q
+                                    translationY = if (mode == NowPlayingMode.Player) 0f else (1f - q) * 18.dp.toPx()
                                 }
                             }
                             .then(if (mode == NowPlayingMode.Queue) Modifier.pointerInput(Unit) {
@@ -589,7 +613,6 @@ private fun PortraitPlayerSheet(
                         QueueBody(
                             controller = controller,
                             onClose = onClosePage,
-                            handover = null,
                             entryLift = queueEntryLift,
                         )
                     }
@@ -666,6 +689,7 @@ private fun SharedCoverMorph(
     val arc = sin((PI * p).toFloat()).coerceAtLeast(0f)
     Box(
         modifier = Modifier
+            .zIndex(3f)
             .offset { IntOffset(x.roundToInt(), y.roundToInt()) }
             .size(with(density) { w.toDp() }, with(density) { h.toDp() })
             .graphicsLayer {
