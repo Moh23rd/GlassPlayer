@@ -987,7 +987,7 @@ private fun CodaPages(controller: CodaController, player: PlayerController) {
     }
     // The player layer stays composed while its sheet is on screen: open, or still sliding away.
     val playerShowing by remember(morph) {
-        derivedStateOf { controller.showNowPlaying || morph.progress > 0f || morph.dragging }
+        derivedStateOf { controller.showNowPlaying || morph.progress > 0f || morph.dragging || morph.sheetDragging || morph.sheetOffset > 0f }
     }
     // The tab bar and mini player stay under the player sheet while it is on its way up or
     // down, so the sheet sweeps over them instead of leaving an empty space behind it. Once

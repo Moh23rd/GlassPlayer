@@ -24,6 +24,7 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
@@ -77,6 +78,7 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateListOf
@@ -226,6 +228,14 @@ class PlayerMorph internal constructor(private val motion: DragMotion, initial: 
     var dragging by mutableStateOf(false)
         private set
 
+    /** How far the open player sheet has been pulled down by its top edge, in px. 0 = at rest. */
+    var sheetOffset by mutableFloatStateOf(0f)
+        private set
+
+    /** True while a finger holds the top edge of the open player sheet. */
+    var sheetDragging by mutableStateOf(false)
+        private set
+
     /** Full travel of the sheet in px: the screen height. */
     var travelPx: Float = 1f
 
@@ -233,6 +243,7 @@ class PlayerMorph internal constructor(private val motion: DragMotion, initial: 
     var miniBounds by mutableStateOf(Rect.Zero)
 
     private var pendingVelocity = 0f
+    private var sheetVelocity = 0f
 
     init {
         motion.jumpTo(initial)
@@ -241,6 +252,7 @@ class PlayerMorph internal constructor(private val motion: DragMotion, initial: 
     /** Takes hold of the transition: stops any running motion. */
     fun beginDrag() {
         motion.stop()
+        sheetDragging = false
         dragging = true
     }
 
@@ -262,10 +274,42 @@ class PlayerMorph internal constructor(private val motion: DragMotion, initial: 
         motion.launch { animateTo(if (open) 1f else 0f, spec, initialVelocity = velocity, range = 0f..1f) }
     }
 
+    /** Takes hold of the open sheet's top edge: the sheet stops where it is, ready to be pulled down. */
+    fun beginSheetDrag() {
+        motion.stop()
+        dragging = false
+        sheetDragging = true
+    }
+
+    /** Moves the sheet's top edge down by [dy] px. The bottom stays on the screen edge. */
+    fun dragSheetByPx(dy: Float) {
+        val limit = (travelPx * 0.86f).coerceAtLeast(1f)
+        sheetOffset = (sheetOffset + dy).coerceIn(0f, limit)
+    }
+
+    /** Releases the sheet's top edge and keeps [velocityPx] (px per second, downward) for the settle. */
+    fun endSheetDrag(velocityPx: Float = 0f) {
+        sheetDragging = false
+        sheetVelocity = velocityPx
+    }
+
+    /** A short pull: the sheet springs back up to the top with the finger's speed. */
+    fun settleSheet() {
+        val velocity = sheetVelocity.also { sheetVelocity = 0f }
+        val spec = spring<Float>(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = 380f, visibilityThreshold = 0.5f)
+        motion.launch {
+            animate(sheetOffset, 0f, initialVelocity = velocity, animationSpec = spec) { value, _ ->
+                sheetOffset = value.coerceAtLeast(0f)
+            }
+        }
+    }
+
     /** Opens the player from wherever it is: a finger drag carries on with its speed, else a calm rise. */
     fun open() {
         val velocity = pendingVelocity.also { pendingVelocity = 0f }
         motion.launch {
+            sheetDragging = false
+            sheetOffset = 0f
             if (velocity != 0f) {
                 animateTo(
                     1f,
@@ -279,11 +323,28 @@ class PlayerMorph internal constructor(private val motion: DragMotion, initial: 
         }
     }
 
-    /** Closes the player to the mini player: a finger drag carries on with its speed, else a calm fall. */
+    /**
+     * Closes the player to the mini player. A sheet the finger pulled down folds into the
+     * pill from where it was left; otherwise a finger drag carries on with its speed, or the
+     * sheet falls calmly.
+     */
     fun close() {
         val velocity = pendingVelocity.also { pendingVelocity = 0f }
+        sheetVelocity = 0f
+        val fromSheet = sheetOffset
         motion.launch {
-            if (velocity != 0f) {
+            sheetDragging = false
+            if (fromSheet > 0.5f) {
+                // Fold from the pulled-down sheet into the pill: the top and the progress
+                // move together, so the card keeps its outline all the way.
+                val spec = tween<Float>(CodaMotion.NORMAL + 40, easing = CodaMotion.Ease)
+                animate(0f, 1f, animationSpec = spec) { f, _ ->
+                    sheetOffset = fromSheet * (1f - f)
+                    motion.jumpTo(1f - f)
+                }
+                sheetOffset = 0f
+                motion.jumpTo(0f)
+            } else if (velocity != 0f) {
                 animateTo(
                     0f,
                     spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = 420f, visibilityThreshold = 0.001f),
@@ -1308,23 +1369,11 @@ internal fun LyricsBody(
         val nav = if (inline) 0.dp else navigationBarHeight()
         // On wide displays the lines keep a comfortable reading measure in the middle.
         val side = if (inline) 0.dp else ((maxWidth - 680.dp) / 2).coerceAtLeast(if (compact) 20.dp else 24.dp)
-        // Lines dissolve into the backdrop toward the bottom edge: a soft alpha fade over
-        // the page itself, never a dark box laid over the text.
+        // Lines dissolve at the top under the header and at the bottom above the system bar:
+        // a soft alpha fade over the page itself, never a dark box laid over the text.
         val bottomFade = if (inline) 32.dp else 72.dp + nav
-        Box(
-            Modifier.fillMaxSize()
-                .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
-                .drawWithContent {
-                    drawContent()
-                    val h = bottomFade.toPx().coerceAtMost(size.height)
-                    drawRect(
-                        brush = Brush.verticalGradient(0f to Color.Black, 1f to Color.Transparent, startY = size.height - h, endY = size.height),
-                        topLeft = Offset(0f, size.height - h),
-                        size = Size(size.width, h),
-                        blendMode = BlendMode.DstIn,
-                    )
-                },
-        ) {
+        val topFade = if (inline) 0.dp else topPad + 16.dp
+        Box(Modifier.fillMaxSize()) {
             Column(Modifier.fillMaxSize()) {
                 // Landscape side pane: the header takes its own place above the list on the
                 // page colour itself, so the top of the pane blends into the page: no band,
@@ -1351,6 +1400,27 @@ internal fun LyricsBody(
                         val shown = if (current != null) reveal.value else 1f
                         alpha = shown
                         translationY = (1f - shown) * 16.dp.toPx() + entryLift()
+                        compositingStrategy = CompositingStrategy.Offscreen
+                    }.drawWithContent {
+                        drawContent()
+                        // Fade the lines out toward the top edge under the header and toward the
+                        // bottom edge: the list masks itself, so no blur strip and no dark band.
+                        val bottom = bottomFade.toPx().coerceAtMost(size.height)
+                        drawRect(
+                            brush = Brush.verticalGradient(0f to Color.Black, 1f to Color.Transparent, startY = size.height - bottom, endY = size.height),
+                            topLeft = Offset(0f, size.height - bottom),
+                            size = Size(size.width, bottom),
+                            blendMode = BlendMode.DstIn,
+                        )
+                        val top = topFade.toPx().coerceAtMost(size.height)
+                        if (top > 0f) {
+                            drawRect(
+                                brush = Brush.verticalGradient(0f to Color.Transparent, 1f to Color.Black, startY = 0f, endY = top),
+                                topLeft = Offset(0f, 0f),
+                                size = Size(size.width, top),
+                                blendMode = BlendMode.DstIn,
+                            )
+                        }
                     },
                 ) {
                     when {
@@ -1415,7 +1485,6 @@ internal fun LyricsBody(
                             }
                         }
                         current.synced -> {
-                            val scrolled = syncedState.firstVisibleItemIndex > 0 || syncedState.firstVisibleItemScrollOffset > 0
                             val list: @Composable () -> Unit = {
                                 SyncedLyrics(
                                     lyrics = current,
@@ -1436,9 +1505,8 @@ internal fun LyricsBody(
                                     onSeek = { player.seekTo(it) },
                                 )
                             }
-                            // The inline pane keeps its lines below its header, so nothing passes
-                            // under the header and no blur strip is needed there.
-                            if (inline) list() else ScrollEdgeBlur(visible = scrolled, bandHeight = topPad + 16.dp, modifier = Modifier.fillMaxSize(), tint = Color.Transparent) { list() }
+                            // The list fades out under the header by itself, so no blur strip is needed there.
+                            list()
                         }
                         else -> {
                             val list: @Composable () -> Unit = {
@@ -1455,24 +1523,18 @@ internal fun LyricsBody(
                                     translationLang = translationLang,
                                 )
                             }
-                            if (inline) list() else ScrollEdgeBlur(visible = plainScroll.value > 0, bandHeight = topPad + 16.dp, modifier = Modifier.fillMaxSize(), tint = Color.Transparent) { list() }
+                            list()
                         }
                     }
                 }
             }
-            // Tall page: the header floats over the lines on a soft dark scrim, so the title
-            // stays clear over the lines that scroll under it.
+            // Tall page: the header floats over the lines on the backdrop; the lines fade
+            // out under it, so the title stays clear without a dark band.
             if (!inline) {
-                val headerScrim = Brush.verticalGradient(
-                    0f to Color.Black.copy(alpha = 0.90f),
-                    0.85f to Color.Black.copy(alpha = 0.82f),
-                    1f to Color.Transparent,
-                )
                 Column(
                     Modifier
                         .align(Alignment.TopCenter)
                         .fillMaxWidth()
-                        .background(headerScrim)
                         .statusBarsPadding()
                         .padding(bottom = if (compact) 12.dp else 20.dp),
                 ) {
@@ -1601,13 +1663,14 @@ private fun SyncedLyrics(
         derivedStateOf { LyricsParser.activeLineIndex(lines, lyricsTimeMs(player.positionMs, delayMs)) }
     }
     val active = activeState.value
-    // The list follows the line being sung, but only until the listener scrolls the lyrics
-    // by hand: then it stays where they put them, so the lines are never pulled back to
-    // the line being sung while they read, and a downward pull toward the close gesture
-    // always scrolls back to the top and then slides the page away. Following starts
-    // again when they tap a line, and when the page is opened again. With Follow the song
-    // off in the lyrics settings sheet, the list never follows on its own.
+    // The list follows the line being sung, until the listener scrolls the lyrics by hand:
+    // then it stays where they put them while they read. Once the scrolling has stopped for
+    // a moment (about three seconds), the list glides back to the line being sung and follows
+    // it again. With Follow the song off in the lyrics settings sheet, the list never
+    // follows on its own.
     var following by remember(lines, follow) { mutableStateOf(follow) }
+    // When the listener last scrolled the lines by hand, on the uptime clock.
+    var manualScrollAt by remember(lines) { mutableLongStateOf(0L) }
     // The first time the lines are placed, the list is put straight at the line being sung
     // while the page is still fading in, so it never scrolls into view. Later line changes
     // glide.
@@ -1625,6 +1688,16 @@ private fun SyncedLyrics(
             }
         }
     }
+    // After a hand scroll, the list returns to the line being sung once the finger is off
+    // the screen and the lines have rested for a moment, then it follows the song again.
+    LaunchedEffect(follow, following, lines) {
+        if (!follow || following || lines.isEmpty()) return@LaunchedEffect
+        while (true) {
+            delay(120)
+            if (!state.isScrollInProgress && SystemClock.uptimeMillis() - manualScrollAt >= LYRIC_FOLLOW_IDLE_MS) break
+        }
+        following = true
+    }
     // Watches for a drag by hand without taking the drag from the list. The follow stops
     // only when the lines themselves move under the finger: a pull on the page at its top
     // leaves the list where it is, so the lyrics keep following the song.
@@ -1639,6 +1712,7 @@ private fun SyncedLyrics(
                 val change = event.changes.firstOrNull { it.id == down.id } ?: break
                 if (!dragging && abs(change.position.y - down.position.y) > viewConfiguration.touchSlop) dragging = true
                 if (dragging && (state.firstVisibleItemIndex != startIndex || state.firstVisibleItemScrollOffset != startOffset)) {
+                    manualScrollAt = SystemClock.uptimeMillis()
                     following = false
                     break
                 }
@@ -1888,6 +1962,9 @@ private fun LyricWordLine(
 /** Idle lines draw at this share of the active size, grown on a layer with no layout change. */
 private const val LYRIC_IDLE_SCALE = 25f / 30f
 
+/** How long the lyrics rest after a hand scroll before they return to the line being sung. */
+private const val LYRIC_FOLLOW_IDLE_MS = 2600L
+
 /** Share of the colour the not-yet-sung part of the active line shows before the wash reaches it. */
 private const val UNSUNG_ACTIVE_LINE_ALPHA = 0.36f
 
@@ -1932,17 +2009,14 @@ private fun SyncedLyricLine(
         label = "lyricAlpha",
     )
     // Lines away from the one being sung soften and blur with distance, so the active
-    // line stands clear while its neighbours stay readable.
-    val blur by animateFloatAsState(
-        targetValue = when {
-            active -> 0f
-            distance == 1 -> 1.1f
-            distance == 2 -> 2.2f
-            else -> 3.2f
-        } * if (background) 0.6f else 1f,
-        animationSpec = tween(if (active) 420 else 340, easing = CodaMotion.Ease),
-        label = "lyricBlur",
-    )
+    // line stands clear while its neighbours stay readable. The blur is set per line
+    // instead of being animated frame by frame, so scrolling stays cheap.
+    val blur = when {
+        active -> 0f
+        distance == 1 -> 1.1f
+        distance == 2 -> 2.2f
+        else -> 3.2f
+    } * if (background) 0.6f else 1f
     val blurLayer = if (blur > 0.05f) Modifier.blur(blur.dp, BlurredEdgeTreatment.Unbounded) else Modifier
     val lineLayer = Modifier.graphicsLayer {
         val scale = LYRIC_IDLE_SCALE + (1f - LYRIC_IDLE_SCALE) * emphasisState.value
@@ -1954,9 +2028,7 @@ private fun SyncedLyricLine(
     val lineTap = Modifier
         .fillMaxWidth()
         .then(if (line.timeMs != null) Modifier.tap(onClick = { onSeek(line.timeMs) }, pressedScale = 0.985f) else Modifier)
-    val activeStyle = remember(style, tint) {
-        style.copy(shadow = Shadow(tint.copy(alpha = 0.22f), Offset.Zero, blurRadius = 16f))
-    }
+    val activeStyle = style
     if (wordAnimation && line.words.isNotEmpty() && wordTime != null) {
         val lineLabel = line.text
         Box(modifier = lineTap.then(blurLayer).then(lineLayer).semantics { contentDescription = lineLabel }) {
@@ -2109,12 +2181,12 @@ internal fun QueueBody(
         val navInset = if (inline) 0.dp else nav
         // On wide displays the rows keep a comfortable measure in the middle.
         val side = if (inline) 0.dp else ((maxWidth - 680.dp) / 2).coerceAtLeast(14.dp)
-        val scrolled = state.firstVisibleItemIndex > 0 || state.firstVisibleItemScrollOffset > 0
         val heightPx = constraints.maxHeight.toFloat()
         // Height of the landscape header row; the list sits below it.
         var headerPx by remember { mutableIntStateOf(0) }
         Box(Modifier.fillMaxSize().reorderHandleDrag(reorder, view)) {
             val bottomFade = if (inline) 26.dp else 44.dp + navInset
+            val topFade = if (inline) 0.dp else topPad + 12.dp
             Column(Modifier.fillMaxSize()) {
                 // Landscape side pane: the header takes its own place above the list on the
                 // page colour itself, so the top of the pane blends into the page: no band,
@@ -2135,8 +2207,9 @@ internal fun QueueBody(
                     val rows: @Composable () -> Unit = {
                         LazyColumn(
                             state = state,
-                            // The last rows fade softly into the backdrop toward the bottom edge. The
-                            // fade masks the list itself, so it never leaves a dark box over a row.
+                            // The rows fade softly into the backdrop toward the top edge under the
+                            // header and toward the bottom edge. The fade masks the list itself, so
+                            // it never leaves a dark box over a row and no blur strip is needed.
                             modifier = Modifier
                                 .fillMaxSize()
                                 .graphicsLayer {
@@ -2152,6 +2225,15 @@ internal fun QueueBody(
                                         size = Size(size.width, h),
                                         blendMode = BlendMode.DstIn,
                                     )
+                                    val top = topFade.toPx().coerceAtMost(size.height)
+                                    if (top > 0f) {
+                                        drawRect(
+                                            brush = Brush.verticalGradient(0f to Color.Transparent, 1f to Color.Black, startY = 0f, endY = top),
+                                            topLeft = Offset(0f, 0f),
+                                            size = Size(size.width, top),
+                                            blendMode = BlendMode.DstIn,
+                                        )
+                                    }
                                 },
                             contentPadding = PaddingValues(start = side, end = side, top = if (inline) 2.dp else topPad, bottom = if (inline) 14.dp else 44.dp + navInset),
                             verticalArrangement = Arrangement.spacedBy(2.dp),
@@ -2183,24 +2265,17 @@ internal fun QueueBody(
                             }
                         }
                     }
-                    // The inline pane keeps its rows below its header, so nothing passes under
-                    // the header and no blur strip is needed there.
-                    if (inline) rows() else ScrollEdgeBlur(visible = scrolled, bandHeight = topPad + 12.dp, modifier = Modifier.fillMaxSize(), tint = Color.Transparent) { rows() }
+                    // The rows fade out under the header by themselves, so no blur strip is needed there.
+                    rows()
                 }
             }
-            // Tall page: the rows scroll under the header, so it needs a dark backdrop to
-            // keep the title clear.
+            // Tall page: the header floats over the rows on the backdrop; the rows fade
+            // out under it, so the title stays clear without a dark band.
             if (!inline) {
-                val headerScrim = Brush.verticalGradient(
-                    0f to Color.Black.copy(alpha = 0.90f),
-                    0.85f to Color.Black.copy(alpha = 0.82f),
-                    1f to Color.Transparent,
-                )
                 Column(
                     Modifier
                         .align(Alignment.TopCenter)
                         .fillMaxWidth()
-                        .background(headerScrim)
                         .statusBarsPadding()
                         .padding(bottom = if (compact) 10.dp else 20.dp),
                 ) {

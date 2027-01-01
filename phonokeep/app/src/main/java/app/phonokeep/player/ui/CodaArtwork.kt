@@ -63,6 +63,13 @@ fun placeholderBrush(seed: String): Brush {
     return Brush.linearGradient(listOf(a, b))
 }
 
+/** The placeholder gradient colours of [seed] as a palette, for a backdrop without cover art. */
+fun placeholderPalette(seed: String): ArtPalette {
+    val index = ((seed.hashCode() % PlaceholderGradients.size) + PlaceholderGradients.size) % PlaceholderGradients.size
+    val (a, b) = PlaceholderGradients[index]
+    return ArtPalette(a, b, Color(0xFF0E0A16))
+}
+
 /**
  * Loads the cover of [track] (embedded, folder or artist image). A cover already
  * decoded in memory is there on the first frame, so a song change never flashes
