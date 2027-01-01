@@ -1,7 +1,17 @@
 package app.phonokeep.player.ui
 
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,6 +23,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -22,9 +33,25 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -33,15 +60,27 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.phonokeep.player.Brand
 import app.phonokeep.player.data.Track
 import app.phonokeep.player.library.AlbumGroup
 import app.phonokeep.player.library.ArtistGroup
+import app.phonokeep.player.library.pullRefreshCommits
+import kotlin.math.roundToInt
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import app.phonokeep.player.ui.theme.CodaTheme
 import app.phonokeep.player.ui.theme.CodaType
 import app.phonokeep.player.ui.theme.sized
+
+/** Extra pull below the status bar that arms a refresh, and the farthest the page pulls down. */
+private val PullRefreshArm = 48.dp
+private val PullRefreshMax = 104.dp
+
+/** How long the spinner stays up at least, so a quick local scan is still seen. */
+private const val PULL_REFRESH_MIN_SHOW_MS = 450L
 
 /**
  * A vertically scrolling page. It draws edge-to-edge and adds a progressive
@@ -49,16 +88,78 @@ import app.phonokeep.player.ui.theme.sized
  *
  * @param edgeTint colour of the blur wash; pass [Color.Transparent] on pages
  * with a tinted backdrop so only the blur shows.
+ * @param onRefresh when set, pulling the page down from the top refreshes it: the
+ * page follows the finger, a spinner shows above it, and letting go past the mark
+ * runs [onRefresh] while the spinner turns. A short pull springs back.
  */
 @Composable
 fun PageScroll(
     bottomPad: Dp,
     modifier: Modifier = Modifier,
     edgeTint: Color = CodaTheme.colors.background,
+    onRefresh: (suspend () -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val scroll = rememberScrollState()
     val top = statusBarHeight()
+    val density = LocalDensity.current
+    val view = LocalView.current
+    val pull = rememberDragMotion()
+    val scope = rememberCoroutineScope()
+    // True while a pull refresh runs: the page rests open and the spinner turns.
+    var refreshing by remember { mutableStateOf(false) }
+    val currentOnRefresh by rememberUpdatedState(onRefresh)
+    val enabled = onRefresh != null
+    // How far the page must be pulled down to refresh: past the status bar plus a short travel.
+    val armPx = with(density) { (top + PullRefreshArm).toPx() }
+    val maxPx = with(density) { (top + PullRefreshMax).toPx() }
+    val settle = remember {
+        spring<Float>(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow, visibilityThreshold = 0.5f)
+    }
+    // At the top, a downward drag that the page cannot scroll pulls the page open instead;
+    // dragging up shortens an open pull before the page scrolls.
+    val pullConnection = remember(pull, armPx, maxPx) {
+        object : NestedScrollConnection {
+            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+                if (source == NestedScrollSource.UserInput && available.y < 0f && !refreshing && pull.value > 0f) {
+                    val before = pull.value
+                    pull.dragBy(available.y, 0f..maxPx)
+                    return Offset(0f, pull.value - before)
+                }
+                return Offset.Zero
+            }
+
+            override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+                if (source == NestedScrollSource.UserInput && available.y > 0f && !refreshing) {
+                    val before = pull.value
+                    pull.dragBy(available.y, 0f..maxPx)
+                    return Offset(0f, pull.value - before)
+                }
+                return Offset.Zero
+            }
+        }
+    }
+    // The finger lifted (or the gesture was taken away): the pull either runs the
+    // refresh or springs back to rest.
+    val release: () -> Unit = release@{
+        val from = pull.value
+        if (from <= 0f || refreshing) return@release
+        if (enabled && pullRefreshCommits(from, armPx)) {
+            CodaHaptics.gesture(view)
+            refreshing = true
+            pull.launch { animateTo(armPx, tween(CodaMotion.NORMAL, easing = CodaMotion.Ease)) }
+            scope.launch {
+                // Hold the spinner a moment at least, so a quick refresh is still seen.
+                val minShow = launch { delay(PULL_REFRESH_MIN_SHOW_MS) }
+                currentOnRefresh?.invoke()
+                minShow.join()
+                refreshing = false
+                pull.launch { animateTo(0f, settle) }
+            }
+        } else {
+            pull.launch { animateTo(0f, settle) }
+        }
+    }
     ScrollEdgeBlur(
         visible = scroll.value > 0,
         bandHeight = top + 22.dp,
@@ -66,13 +167,90 @@ fun PageScroll(
         tint = edgeTint,
     ) {
         // On tablets and wide screens the page keeps a comfortable reading width in the middle.
-        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-            Column(Modifier.widthIn(max = 720.dp).fillMaxWidth().fillMaxHeight().verticalScroll(scroll)) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .then(
+                    if (enabled) {
+                        Modifier.pointerInput(enabled, armPx) {
+                            awaitEachGesture {
+                                awaitFirstDown(requireUnconsumed = false)
+                                var pressed = true
+                                while (pressed) {
+                                    pressed = awaitPointerEvent().changes.any { it.pressed }
+                                }
+                                release()
+                            }
+                        }
+                    } else {
+                        Modifier
+                    },
+                ),
+            contentAlignment = Alignment.TopCenter,
+        ) {
+            if (enabled) {
+                // The spinner sits in the gap the open page leaves below the status bar; the
+                // page, drawn after it, covers it until the pull uncovers it.
+                PullRefreshIndicator(
+                    pullPx = { pull.value },
+                    armPx = armPx,
+                    refreshing = { refreshing },
+                    modifier = Modifier.align(Alignment.TopCenter).padding(top = top + 9.dp),
+                )
+            }
+            Column(
+                Modifier
+                    .widthIn(max = 720.dp)
+                    .fillMaxWidth()
+                    .fillMaxHeight()
+                    .offset { IntOffset(0, pull.value.roundToInt()) }
+                    .then(if (enabled) Modifier.nestedScroll(pullConnection) else Modifier)
+                    .verticalScroll(scroll),
+            ) {
                 Spacer(Modifier.height(top))
                 content()
                 Spacer(Modifier.height(bottomPad))
             }
         }
+    }
+}
+
+/**
+ * Spinner of the pull-to-refresh gesture. While the page is pulled it turns and fills
+ * with the pull; while a refresh runs it turns on its own.
+ */
+@Composable
+private fun PullRefreshIndicator(pullPx: () -> Float, armPx: Float, refreshing: () -> Boolean, modifier: Modifier = Modifier) {
+    val colors = CodaTheme.colors
+    val spin = if (refreshing()) {
+        val transition = rememberInfiniteTransition(label = "pullRefresh")
+        val angle by transition.animateFloat(
+            initialValue = 0f,
+            targetValue = 360f,
+            animationSpec = infiniteRepeatable(tween(900, easing = LinearEasing)),
+            label = "pullRefreshSpin",
+        )
+        angle
+    } else {
+        0f
+    }
+    Canvas(
+        modifier = modifier.size(30.dp).graphicsLayer {
+            val progress = if (refreshing()) 1f else (pullPx() / armPx.coerceAtLeast(1f)).coerceIn(0f, 1f)
+            alpha = progress
+            scaleX = 0.6f + 0.4f * progress
+            scaleY = scaleX
+        },
+    ) {
+        val progress = if (refreshing()) 1f else (pullPx() / armPx.coerceAtLeast(1f)).coerceIn(0f, 1f)
+        val stroke = 2.5.dp.toPx()
+        val topLeft = Offset(stroke / 2f, stroke / 2f)
+        val arc = Size(size.width - stroke, size.height - stroke)
+        val style = Stroke(width = stroke, cap = StrokeCap.Round)
+        drawArc(colors.textTertiary.copy(alpha = 0.28f), 0f, 360f, useCenter = false, topLeft = topLeft, size = arc, style = style)
+        val sweep = if (refreshing()) 270f else 40f + 260f * progress
+        val start = if (refreshing()) spin else -90f + 180f * progress
+        drawArc(colors.accent, start, sweep, useCenter = false, topLeft = topLeft, size = arc, style = style)
     }
 }
 

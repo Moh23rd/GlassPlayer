@@ -77,7 +77,7 @@ fun HomeScreen(controller: CodaController) {
     val colors = CodaTheme.colors
     val tracks = controller.tracks
     val hasMini = controller.player.currentTrack != null
-    PageScroll(bottomPad = chromeClearance(hasMini)) {
+    PageScroll(bottomPad = chromeClearance(hasMini), onRefresh = { controller.refreshLibraryNow() }) {
         LargeTitle(
             title = "Home",
             trailing = {

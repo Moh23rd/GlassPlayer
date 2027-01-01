@@ -284,6 +284,19 @@ class CodaController(
         }
     }
 
+    /**
+     * Reloads the library now, for pull-to-refresh, and suspends until the load is done.
+     * The load runs in the controller's own scope, so leaving the page does not cancel it.
+     * When a load is already running, it runs once more right after that one.
+     */
+    suspend fun refreshLibraryNow() {
+        if (loading) {
+            reloadQueued = true
+        } else {
+            scope.launch { loadLibrary() }.join()
+        }
+    }
+
     suspend fun loadLibrary() {
         if (loading) return
         val granted = MediaStoreSource.hasPermission(context)

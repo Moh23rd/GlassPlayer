@@ -791,6 +791,45 @@ class CodaUiFlowTest {
     }
 
     @Test
+    fun pullDownOnHomeRefreshesTheLibrary() {
+        // Make sure the Home tab is open, whatever an earlier test left behind.
+        rule.onNode(textIs("Home") and hasClickAction()).performClick()
+        // Pulling reloads the library under the manual clock, so the held spinner and
+        // the return of the page can be checked frame by frame.
+        rule.mainClock.autoAdvance = false
+        pumpUntil(WAIT) { LibraryCache.tracks.size >= 2 }
+        pump(40) // let the first load's page settle
+        val restTop = rule.onNodeWithText("Top Picks").fetchSemanticsNode().positionInRoot.y
+        val before = LibraryCache.allTracks
+
+        // A short, slow pull stays under the arm point: the page springs back and nothing reloads.
+        pullPageDown(by = 30.dp, durationMillis = 500)
+        pump(6)
+        pumpUntil(WAIT) { rule.onNodeWithText("Top Picks").fetchSemanticsNode().positionInRoot.y <= restTop + 1f }
+        assertTrue("A short pull should not reload the library", before === LibraryCache.allTracks)
+        assertEquals(
+            "The page should spring back after a short pull",
+            restTop,
+            rule.onNodeWithText("Top Picks").fetchSemanticsNode().positionInRoot.y,
+            1f,
+        )
+
+        // A pull past the arm point holds the page open while the library reloads, then closes.
+        pullPageDown(by = 120.dp, durationMillis = 500)
+        pump(3)
+        val heldTop = rule.onNodeWithText("Top Picks").fetchSemanticsNode().positionInRoot.y
+        assertTrue("The page should rest open while it refreshes, but moved from $restTop to $heldTop", heldTop > restTop + 40f)
+        pumpUntil(WAIT) { LibraryCache.allTracks !== before }
+        pumpUntil(WAIT) { rule.onNodeWithText("Top Picks").fetchSemanticsNode().positionInRoot.y <= restTop + 1f }
+        assertEquals(
+            "The page should close again after the refresh",
+            restTop,
+            rule.onNodeWithText("Top Picks").fetchSemanticsNode().positionInRoot.y,
+            1f,
+        )
+    }
+
+    @Test
     fun nextButtonSlidesTheSongInFromTheSideItComesFrom() {
         // Playing music keeps the progress loop running, which keeps Compose busy
         // under the automatic test clock. Drive the frames by hand in this test.
@@ -2236,6 +2275,16 @@ class CodaUiFlowTest {
         val distance = with(rule.density) { by.toPx() }
         rule.onNode(opensThePlayer).performTouchInput {
             swipe(start = center, end = Offset(center.x, center.y - distance), durationMillis = durationMillis)
+        }
+    }
+
+    /** Pulls the open page down by [by] dp from near its top, along the middle of the screen. */
+    private fun pullPageDown(by: Dp, durationMillis: Long) {
+        val distance = with(rule.density) { by.toPx() }
+        rule.onRoot().performTouchInput {
+            val x = width * 0.5f
+            val y = height * 0.24f
+            swipe(start = Offset(x, y), end = Offset(x, y + distance), durationMillis = durationMillis)
         }
     }
 

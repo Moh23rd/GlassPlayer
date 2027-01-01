@@ -38,7 +38,7 @@ fun ExploreScreen(controller: CodaController) {
     val hasMini = controller.player.currentTrack != null
     val stats = controller.stats
     val parsing = controller.parsing
-    PageScroll(bottomPad = chromeClearance(hasMini)) {
+    PageScroll(bottomPad = chromeClearance(hasMini), onRefresh = { controller.refreshLibraryNow() }) {
         LargeTitle("Explore")
         SearchField(
             value = "",

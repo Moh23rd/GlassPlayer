@@ -69,7 +69,7 @@ fun LibraryScreen(controller: CodaController) {
     val stats = controller.stats
     val likedCount = remember(tracks, liked) { tracks.count { it.id in liked } }
 
-    PageScroll(bottomPad = chromeClearance(hasMini)) {
+    PageScroll(bottomPad = chromeClearance(hasMini), onRefresh = { controller.refreshLibraryNow() }) {
         LargeTitle(
             title = "Library",
             trailing = {

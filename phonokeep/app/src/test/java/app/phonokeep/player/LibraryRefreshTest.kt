@@ -2,6 +2,7 @@ package app.phonokeep.player
 
 import app.phonokeep.player.library.LIBRARY_REFRESH_DELAY_MS
 import app.phonokeep.player.library.isAudioChange
+import app.phonokeep.player.library.pullRefreshCommits
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -97,6 +98,48 @@ class LibraryRefreshTest {
         assertTrue("UiTextMap.kt should map the new empty-state text", map.contains("\"$newEmptyText\" to R.string.ui_0012"))
         assertTrue("values/strings.xml should hold the new empty-state text", defaultStrings.contains(">$newEmptyText</string>"))
         assertFalse("CodaCommon.kt should not ask for a refresh tap", common.contains("then tap Refresh library"))
+    }
+
+    // --- Pull to refresh ---------------------------------------------------------
+
+    @Test
+    fun pullRefreshCommits_onlyPastTheArmPoint() {
+        assertFalse(pullRefreshCommits(pullPx = 0f, armPx = 72f))
+        assertFalse(pullRefreshCommits(pullPx = 40f, armPx = 72f))
+        // Stopping right at the mark springs back.
+        assertFalse(pullRefreshCommits(pullPx = 72f, armPx = 72f))
+        assertTrue(pullRefreshCommits(pullPx = 73f, armPx = 72f))
+        assertTrue(pullRefreshCommits(pullPx = 140f, armPx = 72f))
+    }
+
+    @Test
+    fun pullToRefreshIsWiredIntoHomeAndLibraryLists() {
+        val common = sourceFile("ui/CodaCommon.kt").readText()
+        listOf(
+            "onRefresh: (suspend () -> Unit)? = null",
+            "NestedScrollConnection",
+            "nestedScroll(pullConnection)",
+            "PullRefreshIndicator",
+            "pullRefreshCommits(from, armPx)",
+            "awaitEachGesture",
+        ).forEach { line -> assertTrue("CodaCommon.kt should contain $line", common.contains(line)) }
+
+        val app = sourceFile("ui/CodaApp.kt").readText()
+        listOf(
+            "suspend fun refreshLibraryNow()",
+            "scope.launch { loadLibrary() }.join()",
+        ).forEach { line -> assertTrue("CodaApp.kt should contain $line", app.contains(line)) }
+
+        val refresh = "onRefresh = { controller.refreshLibraryNow() }"
+        listOf("ui/HomeScreen.kt", "ui/LibraryScreen.kt", "ui/ExploreScreen.kt").forEach { file ->
+            assertEquals("$file should turn on pull-to-refresh once", 1, Regex(Regex.escape(refresh)).findAll(sourceFile(file).readText()).count())
+        }
+        val detail = sourceFile("ui/DetailScreens.kt").readText()
+        assertEquals(
+            "Every library list page should turn on pull-to-refresh",
+            14,
+            Regex(Regex.escape(refresh)).findAll(detail).count(),
+        )
     }
 
     private fun sourceFile(relative: String): File {

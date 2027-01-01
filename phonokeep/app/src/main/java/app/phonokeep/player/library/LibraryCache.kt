@@ -3,6 +3,7 @@ package app.phonokeep.player.library
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.referentialEqualityPolicy
 import androidx.compose.runtime.setValue
 import app.phonokeep.player.data.Track
 
@@ -14,14 +15,16 @@ import app.phonokeep.player.data.Track
  * reload.
  */
 object LibraryCache {
-    var tracks by mutableStateOf<List<Track>>(emptyList())
+    // Referential equality: a finished load always publishes its new list, even when
+    // the songs are the same, so readers (and tests) can tell a reload happened.
+    var tracks by mutableStateOf<List<Track>>(emptyList(), referentialEqualityPolicy())
 
     /**
      * Every song MediaStore returned at the last load, including songs in hidden
      * folders. The restored queue is checked against this list, so a song in a
      * hidden folder stays in the queue.
      */
-    var allTracks by mutableStateOf<List<Track>>(emptyList())
+    var allTracks by mutableStateOf<List<Track>>(emptyList(), referentialEqualityPolicy())
 }
 
 /**

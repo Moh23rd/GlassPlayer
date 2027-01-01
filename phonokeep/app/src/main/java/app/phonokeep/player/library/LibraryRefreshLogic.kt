@@ -24,3 +24,9 @@ fun isAudioChange(uri: String?): Boolean {
     // content://media/<volume>/<type>/...: only the audio type can change songs.
     return parts[1] == "audio"
 }
+
+/**
+ * True when a released pull has gone past the arm point [armPx] and refreshes the
+ * library. A pull that stops at the mark or short of it springs back.
+ */
+fun pullRefreshCommits(pullPx: Float, armPx: Float): Boolean = pullPx > armPx

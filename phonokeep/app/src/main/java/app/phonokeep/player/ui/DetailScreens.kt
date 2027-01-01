@@ -261,7 +261,7 @@ fun AlbumScreen(controller: CodaController, key: String) {
     val album = remember(tracks, parsing, key) { groupAlbums(tracks, parsing).firstOrNull { it.key == key } }
     val hasMini = controller.player.currentTrack != null
     if (album == null) {
-        PageScroll(chromeClearance(hasMini)) {
+        PageScroll(chromeClearance(hasMini), onRefresh = { controller.refreshLibraryNow() }) {
             DetailTopRow(controller, null, {}, "", circleBack = false)
             EmptyState(CodaIcons.Album, "Album not found", "It may have been moved or removed from your library.")
         }
@@ -283,7 +283,7 @@ fun AlbumScreen(controller: CodaController, key: String) {
 
     Box(Modifier.fillMaxSize()) {
         LightArtBackdrop(backdropArt, palette, Modifier.matchParentSize())
-        PageScroll(bottomPad = chromeClearance(hasMini), edgeTint = Color.Transparent) {
+        PageScroll(bottomPad = chromeClearance(hasMini), edgeTint = Color.Transparent, onRefresh = { controller.refreshLibraryNow() }) {
             if (selecting) {
                 SelectionTopRow(controller, visible.map { it.id })
             } else {
@@ -386,7 +386,7 @@ fun ArtistScreen(controller: CodaController, name: String) {
     val artist = remember(tracks, parsing, name) { artistGroupFor(tracks, name, parsing) }
     val hasMini = controller.player.currentTrack != null
     if (artist == null) {
-        PageScroll(chromeClearance(hasMini)) {
+        PageScroll(chromeClearance(hasMini), onRefresh = { controller.refreshLibraryNow() }) {
             DetailTopRow(controller, null, {}, "", circleBack = false)
             EmptyState(CodaIcons.Artist, "Artist not found", "It may have been moved or removed from your library.")
         }
@@ -410,7 +410,7 @@ fun ArtistScreen(controller: CodaController, name: String) {
 
     Box(Modifier.fillMaxSize()) {
         LightArtBackdrop(portraitArt, palette, Modifier.matchParentSize())
-        PageScroll(bottomPad = chromeClearance(hasMini), edgeTint = Color.Transparent) {
+        PageScroll(bottomPad = chromeClearance(hasMini), edgeTint = Color.Transparent, onRefresh = { controller.refreshLibraryNow() }) {
             if (selecting) {
                 SelectionTopRow(controller, ranked.map { it.id })
             } else {
@@ -504,7 +504,7 @@ fun ArtistAlbumsScreen(controller: CodaController, name: String) {
         if (artist == null) emptyList() else groupAlbums(artist.tracks, parsing)
     }
     val hasMini = controller.player.currentTrack != null
-    PageScroll(bottomPad = chromeClearance(hasMini)) {
+    PageScroll(bottomPad = chromeClearance(hasMini), onRefresh = { controller.refreshLibraryNow() }) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(start = 8.dp, end = 16.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -557,7 +557,7 @@ fun PlaylistScreen(controller: CodaController, id: String) {
     val playlist = controller.playlists.firstOrNull { it.id == id }
     val hasMini = controller.player.currentTrack != null
     if (playlist == null) {
-        PageScroll(chromeClearance(hasMini)) {
+        PageScroll(chromeClearance(hasMini), onRefresh = { controller.refreshLibraryNow() }) {
             DetailTopRow(controller, null, {}, "", circleBack = true)
             EmptyState(CodaIcons.List, "Playlist not found", "It may have been deleted.")
         }
@@ -832,7 +832,7 @@ fun SmartPlaylistScreen(controller: CodaController, id: String) {
     val smart = controller.smartPlaylists.firstOrNull { it.id == id }
     val hasMini = controller.player.currentTrack != null
     if (smart == null) {
-        PageScroll(chromeClearance(hasMini)) {
+        PageScroll(chromeClearance(hasMini), onRefresh = { controller.refreshLibraryNow() }) {
             DetailTopRow(controller, null, {}, "", circleBack = true)
             EmptyState(CodaIcons.Shuffle, "Smart playlist not found", "It may have been deleted.")
         }
@@ -847,7 +847,7 @@ fun SmartPlaylistScreen(controller: CodaController, id: String) {
     val selectedIds = controller.selectedIds
     Box(Modifier.fillMaxSize()) {
         Box(Modifier.matchParentSize().background(colors.background))
-        PageScroll(bottomPad = chromeClearance(hasMini)) {
+        PageScroll(bottomPad = chromeClearance(hasMini), onRefresh = { controller.refreshLibraryNow() }) {
             if (selecting) {
                 SelectionTopRow(controller, tracks.map { it.id })
             } else {
@@ -906,7 +906,7 @@ fun GenreScreen(controller: CodaController, name: String) {
     val selectedIds = controller.selectedIds
     Box(Modifier.fillMaxSize()) {
         LightArtBackdrop(backdrop, palette, Modifier.matchParentSize())
-        PageScroll(bottomPad = chromeClearance(hasMini), edgeTint = Color.Transparent) {
+        PageScroll(bottomPad = chromeClearance(hasMini), edgeTint = Color.Transparent, onRefresh = { controller.refreshLibraryNow() }) {
             if (selecting) {
                 SelectionTopRow(controller, tracks.map { it.id })
             } else {
@@ -952,7 +952,7 @@ fun FolderScreen(controller: CodaController, path: String) {
     val root = remember(tracks) { buildFolderTree(tracks) }
     val node = remember(root, path) { findFolder(root, path) }
     if (node == null) {
-        PageScroll(bottomPad = chromeClearance(hasMini)) {
+        PageScroll(bottomPad = chromeClearance(hasMini), onRefresh = { controller.refreshLibraryNow() }) {
             DetailTopRow(controller, null, {}, "", circleBack = false)
             EmptyState(CodaIcons.Folder, "Folder not found", "It may have been moved or removed from your library.")
         }
@@ -968,7 +968,7 @@ fun FolderScreen(controller: CodaController, path: String) {
     val title = folderPageTitle(path)
     Box(Modifier.fillMaxSize()) {
         LightArtBackdrop(backdrop, palette, Modifier.matchParentSize())
-        PageScroll(bottomPad = chromeClearance(hasMini), edgeTint = Color.Transparent) {
+        PageScroll(bottomPad = chromeClearance(hasMini), edgeTint = Color.Transparent, onRefresh = { controller.refreshLibraryNow() }) {
             if (selecting) {
                 SelectionTopRow(controller, node.tracks.map { it.id })
             } else {
@@ -1073,7 +1073,7 @@ fun MixScreen(controller: CodaController, kind: MixKind) {
     val selectedIds = controller.selectedIds
     Box(Modifier.fillMaxSize()) {
         LightArtBackdrop(backdrop, palette, Modifier.matchParentSize())
-        PageScroll(bottomPad = chromeClearance(hasMini), edgeTint = Color.Transparent) {
+        PageScroll(bottomPad = chromeClearance(hasMini), edgeTint = Color.Transparent, onRefresh = { controller.refreshLibraryNow() }) {
             if (selecting) {
                 SelectionTopRow(controller, tracks.map { it.id })
             } else {
@@ -1165,7 +1165,7 @@ fun CollectionScreen(controller: CodaController, kind: CollectionKind) {
     }
 
     if (kind == CollectionKind.Albums || kind == CollectionKind.Artists || kind == CollectionKind.Playlists) {
-        PageScroll(bottomPad = chromeClearance(hasMini)) {
+        PageScroll(bottomPad = chromeClearance(hasMini), onRefresh = { controller.refreshLibraryNow() }) {
             Row(Modifier.fillMaxWidth().padding(start = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 BackButton(onBack = { controller.backDetail() })
                 CodaText(kind.title, style = CodaType.DetailTitle, modifier = Modifier.weight(1f))
@@ -1318,7 +1318,7 @@ fun CollectionScreen(controller: CodaController, kind: CollectionKind) {
 
     Box(Modifier.fillMaxSize()) {
         LightArtBackdrop(if (accent) null else backdrop, if (accent) null else palette, Modifier.matchParentSize())
-        PageScroll(bottomPad = chromeClearance(hasMini), edgeTint = Color.Transparent) {
+        PageScroll(bottomPad = chromeClearance(hasMini), edgeTint = Color.Transparent, onRefresh = { controller.refreshLibraryNow() }) {
             if (selecting) {
                 SelectionTopRow(controller, list.map { it.id })
             } else {
