@@ -1700,24 +1700,30 @@ private fun SyncedLyrics(
     }
     // Watches for a drag by hand without taking the drag from the list. The follow stops
     // only when the lines themselves move under the finger: a pull on the page at its top
-    // leaves the list where it is, so the lyrics keep following the song.
+    // leaves the list where it is, so the lyrics keep following the song. The idle time
+    // counts from the moment the finger leaves the screen, so a finger held down to read
+    // still gets the full pause before the list glides back.
     val dragWatch = Modifier.pointerInput(lines) {
         awaitEachGesture {
             val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
             val startIndex = state.firstVisibleItemIndex
             val startOffset = state.firstVisibleItemScrollOffset
             var dragging = false
+            var moved = false
             while (true) {
                 val event = awaitPointerEvent(PointerEventPass.Initial)
                 val change = event.changes.firstOrNull { it.id == down.id } ?: break
                 if (!dragging && abs(change.position.y - down.position.y) > viewConfiguration.touchSlop) dragging = true
                 if (dragging && (state.firstVisibleItemIndex != startIndex || state.firstVisibleItemScrollOffset != startOffset)) {
+                    if (!moved) {
+                        moved = true
+                        following = false
+                    }
                     manualScrollAt = SystemClock.uptimeMillis()
-                    following = false
-                    break
                 }
                 if (!change.pressed) break
             }
+            if (moved) manualScrollAt = SystemClock.uptimeMillis()
         }
     }
     LazyColumn(

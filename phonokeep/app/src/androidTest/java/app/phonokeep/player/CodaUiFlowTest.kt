@@ -438,6 +438,52 @@ class CodaUiFlowTest {
     }
 
     @Test
+    fun lyricsGlideBackToTheActiveLineAfterAHandScroll() {
+        // The song is paused, so the lines stay on the first line while the real clock runs.
+        val track = firstSongs(1).first()
+        ImportedLyricsStore.ensureLoaded(context)
+        val savedLyrics = ImportedLyricsStore.textFor(track.id)
+        // Fourteen plain lines, six seconds apart, so the list scrolls far past the lines in view.
+        val lrc = (1..14).joinToString("\n") { i -> "[00:%02d.00]Line %02d of the quiet song".format((i - 1) * 6, i) }
+        val firstLine = textIs("Line 01 of the quiet song")
+        fun lineTop(): Float = rule.onNode(firstLine).fetchSemanticsNode().positionInRoot.y
+        try {
+            ImportedLyricsStore.save(context, track.id, lrc)
+            pumpPlayLibrarySongsPaused()
+            pumpOpenThePlayer()
+            pumpClick(descIs("Lyrics"))
+            pump(40)
+            pumpWaitFor(firstLine)
+            pump(60) // let the follow come to rest on the line being sung
+            val firstTop = lineTop()
+
+            // Scroll the lines up by hand, well past the lines in view.
+            rule.onRoot().performTouchInput {
+                swipe(start = Offset(width * 0.5f, height * 0.62f), end = Offset(width * 0.5f, height * 0.18f), durationMillis = 500)
+            }
+            rule.waitUntil(2000) { count(firstLine) == 0 }
+
+            // While the reader reads, the list stays where the hand left it.
+            Thread.sleep(1200)
+            assertEquals("The lines should stay where the hand left them while the reader reads", 0, count(firstLine))
+
+            // After the pause the list glides back to the line being sung.
+            rule.waitUntil(5000) { count(firstLine) > 0 }
+            Thread.sleep(800) // let the glide come to rest
+            assertEquals("The lines should glide back to the line being sung", firstTop, lineTop(), 4f)
+
+            // Back to the player page and close the player; the pill stays paused.
+            pressBack()
+            pump(40)
+            pumpWaitFor(descIs("Close player"))
+            pumpCloseThePlayer()
+            pumpWaitFor(descIs("Play"))
+        } finally {
+            if (savedLyrics == null) ImportedLyricsStore.remove(context, track.id) else ImportedLyricsStore.save(context, track.id, savedLyrics)
+        }
+    }
+
+    @Test
     fun lyricsEditorEditsShiftsSearchesSavesAndResetsLyrics() {
         // Playing music keeps the progress loop running: drive the frames by hand.
         rule.mainClock.autoAdvance = false
@@ -1448,7 +1494,11 @@ class CodaUiFlowTest {
             pumpClick(textIs("Library") and hasClickAction())
             pumpWaitFor(onLibraryPage)
             pump(30) // let the page transition finish
+            // Scrolling a node into view needs the automatic clock: let the scroll settle,
+            // then drive the frames by hand again.
+            rule.mainClock.autoAdvance = true
             rule.onNode(textIs(name) and hasClickAction()).performScrollTo()
+            rule.mainClock.autoAdvance = false
             pump(10)
             // The mini player and tabs sit over the bottom of the page: move the card up first.
             scrollPageUpPastChrome()
@@ -1516,6 +1566,7 @@ class CodaUiFlowTest {
         } finally {
             val saved = PlaylistStore.playlists.firstOrNull { it.id == created.id }
             if (saved != null) PlaylistStore.delete(context, created.id)
+            rule.mainClock.autoAdvance = true
         }
     }
 
