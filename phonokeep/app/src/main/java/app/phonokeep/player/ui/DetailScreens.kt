@@ -44,6 +44,7 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -691,7 +692,8 @@ fun PlaylistScreen(controller: CodaController, id: String) {
                         itemsIndexed(entries, key = { _, entry -> entry.key }) { index, entry ->
                             val held = entry.key == reorder.draggingKey
                             // The held row floats over its neighbours; the rows it passes glide aside.
-                            val rowModifier = reorderRowModifier(held, reorder).padding(horizontal = 8.dp)
+                            // The padding stays outside the lift layer, so the drag shadow wraps the row itself.
+                            val rowModifier = Modifier.padding(horizontal = 8.dp).then(reorderRowModifier(held, reorder))
                             // The handle drags the row up and down; a screen reader moves it with the two actions.
                             val handleDrag = if (canReorder) rememberReorderHandleModifier(reorder, entry.key) else Modifier
                             PlaylistRow(
@@ -699,6 +701,7 @@ fun PlaylistScreen(controller: CodaController, id: String) {
                                 // A filtered row keeps the number of its place in the whole playlist.
                                 index = if (query.isBlank()) index else tracks.indexOf(entry.track),
                                 active = entry.active,
+                                held = held,
                                 onClick = {
                                     if (selecting) {
                                         controller.toggleSelection(entry.track.id)
@@ -751,6 +754,7 @@ private fun PlaylistRow(
     onClick: () -> Unit,
     onMore: () -> Unit,
     modifier: Modifier = Modifier,
+    held: Boolean = false,
     reorderable: Boolean = false,
     dragHandle: Modifier = Modifier,
     selecting: Boolean = false,
@@ -759,9 +763,17 @@ private fun PlaylistRow(
     onMoveDown: (() -> Unit)? = null,
 ) {
     val colors = CodaTheme.colors
+    // A lifted row gets a solid card that matches the page, so its text reads cleanly
+    // over the rows it passes; an active song keeps its accent tint over that card.
+    val card = if (colors.dark) colors.surface else colors.background
+    val heldFill = if (active) lerp(card, colors.accent, 0.14f) else card
     val fill by animateColorAsState(
-        targetValue = if (active) colors.accent.copy(alpha = 0.12f) else Color.Transparent,
-        animationSpec = tween(220, easing = CodaMotion.Ease),
+        targetValue = when {
+            held -> heldFill
+            active -> colors.accent.copy(alpha = 0.12f)
+            else -> Color.Transparent
+        },
+        animationSpec = tween(if (held) 120 else 220, easing = CodaMotion.Ease),
         label = "playlistActive",
     )
     Row(

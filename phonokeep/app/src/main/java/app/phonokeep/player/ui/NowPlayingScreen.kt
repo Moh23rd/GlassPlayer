@@ -79,6 +79,7 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.State
@@ -99,8 +100,10 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
@@ -121,7 +124,6 @@ import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.lerp
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -198,6 +200,93 @@ internal object NowPlayingResume {
     var mode by mutableStateOf(NowPlayingMode.Player)
 }
 
+/**
+ * Finger-driven motion between the mini player and the full player.
+ *
+ * One value, [progress], runs from 0 (the player sheet rests below the screen and the
+ * mini player is in place) to 1 (the player fills the screen). The finger moves it at
+ * once while dragging up on the mini player or dragging down on the player; on release
+ * it settles to an end with the finger's speed. The sheet's travel, corners, shadow,
+ * scrim and the bottom chrome all read this one value, so every part moves in step and
+ * a drag can take over at any point.
+ */
+@Stable
+class PlayerMorph internal constructor(private val motion: DragMotion, initial: Float) {
+    /** 0 = mini player in place, 1 = full player on screen. */
+    val progress: Float get() = motion.value
+
+    /** True while a finger holds the transition. */
+    var dragging by mutableStateOf(false)
+        private set
+
+    /** Full travel of the sheet in px: the screen height. */
+    var travelPx: Float = 1f
+
+    private var pendingVelocity = 0f
+
+    init {
+        motion.jumpTo(initial)
+    }
+
+    /** Takes hold of the transition: stops any running motion. */
+    fun beginDrag() {
+        motion.stop()
+        dragging = true
+    }
+
+    /** Moves the transition by [dy] px of finger travel: up on the mini player, down on the player. */
+    fun dragByPx(dy: Float) {
+        motion.dragBy(dy / travelPx.coerceAtLeast(1f), 0f..1f)
+    }
+
+    /** Releases the transition and keeps [progressVelocity] (progress per second) for the settle. */
+    fun endDrag(progressVelocity: Float = 0f) {
+        dragging = false
+        pendingVelocity = progressVelocity
+    }
+
+    /** Springs to an end from where the finger let go, keeping the finger's speed. */
+    fun settle(open: Boolean) {
+        val velocity = pendingVelocity.also { pendingVelocity = 0f }
+        val spec = spring<Float>(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = 420f, visibilityThreshold = 0.001f)
+        motion.launch { animateTo(if (open) 1f else 0f, spec, initialVelocity = velocity, range = 0f..1f) }
+    }
+
+    /** Opens the player from wherever it is: a finger drag carries on with its speed, else a calm rise. */
+    fun open() {
+        val velocity = pendingVelocity.also { pendingVelocity = 0f }
+        motion.launch {
+            if (velocity != 0f) {
+                animateTo(
+                    1f,
+                    spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = 420f, visibilityThreshold = 0.001f),
+                    initialVelocity = velocity,
+                    range = 0f..1f,
+                )
+            } else {
+                animateTo(1f, tween(CodaMotion.SLOW + 120, easing = CodaMotion.Ease))
+            }
+        }
+    }
+
+    /** Closes the player to the mini player: a finger drag carries on with its speed, else a calm fall. */
+    fun close() {
+        val velocity = pendingVelocity.also { pendingVelocity = 0f }
+        motion.launch {
+            if (velocity != 0f) {
+                animateTo(
+                    0f,
+                    spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = 420f, visibilityThreshold = 0.001f),
+                    initialVelocity = velocity,
+                    range = 0f..1f,
+                )
+            } else {
+                animateTo(0f, tween(CodaMotion.SLOW, easing = CodaMotion.Leave))
+            }
+        }
+    }
+}
+
 /** While the lyrics or queue page rests on top, the player beneath sits back by this share of its size. */
 private const val UnderScale = 0.035f
 
@@ -213,7 +302,7 @@ private val ArtistLineStyle = alloStyle(19f, 24f, FontWeight.Normal, tracking = 
  * sheet over the app.
  */
 @Composable
-fun AnimatedVisibilityScope.NowPlayingOverlay(controller: CodaController) {
+fun NowPlayingOverlay(controller: CodaController, morph: PlayerMorph, modifier: Modifier = Modifier) {
     val track = controller.player.currentTrack
     // The open page (lyrics or queue) is kept with the screen, so a rotation comes back to
     // the same page: over the player in portrait, in the side pane in landscape.
@@ -228,23 +317,10 @@ fun AnimatedVisibilityScope.NowPlayingOverlay(controller: CodaController) {
         }
         return
     }
-    // The layer rises like a sheet: it slides up from the bottom edge with soft rounded
-    // top corners and a light shadow under them, then settles flat into the screen.
-    // On the way out it drops away again, and the mini player and tab bar rise back in.
-    // The rise curve is shared with the pull-back of an interrupted close, so both keep step.
-    val riseSpec = tween<Float>(520, easing = CodaMotion.Ease)
-    val sheet = transition.animateFloat(
-        transitionSpec = {
-            if (targetState == EnterExitState.Visible) riseSpec else tween(360, easing = CodaMotion.Leave)
-        },
-        label = "nowPlayingSheet",
-    ) { state -> if (state == EnterExitState.Visible) 1f else 0f }
     val hapticView = LocalView.current
     val backdropArt = rememberTrackArt(track, 256)
     val coverArt = rememberTrackArt(track, 800)
     val palette = rememberPalette(track)
-    // Pull of the whole layer when the player page is on screen, in px.
-    val pull = rememberDragMotion()
     // Position of the lyrics or queue page over the player, in px: 0 at rest on top of the
     // player, pageHeight just below the screen edge. Taps, Back and the finger's pull all
     // move this one value, so a page always arrives and leaves with the same motion, and
@@ -327,16 +403,12 @@ fun AnimatedVisibilityScope.NowPlayingOverlay(controller: CodaController) {
             topPage = mode
         }
     }
-    // Swipe down closes Now Playing from the player page, or slides a page on top
-    // (lyrics or queue) away to show the player page again. The moving part follows
-    // the finger, then falls away with the release speed or springs back to rest.
-    // The part that follows the finger: the whole layer on the player page, the page on top otherwise.
-    val moving: () -> DragMotion = { if (mode == NowPlayingMode.Player) pull else pagePull }
-    // The moving part travels at most one screen height, so a drag can never carry it further.
-    val dragBy: (Float) -> Unit = { delta -> moving().dragBy(delta, 0f..pageHeight.toFloat()) }
-    // Below the distance: glide back to rest. Fast flicks finish the swipe even when short.
-    val settleBack: (Float) -> Unit = { velocity ->
-        moving().launch {
+    // A page stacked on the player (lyrics or queue) slides away on a downward pull: below
+    // the distance it glides back to rest, past it or flung it runs off the bottom edge and
+    // the player, easing forward beneath it, is simply there. The player sheet itself follows
+    // the finger on [morph], shared with the mini player, so it can be pulled up and down too.
+    val settlePage: (Float) -> Unit = { velocity ->
+        pagePull.launch {
             animateTo(
                 target = 0f,
                 spec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow, visibilityThreshold = 0.5f),
@@ -344,38 +416,22 @@ fun AnimatedVisibilityScope.NowPlayingOverlay(controller: CodaController) {
             )
         }
     }
-    // Past the distance or flung: run off the bottom edge. From the player page that
-    // closes the layer; from lyrics or queue the page leaves the screen and the player,
-    // already easing forward beneath it, is simply there.
-    val fallAway: (Float) -> Unit = { velocity ->
-        val fromPlayer = mode == NowPlayingMode.Player
-        if (fromPlayer) CodaHaptics.gesture(hapticView) else CodaHaptics.tick(hapticView)
-        if (fromPlayer) {
-            pull.launch {
-                animateTo(
-                    target = pageHeight.toFloat(),
-                    spec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow, visibilityThreshold = 1f),
-                    initialVelocity = maxOf(velocity, 0f),
-                )
-                controller.showNowPlaying = false
-            }
-        } else {
-            pagePull.launch {
-                animateTo(
-                    target = pageHeight.toFloat(),
-                    spec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow, visibilityThreshold = 1f),
-                    initialVelocity = maxOf(velocity, 0f),
-                )
-                // The page is off screen: hand over with nothing moving.
-                pagePull.jumpTo(0f)
-                mode = NowPlayingMode.Player
-                topPage = null
-            }
+    val fallPage: (Float) -> Unit = { velocity ->
+        CodaHaptics.tick(hapticView)
+        pagePull.launch {
+            animateTo(
+                target = pageHeight.toFloat(),
+                spec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow, visibilityThreshold = 1f),
+                initialVelocity = maxOf(velocity, 0f),
+            )
+            // The page is off screen: hand over with nothing moving.
+            pagePull.jumpTo(0f)
+            mode = NowPlayingMode.Player
+            topPage = null
         }
     }
     val releaseDrag: (Float) -> Unit = { velocity ->
-        val active = moving()
-        if (active.value > closeAt || velocity > flingAt) fallAway(velocity) else settleBack(velocity)
+        if (pagePull.value > closeAt || velocity > flingAt) fallPage(velocity) else settlePage(velocity)
     }
     // The list on the page hands its unused pull travel here. While the finger is down
     // the page follows it at once and the gesture below moves it with the rest of the
@@ -402,39 +458,47 @@ fun AnimatedVisibilityScope.NowPlayingOverlay(controller: CodaController) {
     BackHandler(enabled = (mode != NowPlayingMode.Player || topPage != null) && controller.sheet == null) {
         if (mode != NowPlayingMode.Player) closePage()
     }
-    // Close by a button or Back: stop any motion so the sheet's exit slide carries the
-    // layer away cleanly. Reopen during the close: glide the pull back to rest on the rise
-    // curve, so the layer moves on from where it was instead of jumping.
-    LaunchedEffect(controller.showNowPlaying) {
-        if (controller.showNowPlaying) {
-            if (pull.value > 0f) pull.launch { animateTo(0f, riseSpec) }
-        } else {
-            pull.stop()
-        }
-    }
     Box(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxSize()
-            .onSizeChanged { rootSize = it; pageHeight = it.height }
-            .pointerInput(mode, wide) {
+            .onSizeChanged { rootSize = it; pageHeight = it.height; morph.travelPx = it.height.toFloat() }
+            .pointerInput(mode, wide, morph) {
                 val tracker = VelocityTracker()
                 if (mode == NowPlayingMode.Player) {
                     detectVerticalDragGestures(
-                        onDragStart = { tracker.resetTracking() },
+                        onDragStart = {
+                            tracker.resetTracking()
+                            if (controller.showNowPlaying) morph.beginDrag()
+                        },
                         onVerticalDrag = { change, dragAmount ->
-                            // Only a downward pull moves the layer; upward drags belong to the content.
-                            if (dragAmount > 0f || pull.value > 0f) {
+                            // Only a downward pull moves the sheet; upward drags belong to the content.
+                            if (morph.dragging && (dragAmount > 0f || morph.progress < 1f)) {
                                 change.consume()
                                 tracker.addPosition(change.uptimeMillis, change.position)
-                                dragBy(dragAmount)
+                                morph.dragByPx(-dragAmount)
                             }
                         },
                         onDragEnd = {
-                            if (pull.value > 0f) releaseDrag(tracker.calculateVelocity().y)
+                            if (morph.dragging) {
+                                val velocityY = tracker.calculateVelocity().y
+                                val travel = morph.travelPx.coerceAtLeast(1f)
+                                val pulled = (1f - morph.progress) * travel
+                                if (pulled > closeAt || velocityY > flingAt) {
+                                    CodaHaptics.gesture(hapticView)
+                                    morph.endDrag(progressVelocity = -velocityY / travel)
+                                    controller.showNowPlaying = false
+                                } else {
+                                    morph.endDrag(progressVelocity = -velocityY / travel)
+                                    morph.settle(open = true)
+                                }
+                            }
                         },
                         onDragCancel = {
                             // Another gesture took over (for example a system edge swipe): rest again.
-                            if (pull.value > 0f) settleBack(0f)
+                            if (morph.dragging) {
+                                morph.endDrag()
+                                morph.settle(open = true)
+                            }
                         },
                     )
                 } else if (!wide) {
@@ -524,17 +588,26 @@ fun AnimatedVisibilityScope.NowPlayingOverlay(controller: CodaController) {
                 }
             },
     ) {
+        // Scrim over the page behind: it fades with the sheet's own position, so the app dims
+        // as the player rises and clears as it falls.
         Box(
             Modifier.fillMaxSize().graphicsLayer {
-                val rise = sheet.value
-                val corner = 28.dp.toPx() * (1f - rise)
-                translationY = (1f - rise) * pageHeight + pull.value
+                alpha = 0.45f * morph.progress.coerceIn(0f, 1f)
+            }.background(Color.Black),
+        )
+        Box(
+            Modifier.fillMaxSize().graphicsLayer {
+                val p = morph.progress.coerceIn(0f, 1f)
+                val corner = 28.dp.toPx() * (1f - p)
+                // The sheet follows the finger one-to-one: progress is the finger travel
+                // over the screen height, so its top edge moves exactly with the drag.
+                translationY = (1f - p) * pageHeight
                 // Rounded top corners and a soft shadow only while the sheet travels.
                 // The layer stays clipped whenever it is off its rest pose, so the blurred
                 // backdrop always travels inside the sheet and never leaks over the page below.
                 shape = RoundedCornerShape(corner)
-                clip = corner > 0.5f || pull.value > 0.5f
-                shadowElevation = 28.dp.toPx() * (1f - rise)
+                clip = p < 0.999f
+                shadowElevation = 28.dp.toPx() * (1f - p)
             },
         ) {
             // Flat dark base: the player rests slightly smaller under a page on top, and the
@@ -1998,17 +2071,15 @@ private fun SyncedLyrics(
     onSeek: (Long) -> Unit,
 ) {
     val lines = lyrics.lines
-    // A sung line grows into the active style; the styles differ only in size and weight,
-    // so one blends into the other. The sheet's text size and weight build them.
+    // Every line lays out in one fixed style (the active size and weight); the sung line
+    // grows into it on a graphics layer instead of re-laying out text every frame. That
+    // keeps every line the same height, so the list never shifts when the active line
+    // changes, and the whole animation runs on the GPU.
     val activeStyle = remember(textScale, bold) {
         alloStyle(30f * textScale, 38f * textScale, if (bold) FontWeight.Bold else FontWeight.SemiBold, tracking = -0.3f, roundness = AlloRound.Title)
     }
-    val idleStyle = remember(textScale, bold) {
-        alloStyle(25f * textScale, 33f * textScale, if (bold) FontWeight.Bold else FontWeight.Normal, tracking = -0.2f, roundness = AlloRound.Title)
-    }
     // Background (harmony) lines read a little smaller than the main lines.
-    val quietActiveStyle = remember(activeStyle) { activeStyle.scaled(LYRICS_BACKGROUND_SCALE) }
-    val quietIdleStyle = remember(idleStyle) { idleStyle.scaled(LYRICS_BACKGROUND_SCALE) }
+    val quietStyle = remember(activeStyle) { activeStyle.scaled(LYRICS_BACKGROUND_SCALE) }
     // The word-by-word fill rides the frame clock while a word-timed song is open.
     val wordTime = if (wordAnimation && lyrics.wordSynced) rememberSmoothLyricTimeMs(player, delayMs) else null
 
@@ -2079,8 +2150,7 @@ private fun SyncedLyrics(
                     line = line,
                     active = index == active,
                     distance = distance,
-                    idleStyle = if (background) quietIdleStyle else idleStyle,
-                    activeStyle = if (background) quietActiveStyle else activeStyle,
+                    style = if (background) quietStyle else activeStyle,
                     centered = centered,
                     tint = tint,
                     background = background,
@@ -2199,8 +2269,10 @@ private fun LyricTranslationRow(
 /**
  * The lyric time (position minus delay) for word-by-word animation. The player reads
  * its position four times a second, so between reads this rides the frame clock at the
- * current playback speed to keep the word fill smooth. Only the line being sung reads
- * [State.value], so the rest of the page does not redraw each frame.
+ * current playback speed to keep the word fill smooth. The frame loop never restarts
+ * when a position report arrives: each report only corrects drift, and a stale report
+ * never moves the clock backward, so word fill and the word float stay steady. Only the
+ * words of the line being sung read [State.value], on their draw layers.
  */
 @Composable
 private fun rememberSmoothLyricTimeMs(player: PlayerController, delayMs: Int): State<Long> {
@@ -2208,17 +2280,36 @@ private fun rememberSmoothLyricTimeMs(player: PlayerController, delayMs: Int): S
     val playing = player.isPlaying
     val observed = player.positionMs
     val speed = PlaybackToolsSession.state.collectAsState().value.currentSpeed
-    LaunchedEffect(observed, playing, delayMs, speed) {
-        val anchor = observed - delayMs
-        if (!playing || speed <= 0f) {
-            smooth.longValue = anchor
-            return@LaunchedEffect
-        }
-        var startNs = -1L
+    val latestObserved = rememberUpdatedState(observed)
+    // Paused (or after a seek while paused), the clock rests exactly on the player position.
+    LaunchedEffect(observed, playing) {
+        if (!playing) smooth.longValue = observed - delayMs
+    }
+    LaunchedEffect(playing, delayMs, speed) {
+        val start = latestObserved.value - delayMs
+        smooth.longValue = start
+        if (!playing || speed <= 0f) return@LaunchedEffect
+        var anchorMs = start
+        var anchorNs = -1L
         while (true) {
             withFrameNanos { now ->
-                if (startNs < 0L) startNs = now
-                smooth.longValue = anchor + ((now - startNs) / 1_000_000.0 * speed).toLong()
+                if (anchorNs < 0L) anchorNs = now
+                var predicted = anchorMs + ((now - anchorNs) / 1_000_000.0 * speed).toLong()
+                val reported = latestObserved.value - delayMs
+                if (reported > predicted + 80L || reported < predicted - 400L) {
+                    // A seek or a fresh start: put the clock where the player is.
+                    anchorMs = reported
+                    anchorNs = now
+                    predicted = reported
+                } else if (reported > predicted) {
+                    // Small forward drift: ease the clock onto the report, at most a few ms per frame.
+                    val nudge = minOf(reported - predicted, 4L)
+                    anchorMs += nudge
+                    anchorNs = now
+                    predicted += nudge
+                }
+                // A report behind the clock is stale (the player reports four times a second): ignore it.
+                smooth.longValue = predicted
             }
         }
     }
@@ -2228,18 +2319,17 @@ private fun rememberSmoothLyricTimeMs(player: PlayerController, delayMs: Int): S
 /**
  * A word-timed line drawn as its single words. On the line being sung each word
  * brightens from its dim unsung look to the line's tint as it is sung, and the word
- * being sung lifts a little and glows (the karaoke fill with a soft float). Other
- * lines show their words at the normal line fade. [timeMs] is null when the line is
- * not being sung.
+ * being sung floats up a little (the karaoke fill with a soft float). Other lines show
+ * their words at the normal line fade. [timeState] is null when the line is not being
+ * sung. The word clock is read on each word's draw layer only, so the words never
+ * recompose or re-lay out frame by frame.
  */
 @Composable
 private fun LyricWordLine(
     line: LyricLine,
-    timeMs: Long?,
+    timeState: State<Long>?,
     style: TextStyle,
     tint: Color,
-    alpha: Float,
-    emphasis: Float,
     centered: Boolean,
 ) {
     val slots = remember(line) { lyricWordSlots(line) }
@@ -2250,46 +2340,49 @@ private fun LyricWordLine(
         verticalArrangement = Arrangement.Top,
     ) {
         slots.forEach { slot ->
-            val state = if (timeMs != null) lyricWordState(slot.word, timeMs) else LyricWordState(1f, false)
-            val lift = lyricWordLift(state)
-            val wordAlpha = alpha * (LYRICS_UNSUNG_ALPHA + (1f - LYRICS_UNSUNG_ALPHA) * state.fill)
-            // Sung words keep the line's soft glow; the word being sung glows a little more.
-            val glow = if (timeMs == null) {
-                0.22f * emphasis
-            } else {
-                (0.22f * emphasis * state.fill + 0.30f * lift).coerceAtMost(1f)
-            }
-            val wordStyle = if (glow > 0.01f) {
-                style.copy(shadow = Shadow(tint.copy(alpha = glow), Offset.Zero, blurRadius = 16f))
-            } else {
-                style
-            }
             BasicText(
                 text = slot.word.text,
-                style = wordStyle.copy(color = tint.copy(alpha = wordAlpha.coerceIn(0f, 1f))),
+                style = style.copy(color = tint),
                 modifier = Modifier
                     .padding(end = if (slot.spaceAfter) gap else 0.dp)
-                    .graphicsLayer { translationY = -lift * LYRICS_WORD_FLOAT_DP.dp.toPx() },
+                    .graphicsLayer {
+                        // Read the word clock only here, on the draw layer: no recomposition
+                        // and no text re-layout as the song plays, so the fill stays smooth.
+                        val time = timeState?.value
+                        if (time == null) {
+                            alpha = 1f
+                        } else {
+                            val state = lyricWordState(slot.word, time)
+                            val lift = lyricWordLift(state)
+                            alpha = LYRICS_UNSUNG_ALPHA + (1f - LYRICS_UNSUNG_ALPHA) * state.fill
+                            translationY = -lift * LYRICS_WORD_FLOAT_DP.dp.toPx()
+                            val pop = 1f + 0.05f * lift
+                            scaleX = pop
+                            scaleY = pop
+                        }
+                    },
             )
         }
     }
 }
 
+/** Idle lines draw at this share of the active size, grown on a layer with no layout change. */
+private const val LYRIC_IDLE_SCALE = 25f / 30f
+
 /**
- * One synced line. The line being sung grows into the larger bold style, brightens
- * and picks up a soft glow; the line that was just sung settles back. Size, glow
- * and brightness move on the same calm curve, so the page breathes with the song.
- * Lines with word timings fill word by word while Word animation is on; duet lines
- * take their singer's colour; background (harmony) lines read smaller and dimmer.
- * A tap on any line seeks the song to that line.
+ * One synced line. The line being sung grows into the larger bold look, brightens
+ * and picks up a soft glow; the line that was just sung settles back. Grow, glow and
+ * brightness move on the same calm curve, on layers of their own, so the page never
+ * shifts and the motion stays smooth. Lines with word timings fill word by word
+ * while Word animation is on; duet lines take their singer's colour; background
+ * (harmony) lines read smaller and dimmer. A tap on any line seeks the song to it.
  */
 @Composable
 private fun SyncedLyricLine(
     line: LyricLine,
     active: Boolean,
     distance: Int,
-    idleStyle: TextStyle,
-    activeStyle: TextStyle,
+    style: TextStyle,
     centered: Boolean,
     tint: Color,
     background: Boolean,
@@ -2304,45 +2397,50 @@ private fun SyncedLyricLine(
         distance == 3 -> 0.20f
         else -> 0.14f
     } * if (background) LYRICS_BACKGROUND_ALPHA else 1f
-    val emphasis by animateFloatAsState(
+    // Read on draw layers only: the lines never recompose frame by frame while they grow or fade.
+    val emphasisState = animateFloatAsState(
         targetValue = if (active) 1f else 0f,
         animationSpec = tween(if (active) 460 else 380, easing = CodaMotion.Ease),
         label = "lyricGrow",
     )
-    val alpha by animateFloatAsState(targetAlpha, tween(if (active) 420 else 360, easing = CodaMotion.Ease), label = "lyricAlpha")
-    val baseStyle = lerp(idleStyle, activeStyle, emphasis)
+    val alphaState = animateFloatAsState(
+        targetValue = targetAlpha,
+        animationSpec = tween(if (active) 420 else 360, easing = CodaMotion.Ease),
+        label = "lyricAlpha",
+    )
+    val lineLayer = Modifier.graphicsLayer {
+        val scale = LYRIC_IDLE_SCALE + (1f - LYRIC_IDLE_SCALE) * emphasisState.value
+        scaleX = scale
+        scaleY = scale
+        alpha = alphaState.value
+        transformOrigin = TransformOrigin(if (centered) 0.5f else 0f, 0f)
+    }
     val lineTap = Modifier
         .fillMaxWidth()
         .then(if (line.timeMs != null) Modifier.tap(onClick = { onSeek(line.timeMs) }, pressedScale = 0.985f) else Modifier)
+    val activeStyle = remember(style, tint) {
+        style.copy(shadow = Shadow(tint.copy(alpha = 0.22f), Offset.Zero, blurRadius = 16f))
+    }
     if (wordAnimation && line.words.isNotEmpty() && wordTime != null) {
-        // Only the line being sung reads the frame clock, so the rest of the page stays still.
-        val time = if (active) wordTime.value else null
         val lineLabel = line.text
-        Box(modifier = lineTap.semantics { contentDescription = lineLabel }) {
+        Box(modifier = lineTap.then(lineLayer).semantics { contentDescription = lineLabel }) {
             LyricWordLine(
                 line = line,
-                timeMs = time,
-                style = baseStyle,
+                timeState = if (active) wordTime else null,
+                style = if (active) activeStyle else style,
                 tint = tint,
-                alpha = alpha,
-                emphasis = emphasis,
                 centered = centered,
             )
         }
         return
     }
-    val style = if (emphasis > 0.01f) {
-        baseStyle.copy(shadow = Shadow(tint.copy(alpha = 0.22f * emphasis), Offset.Zero, blurRadius = 16f))
-    } else {
-        baseStyle
-    }
     CodaText(
         text = line.text.ifBlank { " " },
-        style = style,
-        color = tint.copy(alpha = alpha),
+        style = if (active) activeStyle else style,
+        color = tint,
         textAlign = if (centered) TextAlign.Center else TextAlign.Start,
         // No clip: the soft glow of a growing line must be free to spread past the text box.
-        modifier = lineTap,
+        modifier = lineTap.then(lineLayer),
     )
 }
 
@@ -2508,6 +2606,7 @@ private fun QueueBody(
                                 QueueRow(
                                     track = entry.track,
                                     active = entry.active,
+                                    held = held,
                                     onClick = { if (reorder.draggingKey == null) player.playAt(index) },
                                     modifier = rowModifier,
                                     dragHandle = handleDrag,
@@ -2567,14 +2666,22 @@ private fun QueueRow(
     active: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    held: Boolean = false,
     dragHandle: Modifier = Modifier,
     onMoveUp: (() -> Unit)? = null,
     onMoveDown: (() -> Unit)? = null,
 ) {
     val art = rememberTrackArt(track, 128)
+    // A lifted queue row gets a solid dark card, so its text reads cleanly over the
+    // rows it passes; an active song keeps its accent tint over that card.
+    val heldFill = if (active) lerp(Color(0xFF241D2E), CodaTheme.colors.accent, 0.16f) else Color(0xFF1D1726)
     val fill by animateColorAsState(
-        targetValue = if (active) Color.White.copy(alpha = 0.16f) else Color.Transparent,
-        animationSpec = tween(220, easing = CodaMotion.Ease),
+        targetValue = when {
+            held -> heldFill
+            active -> Color.White.copy(alpha = 0.16f)
+            else -> Color.Transparent
+        },
+        animationSpec = tween(if (held) 120 else 220, easing = CodaMotion.Ease),
         label = "queueActive",
     )
     Row(

@@ -178,11 +178,12 @@ fun TrackRow(
  * slides in beside them, while the glass and the two controls stay in place.
  * A short pull springs back; a longer one, or a quick flick, carries the next
  * song into the pill. A song that changes from anywhere else slides in from
- * the side it came from. Swipe up to open the player: the pill rises with the
- * finger on the slot [lift] that holds it, and drops back if let go too soon.
+ * the side it came from. Swipe up to open the player: the player sheet follows the
+ * finger one-to-one on [morph] from the start of the drag, and glides back down if
+ * let go too soon.
  */
 @Composable
-fun MiniPlayer(player: PlayerController, track: Track, onOpen: () -> Unit, lift: DragMotion, modifier: Modifier = Modifier) {
+fun MiniPlayer(player: PlayerController, track: Track, onOpen: () -> Unit, morph: PlayerMorph, modifier: Modifier = Modifier) {
     val shape = RoundedCornerShape(50)
     val palette = LocalGlassPalette.current
     val backdrop = LocalGlassBackdrop.current
@@ -210,7 +211,7 @@ fun MiniPlayer(player: PlayerController, track: Track, onOpen: () -> Unit, lift:
             .frostedShadow(shape)
             .frostedSurface(backdrop, shape, palette)
             .songSwipe(swipe, player)
-            .miniPlayerLift(lift, onOpen)
+            .miniPlayerExpand(morph, onOpen)
             .tap(onOpen, onClickLabel = "Open player"),
     ) {
         // Fine grain over the glass, under the cover, text and controls.
@@ -291,47 +292,57 @@ private fun MiniPlayerButton(icon: ImageVector, contentDescription: String, onCl
 }
 
 /**
- * Swipe up on the pill to open the player. The pill rises with the finger (the
- * lift sits on the slot that holds the pill in [BottomChrome], so the whole
- * glass pill moves and the tab bar stays still) and springs back when let go
- * early. A drag past the mark, or a quick flick up, opens Now Playing. A
- * horizontal swipe still changes the song: the first direction the finger
- * takes owns the gesture.
+ * Swipe up on the pill to open the player. The player sheet follows the finger
+ * one-to-one on [morph] from the first move, so the drag feels attached to the
+ * finger; let go early and the sheet glides back down to the pill, drag past the
+ * mark or flick up and it carries on to the top with the finger's speed. A
+ * horizontal swipe still changes the song: the first direction the finger takes
+ * owns the gesture.
  */
 @Composable
-private fun Modifier.miniPlayerLift(lift: DragMotion, onOpen: () -> Unit): Modifier {
+private fun Modifier.miniPlayerExpand(morph: PlayerMorph, onOpen: () -> Unit): Modifier {
     val density = LocalDensity.current
     val view = LocalView.current
     val currentOnOpen by rememberUpdatedState(onOpen)
-    return pointerInput(lift, density) {
+    return pointerInput(morph, density) {
         val tracker = VelocityTracker()
-        val settle = spring<Float>(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow, visibilityThreshold = 0.5f)
         val liftAt = with(density) { 48.dp.toPx() }
         val flingAt = with(density) { 700.dp.toPx() }
-        val maxLift = with(density) { 140.dp.toPx() }
         detectVerticalDragGestures(
-            onDragStart = { tracker.resetTracking() },
+            onDragStart = {
+                tracker.resetTracking()
+                morph.beginDrag()
+            },
             onVerticalDrag = { change, dragAmount ->
-                // Only an upward drag lifts the pill; a downward pull leaves it at rest.
-                if (dragAmount < 0f || lift.value > 0f) {
+                // Only an upward drag lifts the sheet; a downward pull leaves the pill at rest.
+                if (dragAmount < 0f || morph.progress > 0f) {
                     change.consume()
                     tracker.addPosition(change.uptimeMillis, change.position)
-                    lift.dragBy(-dragAmount, 0f..maxLift)
+                    morph.dragByPx(-dragAmount)
                 }
             },
             onDragEnd = {
-                if (lift.value > 0f) {
-                    val velocity = tracker.calculateVelocity().y
-                    if (miniPlayerLiftCommits(lift.value, velocity, liftAt, flingAt)) {
+                if (morph.dragging) {
+                    val velocityY = tracker.calculateVelocity().y
+                    val travel = morph.travelPx.coerceAtLeast(1f)
+                    val lift = morph.progress * travel
+                    if (lift > 0f && miniPlayerLiftCommits(lift, velocityY, liftAt, flingAt)) {
                         CodaHaptics.gesture(view)
+                        // The sheet keeps the finger's speed as it carries on to the top.
+                        morph.endDrag(progressVelocity = -velocityY / travel)
                         currentOnOpen()
-                        lift.launch { animateTo(0f, tween(CodaMotion.QUICK, easing = CodaMotion.Leave)) }
                     } else {
-                        lift.launch { animateTo(0f, settle, initialVelocity = velocity) }
+                        morph.endDrag(progressVelocity = -velocityY / travel)
+                        morph.settle(open = false)
                     }
                 }
             },
-            onDragCancel = { if (lift.value > 0f) lift.launch { animateTo(0f, settle) } },
+            onDragCancel = {
+                if (morph.dragging) {
+                    morph.endDrag()
+                    morph.settle(open = false)
+                }
+            },
         )
     }
 }
@@ -364,11 +375,9 @@ fun BottomChrome(
     currentTab: CodaTab,
     onSelectTab: (CodaTab) -> Unit,
     onOpenPlayer: () -> Unit,
+    morph: PlayerMorph,
     modifier: Modifier = Modifier,
 ) {
-    // Swipe up on the mini player: the lift moves the pill's own slot, so the whole
-    // glass pill rises with the finger while the tab bar below stays put.
-    val lift = rememberDragMotion()
     // On wide screens the floating chrome stays a comfortable width in the middle of the display.
     Column(
         modifier = modifier.widthIn(max = 560.dp).fillMaxWidth().navigationBarsPadding().cutoutSidePadding().padding(start = 12.dp, end = 12.dp, bottom = 8.dp),
@@ -378,12 +387,11 @@ fun BottomChrome(
         // contentKey: a track change while it is shown updates the text with no new animation.
         AnimatedContent(
             targetState = player.currentTrack,
-            modifier = Modifier.graphicsLayer { translationY = -lift.value },
             contentKey = { it != null },
             transitionSpec = { CodaMotion.riseEnter(fraction = 2f) togetherWith CodaMotion.sinkExit(fraction = 2f) },
             label = "miniPlayer",
         ) { track ->
-            if (track != null) MiniPlayer(player, track, onOpenPlayer, lift)
+            if (track != null) MiniPlayer(player, track, onOpenPlayer, morph)
         }
         CodaTabBar(currentTab, onSelectTab, Modifier.padding(horizontal = 4.dp))
     }

@@ -98,8 +98,17 @@ fun SearchScreen(controller: CodaController) {
     var lyricTexts by remember(tracks, importedLyrics, folderLyrics) { mutableStateOf<Map<Long, String>?>(null) }
     LaunchedEffect(lyricsMode, tracks, importedLyrics, folderLyrics) {
         if (lyricsMode && lyricTexts == null) {
+            // The imported and folder lyrics are read here, on the main thread, so the background
+            // read never sees an older snapshot; the files themselves are read off the main thread.
+            val imported = importedLyrics
+            val folder = folderLyrics
             lyricTexts = withContext(Dispatchers.IO) {
-                tracks.mapNotNull { track -> LyricsSource.loadRaw(context, track)?.let { track.id to it } }.toMap()
+                tracks.mapNotNull { track ->
+                    val raw = imported[track.id]
+                        ?: LyricsSource.loadRaw(context, track, includeImported = false)
+                        ?: folder[track.id]
+                    raw?.let { track.id to it }
+                }.toMap()
             }
         }
     }

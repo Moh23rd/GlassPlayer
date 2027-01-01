@@ -231,9 +231,16 @@ class DragMotion internal constructor(private val scope: CoroutineScope) {
         job?.cancel()
     }
 
-    /** Moves the value to [target] in one animation. */
-    suspend fun animateTo(target: Float, spec: AnimationSpec<Float>, initialVelocity: Float = 0f) {
-        animate(value, target, initialVelocity, spec) { frame, _ -> value = frame }
+    /** Moves the value to [target] in one animation, held inside [range] when given. */
+    suspend fun animateTo(
+        target: Float,
+        spec: AnimationSpec<Float>,
+        initialVelocity: Float = 0f,
+        range: ClosedFloatingPointRange<Float>? = null,
+    ) {
+        animate(value, target, initialVelocity, spec) { frame, _ ->
+            value = if (range != null) frame.coerceIn(range) else frame
+        }
     }
 
     /** Sets the value at once, for example between two slides. */

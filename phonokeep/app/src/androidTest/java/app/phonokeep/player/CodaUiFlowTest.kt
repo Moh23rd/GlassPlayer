@@ -382,7 +382,9 @@ class CodaUiFlowTest {
             AppSettings.setLyricsDisplay(context, LyricsDisplaySettings(wordAnimation = true))
             // The seeded library has no lyrics; the test gives the first song word-timed lines.
             ImportedLyricsStore.save(context, track.id, lrc)
-            pumpPlayLibrarySongs()
+            // Pause at once after starting, so the two-minute song never advances on a slow phone
+            // or emulator while the sheet is opened and closed again.
+            pumpPlayLibrarySongsPaused()
             pumpOpenThePlayer()
             pumpClick(descIs("Lyrics"))
             pump(40)
@@ -422,12 +424,12 @@ class CodaUiFlowTest {
             pumpWaitFor(textIs("Golden"))
             assertEquals(0, count(textIs("Golden lanterns drift softly home")))
 
-            // Back to the player page, close the player and pause the mini player.
+            // Back to the player page and close the player; the pill stays paused.
             pressBack()
             pump(40)
             pumpWaitFor(descIs("Close player"))
             pumpCloseThePlayer()
-            pumpPauseFromThePill()
+            pumpWaitFor(descIs("Play"))
         } finally {
             AppSettings.setLyricsDisplay(context, savedDisplay)
             if (savedLyrics == null) ImportedLyricsStore.remove(context, track.id) else ImportedLyricsStore.save(context, track.id, savedLyrics)
@@ -2306,6 +2308,22 @@ class CodaUiFlowTest {
         pumpClick(textIs("Play"))
         pumpWaitFor(opensThePlayer)
         pump(45) // the mini player slides in; tap it only when it rests
+    }
+
+    /** Like pumpPlayLibrarySongs, but pauses at once from the pill so no song plays to its end. */
+    private fun pumpPlayLibrarySongsPaused() {
+        pumpClick(textIs("Library") and hasClickAction())
+        pumpWaitFor(onLibraryPage)
+        pump(30) // let the page transition finish
+        pumpClick(descIs("Songs"))
+        pumpWaitFor(textIs("Play"))
+        pump(30)
+        pumpClick(textIs("Play"))
+        pumpWaitFor(descIs("Pause"))
+        pump(4)
+        pumpClick(descIs("Pause"))
+        pumpWaitFor(descIs("Play"))
+        pump(10)
     }
 
     /** Taps the pill and waits for Now Playing to slide in. */

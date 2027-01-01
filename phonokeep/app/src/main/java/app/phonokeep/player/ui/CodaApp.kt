@@ -38,6 +38,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -47,6 +48,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.LocalContext
@@ -969,12 +971,30 @@ private fun CodaPages(controller: CodaController, player: PlayerController) {
     val backdrop = rememberRuneBackdrop()
     // While a layer covers the pages (search, settings, Now Playing, a sheet), screen
     // readers must not land on the controls behind it.
-    val covered = controller.showSearch || controller.showSettings || controller.showNowPlaying || controller.sheet != null
+    // Finger-driven open and close motion between the mini player and the full player.
+    // Progress is shared by the pill's upward drag, the player's downward drag and the
+    // sheet drawing, so the player follows the finger and the motion can reverse midway.
+    val morphMotion = rememberDragMotion()
+    val morph = remember(morphMotion) { PlayerMorph(morphMotion, if (controller.showNowPlaying) 1f else 0f) }
+    var morphStarted by remember { mutableStateOf(false) }
+    LaunchedEffect(controller.showNowPlaying) {
+        if (!morphStarted) {
+            morphStarted = true
+            return@LaunchedEffect
+        }
+        if (morph.dragging) return@LaunchedEffect
+        if (controller.showNowPlaying) morph.open() else morph.close()
+    }
+    // The player layer stays composed while its sheet is on screen: open, or still sliding away.
+    val playerShowing by remember(morph) {
+        derivedStateOf { controller.showNowPlaying || morph.progress > 0f || morph.dragging }
+    }
+    val covered = controller.showSearch || controller.showSettings || playerShowing || controller.sheet != null
     val coveredModifier = if (covered) Modifier.semantics { hideFromAccessibility() } else Modifier
     // Search, Settings and Now Playing stay composed under an open sheet; hide them from
     // screen readers then too, so TalkBack cannot reach the controls behind the sheet.
     val sheetCoveredModifier = if (controller.sheet != null) Modifier.semantics { hideFromAccessibility() } else Modifier
-    Box(Modifier.fillMaxSize().background(colors.background)) {
+    Box(Modifier.fillMaxSize().background(colors.background).onSizeChanged { morph.travelPx = it.height.toFloat() }) {
         // Pages: tabs cross-fade calmly; pushed pages drift in from the side.
         Box(Modifier.fillMaxSize().runeSource(backdrop).then(coveredModifier)) {
             AnimatedContent(
@@ -1039,6 +1059,7 @@ private fun CodaPages(controller: CodaController, player: PlayerController) {
                         controller.tab = it
                     },
                     onOpenPlayer = { controller.showNowPlaying = true },
+                    morph = morph,
                 )
             }
         }
@@ -1069,15 +1090,10 @@ private fun CodaPages(controller: CodaController, player: PlayerController) {
             BottomScrim(Modifier.align(Alignment.BottomCenter))
         }
 
-        // The player sheet runs its own enter and exit motion (slide, rounded top corners,
-        // soft shadow), so the visibility wrapper adds no fade or slide of its own.
-        AnimatedVisibility(
-            visible = controller.showNowPlaying,
-            modifier = Modifier.then(sheetCoveredModifier),
-            enter = EnterTransition.None,
-            exit = ExitTransition.None,
-        ) {
-            NowPlayingOverlay(controller)
+        // The player sheet draws its own finger-driven motion (slide, rounded top corners,
+        // soft shadow) from [morph], so no visibility wrapper adds a fade or slide of its own.
+        if (playerShowing) {
+            NowPlayingOverlay(controller, morph, Modifier.then(sheetCoveredModifier))
         }
 
         SheetLayer(controller, Modifier.align(Alignment.BottomCenter))
