@@ -155,7 +155,11 @@ jobs:
           arch: x86_64
           profile: pixel_5
           disable-animations: true
-          emulator-options: -no-snapshot-save -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect
+          # Software rendering for the headless runner. The emulator's SwiftShader GLES
+          # renderer (-gpu swiftshader_indirect) now and then crashes the whole emulator
+          # process on animated screens (Google emulator issue 583903265, device offline
+          # mid-test). Lavapipe with ANGLE GLES is the recommended stable renderer.
+          emulator-options: -no-snapshot-save -no-window -no-audio -no-boot-anim -gpu lavapipe
           # The action runs each line in its own shell from the repo root, so every
           # command changes into the Android project folder first.
           script: |
