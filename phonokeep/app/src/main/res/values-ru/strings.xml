@@ -593,4 +593,15 @@
     <string name="ui_0530">Android разрешает приложению читать файлы .lrc и .ttml только из выбранной вами папки. Файлы сопоставляются с песнями по имени: Title.lrc или Artist - Title.ttml. Ничего не покидает ваш телефон.</string>
     <string name="ui_t_lyrics_matched">Найдено песен: %1$d из %2$d</string>
     <string name="ui_t_matching_more">и ещё %1$s</string>
+    <string name="ui_0531">Отчёт за год</string>
+    <string name="ui_0532">Ваш год в музыке</string>
+    <string name="ui_0533">ВРЕМЯ ПРОСЛУШИВАНИЯ</string>
+    <string name="ui_0534">Воспроизведения</string>
+    <string name="ui_0535">Первая песня года</string>
+    <string name="ui_0536">Воспроизведения по месяцам</string>
+    <string name="ui_0537">Лучший месяц</string>
+    <string name="ui_0538">Лучший день</string>
+    <string name="ui_0539">Сохранить как плейлист</string>
+    <string name="ui_0540">Сохранено как плейлист</string>
+    <string name="ui_0541">В этом году ещё ничего не воспроизводилось</string>
 </resources>

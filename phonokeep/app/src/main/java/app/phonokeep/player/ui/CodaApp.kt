@@ -131,6 +131,8 @@ sealed interface CodaDetail {
     data class Collection(val kind: CollectionKind) : CodaDetail
     /** The listening stats page: totals, top lists, daily chart and habits. */
     data object Stats : CodaDetail
+    /** The year report page: one year of listening, month by month. */
+    data object YearReport : CodaDetail
 }
 
 /** The personal mixes. Each one is built from the listening habits (see mixes/Habits.kt). */
@@ -702,6 +704,7 @@ private fun encodeDetail(detail: CodaDetail): String {
         is CodaDetail.Mix -> { kind = "mix"; arg = detail.kind.name }
         is CodaDetail.Collection -> { kind = "collection"; arg = detail.kind.name }
         is CodaDetail.Stats -> { kind = "stats"; arg = "" }
+        is CodaDetail.YearReport -> { kind = "yearReport"; arg = "" }
     }
     return "$kind|${Uri.encode(arg)}"
 }
@@ -721,6 +724,7 @@ private fun decodeDetail(encoded: String): CodaDetail? {
         "mix" -> MixKind.entries.firstOrNull { it.name == arg }?.let { CodaDetail.Mix(it) }
         "collection" -> CollectionKind.entries.firstOrNull { it.name == arg }?.let { CodaDetail.Collection(it) }
         "stats" -> CodaDetail.Stats
+        "yearReport" -> CodaDetail.YearReport
         else -> null
     }
 }
@@ -1004,6 +1008,7 @@ private fun CodaPages(controller: CodaController, player: PlayerController) {
                         is CodaDetail.Mix -> MixScreen(controller, detail.kind)
                         is CodaDetail.Collection -> CollectionScreen(controller, detail.kind)
                         is CodaDetail.Stats -> StatsScreen(controller)
+                        is CodaDetail.YearReport -> YearReportScreen(controller)
                     }
                 }
             }

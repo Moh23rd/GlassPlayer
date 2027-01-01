@@ -36,6 +36,8 @@ import app.phonokeep.player.library.albumTitle
 import app.phonokeep.player.stats.NamedTally
 import app.phonokeep.player.stats.SongInsight
 import app.phonokeep.player.stats.StatRange
+import app.phonokeep.player.stats.UNKNOWN_ARTIST
+import app.phonokeep.player.stats.UNKNOWN_GENRE
 import app.phonokeep.player.stats.dailyMinutes
 import app.phonokeep.player.stats.daysLabel
 import app.phonokeep.player.stats.formatListenTime
@@ -55,14 +57,10 @@ import java.util.Locale
  * built with the current locale on each call, so the in-app language picker takes
  * effect at once instead of keeping the language of the process start.
  */
-private fun dayLabel(day: LocalDate): String =
+internal fun dayLabel(day: LocalDate): String =
     DateTimeFormatter.ofPattern("MMM d", Locale.getDefault()).format(day)
 
 private fun timesLabel(count: Int): String = if (count == 1) "1 time" else "$count times"
-
-private const val UNKNOWN_ARTIST = "Unknown artist"
-private const val UNKNOWN_ALBUM = "Unknown album"
-private const val UNKNOWN_GENRE = "Unknown genre"
 
 /**
  * Listening stats page: a range switch, the totals, a listening-by-day chart,
@@ -97,6 +95,31 @@ fun StatsScreen(controller: CodaController) {
             val data = remember(stats, tracks, range, nowSec) { rangeStats(stats, tracks, range, nowSec) }
             val daily = remember(stats, nowSec) { dailyMinutes(stats, nowSec, 28) }
             val summary = data.summary
+
+            // --- Year report: a recap of any year, month by month. ---
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp, vertical = 10.dp)
+                    .clip(RoundedCornerShape(22.dp))
+                    .background(colors.surface)
+                    .tap { controller.open(CodaDetail.YearReport) }
+                    .padding(horizontal = 18.dp, vertical = 15.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Box(
+                    modifier = Modifier.size(40.dp).clip(RoundedCornerShape(50)).background(colors.accentSoft),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    CodaIcon(CodaIcons.Stats, colors.accent, size = 19.dp)
+                }
+                Column(Modifier.weight(1f)) {
+                    CodaText("Year report", style = CodaType.TrackTitle, maxLines = 1)
+                    CodaText("Your year in music", style = CodaType.Secondary, color = colors.textSecondary, maxLines = 1)
+                }
+                CodaIcon(CodaIcons.ChevronRight, colors.textTertiary, size = 18.dp)
+            }
 
             // --- Range switch: 4 weeks, 6 months or all time. ---
             Row(
@@ -347,7 +370,7 @@ fun StatsScreen(controller: CodaController) {
 
 /** One range pill: filled with the text colour when picked. */
 @Composable
-private fun RangeChip(label: String, selected: Boolean, onClick: () -> Unit) {
+internal fun RangeChip(label: String, selected: Boolean, onClick: () -> Unit) {
     val colors = CodaTheme.colors
     Box(
         modifier = Modifier
@@ -368,7 +391,7 @@ private fun RangeChip(label: String, selected: Boolean, onClick: () -> Unit) {
 
 /** One row of two small stat cards: a value over its label. */
 @Composable
-private fun StatCardRow(left: Pair<String, String>, right: Pair<String, String>) {
+internal fun StatCardRow(left: Pair<String, String>, right: Pair<String, String>) {
     Row(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 5.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -395,7 +418,7 @@ private fun StatCard(label: String, value: String, modifier: Modifier = Modifier
 
 /** One artist or genre row: name over a detail line, with a chevron when it opens a page. */
 @Composable
-private fun NamedTallyRow(tally: NamedTally, detail: String, onClick: (() -> Unit)?) {
+internal fun NamedTallyRow(tally: NamedTally, detail: String, onClick: (() -> Unit)?) {
     val colors = CodaTheme.colors
     Row(
         modifier = Modifier

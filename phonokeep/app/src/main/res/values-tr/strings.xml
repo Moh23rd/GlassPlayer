@@ -568,4 +568,15 @@
     <string name="ui_0530">Android, uygulamanın .lrc ve .ttml dosyalarını yalnızca sizin seçtiğiniz bir klasörden okumasına izin verir. Dosyalar adla şarkılarla eşleşir: Title.lrc veya Artist - Title.ttml. Hiçbir şey telefonunuzdan ayrılmaz.</string>
     <string name="ui_t_lyrics_matched">Eşleşen şarkılar: %2$d şarkıdan %1$d</string>
     <string name="ui_t_matching_more">ve %1$s tane daha</string>
+    <string name="ui_0531">Yıl raporu</string>
+    <string name="ui_0532">Müzikte yılınız</string>
+    <string name="ui_0533">DİNLEME SÜRESİ</string>
+    <string name="ui_0534">Çalma sayısı</string>
+    <string name="ui_0535">Yılın ilk şarkısı</string>
+    <string name="ui_0536">Aylara göre çalma</string>
+    <string name="ui_0537">En iyi ay</string>
+    <string name="ui_0538">En iyi gün</string>
+    <string name="ui_0539">Çalma listesi olarak kaydet</string>
+    <string name="ui_0540">Çalma listesi olarak kaydedildi</string>
+    <string name="ui_0541">Bu yıl henüz bir şey çalınmadı</string>
 </resources>

@@ -587,4 +587,15 @@
     <string name="ui_0530">Android lets the app read .lrc and .ttml files only from a folder you choose. Files match songs by name: Title.lrc or Artist - Title.ttml. Nothing leaves your phone.</string>
     <string name="ui_t_lyrics_matched">Songs matched: %1$d of %2$d</string>
     <string name="ui_t_matching_more">and %1$s more</string>
+    <string name="ui_0531">Year report</string>
+    <string name="ui_0532">Your year in music</string>
+    <string name="ui_0533">LISTENING TIME</string>
+    <string name="ui_0534">Plays</string>
+    <string name="ui_0535">First song of the year</string>
+    <string name="ui_0536">Plays by month</string>
+    <string name="ui_0537">Best month</string>
+    <string name="ui_0538">Best day</string>
+    <string name="ui_0539">Save as playlist</string>
+    <string name="ui_0540">Saved as playlist</string>
+    <string name="ui_0541">Nothing played in this year yet</string>
 </resources>

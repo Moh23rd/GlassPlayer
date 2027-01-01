@@ -568,4 +568,15 @@
     <string name="ui_0530">Android hanya mengizinkan aplikasi membaca file .lrc dan .ttml dari folder yang Anda pilih. File dicocokkan dengan lagu berdasarkan nama: Title.lrc atau Artist - Title.ttml. Tidak ada yang meninggalkan ponsel Anda.</string>
     <string name="ui_t_lyrics_matched">Lagu cocok: %1$d dari %2$d</string>
     <string name="ui_t_matching_more">dan %1$s lagi</string>
+    <string name="ui_0531">Laporan tahunan</string>
+    <string name="ui_0532">Tahun Anda dalam musik</string>
+    <string name="ui_0533">WAKTU MENDENGARKAN</string>
+    <string name="ui_0534">Pemutaran</string>
+    <string name="ui_0535">Lagu pertama tahun ini</string>
+    <string name="ui_0536">Pemutaran per bulan</string>
+    <string name="ui_0537">Bulan terbaik</string>
+    <string name="ui_0538">Hari terbaik</string>
+    <string name="ui_0539">Simpan sebagai daftar putar</string>
+    <string name="ui_0540">Tersimpan sebagai daftar putar</string>
+    <string name="ui_0541">Belum ada yang diputar tahun ini</string>
 </resources>

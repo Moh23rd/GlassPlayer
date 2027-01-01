@@ -593,4 +593,15 @@
     <string name="ui_0530">Android umožňuje aplikácii čítať súbory .lrc a .ttml len z priečinka, ktorý vyberiete. Súbory sa spárujú s piesňami podľa názvu: Title.lrc alebo Artist - Title.ttml. Nič neopúšťa váš telefón.</string>
     <string name="ui_t_lyrics_matched">Spárované piesne: %1$d z %2$d</string>
     <string name="ui_t_matching_more">a ďalších %1$s</string>
+    <string name="ui_0531">Ročný prehľad</string>
+    <string name="ui_0532">Váš rok v hudbe</string>
+    <string name="ui_0533">ČAS POČÚVANIA</string>
+    <string name="ui_0534">Prehratia</string>
+    <string name="ui_0535">Prvá skladba roka</string>
+    <string name="ui_0536">Prehratia podľa mesiacov</string>
+    <string name="ui_0537">Najlepší mesiac</string>
+    <string name="ui_0538">Najlepší deň</string>
+    <string name="ui_0539">Uložiť ako zoznam skladieb</string>
+    <string name="ui_0540">Uložené ako zoznam skladieb</string>
+    <string name="ui_0541">V tomto roku sa zatiaľ nič nehralo</string>
 </resources>

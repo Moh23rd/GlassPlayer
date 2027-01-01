@@ -568,4 +568,15 @@
     <string name="ui_0530">Android n\'autorise l\'application à lire les fichiers .lrc et .ttml que dans un dossier que vous choisissez. Les fichiers sont associés aux chansons par leur nom : Title.lrc ou Artist - Title.ttml. Rien ne quitte votre téléphone.</string>
     <string name="ui_t_lyrics_matched">Chansons associées : %1$d sur %2$d</string>
     <string name="ui_t_matching_more">et %1$s de plus</string>
+    <string name="ui_0531">Bilan de l\'année</string>
+    <string name="ui_0532">Votre année en musique</string>
+    <string name="ui_0533">TEMPS D\'ÉCOUTE</string>
+    <string name="ui_0534">Écoutes</string>
+    <string name="ui_0535">Premier morceau de l\'année</string>
+    <string name="ui_0536">Écoutes par mois</string>
+    <string name="ui_0537">Meilleur mois</string>
+    <string name="ui_0538">Meilleur jour</string>
+    <string name="ui_0539">Enregistrer comme liste de lecture</string>
+    <string name="ui_0540">Enregistré comme liste de lecture</string>
+    <string name="ui_0541">Aucune écoute cette année pour l\'instant</string>
 </resources>

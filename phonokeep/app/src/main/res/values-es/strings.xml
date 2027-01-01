@@ -568,4 +568,15 @@
     <string name="ui_0530">Android solo permite a la app leer archivos .lrc y .ttml de una carpeta que elijas. Los archivos se emparejan con las canciones por nombre: Title.lrc o Artist - Title.ttml. Nada sale de tu teléfono.</string>
     <string name="ui_t_lyrics_matched">Canciones emparejadas: %1$d de %2$d</string>
     <string name="ui_t_matching_more">y %1$s más</string>
+    <string name="ui_0531">Informe del año</string>
+    <string name="ui_0532">Tu año en música</string>
+    <string name="ui_0533">TIEMPO DE ESCUCHA</string>
+    <string name="ui_0534">Reproducciones</string>
+    <string name="ui_0535">Primera canción del año</string>
+    <string name="ui_0536">Reproducciones por mes</string>
+    <string name="ui_0537">Mejor mes</string>
+    <string name="ui_0538">Mejor día</string>
+    <string name="ui_0539">Guardar como lista de reproducción</string>
+    <string name="ui_0540">Guardado como lista de reproducción</string>
+    <string name="ui_0541">Aún no se ha reproducido nada en este año</string>
 </resources>

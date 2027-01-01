@@ -568,4 +568,15 @@
     <string name="ui_0530">Android lar appen lese .lrc- og .ttml-filer bare fra en mappe du velger. Filer samsvarer med sanger etter navn: Title.lrc eller Artist - Title.ttml. Ingenting forlater telefonen din.</string>
     <string name="ui_t_lyrics_matched">Sanger med treff: %1$d av %2$d</string>
     <string name="ui_t_matching_more">og %1$s til</string>
+    <string name="ui_0531">Årsrapport</string>
+    <string name="ui_0532">Året ditt i musikk</string>
+    <string name="ui_0533">LYTTETID</string>
+    <string name="ui_0534">Avspillinger</string>
+    <string name="ui_0535">Årets første sang</string>
+    <string name="ui_0536">Avspillinger per måned</string>
+    <string name="ui_0537">Beste måned</string>
+    <string name="ui_0538">Beste dag</string>
+    <string name="ui_0539">Lagre som spilleliste</string>
+    <string name="ui_0540">Lagret som spilleliste</string>
+    <string name="ui_0541">Ingenting spilt i år ennå</string>
 </resources>

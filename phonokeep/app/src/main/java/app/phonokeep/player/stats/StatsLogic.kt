@@ -131,15 +131,15 @@ data class RangeStats(
 
 // --- Small helpers ---------------------------------------------------------------
 
-private const val UNKNOWN_ARTIST = "Unknown artist"
-private const val UNKNOWN_ALBUM = "Unknown album"
-private const val UNKNOWN_GENRE = "Unknown genre"
+internal const val UNKNOWN_ARTIST = "Unknown artist"
+internal const val UNKNOWN_ALBUM = "Unknown album"
+internal const val UNKNOWN_GENRE = "Unknown genre"
 
-private fun artistOf(track: Track): String = track.artist.trim().ifEmpty { UNKNOWN_ARTIST }
+internal fun artistOf(track: Track): String = track.artist.trim().ifEmpty { UNKNOWN_ARTIST }
 
-private fun albumOf(track: Track): String = track.album.trim().ifEmpty { UNKNOWN_ALBUM }
+internal fun albumOf(track: Track): String = track.album.trim().ifEmpty { UNKNOWN_ALBUM }
 
-private fun genreOf(track: Track): String = track.genre.trim().ifEmpty { UNKNOWN_GENRE }
+internal fun genreOf(track: Track): String = track.genre.trim().ifEmpty { UNKNOWN_GENRE }
 
 /** The local calendar day of a moment given in epoch seconds. */
 private fun localDay(atSec: Long, zone: ZoneId): LocalDate = Instant.ofEpochSecond(atSec).atZone(zone).toLocalDate()
@@ -220,9 +220,9 @@ private fun talliesFor(stats: ListeningStats, tracks: List<Track>, range: StatRa
     }
 }
 
-private fun List<SongTally>.played(): List<SongTally> = filter { it.plays > 0 }
+internal fun List<SongTally>.played(): List<SongTally> = filter { it.plays > 0 }
 
-private fun groupTallies(played: List<SongTally>, nameOf: (Track) -> String, limit: Int): List<NamedTally> {
+internal fun groupTallies(played: List<SongTally>, nameOf: (Track) -> String, limit: Int): List<NamedTally> {
     if (limit <= 0 || played.isEmpty()) return emptyList()
     val groups = LinkedHashMap<String, MutableList<SongTally>>()
     for (tally in played) {

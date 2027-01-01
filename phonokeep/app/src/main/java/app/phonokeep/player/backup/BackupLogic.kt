@@ -699,7 +699,8 @@ private fun invalidStatsLines(text: String, stats: ListeningStats): Int {
     if (text.isBlank()) return 0
     val lines = text.lineSequence().filter { it.isNotBlank() }.toList()
     val header = if (lines.firstOrNull()?.trim() == "v1") 1 else 0
-    val valid = header + stats.tracks.size + stats.events.size
+    val valid = header + stats.tracks.size + stats.events.size +
+        stats.days.size + stats.months.size + stats.yearTracks.values.sumOf { it.size }
     return (lines.size - valid).coerceAtLeast(0)
 }
 

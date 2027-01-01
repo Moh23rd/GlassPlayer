@@ -568,4 +568,15 @@
     <string name="ui_0530">Android는 앱이 선택한 폴더에서만 .lrc 및 .ttml 파일을 읽도록 허용합니다. 파일은 이름으로 노래와 일치합니다: Title.lrc 또는 Artist - Title.ttml. 아무것도 휴대폰을 떠나지 않습니다.</string>
     <string name="ui_t_lyrics_matched">일치한 노래: %2$d곡 중 %1$d곡</string>
     <string name="ui_t_matching_more">외 %1$s개</string>
+    <string name="ui_0531">연간 리포트</string>
+    <string name="ui_0532">음악으로 본 한 해</string>
+    <string name="ui_0533">청취 시간</string>
+    <string name="ui_0534">재생 횟수</string>
+    <string name="ui_0535">올해 첫 곡</string>
+    <string name="ui_0536">월별 재생 횟수</string>
+    <string name="ui_0537">가장 좋은 달</string>
+    <string name="ui_0538">가장 좋은 날</string>
+    <string name="ui_0539">재생 목록으로 저장</string>
+    <string name="ui_0540">재생 목록으로 저장됨</string>
+    <string name="ui_0541">올해는 아직 재생한 곡이 없습니다</string>
 </resources>

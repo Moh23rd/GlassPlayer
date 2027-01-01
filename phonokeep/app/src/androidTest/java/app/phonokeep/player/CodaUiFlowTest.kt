@@ -65,6 +65,7 @@ import app.phonokeep.player.sleep.SleepTimerSession
 import app.phonokeep.player.sleep.SleepTimerState
 import app.phonokeep.player.stats.ListeningStats
 import app.phonokeep.player.stats.StatsStore
+import app.phonokeep.player.stats.formatListenTime
 import app.phonokeep.player.stats.recordListen
 import app.phonokeep.player.ui.theme.CodaThemeMode
 import org.junit.Assert.assertEquals
@@ -79,6 +80,10 @@ import org.junit.runner.RunWith
 import kotlinx.coroutines.runBlocking
 import java.io.File
 import java.io.FileOutputStream
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 
 /**
  * Compose UI tests for the main flows, run on a device or emulator:
@@ -1696,6 +1701,99 @@ class CodaUiFlowTest {
             waitFor(onLibraryPage)
         } finally {
             StatsStore.replaceAll(context, before)
+        }
+    }
+
+    @Test
+    fun yearReportShowsTheYearTotalsAndSavesAPlaylist() {
+        rule.waitUntil(WAIT) { LibraryCache.tracks.size >= 8 }
+        val songs = LibraryCache.tracks.distinctBy { it.id }
+            .sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.title })
+            .take(3)
+        val zone = ZoneId.systemDefault()
+        val year = LocalDate.now(zone).year
+        val lastYear = year - 1
+        fun at(y: Int, month: Int, day: Int, hour: Int): Long =
+            LocalDate.of(y, month, day).atTime(hour, 0).atZone(zone).toEpochSecond()
+        var seeded = ListeningStats()
+        fun complete(track: Track, atSec: Long) {
+            val length = track.durationMs.coerceAtLeast(180_000L)
+            seeded = recordListen(seeded, track.id, atSec, length, length, auto = true)
+        }
+        // This year: songs[0] is the top song with three plays across two days of March;
+        // songs[1] is heard once in February, so it is the first song of the year.
+        complete(songs[0], at(year, 3, 10, 10))
+        complete(songs[0], at(year, 3, 10, 11))
+        complete(songs[0], at(year, 3, 12, 14))
+        complete(songs[1], at(year, 2, 3, 12))
+        // Last year: one play of songs[2] in July.
+        complete(songs[2], at(lastYear, 7, 15, 12))
+        val length0 = songs[0].durationMs.coerceAtLeast(180_000L)
+        val length1 = songs[1].durationMs.coerceAtLeast(180_000L)
+        val bestMonthNumber = if (3 * length0 >= length1) 3 else 2
+        val bestMonthTime = if (bestMonthNumber == 3) 3 * length0 else length1
+        val bestMonthText = DateTimeFormatter.ofPattern("MMMM", Locale.getDefault()).format(LocalDate.of(year, bestMonthNumber, 1)) +
+            " · " + formatListenTime(bestMonthTime)
+        // The best day is March 10 (two plays) unless the single February song is longer than both.
+        val bestDay = if (2 * length0 >= length1) LocalDate.of(year, 3, 10) else LocalDate.of(year, 2, 3)
+        val bestDayText = DateTimeFormatter.ofPattern("MMM d", Locale.getDefault()).format(bestDay) +
+            " · " + formatListenTime(if (bestDay.monthValue == 3) 2 * length0 else length1)
+        val before = StatsStore.stats
+        val playlistsBefore = PlaylistStore.playlists.map { it.id }.toSet()
+        StatsStore.replaceAll(context, seeded)
+        try {
+            rule.onNode(textIs("Library") and hasClickAction()).performClick()
+            waitFor(onLibraryPage)
+            rule.onNode(descIs("Listening stats")).performClick()
+            waitFor(textIs("LISTENING TIME · 4 WEEKS"))
+
+            // The Year report card on the stats page opens the report for the current year.
+            waitFor(textIs("Year report"))
+            rule.onNode(textIs("Your year in music") and hasClickAction()).performClick()
+            waitFor(textIs("LISTENING TIME · $year"))
+            // Totals: three active days, four plays, two songs.
+            rule.onNode(textIs("Active days")).assertExists()
+            rule.onNode(textIs("3 days")).assertExists()
+            rule.onNode(textIs("Plays")).assertExists()
+            rule.onNode(textIs("4")).assertExists()
+            // Top of the year and the first song heard.
+            waitFor(textIs("Top songs"))
+            assertTrue("The top song of the year should be listed", count(textIs(songs[0].title)) >= 1)
+            waitFor(textIs("Top artists"))
+            waitFor(textIs("Top genres"))
+            waitFor(textIs("Top albums"))
+            waitFor(textIs("First song of the year"))
+            assertTrue("The first song of the year should be listed", count(textIs(songs[1].title)) >= 1)
+            // Plays by month, best month and best day.
+            waitFor(textIs("Plays by month"))
+            waitFor(textIs("Best month"))
+            waitFor(textIs(bestMonthText))
+            waitFor(textIs("Best day"))
+            waitFor(textIs(bestDayText))
+
+            // The year picker switches to last year, with its own totals and top song.
+            rule.onNode(textIs("$lastYear") and hasClickAction()).performClick()
+            waitFor(textIs("LISTENING TIME · $lastYear"))
+            rule.onNode(textIs("1 day")).assertExists()
+            assertTrue("Last year's top song should be listed", count(textIs(songs[2].title)) >= 1)
+            rule.onNode(textIs("$year") and hasClickAction()).performClick()
+            waitFor(textIs("LISTENING TIME · $year"))
+
+            // Save the year as a playlist: it holds this year's played songs, best first.
+            val saveButton = textIs("Save as playlist") and hasClickAction()
+            rule.onNode(saveButton).performScrollTo()
+            rule.waitForIdle()
+            // Move the button clear of the mini player and the tab bar before tapping it.
+            scrollPageUpPastChrome()
+            rule.waitForIdle()
+            rule.onNode(saveButton).performClick()
+            waitFor(textIs("Saved as playlist · $year"))
+            val saved = PlaylistStore.playlists.firstOrNull { it.name == "$year" }
+            assertTrue("The year playlist should be saved", saved != null)
+            assertEquals(listOf(songs[0].id, songs[1].id), saved!!.trackIds)
+        } finally {
+            StatsStore.replaceAll(context, before)
+            PlaylistStore.playlists.filter { it.id !in playlistsBefore }.forEach { PlaylistStore.delete(context, it.id) }
         }
     }
 

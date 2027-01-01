@@ -568,4 +568,15 @@
     <string name="ui_0530">يتيح أندرويد للتطبيق قراءة ملفات LRC وTTML من مجلد تختاره فقط. تُطابق الملفات الأغاني بالاسم: Title.lrc أو Artist - Title.ttml. لا شيء يغادر هاتفك.</string>
     <string name="ui_t_lyrics_matched">الأغاني المطابقة: %1$d من %2$d</string>
     <string name="ui_t_matching_more">و%1$s أخرى</string>
+    <string name="ui_0531">تقرير السنة</string>
+    <string name="ui_0532">سنتك في الموسيقى</string>
+    <string name="ui_0533">مدة الاستماع</string>
+    <string name="ui_0534">مرات التشغيل</string>
+    <string name="ui_0535">أول أغنية في السنة</string>
+    <string name="ui_0536">مرات التشغيل حسب الشهر</string>
+    <string name="ui_0537">أفضل شهر</string>
+    <string name="ui_0538">أفضل يوم</string>
+    <string name="ui_0539">حفظ كقائمة تشغيل</string>
+    <string name="ui_0540">تم الحفظ كقائمة تشغيل</string>
+    <string name="ui_0541">لم يُشغَّل شيء في هذه السنة بعد</string>
 </resources>
