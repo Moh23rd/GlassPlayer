@@ -212,38 +212,32 @@ internal object NowPlayingResume {
 /**
  * Finger-driven motion between the mini player and the full player.
  *
- * One value, [progress], runs from 0 (the player sheet rests below the screen and the
- * mini player is in place) to 1 (the player fills the screen). The finger moves it at
- * once while dragging up on the mini player or dragging down on the player; on release
- * it settles to an end with the finger's speed. The sheet's travel, corners, shadow,
- * scrim and the bottom chrome all read this one value, so every part moves in step and
- * a drag can take over at any point.
+ * One value, [progress], runs from 0 (the player card sits in the mini player pill) to 1
+ * (the player fills the screen). The finger moves it at once while dragging up on the
+ * mini player or dragging down on the player; on release it settles to an end with the
+ * finger's speed on one no-bounce spring. The card outline, docked cover, scrim, pill
+ * row and player page all read this one value, so every part moves in step and a drag
+ * can take over at any point.
  */
 @Stable
 class PlayerMorph internal constructor(private val motion: DragMotion, initial: Float) {
-    /** 0 = mini player in place, 1 = full player on screen. */
+    /** 0 = mini player pill, 1 = full player on screen. */
     val progress: Float get() = motion.value
 
     /** True while a finger holds the transition. */
     var dragging by mutableStateOf(false)
         private set
 
-    /** How far the open player sheet has been pulled down by its top edge, in px. 0 = at rest. */
-    var sheetOffset by mutableFloatStateOf(0f)
-        private set
-
-    /** True while a finger holds the top edge of the open player sheet. */
-    var sheetDragging by mutableStateOf(false)
-        private set
-
-    /** Full travel of the sheet in px: the screen height. */
+    /** Full travel of the card in px: the screen height. */
     var travelPx: Float = 1f
 
     /** Where the mini player pill rests, in root px; set by the pill itself. */
     var miniBounds by mutableStateOf(Rect.Zero)
 
+    /** Where the mini player cover rests, in root px; the docked cover starts and ends here. */
+    var miniCoverBounds by mutableStateOf(Rect.Zero)
+
     private var pendingVelocity = 0f
-    private var sheetVelocity = 0f
 
     init {
         motion.jumpTo(initial)
@@ -252,7 +246,6 @@ class PlayerMorph internal constructor(private val motion: DragMotion, initial: 
     /** Takes hold of the transition: stops any running motion. */
     fun beginDrag() {
         motion.stop()
-        sheetDragging = false
         dragging = true
     }
 
@@ -270,91 +263,33 @@ class PlayerMorph internal constructor(private val motion: DragMotion, initial: 
     /** Springs to an end from where the finger let go, keeping the finger's speed. */
     fun settle(open: Boolean) {
         val velocity = pendingVelocity.also { pendingVelocity = 0f }
-        val spec = spring<Float>(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = 420f, visibilityThreshold = 0.001f)
-        motion.launch { animateTo(if (open) 1f else 0f, spec, initialVelocity = velocity, range = 0f..1f) }
-    }
-
-    /** Takes hold of the open sheet's top edge: the sheet stops where it is, ready to be pulled down. */
-    fun beginSheetDrag() {
-        motion.stop()
-        dragging = false
-        sheetDragging = true
-    }
-
-    /** Moves the sheet's top edge down by [dy] px. The bottom stays on the screen edge. */
-    fun dragSheetByPx(dy: Float) {
-        val limit = (travelPx * 0.86f).coerceAtLeast(1f)
-        sheetOffset = (sheetOffset + dy).coerceIn(0f, limit)
-    }
-
-    /** Releases the sheet's top edge and keeps [velocityPx] (px per second, downward) for the settle. */
-    fun endSheetDrag(velocityPx: Float = 0f) {
-        sheetDragging = false
-        sheetVelocity = velocityPx
-    }
-
-    /** A short pull: the sheet springs back up to the top with the finger's speed. */
-    fun settleSheet() {
-        val velocity = sheetVelocity.also { sheetVelocity = 0f }
-        val spec = spring<Float>(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = 380f, visibilityThreshold = 0.5f)
         motion.launch {
-            animate(sheetOffset, 0f, initialVelocity = velocity, animationSpec = spec) { value, _ ->
-                sheetOffset = value.coerceAtLeast(0f)
-            }
+            dragging = false
+            animateTo(if (open) 1f else 0f, PlayerSpring, initialVelocity = velocity, range = 0f..1f)
         }
     }
 
-    /** Opens the player from wherever it is: a finger drag carries on with its speed, else a calm rise. */
+    /** Opens the player from wherever it is: a finger drag carries on with its speed, else the same calm spring. */
     fun open() {
         val velocity = pendingVelocity.also { pendingVelocity = 0f }
         motion.launch {
-            sheetDragging = false
-            sheetOffset = 0f
-            if (velocity != 0f) {
-                animateTo(
-                    1f,
-                    spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = 420f, visibilityThreshold = 0.001f),
-                    initialVelocity = velocity,
-                    range = 0f..1f,
-                )
-            } else {
-                animateTo(1f, tween(CodaMotion.SLOW + 120, easing = CodaMotion.Ease))
-            }
+            dragging = false
+            animateTo(1f, PlayerSpring, initialVelocity = velocity, range = 0f..1f)
         }
     }
 
-    /**
-     * Closes the player to the mini player. A sheet the finger pulled down folds into the
-     * pill from where it was left; otherwise a finger drag carries on with its speed, or the
-     * sheet falls calmly.
-     */
+    /** Closes the player to the mini player, keeping the finger's speed if a drag let go. */
     fun close() {
         val velocity = pendingVelocity.also { pendingVelocity = 0f }
-        sheetVelocity = 0f
-        val fromSheet = sheetOffset
         motion.launch {
-            sheetDragging = false
-            if (fromSheet > 0.5f) {
-                // Fold from the pulled-down sheet into the pill: the top and the progress
-                // move together, so the card keeps its outline all the way.
-                val spec = tween<Float>(CodaMotion.NORMAL + 40, easing = CodaMotion.Ease)
-                animate(0f, 1f, animationSpec = spec) { f, _ ->
-                    sheetOffset = fromSheet * (1f - f)
-                    motion.jumpTo(1f - f)
-                }
-                sheetOffset = 0f
-                motion.jumpTo(0f)
-            } else if (velocity != 0f) {
-                animateTo(
-                    0f,
-                    spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = 420f, visibilityThreshold = 0.001f),
-                    initialVelocity = velocity,
-                    range = 0f..1f,
-                )
-            } else {
-                animateTo(0f, tween(CodaMotion.SLOW, easing = CodaMotion.Leave))
-            }
+            dragging = false
+            animateTo(0f, PlayerSpring, initialVelocity = velocity, range = 0f..1f)
         }
+    }
+
+    private companion object {
+        /** No-bounce spring for both ends: about 0.46 s from one end to the other. */
+        val PlayerSpring = spring<Float>(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = 190f, visibilityThreshold = 0.001f)
     }
 }
 
@@ -708,6 +643,7 @@ internal fun PlayerBody(
     onClosePage: () -> Unit,
     onCoverBounds: (Rect) -> Unit = {},
     coverAlpha: () -> Float = { 1f },
+    onDragBand: (Rect) -> Unit = {},
 ) {
     // One swipe drives the cover and the title line together.
     val swipe = rememberSongSwipe(controller.player, track.id, SongSlidePart.NowPlaying, hold = holdSwipe)
@@ -745,7 +681,7 @@ internal fun PlayerBody(
         } else {
             // The cover takes what is left above and below the fixed controls (larger transport row included).
             val artMax = (maxHeight - 336.dp - navigationBarHeight() - sleepBarSpace).coerceIn(140.dp, (maxWidth - 48.dp).coerceAtLeast(140.dp))
-            PlayerTall(controller, track, swipe, liked, likeFromCover, likeBump, onOpenLyrics, onOpenQueue, artMax, onCoverBounds, coverAlpha)
+            PlayerTall(controller, track, swipe, liked, likeFromCover, likeBump, onOpenLyrics, onOpenQueue, artMax, onCoverBounds, coverAlpha, onDragBand)
         }
     }
 }
@@ -763,6 +699,7 @@ private fun PlayerTall(
     artMax: Dp,
     onCoverBounds: (Rect) -> Unit,
     coverAlpha: () -> Float,
+    onDragBand: (Rect) -> Unit,
 ) {
     val player = controller.player
     Column(Modifier.fillMaxSize()) {
@@ -786,7 +723,7 @@ private fun PlayerTall(
                 ArtworkCarousel(player, track, swipe, liked, likeFromCover, Modifier.padding(top = 2.dp).widthIn(max = artMax), onBounds = onCoverBounds, coverAlpha = coverAlpha)
             }
             Spacer(Modifier.height(14.dp))
-            PlayerTitleRow(controller, track, swipe, likeBump = likeBump)
+            PlayerTitleRow(controller, track, swipe, likeBump = likeBump, onBounds = onDragBand)
             Spacer(Modifier.height(8.dp))
             ProgressSection(player, track, qualityLabel(track)) { controller.sheet = CodaSheetState.SongInfo(track) }
             SleepTimerBar(controller, Modifier.padding(top = 10.dp))
@@ -895,9 +832,19 @@ private fun PlayerWide(
  * and Close buttons stay in place.
  */
 @Composable
-private fun PlayerTitleRow(controller: CodaController, track: Track, swipe: SongSwipe, likeBump: Int = 0, showClose: Boolean = false) {
+private fun PlayerTitleRow(
+    controller: CodaController,
+    track: Track,
+    swipe: SongSwipe,
+    likeBump: Int = 0,
+    showClose: Boolean = false,
+    onBounds: ((Rect) -> Unit)? = null,
+) {
     val liked = track.id in controller.liked
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+    Row(
+        Modifier.fillMaxWidth().then(if (onBounds != null) Modifier.onGloballyPositioned { onBounds(it.boundsInRoot()) } else Modifier),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         // The title window is narrower than the cover, so its slide is scaled to its
         // own width on every frame: the neighbours land in place when the cover does,
         // and a window built fresh uses its real width from the first frame.

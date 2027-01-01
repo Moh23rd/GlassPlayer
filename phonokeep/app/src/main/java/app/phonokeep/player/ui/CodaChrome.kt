@@ -35,6 +35,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -237,7 +238,9 @@ fun MiniPlayer(player: PlayerController, track: Track, onOpen: () -> Unit, morph
                     .clipToBounds()
                     .onSizeChanged { swipe.windowPx = it.width.coerceAtLeast(1) },
             ) {
-                MiniPlayerSlide(track, offsetX = { swipe.offset })
+                MiniPlayerSlide(track, offsetX = { swipe.offset }, onCoverBounds = { rect ->
+                    if (morph.progress <= 0.001f && !morph.dragging) morph.miniCoverBounds = rect
+                })
                 swipe.next?.let { MiniPlayerSlide(it, offsetX = { swipe.offset + swipe.windowPx }, hidden = true) }
                 swipe.prev?.let { MiniPlayerSlide(it, offsetX = { swipe.offset - swipe.windowPx }, hidden = true) }
             }
@@ -249,7 +252,7 @@ fun MiniPlayer(player: PlayerController, track: Track, onOpen: () -> Unit, morph
 
 /** One song's cover and text in the sliding window of the mini player. */
 @Composable
-private fun MiniPlayerSlide(track: Track, offsetX: () -> Float, hidden: Boolean = false) {
+private fun MiniPlayerSlide(track: Track, offsetX: () -> Float, hidden: Boolean = false, onCoverBounds: ((Rect) -> Unit)? = null) {
     val colors = CodaTheme.colors
     val art = rememberTrackArt(track, 128)
     Row(
@@ -257,7 +260,14 @@ private fun MiniPlayerSlide(track: Track, offsetX: () -> Float, hidden: Boolean 
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        ArtworkImage(art, Modifier.size(46.dp), corner = 14.dp, seed = track.album.ifBlank { track.title }, glyph = CodaIcons.MusicNote, glyphSize = 19.dp)
+        ArtworkImage(
+            art,
+            Modifier.size(46.dp).then(if (onCoverBounds != null) Modifier.onGloballyPositioned { onCoverBounds(it.boundsInRoot()) } else Modifier),
+            corner = 14.dp,
+            seed = track.album.ifBlank { track.title },
+            glyph = CodaIcons.MusicNote,
+            glyphSize = 19.dp,
+        )
         // On the light glass the normal secondary grey is too faint to read, so the artist
         // line uses the inactive-tab grey: the app's secondary colour on floating glass in light mode.
         val artistColor = if (colors.dark) colors.textSecondary else colors.floatingInactive

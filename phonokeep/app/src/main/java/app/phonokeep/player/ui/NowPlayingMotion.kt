@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
@@ -28,6 +29,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -45,6 +47,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.clipPath
@@ -103,19 +106,16 @@ private class CardSpec(
     val topCorner: Float,
     val bottomCorner: Float,
     val elevation: Float,
-    /** How far the page inside the card moves down with the pulled top edge, in px. */
-    val contentShift: Float,
 )
 
 /**
- * The player card grows out of the mini player pill, and closes the way a sheet folds
- * down: the top edge follows the finger while the bottom stays on the screen edge, the
- * corners round in, and only when the finger lets go does the card shrink into the pill.
+ * The player card grows out of the mini player pill: every edge moves on one straight
+ * line from the pill's outline (progress 0) to the full screen (progress 1), the corners
+ * round from the pill's half height to square, and the shadow fades out on the way.
  * Only read this inside draw or layout blocks, never while composing.
  */
 private fun cardSpec(morph: PlayerMorph, density: Density, w: Float, h: Float): CardSpec {
     val p = morph.progress.coerceIn(0f, 1f)
-    val drag = morph.sheetOffset
     val mini = morph.miniBounds
     val hasMini = mini.width > 0f && mini.height > 0f
     val fallbackInset = with(density) { 12.dp.toPx() }
@@ -123,30 +123,23 @@ private fun cardSpec(morph: PlayerMorph, density: Density, w: Float, h: Float): 
     val miniBottom = if (hasMini) mini.bottom else h - with(density) { 150.dp.toPx() }
     val miniTop = if (hasMini) mini.top else miniBottom - with(density) { 62.dp.toPx() }
     val pill = if (hasMini) mini.height * 0.5f else with(density) { 31.dp.toPx() }
-    val bottomEase = smooth(0.42f, 1f, p)
     val left = miniLeft * (1f - p)
-    // Sheet dismissal: the top edge moves, the bottom stays where it is.
-    val top = if (p >= 0.9995f) drag else mix(miniTop, drag, p)
-    val bottom = mix(miniBottom, h, bottomEase)
-    val sheetCorner = with(density) { 28.dp.toPx() } * smooth(0f, with(density) { 64.dp.toPx() }, drag)
-    val topCorner = mix(pill, sheetCorner, p)
-    val bottomCorner = mix(pill, 0f, p)
-    val liftDrag = smooth(0f, with(density) { 32.dp.toPx() }, drag)
-    val elevation = with(density) { 24.dp.toPx() } * max(1f - p, liftDrag)
-    return CardSpec(left, top, (w - left * 2f).coerceAtLeast(1f), (bottom - top).coerceAtLeast(1f), topCorner, bottomCorner, elevation, drag)
+    val top = miniTop * (1f - p)
+    val bottom = mix(miniBottom, h, p)
+    val corner = pill * (1f - p)
+    val elevation = with(density) { 24.dp.toPx() } * (1f - p)
+    return CardSpec(left, top, (w - left * 2f).coerceAtLeast(1f), (bottom - top).coerceAtLeast(1f), corner, corner, elevation)
 }
 
 /**
  * Full-screen Now Playing layer with the motion of one continuous surface.
  *
- * The mini player grows into the full player: its card rises from the pill's own place
- * and height, the pill's content hands over to the player page, and the card's corners
- * open out to the screen. The card carries its artwork-coloured backdrop from the very
- * first frame, so the card and the mini player feel like one surface.
- *
- * Closing the player is a sheet dismissal: dragging down moves only the card's top edge
- * while the bottom stays on the screen edge and the corners round in. On release the card
- * folds into the mini player pill.
+ * The mini player grows into the full player on one progress value: the card's outline
+ * moves from the pill's own rect to the full screen, the pill's row stays in place and
+ * fades, the artwork docks from the pill's cover into the player cover, and the player
+ * page fades and rises inside the growing card. The card carries its artwork-coloured
+ * backdrop from the very first frame, so the card and the mini player feel like one
+ * surface. Closing runs the same motion back to the pill, from a drag or from a tap.
  *
  * The player page bends into the lyrics page with a shared cover: the big cover flies,
  * tilts and shrinks into the lyrics header cover while the player controls fade and the
@@ -195,12 +188,13 @@ fun NowPlayingOverlay(controller: CodaController, morph: PlayerMorph, modifier: 
             w > 0f && (w > h * 1.05f || w >= widePx)
         }
     }
-    val closeAt = with(density) { 110.dp.toPx() }
     val flingAt = with(density) { 700.dp.toPx() }
     val queueSwipePx = with(density) { 56.dp.toPx() }
     val queueHeaderBottom = with(density) { (statusBarHeight() + 120.dp).toPx() }
     var playerCover by remember { mutableStateOf(Rect.Zero) }
     var lyricCover by remember { mutableStateOf(Rect.Zero) }
+    // Bottom of the player's title row in root px: portrait closes only from above this line.
+    var closeBand by remember { mutableFloatStateOf(0f) }
 
     // A page restored with the screen (a rotation, or a lyrics search hit) opens at rest.
     var restored by remember { mutableStateOf(false) }
@@ -273,6 +267,7 @@ fun NowPlayingOverlay(controller: CodaController, morph: PlayerMorph, modifier: 
     val onClosePage = remember { { closePageState.value() } }
     val onPlayerCover = remember { { rect: Rect -> playerCover = rect } }
     val onLyricCover = remember { { rect: Rect -> lyricCover = rect } }
+    val onDragBand = remember { { rect: Rect -> closeBand = rect.bottom } }
     // The real covers step aside while the shared cover flies between their places.
     val coverAlpha = remember(lyricsMorph) {
         {
@@ -308,32 +303,30 @@ fun NowPlayingOverlay(controller: CodaController, morph: PlayerMorph, modifier: 
                 val touchSlop = viewConfiguration.touchSlop
                 fun lyricsTravel(): Float = (pageH.toFloat() * 0.42f).coerceAtLeast(1f)
                 when {
-                    // Player: drag up to bend into Lyrics, drag down to fold the sheet away.
+                    // Player: drag up to bend into Lyrics. Drag down from the top band, the
+                    // cover or the title row (anywhere in the wide layout) to close to the pill.
                     mode == NowPlayingMode.Player -> {
                         var target = 0
+                        var startY = 0f
                         detectVerticalDragGestures(
-                            onDragStart = { tracker.resetTracking(); target = 0 },
+                            onDragStart = { offset ->
+                                tracker.resetTracking()
+                                target = 0
+                                startY = offset.y
+                            },
                             onVerticalDrag = { change, dragAmount ->
                                 if (target == 0) {
-                                    target = if (dragAmount < 0f && !wide && morph.sheetOffset <= 0f) -1 else 1
-                                    if (target == 1) {
-                                        if (wide) morph.beginDrag() else morph.beginSheetDrag()
-                                    }
+                                    target = if (dragAmount < 0f && !wide) -1 else 1
+                                    if (target == 1 && (wide || (closeBand > 0f && startY <= closeBand))) morph.beginDrag()
                                 }
                                 if (target == -1) {
                                     change.consume()
                                     tracker.addPosition(change.uptimeMillis, change.position)
                                     lyricsMorph.dragBy(-dragAmount / lyricsTravel(), 0f..1f)
-                                } else if (wide) {
-                                    if (morph.dragging && (dragAmount > 0f || morph.progress < 1f)) {
-                                        change.consume()
-                                        tracker.addPosition(change.uptimeMillis, change.position)
-                                        morph.dragByPx(-dragAmount)
-                                    }
-                                } else if (morph.sheetDragging && (dragAmount > 0f || morph.sheetOffset > 0f)) {
+                                } else if (morph.dragging && (dragAmount > 0f || morph.progress < 1f)) {
                                     change.consume()
                                     tracker.addPosition(change.uptimeMillis, change.position)
-                                    morph.dragSheetByPx(dragAmount)
+                                    morph.dragByPx(-dragAmount)
                                 }
                             },
                             onDragEnd = {
@@ -345,42 +338,26 @@ fun NowPlayingOverlay(controller: CodaController, morph: PlayerMorph, modifier: 
                                         mode = NowPlayingMode.Lyrics
                                     }
                                     settleLyrics(open, -vy / lyricsTravel())
-                                } else if (wide) {
-                                    if (morph.dragging) {
-                                        val velocityY = tracker.calculateVelocity().y
-                                        val travel = morph.travelPx.coerceAtLeast(1f)
-                                        val pulled = (1f - morph.progress) * travel
-                                        if (pulled > closeAt || velocityY > flingAt) {
-                                            CodaHaptics.gesture(hapticView)
-                                            morph.endDrag(progressVelocity = -velocityY / travel)
-                                            controller.showNowPlaying = false
-                                        } else {
-                                            morph.endDrag(progressVelocity = -velocityY / travel)
-                                            morph.settle(open = true)
-                                        }
-                                    }
-                                } else if (morph.sheetDragging) {
+                                } else if (morph.dragging) {
                                     val velocityY = tracker.calculateVelocity().y
-                                    if (morph.sheetOffset > closeAt || velocityY > flingAt) {
+                                    val travel = morph.travelPx.coerceAtLeast(1f)
+                                    val pulled = (1f - morph.progress) * travel
+                                    val quickFlick = pulled > 12.dp.toPx() && velocityY > 900.dp.toPx()
+                                    if (pulled > travel * 0.30f || velocityY > 300.dp.toPx() || quickFlick) {
                                         CodaHaptics.gesture(hapticView)
-                                        morph.endSheetDrag(velocityY)
+                                        morph.endDrag(progressVelocity = -velocityY / travel)
                                         controller.showNowPlaying = false
                                     } else {
-                                        morph.endSheetDrag(velocityY)
-                                        morph.settleSheet()
+                                        morph.endDrag(progressVelocity = -velocityY / travel)
+                                        morph.settle(open = true)
                                     }
                                 }
                             },
                             onDragCancel = {
                                 if (target == -1) settleLyrics(lyricsMorph.value > 0.5f, 0f)
-                                if (wide) {
-                                    if (morph.dragging) {
-                                        morph.endDrag()
-                                        morph.settle(open = true)
-                                    }
-                                } else if (morph.sheetDragging) {
-                                    morph.endSheetDrag(0f)
-                                    morph.settleSheet()
+                                if (morph.dragging) {
+                                    morph.endDrag()
+                                    morph.settle(open = true)
                                 }
                             },
                         )
@@ -426,12 +403,10 @@ fun NowPlayingOverlay(controller: CodaController, morph: PlayerMorph, modifier: 
                 }
             },
     ) {
-        // Scrim over the pages behind: it fades as the sheet rises and as its top edge is pulled down.
+        // Scrim over the pages behind: it fades with the card's progress.
         Box(
             Modifier.fillMaxSize().graphicsLayer {
-                val p = morph.progress.coerceIn(0f, 1f)
-                val pulled = smooth(0f, morph.travelPx * 0.5f, morph.sheetOffset)
-                alpha = 0.45f * p * (1f - pulled)
+                alpha = 0.45f * morph.progress.coerceIn(0f, 1f)
             }.background(Color.Black),
         )
         if (wide) {
@@ -460,6 +435,7 @@ fun NowPlayingOverlay(controller: CodaController, morph: PlayerMorph, modifier: 
                 onOpenLyrics = onOpenLyrics,
                 onOpenQueue = onOpenQueue,
                 onClosePage = onClosePage,
+                onDragBand = onDragBand,
             )
         }
     }
@@ -536,6 +512,7 @@ private fun PortraitPlayerSheet(
     onOpenLyrics: () -> Unit,
     onOpenQueue: () -> Unit,
     onClosePage: () -> Unit,
+    onDragBand: (Rect) -> Unit,
 ) {
     val density = LocalDensity.current
     val w = rootWidth.coerceAtLeast(1f)
@@ -553,7 +530,13 @@ private fun PortraitPlayerSheet(
         derivedStateOf { mode == NowPlayingMode.Queue || queueFade.value > 0.001f }
     }
     val miniRowShowing by remember {
-        derivedStateOf { morph.progress < 0.62f && morph.miniBounds.width > 0f && morph.miniBounds.height > 0f }
+        derivedStateOf { morph.progress < 0.20f && morph.miniBounds.width > 0f && morph.miniBounds.height > 0f }
+    }
+    val dockShowing by remember {
+        derivedStateOf {
+            morph.progress < 0.999f &&
+                morph.miniCoverBounds.width > 0f && morph.miniCoverBounds.height > 0f
+        }
     }
     val coverFlying by remember(playerCover, lyricCover) {
         derivedStateOf {
@@ -608,10 +591,7 @@ private fun PortraitPlayerSheet(
                         ),
                     )
                 }
-                // The page moves down with the top edge; the bottom is clipped by the screen edge.
-                clipPath(outline) {
-                    translate(top = spec.contentShift) { this@drawWithContent.drawContent() }
-                }
+                clipPath(outline) { this@drawWithContent.drawContent() }
             },
         ) {
             // Shared artwork-coloured backdrop: full strength from the first frame of the
@@ -630,7 +610,7 @@ private fun PortraitPlayerSheet(
                     } else Modifier)
                     .graphicsLayer {
                         val m = morph.progress.coerceIn(0f, 1f)
-                        val t = smooth(0.30f, 0.92f, m)
+                        val t = smooth(0.25f, 0.88f, m)
                         val l = lyricsMorph.value.coerceIn(0f, 1f)
                         val q = queueFade.value.coerceIn(0f, 1f)
                         val covered = if (mode == NowPlayingMode.Player || mode == NowPlayingMode.Queue) maxOf(l, q) else l
@@ -649,7 +629,9 @@ private fun PortraitPlayerSheet(
                     onOpenQueue = onOpenQueue,
                     onClosePage = onClosePage,
                     onCoverBounds = onPlayerCover,
-                    coverAlpha = coverAlpha,
+                    // The docked cover is the player cover while the card moves; the real one waits.
+                    coverAlpha = { if (morph.progress < 0.999f) 0f else coverAlpha() },
+                    onDragBand = onDragBand,
                 )
             }
             // Lyrics page: fades and rises in behind the shared cover. While the queue
@@ -711,15 +693,22 @@ private fun PortraitPlayerSheet(
                     )
                 }
             }
+            // The cover that docks between the mini player pill and the player cover. Until
+            // the player cover has reported its place it rests in the pill's cover slot.
+            if (dockShowing) {
+                val to = if (playerCover.width > 0f && playerCover.height > 0f) playerCover else morph.miniCoverBounds
+                DockedCover(coverArt, track, morph.miniCoverBounds, to) { morph.progress }
+            }
         }
-        // The mini player's own row rides the bottom of the card while it opens, then
-        // hands over to the player page inside it. It sits above the clipped card.
+        // The pill's own row stays where the pill rests while the card grows out of it,
+        // then fades out as the card's backdrop and player page take over. Its cover slot is
+        // empty: the docked cover draws the artwork above the card at that spot.
         if (miniRowShowing) {
             Box(
                 Modifier
                     .offset {
-                        val spec = cardSpec(morph, this, w, h)
-                        IntOffset(morph.miniBounds.left.roundToInt(), (spec.top + spec.height - morph.miniBounds.height).roundToInt())
+                        val mini = morph.miniBounds
+                        IntOffset(mini.left.roundToInt(), mini.top.roundToInt())
                     }
                     .layout { measurable, _ ->
                         val mini = morph.miniBounds
@@ -729,37 +718,77 @@ private fun PortraitPlayerSheet(
                         layout(mw, mh) { placeable.place(0, 0) }
                     }
                     .clearAndSetSemantics {}
-                    .graphicsLayer { alpha = 1f - smooth(0.28f, 0.62f, morph.progress.coerceIn(0f, 1f)) },
+                    .graphicsLayer { alpha = 1f - smooth(0.02f, 0.20f, morph.progress.coerceIn(0f, 1f)) },
             ) {
-                MiniMorphRow(controller.player, track)
+                PillLiftRow(controller.player, track)
             }
         }
     }
 }
 
-/** The mini player content drawn inside the growing card: cover, title, play and next. */
+/** The mini player pill's row at rest: an empty cover slot, title, artist, play and next. */
 @Composable
-private fun MiniMorphRow(player: PlayerController, track: Track) {
-    val art = rememberTrackArt(track, 128)
+private fun PillLiftRow(player: PlayerController, track: Track) {
     Row(
         modifier = Modifier.fillMaxSize().padding(start = 8.dp, end = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        ArtworkImage(
-            art,
-            Modifier.size(46.dp),
-            corner = 14.dp,
-            seed = track.album.ifBlank { track.title },
-            glyph = CodaIcons.MusicNote,
-            glyphSize = 19.dp,
-        )
+        Spacer(Modifier.size(46.dp))
         Column(Modifier.weight(1f)) {
             CodaText(track.title, style = CodaType.CardTitle.sized(15f), color = Color.White, maxLines = 1)
             CodaText(track.artist.ifBlank { "Unknown artist" }, style = CodaType.Secondary, color = Color.White.copy(alpha = 0.78f), maxLines = 1)
         }
-        CodaIcon(if (player.isPlaying) CodaFilledIcons.Pause else CodaFilledIcons.Play, Color.White, size = 24.dp)
-        CodaIcon(CodaIcons.Next, Color.White, size = 19.dp)
+        Box(Modifier.size(34.dp), contentAlignment = Alignment.Center) {
+            CodaIcon(if (player.isPlaying) CodaFilledIcons.Pause else CodaFilledIcons.Play, Color.White, size = 24.dp)
+        }
+        Box(Modifier.size(34.dp), contentAlignment = Alignment.Center) {
+            CodaIcon(CodaIcons.Next, Color.White, size = 19.dp)
+        }
+    }
+}
+
+/**
+ * The cover that docks between the mini player pill and the player page. One shared cover
+ * starts at the pill's 46 dp cover and flies, eased out, into the player's full cover with
+ * its 22 dp corners. Position, size, corners and shadow read the morph value in the layer,
+ * so the dock never recomposes or re-lays out the page.
+ */
+@Composable
+private fun DockedCover(art: ImageBitmap?, track: Track, from: Rect, to: Rect, p: () -> Float) {
+    if (from.width <= 0f || from.height <= 0f || to.width <= 0f || to.height <= 0f) return
+    val density = LocalDensity.current
+    val toW = with(density) { to.width.toDp() }
+    val toH = with(density) { to.height.toDp() }
+    Box(
+        modifier = Modifier
+            .zIndex(3.5f)
+            .offset { IntOffset(to.left.roundToInt(), to.top.roundToInt()) }
+            .size(toW, toH)
+            .graphicsLayer {
+                val v = p().coerceIn(0f, 1f)
+                // Ease-out: the cover leaves the pill at once and lands softly on the player.
+                val t = 1f - (1f - v) * (1f - v)
+                transformOrigin = TransformOrigin(0f, 0f)
+                translationX = mix(from.left, to.left, t) - to.left
+                translationY = mix(from.top, to.top, t) - to.top
+                scaleX = mix(from.width, to.width, t) / to.width.coerceAtLeast(1f)
+                scaleY = mix(from.height, to.height, t) / to.height.coerceAtLeast(1f)
+                shape = RoundedCornerShape(mix(14f, 22f, t).dp)
+                clip = true
+                shadowElevation = 24.dp.toPx() * t
+                ambientShadowColor = Color.Black.copy(alpha = 0.5f)
+                spotShadowColor = Color.Black.copy(alpha = 0.5f)
+            },
+    ) {
+        ArtworkImage(
+            art,
+            Modifier.fillMaxSize(),
+            corner = 0.dp,
+            seed = track.album.ifBlank { track.title },
+            glyph = CodaIcons.MusicNote,
+            glyphSize = 56.dp,
+        )
     }
 }
 
