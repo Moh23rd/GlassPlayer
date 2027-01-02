@@ -48,7 +48,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.LocalContext
@@ -989,14 +993,12 @@ private fun CodaPages(controller: CodaController, player: PlayerController) {
     val playerShowing by remember(morph) {
         derivedStateOf { controller.showNowPlaying || morph.progress > 0f || morph.dragging }
     }
-    // The tab bar and mini player stay under the player sheet while it is on its way up or
-    // down, so the sheet sweeps over them instead of leaving an empty space behind it. Once
-    // the sheet has covered them, the chrome leaves so the player owns the screen.
-    val chromeHiddenByPlayer by remember(morph) {
-        derivedStateOf { controller.showNowPlaying && morph.progress >= 0.85f }
-    }
     val covered = controller.showSearch || controller.showSettings || playerShowing || controller.sheet != null
     val coveredModifier = if (covered) Modifier.semantics { hideFromAccessibility() } else Modifier
+    // The bottom chrome stays composed under the player, so it can slide back as the player
+    // closes. While the player is up or closing, the chrome leaves the semantics tree so
+    // screen readers only reach the player, and the chrome takes no touch at the same time.
+    val chromeCoveredModifier = if (playerShowing) Modifier.clearAndSetSemantics {} else coveredModifier
     // Search, Settings and Now Playing stay composed under an open sheet; hide them from
     // screen readers then too, so TalkBack cannot reach the controls behind the sheet.
     val sheetCoveredModifier = if (controller.sheet != null) Modifier.semantics { hideFromAccessibility() } else Modifier
@@ -1049,10 +1051,28 @@ private fun CodaPages(controller: CodaController, player: PlayerController) {
         // a clean, flat page colour). The Search and Settings layers carry the same scrim.
         BottomScrim(Modifier.align(Alignment.BottomCenter))
 
-        val showChrome = !controller.showSearch && !controller.showSettings && !chromeHiddenByPlayer
+        val showChrome = !controller.showSearch && !controller.showSettings
         AnimatedVisibility(
             visible = showChrome && !controller.selecting,
-            modifier = Modifier.align(Alignment.BottomCenter).then(coveredModifier),
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .then(chromeCoveredModifier)
+                .graphicsLayer {
+                    // Like Mochy, the chrome fades and slides down over the first 60% of the
+                    // player's rise, and comes back the same way as the player closes.
+                    val p = morph.progress.coerceIn(0f, 1f)
+                    alpha = 1f - (p / 0.6f).coerceIn(0f, 1f)
+                    translationY = size.height * minOf(p, 0.6f)
+                }
+                // While the player is up or sliding back, the chrome never takes a touch.
+                .pointerInput(morph) {
+                    awaitPointerEventScope {
+                        while (true) {
+                            val event = awaitPointerEvent(PointerEventPass.Initial)
+                            if (morph.progress > 0.01f && !morph.dragging) event.changes.forEach { it.consume() }
+                        }
+                    }
+                },
             enter = CodaMotion.riseEnter(fraction = 3f),
             exit = CodaMotion.sinkExit(fraction = 3f),
         ) {

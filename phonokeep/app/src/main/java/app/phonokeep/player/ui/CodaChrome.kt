@@ -1,20 +1,28 @@
 package app.phonokeep.player.ui
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -24,22 +32,33 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -58,8 +77,6 @@ import app.phonokeep.player.library.formatTime
 import app.phonokeep.player.player.PlayerController
 import app.phonokeep.player.player.SongSlidePart
 import app.phonokeep.player.player.miniPlayerLiftCommits
-import app.phonokeep.player.ui.glass.FrostedTabBar
-import app.phonokeep.player.ui.glass.GlassTabItem
 import app.phonokeep.player.ui.glass.LocalGlassBackdrop
 import app.phonokeep.player.ui.glass.LocalGlassPalette
 import app.phonokeep.player.ui.glass.frostedShadow
@@ -71,7 +88,12 @@ import app.phonokeep.player.ui.theme.CodaTheme
 import app.phonokeep.player.ui.theme.CodaType
 import app.phonokeep.player.ui.theme.sized
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlin.math.abs
+import kotlin.math.roundToInt
 
 /** The three bottom tabs. */
 enum class CodaTab(val label: String, val icon: ImageVector) {
@@ -93,7 +115,7 @@ fun trackSubtitle(track: Track): String {
 
 /** Bottom space a scrolling page needs to clear the floating mini player and tab bar. */
 @Composable
-fun chromeClearance(hasMiniPlayer: Boolean): Dp = (if (hasMiniPlayer) 160.dp else 100.dp) + navigationBarHeight()
+fun chromeClearance(hasMiniPlayer: Boolean): Dp = (if (hasMiniPlayer) 148.dp else 80.dp) + navigationBarHeight()
 
 /**
  * One song row: optional rank number or cover, title, "artist - album" line,
@@ -206,11 +228,11 @@ fun MiniPlayer(player: PlayerController, track: Track, onOpen: () -> Unit, morph
         }
     }
     // Same height as the tab bar, with the cover inset equally from the top and bottom
-    // and clear of the pill's curve: a 46 dp cover in a 62 dp pill, 8 dp from each edge.
+    // and clear of the pill's curve: a 46 dp cover in a 64 dp pill, 9 dp from each edge.
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .height(62.dp)
+            .height(NavBarHeight)
             // Where the pill rests, so the player sheet can grow out of this exact card.
             .onGloballyPositioned { coords ->
                 if (morph.progress <= 0.001f && !morph.dragging) morph.miniBounds = coords.boundsInRoot()
@@ -364,28 +386,310 @@ private fun Modifier.miniPlayerExpand(morph: PlayerMorph, onOpen: () -> Unit): M
     }
 }
 
+/** Height of the floating navigation bar and the mini player pill it matches. */
+internal val NavBarHeight = 64.dp
+
+/** The lit pill sits this far in from the bar's top, bottom and both ends. */
+private val NavHighlightInset = 8.dp
+
+/** Room between the lit pill and where its neighbour's would be. */
+private val NavHighlightGap = 4.dp
+
+/** Half the gap is the row's padding and half is inside each slot, so the pill sits as far from the ends as from the top and bottom. */
+private val NavRowPadding = NavHighlightInset - NavHighlightGap / 2
+
+/** Mochy's motion for the tab bar: the lit pill, its lift under a finger and the press bounce. */
+internal object NavMotion {
+    /** Front edge of the lit pill on its way to a tab: quick, with a touch of overshoot. */
+    val Lead = spring<Float>(dampingRatio = 0.93f, stiffness = 560f)
+
+    /** Back edge: softer, so the pill stretches toward the new tab and gathers into it instead of sliding over as a block. */
+    val Trail = spring<Float>(dampingRatio = 0.95f, stiffness = 270f)
+
+    /** Rising under a finger overshoots a touch, like a drop being picked up. */
+    val Rise = spring<Float>(dampingRatio = 0.74f, stiffness = 420f)
+
+    /** Settling back down is softer. */
+    val Settle = spring<Float>(dampingRatio = 0.88f, stiffness = 260f)
+
+    /** The squish of a tab under a finger, and the springy release. */
+    val Press = spring<Float>(dampingRatio = 1f, stiffness = 1600f)
+    val Release = spring<Float>(dampingRatio = 0.38f, stiffness = 520f)
+
+    /** How small a pressed tab gets. */
+    const val PRESS_SCALE = 0.85f
+
+    /** Fade of the icon and label between lit and unlit. */
+    const val LIT_FADE_MS = 200
+
+    /** After a plain tap that changes nothing, the pill goes back to the lit tab after this long. */
+    const val TAP_SETTLE_MS = 450L
+
+    /** Lifted, the pill grows this much past its slot and brightens by this share. */
+    val LIFT_GROW = 3.dp
+    const val LIFT_BRIGHTEN = 0.7f
+}
+
+/** Where the lit pill is, in tabs: its back and front edges, and how lifted it is by a finger. */
+@Stable
+private class NavPillState(initial: Int) {
+    val start = Animatable(initial.coerceAtLeast(0).toFloat())
+    val end = Animatable(initial.coerceAtLeast(0).toFloat())
+    val lift = Animatable(0f)
+
+    /** Moves to tab [target]: the edge toward the new tab springs ahead, the other follows. */
+    suspend fun moveTo(target: Float) = coroutineScope {
+        val movingRight = target > (start.value + end.value) / 2f
+        launch { start.animateTo(target, if (movingRight) NavMotion.Trail else NavMotion.Lead) }
+        end.animateTo(target, if (movingRight) NavMotion.Lead else NavMotion.Trail)
+    }
+}
+
 /**
- * Floating tab bar: a static frosted blur with fine grain. A tap switches
- * tabs; the accent pill slides to the chosen tab.
+ * Floating navigation bar, in the style of Mochy: one stadium of frosted glass, 64 dp tall,
+ * with a white lit pill behind the chosen tab. A tap switches tabs. Pressing lifts the pill
+ * under the finger and a sideways drag carries it across the bar, ticking on each tab it
+ * passes and lighting the tab it is let go on.
  */
 @Composable
 fun CodaTabBar(current: CodaTab, onSelect: (CodaTab) -> Unit, modifier: Modifier = Modifier) {
     val tabs = CodaTab.entries
+    val colors = CodaTheme.colors
+    val palette = LocalGlassPalette.current
+    val backdrop = LocalGlassBackdrop.current
     val view = LocalView.current
-    FrostedTabBar(
-        items = tabs.map { GlassTabItem(it.label, it.icon) },
-        selectedIndex = tabs.indexOf(current).coerceAtLeast(0),
-        onSelect = { index ->
-            tabs.getOrNull(index)?.let { tab ->
-                CodaHaptics.tick(view)
-                onSelect(tab)
+    val shape = RoundedCornerShape(50)
+    val grain = rememberGrain()
+    val grainAlpha = grainAlphaFor(palette)
+    val chosen = tabs.indexOf(current).coerceAtLeast(0)
+    val pill = remember { NavPillState(chosen) }
+    LaunchedEffect(chosen) { pill.moveTo(chosen.toFloat()) }
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(NavBarHeight)
+            .frostedShadow(shape)
+            .frostedSurface(backdrop, shape, palette),
+    ) {
+        // The lit pill behind the tabs: its two edges run on their own springs, so it stretches
+        // toward the new tab and gathers into it; under a finger it lifts a little and brightens.
+        Box(
+            Modifier
+                .matchParentSize()
+                .padding(horizontal = NavRowPadding)
+                .drawBehind { drawNavPill(pill, tabs.size, colors.dark) },
+        )
+        // Fine grain over the glass and the pill, under the icons.
+        Box(Modifier.matchParentSize().grainOverlay(grain, grainAlpha))
+        Row(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = NavRowPadding)
+                .navPillDrag(
+                    pill = pill,
+                    tabCount = tabs.size,
+                    selectedIndex = chosen,
+                    onPick = { index ->
+                        val tab = tabs.getOrNull(index)
+                        if (tab != null && index != chosen) {
+                            CodaHaptics.gesture(view)
+                            onSelect(tab)
+                        }
+                    },
+                    onTick = { CodaHaptics.tick(view) },
+                ),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            tabs.forEachIndexed { index, tab ->
+                NavTabItem(
+                    tab = tab,
+                    selected = index == chosen,
+                    onClick = {
+                        CodaHaptics.tick(view)
+                        onSelect(tab)
+                    },
+                )
             }
-        },
-        modifier = modifier,
-    )
+        }
+    }
 }
 
-/** Bottom chrome stack: mini player above the tab bar. */
+/** One tab of the bar: a 24 dp icon with its 11 sp label, in a slot that lights up under the pill. */
+@Composable
+private fun RowScope.NavTabItem(tab: CodaTab, selected: Boolean, onClick: () -> Unit) {
+    val colors = CodaTheme.colors
+    val source = remember { MutableInteractionSource() }
+    val scale = rememberPressScale(source, NavMotion.PRESS_SCALE)
+    val tint by animateColorAsState(
+        targetValue = if (selected) colors.text else colors.floatingInactive,
+        animationSpec = tween(NavMotion.LIT_FADE_MS, easing = CodaMotion.Ease),
+        label = "tabTint",
+    )
+    Column(
+        modifier = Modifier
+            .weight(1f)
+            .fillMaxHeight()
+            .selectable(
+                selected = selected,
+                interactionSource = source,
+                indication = null,
+                role = Role.Tab,
+                onClick = { if (!selected) onClick() },
+            )
+            .graphicsLayer {
+                scaleX = scale.value
+                scaleY = scale.value
+            },
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(1.dp, Alignment.CenterVertically),
+    ) {
+        CodaIcon(tab.icon, tint, size = 24.dp)
+        CodaText(tab.label, style = CodaType.TabLabel, color = tint, maxLines = 1)
+    }
+}
+
+/** Squishes a tab under a finger and springs it back with a little overshoot. */
+@Composable
+private fun rememberPressScale(source: MutableInteractionSource, pressedScale: Float): Animatable<Float, AnimationVector1D> {
+    val scale = remember { Animatable(1f) }
+    LaunchedEffect(source, pressedScale) {
+        var pressed = 0
+        source.interactions.collect { interaction ->
+            when (interaction) {
+                is PressInteraction.Press -> {
+                    pressed++
+                    launch { scale.animateTo(pressedScale, NavMotion.Press) }
+                }
+                is PressInteraction.Release, is PressInteraction.Cancel -> {
+                    pressed = (pressed - 1).coerceAtLeast(0)
+                    if (pressed == 0) {
+                        launch {
+                            // A quick tap lets go before the squish has shown, so dip first.
+                            if (scale.value > pressedScale + 0.03f) scale.animateTo(pressedScale, tween(70))
+                            scale.animateTo(1f, NavMotion.Release)
+                        }
+                    }
+                }
+            }
+        }
+    }
+    return scale
+}
+
+/** Draws the lit pill behind the tabs, in the row's own pixels. */
+private fun DrawScope.drawNavPill(pill: NavPillState, tabCount: Int, dark: Boolean) {
+    if (tabCount <= 0) return
+    val slot = size.width / tabCount
+    val halfGap = NavHighlightGap.toPx() / 2f
+    val inset = NavHighlightInset.toPx()
+    val left = pill.start.value * slot + halfGap
+    val right = (pill.end.value + 1f) * slot - halfGap
+    if (right - left <= 0f) return
+    val lift = pill.lift.value.coerceIn(0f, 1f)
+    // Lifted, the pill swells a little past its slot and brightens, as if it rose off the bar.
+    val grow = lift * NavMotion.LIFT_GROW.toPx()
+    val top = inset - grow
+    val width = right - left + grow * 2f
+    val height = size.height - inset * 2f + grow * 2f
+    val corner = CornerRadius(height / 2f)
+    val bright = 1f + NavMotion.LIFT_BRIGHTEN * lift
+    if (dark) {
+        // Dark glass: a faint white pill, brightened as it lifts.
+        drawRoundRect(
+            color = Color.White.copy(alpha = (0.10f * bright).coerceAtMost(1f)),
+            topLeft = Offset(left - grow, top),
+            size = Size(width, height),
+            cornerRadius = corner,
+        )
+    } else {
+        // Light glass: a brighter white pill with a soft white rim, so the lit tab stands out on the milky glass.
+        drawRoundRect(
+            color = Color.White.copy(alpha = (0.55f * bright).coerceAtMost(1f)),
+            topLeft = Offset(left - grow, top),
+            size = Size(width, height),
+            cornerRadius = corner,
+        )
+        val stroke = 1.dp.toPx()
+        drawRoundRect(
+            color = Color.White.copy(alpha = (0.85f * bright).coerceAtMost(1f)),
+            topLeft = Offset(left - grow + stroke / 2f, top + stroke / 2f),
+            size = Size(width - stroke, height - stroke),
+            cornerRadius = CornerRadius((height - stroke) / 2f),
+            style = Stroke(stroke),
+        )
+    }
+}
+
+/**
+ * Lifts the lit pill under a finger and lets it be dragged across the tabs. A sideways drag takes
+ * over from the tabs once it passes the touch slop, so a plain tap stays the tab's own click;
+ * the drag picks the tab it is let go on with [onPick].
+ */
+@Composable
+private fun Modifier.navPillDrag(
+    pill: NavPillState,
+    tabCount: Int,
+    selectedIndex: Int,
+    onPick: (Int) -> Unit,
+    onTick: () -> Unit,
+): Modifier {
+    val lit by rememberUpdatedState(selectedIndex)
+    val pick by rememberUpdatedState(onPick)
+    val tick by rememberUpdatedState(onTick)
+    return pointerInput(pill, tabCount) {
+        if (tabCount == 0) return@pointerInput
+        coroutineScope {
+            awaitEachGesture {
+                val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                val slot = size.width.toFloat() / tabCount
+                fun tabAt(x: Float) = (x / slot - 0.5f).coerceIn(0f, tabCount - 1f)
+                launch { pill.lift.animateTo(1f, NavMotion.Rise) }
+                launch { pill.moveTo(tabAt(down.position.x)) }
+                var dragging = false
+                var travel = 0f
+                var x = down.position.x
+                var hovered = tabAt(x).roundToInt()
+                while (true) {
+                    val event = awaitPointerEvent(PointerEventPass.Initial)
+                    val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                    if (!change.pressed) break
+                    travel += change.positionChange().x
+                    x = change.position.x
+                    if (!dragging && abs(travel) > viewConfiguration.touchSlop) {
+                        dragging = true
+                        tick()
+                    }
+                    if (dragging) {
+                        // Taking the moves here cancels the tab's own press, so a drag never also taps the tab it started on.
+                        change.consume()
+                        val pos = tabAt(x)
+                        val over = pos.roundToInt()
+                        if (over != hovered) {
+                            hovered = over
+                            tick()
+                        }
+                        launch { pill.moveTo(pos) }
+                    }
+                }
+                launch { pill.lift.animateTo(0f, NavMotion.Settle) }
+                val target = tabAt(x).roundToInt()
+                launch { pill.moveTo(target.toFloat()) }
+                if (dragging) {
+                    pick(target)
+                } else {
+                    // A plain tap is the tab's own click; if nothing changed by now, the pill goes back to the lit tab.
+                    launch {
+                        delay(NavMotion.TAP_SETTLE_MS)
+                        val current = lit
+                        if (current >= 0 && current != target) pill.moveTo(current.toFloat())
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** Bottom chrome stack: mini player above the tab bar, both the same width and 64 dp tall. */
 @Composable
 fun BottomChrome(
     player: PlayerController,
@@ -397,8 +701,8 @@ fun BottomChrome(
 ) {
     // On wide screens the floating chrome stays a comfortable width in the middle of the display.
     Column(
-        modifier = modifier.widthIn(max = 560.dp).fillMaxWidth().navigationBarsPadding().cutoutSidePadding().padding(start = 12.dp, end = 12.dp, bottom = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = modifier.widthIn(max = 560.dp).fillMaxWidth().navigationBarsPadding().cutoutSidePadding().padding(start = 24.dp, end = 24.dp, bottom = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         // The mini player rises in on the first song; the old track rides down if the queue is cleared.
         // contentKey: a track change while it is shown updates the text with no new animation.
@@ -410,7 +714,7 @@ fun BottomChrome(
         ) { track ->
             if (track != null) MiniPlayer(player, track, onOpenPlayer, morph)
         }
-        CodaTabBar(currentTab, onSelectTab, Modifier.padding(horizontal = 4.dp))
+        CodaTabBar(currentTab, onSelectTab)
     }
 }
 

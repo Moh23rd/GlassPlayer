@@ -13,7 +13,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -58,13 +57,11 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.asAndroidBitmap
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.layer.GraphicsLayer
@@ -74,7 +71,6 @@ import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
@@ -165,13 +161,6 @@ private fun smooth(edge0: Float, edge1: Float, x: Float): Float {
     return t * t * (3f - 2f * t)
 }
 
-/** One small, pre-shrunk bitmap of the cover used as the backdrop wash instead of a live blur. */
-private fun washOf(art: ImageBitmap): ImageBitmap? = runCatching {
-    val source = art.asAndroidBitmap()
-    val side = 40
-    android.graphics.Bitmap.createScaledBitmap(source, side, side, true).asImageBitmap()
-}.getOrNull()
-
 /** Where the moving player card sits on the screen at this moment, in px. */
 private class CardSpec(
     val left: Float,
@@ -192,11 +181,11 @@ private fun cardSpec(morph: PlayerMorph, density: Density, w: Float, h: Float): 
     val p = morph.progress.coerceIn(0f, 1f)
     val mini = morph.miniBounds
     val hasMini = mini.width > 0f && mini.height > 0f
-    val fallbackInset = with(density) { 12.dp.toPx() }
+    val fallbackInset = with(density) { 24.dp.toPx() }
     val miniLeft = if (hasMini) mini.left else fallbackInset
-    val miniBottom = if (hasMini) mini.bottom else h - with(density) { 150.dp.toPx() }
-    val miniTop = if (hasMini) mini.top else miniBottom - with(density) { 62.dp.toPx() }
-    val pill = if (hasMini) mini.height * 0.5f else with(density) { 31.dp.toPx() }
+    val miniBottom = if (hasMini) mini.bottom else h - with(density) { 140.dp.toPx() }
+    val miniTop = if (hasMini) mini.top else miniBottom - with(density) { 64.dp.toPx() }
+    val pill = if (hasMini) mini.height * 0.5f else with(density) { 32.dp.toPx() }
     val left = miniLeft * (1f - p)
     val top = miniTop * (1f - p)
     val bottom = mix(miniBottom, h, p)
@@ -284,15 +273,12 @@ fun NowPlayingOverlay(controller: CodaController, morph: PlayerMorph, modifier: 
     val statusPx = with(density) { statusBarHeight().toPx() }
     val backdropArt = rememberTrackArt(track, 256)
     val coverArt = rememberTrackArt(track, 800)
-    // The wash is a tiny copy of the cover stretched over the screen; no live blur runs
-    // while the card moves or a song changes.
-    val wash = remember(backdropArt) { backdropArt?.let { washOf(it) } }
     val loadedPalette = rememberPalette(track)
     val artPalette = remember(backdropArt) {
         backdropArt?.let { runCatching { paletteFromBitmap(it.asAndroidBitmap()) }.getOrNull() }
     }
-    val placeholder = remember(track.album, track.title) { placeholderPalette(track.album.ifBlank { track.title }) }
-    val palette = loadedPalette ?: artPalette ?: placeholder
+    // Without cover art there is no palette: the backdrop keeps its deep purple base.
+    val palette = loadedPalette ?: artPalette
     val blurred = mode != NowPlayingMode.Lyrics || AppSettings.lyricsDisplayState.backdropBlur
 
     var rootSize by remember { mutableStateOf(IntSize.Zero) }
@@ -497,7 +483,7 @@ fun NowPlayingOverlay(controller: CodaController, morph: PlayerMorph, modifier: 
                 controller = controller,
                 track = track,
                 mode = mode,
-                wash = wash,
+                art = backdropArt,
                 coverArt = coverArt,
                 palette = palette,
                 blurred = blurred,
@@ -517,7 +503,7 @@ fun NowPlayingOverlay(controller: CodaController, morph: PlayerMorph, modifier: 
                 controller = controller,
                 track = track,
                 mode = mode,
-                wash = wash,
+                art = backdropArt,
                 coverArt = coverArt,
                 palette = palette,
                 blurred = blurred,
@@ -550,7 +536,7 @@ private fun PortraitSheet(
     controller: CodaController,
     track: Track,
     mode: NowPlayingMode,
-    wash: ImageBitmap?,
+    art: ImageBitmap?,
     coverArt: ImageBitmap?,
     palette: ArtPalette?,
     blurred: Boolean,
@@ -588,7 +574,7 @@ private fun PortraitSheet(
         CardShadow(morph, w, h)
         // The card: full-screen workspace clipped to the card outline at draw time.
         Box(Modifier.fillMaxSize().cardOutline(morph, w, h)) {
-            MorphBackdrop(wash, palette, blurred, morph, Modifier.matchParentSize())
+            MorphBackdrop(art, palette, blurred, morph, Modifier.matchParentSize())
             // The live page while the card is open or follows the finger. On its way back to
             // the pill it sits off screen and only its recorded picture is drawn in the card,
             // so the library behind the card takes touches at once.
@@ -704,7 +690,7 @@ private fun WideSheet(
     controller: CodaController,
     track: Track,
     mode: NowPlayingMode,
-    wash: ImageBitmap?,
+    art: ImageBitmap?,
     coverArt: ImageBitmap?,
     palette: ArtPalette?,
     blurred: Boolean,
@@ -745,7 +731,7 @@ private fun WideSheet(
     Box(Modifier.fillMaxSize()) {
         CardShadow(morph, w, h)
         Box(Modifier.fillMaxSize().cardOutline(morph, w, h)) {
-            MorphBackdrop(wash, palette, blurred, morph, Modifier.matchParentSize())
+            MorphBackdrop(art, palette, blurred, morph, Modifier.matchParentSize())
             PlayerPageSlot(live, { morph.progress }, picture, Modifier.fillMaxSize()) {
                 Box(Modifier.fillMaxSize().statusBarsPadding()) {
                     BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -1020,7 +1006,7 @@ private fun DockedCover(
  */
 @Composable
 private fun MorphBackdrop(
-    wash: ImageBitmap?,
+    art: ImageBitmap?,
     palette: ArtPalette?,
     blurred: Boolean,
     morph: PlayerMorph,
@@ -1035,7 +1021,7 @@ private fun MorphBackdrop(
                 alpha = smooth(0f, 0.10f, morph.progress.coerceIn(0f, 1f))
             },
         ) {
-            NowPlayingBackdrop(wash, palette, blurred, Modifier.matchParentSize())
+            NowPlayingBackdrop(art, palette, blurred, Modifier.matchParentSize())
         }
     }
 }
@@ -1097,28 +1083,27 @@ private fun PillLiftRow(player: PlayerController, track: Track, ink: Color, subI
 // Backdrop
 // ---------------------------------------------------------------------------
 
-/** One song's colours for the backdrop: its wash bitmap, palette and blurred flag. */
+/** One song's colours for the backdrop: its cover art, palette and blurred flag. */
 @Immutable
 private data class BackdropWash(val art: ImageBitmap?, val palette: ArtPalette?, val blurred: Boolean)
 
 /**
  * The artwork-coloured backdrop of the player, the lyrics and the queue.
  *
- * It draws the tiny wash copy of the cover stretched over the whole area (a smooth blurred
- * colour field with no live blur effect), over a matching palette gradient, under a light
- * black veil and a soft legibility shade (light at the top, deeper under the deck) so
- * white text reads on bright covers. When the song changes the old colours fade under the
- * new ones while the cover slides, so the backdrop never snaps or flashes black. It is the
- * same artwork colour from the first frame of the open drag.
+ * It draws the song's cover stretched over the whole area and blurred, over a deep gradient
+ * in its own colours, with a dark shade and soft legibility gradient so white text reads on
+ * bright covers. When the song changes the old backdrop fades under the new one while the
+ * cover slides, so it never snaps or flashes black. It is the same artwork colour from the
+ * first frame of the open drag.
  */
 @Composable
 private fun NowPlayingBackdrop(
-    wash: ImageBitmap?,
+    art: ImageBitmap?,
     palette: ArtPalette?,
     blurred: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    val current = BackdropWash(wash, palette, blurred)
+    val current = BackdropWash(art, palette, blurred)
     var shown by remember { mutableStateOf(current) }
     var leaving by remember { mutableStateOf<BackdropWash?>(null) }
     val fade = remember { Animatable(1f) }
@@ -1141,43 +1126,8 @@ private fun NowPlayingBackdrop(
     }
 }
 
-/** One song's backdrop colours: palette gradient, stretched wash cover, veil and legibility shade. */
+/** One song's backdrop: the full-screen blurred cover over its palette colours, with a dark shade so white text reads. */
 @Composable
 private fun BackdropLayer(art: ImageBitmap?, palette: ArtPalette?, blurred: Boolean, modifier: Modifier = Modifier) {
-    val primary = palette?.primary ?: Color(0xFF5B4A8A)
-    val secondary = palette?.secondary ?: Color(0xFF33264F)
-    val base = palette?.base ?: Color(0xFF171226)
-    Box(modifier) {
-        Box(
-            Modifier.fillMaxSize().background(
-                Brush.verticalGradient(0f to primary, 0.55f to secondary, 1f to lerp(secondary, base, 0.5f)),
-            ),
-        )
-        if (art != null && blurred) {
-            Image(
-                bitmap = art,
-                contentDescription = null,
-                modifier = Modifier.fillMaxSize().graphicsLayer {
-                    scaleX = 1.35f
-                    scaleY = 1.35f
-                },
-                contentScale = ContentScale.Crop,
-            )
-        }
-        // A light black veil softens the colours, like a blurred cover under the iOS 26 player.
-        Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.10f)))
-        // Legibility shade: a little deeper at the very top (status bar and grabber), barely
-        // there in the middle, deeper under the deck where the small text sits.
-        Box(
-            Modifier.fillMaxSize().background(
-                Brush.verticalGradient(
-                    0f to Color.Black.copy(alpha = 0.26f),
-                    0.16f to Color.Black.copy(alpha = 0.10f),
-                    0.40f to Color.Black.copy(alpha = 0.04f),
-                    0.60f to Color.Black.copy(alpha = 0.12f),
-                    1f to Color.Black.copy(alpha = 0.50f),
-                ),
-            ),
-        )
-    }
+    BlurBackdrop(art, palette, modifier, blurred)
 }
