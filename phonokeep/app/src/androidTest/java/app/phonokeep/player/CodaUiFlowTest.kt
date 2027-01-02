@@ -784,15 +784,22 @@ class CodaUiFlowTest {
         pump(40) // let the slide-in finish
         rule.onNode(closePlayer).assertIsDisplayed()
 
-        // The seek bar and the volume bar are sliders with a spoken label and a value,
-        // and the shuffle and repeat toggles report whether they are on. The saved
-        // playback state decides whether they start on or off.
+        // The seek bar is a slider with a spoken label and a value. Shuffle and repeat
+        // live in the player menu behind the chevron button and report whether they
+        // are on. The saved playback state decides whether they start on or off.
         val seek = descIs("Playback position") and SemanticsMatcher.keyIsDefined(SemanticsProperties.ProgressBarRangeInfo)
         rule.onNode(seek).assertIsDisplayed()
-        rule.onNode(descIs("Volume") and SemanticsMatcher.keyIsDefined(SemanticsProperties.ProgressBarRangeInfo)).assertExists()
+        val playerMore = descIs("More options") and
+            (hasAnySibling(descIs("Add to Liked Songs")) or hasAnySibling(descIs("Remove from Liked Songs")))
+        pumpClick(playerMore)
+        pumpWaitFor(textIs("Sleep timer") and hasClickAction())
         val isToggle = SemanticsMatcher.keyIsDefined(SemanticsProperties.ToggleableState)
         rule.onNode(descIs("Shuffle") and isToggle).assertExists()
         rule.onNode((descIs("Repeat") or descIs("Repeat one")) and isToggle).assertExists()
+        // A tap on the dimmed rest of the player closes the menu again.
+        rule.onRoot().performTouchInput { click(Offset(width * 0.14f, height * 0.5f)) }
+        pump(20)
+        pumpWaitUntilGone(descIs("Shuffle") and isToggle)
 
         pumpClick(closePlayer)
         pump(4)
