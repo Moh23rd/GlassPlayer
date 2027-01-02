@@ -369,7 +369,7 @@ fun AmbientBackdrop(
     val currentTime by rememberUpdatedState(time)
     // Only tells the drawing when the next step is due, however often the clock itself ticks.
     val step by remember { derivedStateOf { floor(currentTime() * StepsPerSecond) } }
-    val shader = sharedAmbientShader as? RuntimeShader
+    val shader = if (Build.VERSION.SDK_INT >= 33) sharedAmbientShader as? RuntimeShader else null
     Spacer(
         modifier = modifier
             .downscaledLayer()
