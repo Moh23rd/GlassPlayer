@@ -1446,7 +1446,11 @@ class CodaUiFlowTest {
             pumpClick(textIs("Library") and hasClickAction())
             pumpWaitFor(onLibraryPage)
             pump(30) // let the page transition finish
+            // Scrolling a node into view needs the automatic clock: let the scroll settle,
+            // then drive the frames by hand again.
+            rule.mainClock.autoAdvance = true
             rule.onNode(textIs(name) and hasClickAction()).performScrollTo()
+            rule.mainClock.autoAdvance = false
             pump(10)
             // The mini player and tabs sit over the bottom of the page: move the card up first.
             scrollPageUpPastChrome()
@@ -1514,6 +1518,7 @@ class CodaUiFlowTest {
         } finally {
             val saved = PlaylistStore.playlists.firstOrNull { it.id == created.id }
             if (saved != null) PlaylistStore.delete(context, created.id)
+            rule.mainClock.autoAdvance = true
         }
     }
 
