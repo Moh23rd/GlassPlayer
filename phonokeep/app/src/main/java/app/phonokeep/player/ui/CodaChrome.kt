@@ -9,6 +9,7 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.togetherWith
@@ -23,10 +24,15 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -36,6 +42,7 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -54,21 +61,27 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.phonokeep.player.artwork.ArtworkLoader
@@ -206,14 +219,29 @@ fun TrackRow(
  * the side it came from. Swipe up to open the player: the player sheet follows the
  * finger one-to-one on [morph] from the start of the drag, and glides back down if
  * let go too soon.
+ *
+ * In the wide layout the pill is the left part of the merged bar ([merged]): the bar draws
+ * the glass, its shadow and its grain, and this composable draws only the row inside it.
  */
 @Composable
-fun MiniPlayer(player: PlayerController, track: Track, onOpen: () -> Unit, morph: PlayerMorph, modifier: Modifier = Modifier) {
+fun MiniPlayer(
+    player: PlayerController,
+    track: Track,
+    onOpen: () -> Unit,
+    morph: PlayerMorph,
+    modifier: Modifier = Modifier,
+    merged: Boolean = false,
+) {
     val shape = RoundedCornerShape(50)
     val palette = LocalGlassPalette.current
     val backdrop = LocalGlassBackdrop.current
     val grain = rememberGrain()
     val grainAlpha = grainAlphaFor(palette)
+    val glass = if (merged) {
+        Modifier
+    } else {
+        Modifier.frostedShadow(shape).frostedSurface(backdrop, shape, palette, CodaTheme.colors.accent)
+    }
     // The cover and text slide together inside the pill; the glass and the two
     // controls stay in place.
     val swipe = rememberSongSwipe(player, track.id, SongSlidePart.Pill)
@@ -238,14 +266,13 @@ fun MiniPlayer(player: PlayerController, track: Track, onOpen: () -> Unit, morph
                 if (morph.progress <= 0.001f && !morph.dragging) morph.miniBounds = coords.boundsInRoot()
             }
             .graphicsLayer { alpha = if (morph.progress > 0.004f || morph.dragging) 0f else 1f }
-            .frostedShadow(shape)
-            .frostedSurface(backdrop, shape, palette)
+            .then(glass)
             .songSwipe(swipe, player)
             .miniPlayerExpand(morph, onOpen)
             .tap(onOpen, onClickLabel = "Open player"),
     ) {
-        // Fine grain over the glass, under the cover, text and controls.
-        Box(Modifier.matchParentSize().grainOverlay(grain, grainAlpha))
+        // Fine grain over the glass, under the cover, text and controls. A merged pill shares the grain of the bar it sits in.
+        if (!merged) Box(Modifier.matchParentSize().grainOverlay(grain, grainAlpha))
         Row(
             modifier = Modifier.fillMaxSize().padding(start = 8.dp, end = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -447,9 +474,9 @@ private class NavPillState(initial: Int) {
 
 /**
  * Floating navigation bar, in the style of Mochy: one stadium of frosted glass, 64 dp tall,
- * with a white lit pill behind the chosen tab. A tap switches tabs. Pressing lifts the pill
- * under the finger and a sideways drag carries it across the bar, ticking on each tab it
- * passes and lighting the tab it is let go on.
+ * with a lit pill in the app's accent colour behind the chosen tab. A tap switches tabs.
+ * Pressing lifts the pill under the finger and a sideways drag carries it across the bar,
+ * ticking on each tab it passes and lighting the tab it is let go on.
  */
 @Composable
 fun CodaTabBar(current: CodaTab, onSelect: (CodaTab) -> Unit, modifier: Modifier = Modifier) {
@@ -457,7 +484,6 @@ fun CodaTabBar(current: CodaTab, onSelect: (CodaTab) -> Unit, modifier: Modifier
     val colors = CodaTheme.colors
     val palette = LocalGlassPalette.current
     val backdrop = LocalGlassBackdrop.current
-    val view = LocalView.current
     val shape = RoundedCornerShape(50)
     val grain = rememberGrain()
     val grainAlpha = grainAlphaFor(palette)
@@ -469,22 +495,29 @@ fun CodaTabBar(current: CodaTab, onSelect: (CodaTab) -> Unit, modifier: Modifier
             .fillMaxWidth()
             .height(NavBarHeight)
             .frostedShadow(shape)
-            .frostedSurface(backdrop, shape, palette),
+            .frostedSurface(backdrop, shape, palette, colors.accent),
     ) {
-        // The lit pill behind the tabs: its two edges run on their own springs, so it stretches
-        // toward the new tab and gathers into it; under a finger it lifts a little and brightens.
-        Box(
-            Modifier
-                .matchParentSize()
-                .padding(horizontal = NavRowPadding)
-                .drawBehind { drawNavPill(pill, tabs.size, colors.dark) },
-        )
-        // Fine grain over the glass and the pill, under the icons.
+        // Fine grain over the glass, under the lit pill and the icons.
         Box(Modifier.matchParentSize().grainOverlay(grain, grainAlpha))
+        NavTabs(chosen = chosen, pill = pill, onSelect = onSelect, modifier = Modifier.matchParentSize())
+    }
+}
+
+/**
+ * The tabs of a navigation bar with the lit pill behind the chosen one: the pill's two edges
+ * run on their own springs, so it stretches toward the new tab and gathers into it; under a
+ * finger it lifts a little and brightens. Shared by the phone bar and the merged wide bar.
+ */
+@Composable
+private fun NavTabs(chosen: Int, pill: NavPillState, onSelect: (CodaTab) -> Unit, modifier: Modifier = Modifier) {
+    val tabs = CodaTab.entries
+    val colors = CodaTheme.colors
+    val view = LocalView.current
+    Box(modifier.padding(horizontal = NavRowPadding)) {
+        Box(Modifier.matchParentSize().drawBehind { drawNavPill(pill, tabs.size, colors.dark, colors.accent) })
         Row(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = NavRowPadding)
                 .navPillDrag(
                     pill = pill,
                     tabCount = tabs.size,
@@ -518,10 +551,11 @@ fun CodaTabBar(current: CodaTab, onSelect: (CodaTab) -> Unit, modifier: Modifier
 @Composable
 private fun RowScope.NavTabItem(tab: CodaTab, selected: Boolean, onClick: () -> Unit) {
     val colors = CodaTheme.colors
+    val litTint = if (colors.dark) colors.accent else colors.accentDeep
     val source = remember { MutableInteractionSource() }
     val scale = rememberPressScale(source, NavMotion.PRESS_SCALE)
     val tint by animateColorAsState(
-        targetValue = if (selected) colors.text else colors.floatingInactive,
+        targetValue = if (selected) litTint else colors.floatingInactive,
         animationSpec = tween(NavMotion.LIT_FADE_MS, easing = CodaMotion.Ease),
         label = "tabTint",
     )
@@ -576,8 +610,8 @@ private fun rememberPressScale(source: MutableInteractionSource, pressedScale: F
     return scale
 }
 
-/** Draws the lit pill behind the tabs, in the row's own pixels. */
-private fun DrawScope.drawNavPill(pill: NavPillState, tabCount: Int, dark: Boolean) {
+/** Draws the lit pill behind the tabs, in the row's own pixels, in the app's accent colour. */
+private fun DrawScope.drawNavPill(pill: NavPillState, tabCount: Int, dark: Boolean, accent: Color) {
     if (tabCount <= 0) return
     val slot = size.width / tabCount
     val halfGap = NavHighlightGap.toPx() / 2f
@@ -594,17 +628,17 @@ private fun DrawScope.drawNavPill(pill: NavPillState, tabCount: Int, dark: Boole
     val corner = CornerRadius(height / 2f)
     val bright = 1f + NavMotion.LIFT_BRIGHTEN * lift
     if (dark) {
-        // Dark glass: a faint white pill, brightened as it lifts.
+        // Dark glass: a soft pill of the accent, brightened as it lifts, under the bright accent tab.
         drawRoundRect(
-            color = Color.White.copy(alpha = (0.10f * bright).coerceAtMost(1f)),
+            color = accent.copy(alpha = (0.26f * bright).coerceAtMost(0.55f)),
             topLeft = Offset(left - grow, top),
             size = Size(width, height),
             cornerRadius = corner,
         )
     } else {
-        // Light glass: a brighter white pill with a soft white rim, so the lit tab stands out on the milky glass.
+        // Light glass: a pastel accent pill with a soft white rim, so the lit tab stands out on the milky glass.
         drawRoundRect(
-            color = Color.White.copy(alpha = (0.55f * bright).coerceAtMost(1f)),
+            color = lerp(Color.White, accent, 0.24f).copy(alpha = (0.60f * bright).coerceAtMost(0.92f)),
             topLeft = Offset(left - grow, top),
             size = Size(width, height),
             cornerRadius = corner,
@@ -689,7 +723,12 @@ private fun Modifier.navPillDrag(
     }
 }
 
-/** Bottom chrome stack: mini player above the tab bar, both the same width and 64 dp tall. */
+/**
+ * Bottom chrome. On a phone in portrait it is the mini player above the tab bar, both the same
+ * width and 64 dp tall. On a wide window (a phone on its side or a tablet) the mini player and
+ * the tabs share one pill of glass: with a song loaded the glass takes the mini player in on
+ * its left and the tabs sit on its right, and with nothing playing it rests on the tabs alone.
+ */
 @Composable
 fun BottomChrome(
     player: PlayerController,
@@ -699,7 +738,25 @@ fun BottomChrome(
     morph: PlayerMorph,
     modifier: Modifier = Modifier,
 ) {
-    // On wide screens the floating chrome keeps a comfortable width in the middle of the display.
+    val windowWidth = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() }
+    if (windowWidth >= 600.dp) {
+        WideBottomChrome(player, currentTab, onSelectTab, onOpenPlayer, morph, modifier)
+    } else {
+        PhoneBottomChrome(player, currentTab, onSelectTab, onOpenPlayer, morph, modifier)
+    }
+}
+
+/** Phone chrome: the mini player pill above the tab bar pill, 4 dp apart. */
+@Composable
+private fun PhoneBottomChrome(
+    player: PlayerController,
+    currentTab: CodaTab,
+    onSelectTab: (CodaTab) -> Unit,
+    onOpenPlayer: () -> Unit,
+    morph: PlayerMorph,
+    modifier: Modifier = Modifier,
+) {
+    // On a phone the floating chrome keeps a comfortable width in the middle of the display.
     // It stays centred on the screen: the room a camera cutout or a side system bar needs is
     // taken on both sides alike, so the mini player and the tab bar never slide to one side.
     val sideInset = sideSystemInset()
@@ -720,6 +777,136 @@ fun BottomChrome(
             if (track != null) MiniPlayer(player, track, onOpenPlayer, morph)
         }
         CodaTabBar(currentTab, onSelectTab)
+    }
+}
+
+/** Where the room for the wide bar starts and ends across the window: the side system bars and the camera cutout. */
+@Immutable
+private data class ChromeRoom(val start: Dp, val end: Dp, val width: Dp)
+
+@Composable
+private fun rememberChromeRoom(): ChromeRoom {
+    val density = LocalDensity.current
+    val direction = LocalLayoutDirection.current
+    val bars = WindowInsets.navigationBars.asPaddingValues()
+    val cutout = WindowInsets.displayCutout.asPaddingValues()
+    val window = with(density) { LocalWindowInfo.current.containerSize.width.toDp() }
+    val start = maxOf(bars.calculateLeftPadding(direction), cutout.calculateLeftPadding(direction))
+    val end = maxOf(bars.calculateRightPadding(direction), cutout.calculateRightPadding(direction))
+    return ChromeRoom(start, end, (window - start - end).coerceAtLeast(0.dp))
+}
+
+/** Width of one wide tab slot: enough for the 24 dp icon with its 11 sp label under it. */
+private val WideTabWidth = 72.dp
+
+/** The mini player's share of the wide pill, and the least it shrinks to on a narrow wide window. */
+private val WideMiniWidth = 340.dp
+private val WideMiniMinWidth = 240.dp
+
+/** The least room left beside the wide pill on either side. */
+private val WideBarMargin = 24.dp
+
+/**
+ * Wide chrome: one pill of glass, 64 dp tall, centred in the room between the side system bars
+ * and the camera cutout. The mini player sits on its left and the tabs on its right; while
+ * nothing plays the glass rests on the tabs alone, centred. When a song loads the glass widens
+ * smoothly to take the mini player in while the tabs slide to the right end, and the same
+ * motion runs back when the queue is cleared. Tabs, their lit pill and their drag stay inside
+ * the tabs' own part of the pill, so they never meet the mini player beside them.
+ */
+@Composable
+private fun WideBottomChrome(
+    player: PlayerController,
+    currentTab: CodaTab,
+    onSelectTab: (CodaTab) -> Unit,
+    onOpenPlayer: () -> Unit,
+    morph: PlayerMorph,
+    modifier: Modifier = Modifier,
+) {
+    val tabs = CodaTab.entries
+    val colors = CodaTheme.colors
+    val palette = LocalGlassPalette.current
+    val backdrop = LocalGlassBackdrop.current
+    val shape = RoundedCornerShape(50)
+    val grain = rememberGrain()
+    val grainAlpha = grainAlphaFor(palette)
+    val chosen = tabs.indexOf(currentTab).coerceAtLeast(0)
+    val pill = remember { NavPillState(chosen) }
+    LaunchedEffect(chosen) { pill.moveTo(chosen.toFloat()) }
+
+    val room = rememberChromeRoom()
+    val tabsWidth = WideTabWidth * tabs.size + NavRowPadding * 2
+    val maxMini = (room.width - WideBarMargin * 2 - tabsWidth).coerceAtLeast(0.dp)
+    val miniWidth = WideMiniWidth.coerceAtMost(maxMini).coerceAtLeast(minOf(WideMiniMinWidth, maxMini))
+    val pillWidth = miniWidth + tabsWidth
+    val pillStart = room.start + ((room.width - pillWidth) / 2).coerceAtLeast(0.dp)
+    val tabsAloneStart = room.start + ((room.width - tabsWidth) / 2).coerceAtLeast(0.dp)
+
+    // One glass for both: with a song loaded it takes the mini player in, with nothing playing it rests on the tabs alone.
+    val withPlayer = animateFloatAsState(
+        targetValue = if (player.currentTrack != null) 1f else 0f,
+        animationSpec = spring(dampingRatio = 0.86f, stiffness = 320f),
+        label = "wideChromeWithPlayer",
+    )
+    val t: () -> Float = { withPlayer.value.coerceIn(0f, 1f) }
+    val density = LocalDensity.current
+    val miniPx = with(density) { miniWidth.toPx() }
+    val tabsPx = with(density) { tabsWidth.toPx() }
+    val pillStartPx = with(density) { pillStart.toPx() }
+    val tabsAlonePx = with(density) { tabsAloneStart.toPx() }
+    val pillWidthPx = with(density) { pillWidth.toPx() }
+
+    Box(modifier.fillMaxWidth().padding(bottom = 8.dp + navigationBarHeight())) {
+        Box(Modifier.fillMaxWidth().height(NavBarHeight)) {
+            // The one pill of glass. Its place and width are read while laying out, so the widening never recomposes it.
+            Box(
+                modifier = Modifier
+                    .offset { IntOffset((tabsAlonePx + (pillStartPx - tabsAlonePx) * t()).roundToInt(), 0) }
+                    .layout { measurable, constraints ->
+                        val w = (tabsPx + (pillWidthPx - tabsPx) * t()).roundToInt().coerceAtLeast(1)
+                        val h = constraints.maxHeight
+                        val placeable = measurable.measure(Constraints.fixed(w, h))
+                        layout(w, h) { placeable.place(0, 0) }
+                    }
+                    .frostedShadow(shape)
+                    .frostedSurface(backdrop, shape, palette, colors.accent),
+            ) {
+                // Fine grain over the glass, under the mini player's content and the lit pill.
+                Box(Modifier.matchParentSize().grainOverlay(grain, grainAlpha))
+                // The mini player fills the left of the pill. It is laid out at its full width from the
+                // first frame, so the player sheet can grow out of this exact card, and the glass
+                // uncovers it from the left as the pill widens and the tabs slide aside.
+                Box(
+                    Modifier
+                        .clipToBounds()
+                        .layout { measurable, constraints ->
+                            val h = constraints.maxHeight
+                            val reveal = (miniPx * t()).roundToInt().coerceIn(0, miniPx.roundToInt())
+                            val placeable = measurable.measure(Constraints.fixed(miniPx.roundToInt(), h))
+                            layout(reveal, h) { placeable.place(0, 0) }
+                        },
+                ) {
+                    AnimatedContent(
+                        targetState = player.currentTrack,
+                        contentKey = { it != null },
+                        transitionSpec = { CodaMotion.riseEnter(fraction = 2f) togetherWith CodaMotion.sinkExit(fraction = 2f) },
+                        label = "wideMiniPlayer",
+                    ) { track ->
+                        if (track != null) MiniPlayer(player, track, onOpenPlayer, morph, merged = true)
+                    }
+                }
+                // The tabs sit at the pill's right end, on top of the glass and clear of the mini player.
+                NavTabs(
+                    chosen = chosen,
+                    pill = pill,
+                    onSelect = onSelectTab,
+                    modifier = Modifier
+                        .offset { IntOffset((miniPx * t()).roundToInt(), 0) }
+                        .width(tabsWidth)
+                        .fillMaxHeight(),
+                )
+            }
+        }
     }
 }
 

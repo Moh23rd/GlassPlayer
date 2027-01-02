@@ -12,6 +12,7 @@ import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.unit.dp
 import java.util.Random
 
@@ -38,18 +39,23 @@ internal fun grainAlphaFor(palette: GlassPalette): Float = if (palette.dark) 0.4
 
 /**
  * The shared frosted glass: a static blur (no lens, no refraction), a milky tint
- * and one flat rim colour. The content behind stays calm and soft.
+ * with a light wash of the app's [accent], and one flat rim colour. The content
+ * behind stays calm and soft.
  */
 @Composable
-internal fun Modifier.frostedSurface(backdrop: RuneBackdrop?, shape: Shape, palette: GlassPalette): Modifier = runeGlass(
-    backdrop = backdrop,
-    shape = shape,
-    tint = palette.surface.copy(alpha = if (palette.dark) 0.62f else 0.58f),
-    fallback = palette.surface,
-    blur = FrostBlur,
-    refract = false,
-    rim = if (palette.dark) Color.White.copy(alpha = 0.12f) else Color.White.copy(alpha = 0.60f),
-)
+internal fun Modifier.frostedSurface(backdrop: RuneBackdrop?, shape: Shape, palette: GlassPalette, accent: Color): Modifier {
+    // A light wash of the accent in the glass keeps the tab bar and the mini player in the app's colour.
+    val surface = lerp(palette.surface, accent, if (palette.dark) 0.10f else 0.06f)
+    return runeGlass(
+        backdrop = backdrop,
+        shape = shape,
+        tint = surface.copy(alpha = if (palette.dark) 0.62f else 0.58f),
+        fallback = surface,
+        blur = FrostBlur,
+        refract = false,
+        rim = if (palette.dark) Color.White.copy(alpha = 0.12f) else Color.White.copy(alpha = 0.60f),
+    )
+}
 
 /** A soft, low shadow that lifts a frosted pill off the page. */
 internal fun Modifier.frostedShadow(shape: Shape): Modifier = shadow(
