@@ -126,9 +126,26 @@ fun trackSubtitle(track: Track): String {
     }
 }
 
-/** Bottom space a scrolling page needs to clear the floating mini player and tab bar. */
+/** Window width from which the bottom chrome uses the wide layout: one pill holding the mini player and the tabs. */
+private val WideChromeMinWidth = 600.dp
+
+/** True when the bottom chrome is the single wide pill instead of the phone's stacked mini player and tab bar. */
 @Composable
-fun chromeClearance(hasMiniPlayer: Boolean): Dp = (if (hasMiniPlayer) 148.dp else 80.dp) + navigationBarHeight()
+private fun isWideChrome(): Boolean {
+    val windowWidth = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() }
+    return windowWidth >= WideChromeMinWidth
+}
+
+/**
+ * Bottom space a scrolling page needs to clear the bottom chrome. A phone stacks the 64 dp
+ * mini player above the 64 dp tab bar, so a song needs more room there. The wide layout keeps
+ * both in one 64 dp bar, so it needs the same room whether a song is loaded or not.
+ */
+@Composable
+fun chromeClearance(hasMiniPlayer: Boolean): Dp {
+    val chrome = if (!isWideChrome() && hasMiniPlayer) 148.dp else 80.dp
+    return chrome + navigationBarHeight()
+}
 
 /**
  * One song row: optional rank number or cover, title, "artist - album" line,
@@ -738,8 +755,7 @@ fun BottomChrome(
     morph: PlayerMorph,
     modifier: Modifier = Modifier,
 ) {
-    val windowWidth = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() }
-    if (windowWidth >= 600.dp) {
+    if (isWideChrome()) {
         WideBottomChrome(player, currentTab, onSelectTab, onOpenPlayer, morph, modifier)
     } else {
         PhoneBottomChrome(player, currentTab, onSelectTab, onOpenPlayer, morph, modifier)
