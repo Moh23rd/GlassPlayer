@@ -381,6 +381,10 @@ fun NowPlayingOverlay(controller: CodaController, morph: PlayerMorph, modifier: 
         }
     }
 
+    // The card is the live surface while it is open or follows the finger. On its way back
+    // to the pill it is only a picture, so the library under it takes touches at once: a tap
+    // on the mini player pill (or on the card above it) opens the player again.
+    val playerLive = controller.showNowPlaying || morph.dragging
     Box(
         modifier = modifier
             .fillMaxSize()
@@ -389,10 +393,13 @@ fun NowPlayingOverlay(controller: CodaController, morph: PlayerMorph, modifier: 
                 pageH = it.height
                 morph.travelPx = it.height.toFloat()
             }
-            // Portrait Lyrics and Queue sit over scrolling lists, so their header-band drag
-            // is read on the initial pass before a list can take it: a drag down pulls the
-            // page back toward its pill half. An upward drag on the header does nothing.
-            .pointerInput(mode, wide) {
+            .then(
+                if (playerLive) {
+                    Modifier
+                        // Portrait Lyrics and Queue sit over scrolling lists, so their header-band drag
+                        // is read on the initial pass before a list can take it: a drag down pulls the
+                        // page back toward its pill half. An upward drag on the header does nothing.
+                        .pointerInput(mode, wide) {
                 if (wide || mode == NowPlayingMode.Player) return@pointerInput
                 val tracker = VelocityTracker()
                 val touchSlop = viewConfiguration.touchSlop
@@ -455,7 +462,7 @@ fun NowPlayingOverlay(controller: CodaController, morph: PlayerMorph, modifier: 
                     }
                 }
             }
-            .pointerInput(mode, wide, morph) {
+                        .pointerInput(mode, wide, morph) {
                 val tracker = VelocityTracker()
                 fun lyricsTravel(): Float = (pageH.toFloat() * 0.42f).coerceAtLeast(1f)
                 // The top band that can start a close drag for the player page.
@@ -540,7 +547,11 @@ fun NowPlayingOverlay(controller: CodaController, morph: PlayerMorph, modifier: 
                         }
                     },
                 )
-            },
+                        }
+                } else {
+                    Modifier
+                },
+            ),
     ) {
         // Scrim over the pages behind: it fades with the card's progress.
         Box(
@@ -637,6 +648,8 @@ private fun WidePlayerSheet(
                 morph.miniCoverBounds.width > 0f && morph.miniCoverBounds.height > 0f
         }
     }
+    // The page's own drawing for the frames where it is only a picture.
+    val picture = rememberGraphicsLayer()
     Box(Modifier.fillMaxSize()) {
         // Soft shadow under the moving card, on an empty layer of its own.
         Box(
@@ -686,13 +699,36 @@ private fun WidePlayerSheet(
             },
         ) {
             MorphBackdrop(wash, palette, blurred, morph, Modifier.matchParentSize())
+            // The page is live while the card is open or follows the finger. On its way back
+            // to the pill it sits off screen and only its recorded picture is drawn in the
+            // card, so the library behind the card takes touches at once.
+            val live = controller.showNowPlaying || morph.dragging
             Box(
-                Modifier.fillMaxSize().graphicsLayer {
-                    val m = morph.progress.coerceIn(0f, 1f)
-                    val t = smooth(0.25f, 0.88f, m)
-                    alpha = t
-                    translationY = (1f - t) * 18.dp.toPx()
-                },
+                Modifier
+                    .fillMaxSize()
+                    .then(
+                        if (live) {
+                            Modifier
+                        } else {
+                            Modifier.offset { IntOffset(-100_000, 0) }.clearAndSetSemantics {}
+                        },
+                    )
+                    .then(
+                        if (live) {
+                            Modifier.graphicsLayer {
+                                val m = morph.progress.coerceIn(0f, 1f)
+                                val t = smooth(0.25f, 0.88f, m)
+                                alpha = t
+                                translationY = (1f - t) * 18.dp.toPx()
+                            }
+                        } else {
+                            Modifier.drawWithContent {
+                                // Read the progress so the picture is recorded again every frame.
+                                morph.progress
+                                picture.record { this@drawWithContent.drawContent() }
+                            }
+                        },
+                    ),
             ) {
                 PlayerBody(
                     controller = controller,
@@ -703,9 +739,23 @@ private fun WidePlayerSheet(
                     onOpenLyrics = onOpenLyrics,
                     onOpenQueue = onOpenQueue,
                     onClosePage = onClosePage,
-                    onCoverBounds = onPlayerCover,
+                    onCoverBounds = { if (live) onPlayerCover(it) },
                     // The docked cover is the cover in the left pane while the card moves.
                     coverAlpha = { if (morph.progress < 0.999f) 0f else 1f },
+                )
+            }
+            if (!live) {
+                Box(
+                    Modifier
+                        .fillMaxSize()
+                        .zIndex(0.5f)
+                        .graphicsLayer {
+                            val m = morph.progress.coerceIn(0f, 1f)
+                            val t = smooth(0.25f, 0.88f, m)
+                            alpha = t
+                            translationY = (1f - t) * 18.dp.toPx()
+                        }
+                        .drawWithContent { drawLayer(picture) },
                 )
             }
             if (dockShowing) {
@@ -886,21 +936,38 @@ private fun PortraitPlayerSheet(
             // backdrop as the card grows, then kept through player and lyrics.
             MorphBackdrop(wash, palette, blurred, morph, Modifier.matchParentSize())
             // Player page: the live bottom page. It stays beneath the pages; a page growing
-            // out of its pill half covers it, and it shows again as the page shrinks.
+            // out of its pill half covers it, and it shows again as the page shrinks. On its
+            // way back to the pill it is the same page, kept composed, but it sits off screen
+            // while its recorded picture is drawn in the card: no touch sticks to the page,
+            // and the library under the closing card answers at once.
+            // The page's own drawing for the frames where it is only a picture.
+            val picture = rememberGraphicsLayer()
+            val live = controller.showNowPlaying || morph.dragging
             Box(
                 Modifier
                     .fillMaxSize()
-                    .zIndex(0f)
-                    .then(if (mode != NowPlayingMode.Player) Modifier.clearAndSetSemantics {} else Modifier)
-                    .then(if (mode == NowPlayingMode.Player) Modifier.pointerInput(Unit) {
+                    .zIndex(if (live) 0f else -1f)
+                    .then(if (live) Modifier else Modifier.offset { IntOffset(-100_000, 0) })
+                    .then(if (live && mode == NowPlayingMode.Player) Modifier else Modifier.clearAndSetSemantics {})
+                    .then(if (live && mode == NowPlayingMode.Player) Modifier.pointerInput(Unit) {
                         awaitPointerEventScope { while (true) awaitPointerEvent() }
                     } else Modifier)
-                    .graphicsLayer {
-                        val m = morph.progress.coerceIn(0f, 1f)
-                        val t = smooth(0.25f, 0.88f, m)
-                        alpha = t
-                        translationY = (1f - t) * 18.dp.toPx()
-                    },
+                    .then(
+                        if (live) {
+                            Modifier.graphicsLayer {
+                                val m = morph.progress.coerceIn(0f, 1f)
+                                val t = smooth(0.25f, 0.88f, m)
+                                alpha = t
+                                translationY = (1f - t) * 18.dp.toPx()
+                            }
+                        } else {
+                            Modifier.drawWithContent {
+                                // Read the progress so the picture is recorded again every frame.
+                                morph.progress
+                                picture.record { this@drawWithContent.drawContent() }
+                            }
+                        },
+                    ),
             ) {
                 PlayerBody(
                     controller = controller,
@@ -911,16 +978,30 @@ private fun PortraitPlayerSheet(
                     onOpenLyrics = onOpenLyrics,
                     onOpenQueue = onOpenQueue,
                     onClosePage = onClosePage,
-                    onCoverBounds = onPlayerCover,
+                    onCoverBounds = { if (live) onPlayerCover(it) },
                     // The docked cover is the player cover while the card moves; the real one waits.
                     coverAlpha = { if (morph.progress < 0.999f) 0f else coverAlpha() },
-                    onDragBand = onPlayerDragBand,
-                    onLyricsHalf = onLyricsHalf,
-                    onQueueHalf = onQueueHalf,
+                    onDragBand = { if (live) onPlayerDragBand(it) },
+                    onLyricsHalf = { if (live) onLyricsHalf(it) },
+                    onQueueHalf = { if (live) onQueueHalf(it) },
                     // The pill steps aside while a page grows out of its half, or shrinks back into it.
                     pillAlpha = {
                         if (mode != NowPlayingMode.Player || lyricsMorph.value > 0.001f || queueFade.value > 0.001f) 0f else 1f
                     },
+                )
+            }
+            if (!live) {
+                Box(
+                    Modifier
+                        .fillMaxSize()
+                        .zIndex(0.5f)
+                        .graphicsLayer {
+                            val m = morph.progress.coerceIn(0f, 1f)
+                            val t = smooth(0.25f, 0.88f, m)
+                            alpha = t
+                            translationY = (1f - t) * 18.dp.toPx()
+                        }
+                        .drawWithContent { drawLayer(picture) },
                 )
             }
             // Lyrics page: grows out of the Lyrics half of the pill over the player, with the
@@ -930,7 +1011,7 @@ private fun PortraitPlayerSheet(
                 PageLayer(
                     progress = { lyricsMorph.value },
                     from = { lyricsFrom },
-                    current = mode == NowPlayingMode.Lyrics,
+                    current = mode == NowPlayingMode.Lyrics && live,
                     wash = wash,
                     palette = palette,
                     blurred = blurred,
@@ -942,12 +1023,12 @@ private fun PortraitPlayerSheet(
                         track = track,
                         coverArt = coverArt,
                         onBack = onClosePage,
-                        onCoverBounds = onLyricCover,
+                        onCoverBounds = { if (mode == NowPlayingMode.Lyrics && live) onLyricCover(it) },
                         // The docked cover is the lyrics header cover while the card moves.
                         coverAlpha = { if (morph.progress < 0.999f) 0f else coverAlpha() },
                         entryLift = lyricsEntryLift,
                         rowLift = lyricsRowLift,
-                        onDragBand = onLyricsDragBand,
+                        onDragBand = { if (mode == NowPlayingMode.Lyrics && live) onLyricsDragBand(it) },
                     )
                 }
             }
@@ -960,7 +1041,7 @@ private fun PortraitPlayerSheet(
                 PageLayer(
                     progress = { queueFade.value },
                     from = { queueHalf },
-                    current = mode == NowPlayingMode.Queue,
+                    current = mode == NowPlayingMode.Queue && live,
                     wash = wash,
                     palette = palette,
                     blurred = blurred,
@@ -972,7 +1053,7 @@ private fun PortraitPlayerSheet(
                         onClose = onClosePage,
                         entryLift = queueEntryLift,
                         rowLift = queueRowLift,
-                        onDragBand = onQueueDragBand,
+                        onDragBand = { if (mode == NowPlayingMode.Queue && live) onQueueDragBand(it) },
                     )
                 }
             }
@@ -990,7 +1071,7 @@ private fun PortraitPlayerSheet(
                         widthPx = queueHalf.width,
                         heightPx = queueHalf.height,
                         alpha = { 1f - smooth(0.06f, 0.12f, queueFade.value) },
-                        interactive = switchReady,
+                        interactive = switchReady && live,
                     )
                     NowPlayingMode.Lyrics -> SwitchPill(
                         icon = CodaIcons.Lyrics,
@@ -1001,7 +1082,7 @@ private fun PortraitPlayerSheet(
                         widthPx = queueHalf.width,
                         heightPx = queueHalf.height,
                         alpha = { 1f - smooth(0.06f, 0.12f, lyricsMorph.value) },
-                        interactive = switchReady,
+                        interactive = switchReady && live,
                     )
                     else -> {}
                 }
@@ -1085,6 +1166,8 @@ private fun PageLayer(
             Modifier
                 .fillMaxSize()
                 .zIndex(-1f)
+                // Off screen, so the recorded page can never take a touch in the player's place.
+                .offset { IntOffset(-100_000, 0) }
                 .clearAndSetSemantics {}
                 .drawWithContent {
                     // Read the progress so the picture is recorded again on every frame.
