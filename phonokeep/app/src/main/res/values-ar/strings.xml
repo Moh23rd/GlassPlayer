@@ -265,7 +265,6 @@
     <string name="ui_0276">فتح المشغل</string>
     <string name="ui_0277">إغلاق المشغّل</string>
     <string name="ui_0281">موضع التشغيل</string>
-    <string name="ui_0282">مستوى الصوت</string>
     <string name="ui_0283">تكرار أغنية واحدة</string>
     <string name="ui_0284">عبارة مرور النسخة الاحتياطية</string>
     <string name="ui_0285">بحث</string>
@@ -407,8 +406,6 @@
     <string name="ui_0382">اضغط لاختيار أغنية</string>
     <string name="ui_0383">شغّل الأغاني وأوقفها وتخطَّها مباشرة من الشاشة الرئيسية.</string>
     <string name="ui_0384">تشغيل الكل عشوائيًا</string>
-    <string name="ui_0390">شارة جودة الصوت</string>
-    <string name="ui_0391">إظهار FLAC وMP3 وLossless أسفل شريط التقدم</string>
     <string name="ui_0392">الأخيرة</string>
     <string name="ui_0393">أعجبتني</string>
     <string name="ui_0394">الأغاني التي أعجبتك</string>

@@ -265,7 +265,6 @@
     <string name="ui_0276">Åpne spilleren</string>
     <string name="ui_0277">Lukk spilleren</string>
     <string name="ui_0281">Avspillingsposisjon</string>
-    <string name="ui_0282">Volum</string>
     <string name="ui_0283">Gjenta én</string>
     <string name="ui_0284">Passfrase for sikkerhetskopien</string>
     <string name="ui_0285">Søk</string>
@@ -407,8 +406,6 @@
     <string name="ui_0382">Trykk for å velge en sang</string>
     <string name="ui_0383">Spill av, sett på pause og hopp over sanger rett fra startskjermen.</string>
     <string name="ui_0384">Tilfeldig alle</string>
-    <string name="ui_0390">Merke for lydkvalitet</string>
-    <string name="ui_0391">Vis FLAC, MP3 og Lossless under framdriftslinjen</string>
     <string name="ui_0392">Nylige</string>
     <string name="ui_0393">Likte</string>
     <string name="ui_0394">Sangene du liker</string>

@@ -265,7 +265,6 @@
     <string name="ui_0276">Apri il lettore</string>
     <string name="ui_0277">Chiudi lettore</string>
     <string name="ui_0281">Posizione di riproduzione</string>
-    <string name="ui_0282">Volume</string>
     <string name="ui_0283">Ripeti un brano</string>
     <string name="ui_0284">Frase d\'accesso del backup</string>
     <string name="ui_0285">Cerca</string>
@@ -407,8 +406,6 @@
     <string name="ui_0382">Tocca per scegliere un brano</string>
     <string name="ui_0383">Riproduci, metti in pausa e salta i brani direttamente dalla schermata Home.</string>
     <string name="ui_0384">Riproduci tutto casualmente</string>
-    <string name="ui_0390">Badge qualità audio</string>
-    <string name="ui_0391">Mostra FLAC, MP3 e Lossless sotto la barra di avanzamento</string>
     <string name="ui_0392">Recenti</string>
     <string name="ui_0393">Piaciuti</string>
     <string name="ui_0394">Brani che ti piacciono</string>

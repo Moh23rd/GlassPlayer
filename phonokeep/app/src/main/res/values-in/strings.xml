@@ -265,7 +265,6 @@
     <string name="ui_0276">Buka pemutar</string>
     <string name="ui_0277">Tutup pemutar</string>
     <string name="ui_0281">Posisi pemutaran</string>
-    <string name="ui_0282">Volume</string>
     <string name="ui_0283">Ulangi satu lagu</string>
     <string name="ui_0284">Frasa sandi cadangan</string>
     <string name="ui_0285">Telusuri</string>
@@ -407,8 +406,6 @@
     <string name="ui_0382">Ketuk untuk memilih lagu</string>
     <string name="ui_0383">Putar, jeda, dan lewati lagu langsung dari layar utama.</string>
     <string name="ui_0384">Acak semua</string>
-    <string name="ui_0390">Lencana kualitas audio</string>
-    <string name="ui_0391">Tampilkan FLAC, MP3, dan Lossless di bawah bilah kemajuan</string>
     <string name="ui_0392">Terbaru</string>
     <string name="ui_0393">Disukai</string>
     <string name="ui_0394">Lagu yang Anda sukai</string>

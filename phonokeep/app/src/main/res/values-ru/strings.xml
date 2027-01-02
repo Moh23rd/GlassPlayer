@@ -265,7 +265,6 @@
     <string name="ui_0276">Открыть проигрыватель</string>
     <string name="ui_0277">Закрыть проигрыватель</string>
     <string name="ui_0281">Позиция воспроизведения</string>
-    <string name="ui_0282">Громкость</string>
     <string name="ui_0283">Повторять одну</string>
     <string name="ui_0284">Кодовая фраза резервной копии</string>
     <string name="ui_0285">Поиск</string>
@@ -407,8 +406,6 @@
     <string name="ui_0382">Нажмите, чтобы выбрать песню</string>
     <string name="ui_0383">Воспроизводите, ставьте на паузу и переключайте песни прямо с главного экрана.</string>
     <string name="ui_0384">Перемешать всё</string>
-    <string name="ui_0390">Значок качества звука</string>
-    <string name="ui_0391">Показывать FLAC, MP3 и Lossless под полосой прогресса</string>
     <string name="ui_0392">Недавние</string>
     <string name="ui_0393">Избранное</string>
     <string name="ui_0394">Ваши любимые песни</string>

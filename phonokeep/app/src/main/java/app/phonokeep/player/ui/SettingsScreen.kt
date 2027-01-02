@@ -87,7 +87,6 @@ fun SettingsScreen(controller: CodaController) {
     var diagnosticsOpen by remember { mutableStateOf(false) }
     val diagnostics = DiagnosticsLog.entries
     val keepAwake = AppSettings.keepScreenAwakeState
-    val audioBadge = AppSettings.audioBadgeState
     val hapticFeedback = AppSettings.hapticFeedbackState
     val shufflePersistent = player.shufflePersistent
     val hiddenFolders = AppSettings.excludedFoldersState.size
@@ -120,8 +119,6 @@ fun SettingsScreen(controller: CodaController) {
                         SettingsRow("Accent colour", detail = AppSettings.accentColorState.label, onClick = { controller.sheet = CodaSheetState.AccentColor })
                         SettingsDivider()
                         SettingsRow("Language", detail = AppLocaleStore.current(context).nativeName, onClick = { controller.sheet = CodaSheetState.Language })
-                        SettingsDivider()
-                        SettingsToggle("Audio quality badge", audioBadge, detail = "Show FLAC, MP3 and Lossless under the progress bar") { AppSettings.setAudioBadge(context, it) }
                     }
 
                     SettingsSection("Playback")

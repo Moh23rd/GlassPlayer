@@ -45,6 +45,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -260,8 +261,10 @@ fun MiniPlayer(
         Modifier.frostedShadow(shape).frostedSurface(backdrop, shape, palette, CodaTheme.colors.accent)
     }
     // The cover and text slide together inside the pill; the glass and the two
-    // controls stay in place.
-    val swipe = rememberSongSwipe(player, track.id, SongSlidePart.Pill)
+    // controls stay in place. While the player covers the pill, a song change waits
+    // and the pill slides it in once the player closes.
+    val covered by remember { derivedStateOf { morph.progress > 0f || morph.dragging } }
+    val swipe = rememberSongSwipe(player, track.id, SongSlidePart.Pill, hold = covered)
     // Warm the cover of this song and of the songs on either side, so a swipe or a skip
     // shows the real cover at once instead of a placeholder.
     val context = LocalContext.current

@@ -265,7 +265,6 @@
     <string name="ui_0276">Mở trình phát</string>
     <string name="ui_0277">Đóng trình phát</string>
     <string name="ui_0281">Vị trí phát</string>
-    <string name="ui_0282">Âm lượng</string>
     <string name="ui_0283">Lặp lại một bài</string>
     <string name="ui_0284">Cụm mật khẩu sao lưu</string>
     <string name="ui_0285">Tìm kiếm</string>
@@ -407,8 +406,6 @@
     <string name="ui_0382">Chạm để chọn bài hát</string>
     <string name="ui_0383">Phát, tạm dừng và chuyển bài ngay từ màn hình chính.</string>
     <string name="ui_0384">Trộn tất cả</string>
-    <string name="ui_0390">Huy hiệu chất lượng âm thanh</string>
-    <string name="ui_0391">Hiển thị FLAC, MP3 và Lossless dưới thanh tiến trình</string>
     <string name="ui_0392">Gần đây</string>
     <string name="ui_0393">Đã thích</string>
     <string name="ui_0394">Bài hát bạn đã thích</string>

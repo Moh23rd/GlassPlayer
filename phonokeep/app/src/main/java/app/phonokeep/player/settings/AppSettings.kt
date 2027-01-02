@@ -148,14 +148,10 @@ object AppSettings {
     private const val KEY_ACCENT_COLOR = "accent_color"
     private const val KEY_THEME_MODE = "theme_mode"
     private const val KEY_ONBOARDING_DONE = "onboarding_done"
-    private const val KEY_AUDIO_BADGE = "audio_quality_badge"
     private const val KEY_AUTO_UPDATE_CHECK = "auto_update_check"
 
     /** In-process copy of the Keep screen awake switch, so the player screen reacts at once. */
     var keepScreenAwakeState by mutableStateOf(false)
-        private set
-    /** True when the player shows the audio quality badge (FLAC, MP3, ...) under the progress bar. */
-    var audioBadgeState by mutableStateOf(true)
         private set
     /** True when the app may look for updates by itself when it opens and returns to the front. */
     var autoUpdateCheckState by mutableStateOf(true)
@@ -232,7 +228,6 @@ object AppSettings {
     fun load(context: Context) {
         val prefs = prefs(context)
         keepScreenAwakeState = prefs.getBoolean(KEY_KEEP_SCREEN_AWAKE, false)
-        audioBadgeState = prefs.getBoolean(KEY_AUDIO_BADGE, true)
         autoUpdateCheckState = prefs.getBoolean(KEY_AUTO_UPDATE_CHECK, true)
         hapticFeedbackState = prefs.getBoolean(KEY_HAPTIC_FEEDBACK, true)
         excludedFoldersState = decodeFolderList(prefs.getString(KEY_EXCLUDED_FOLDERS, null))
@@ -648,12 +643,6 @@ object AppSettings {
     fun setAutoUpdateCheck(context: Context, enabled: Boolean) {
         autoUpdateCheckState = enabled
         prefs(context).edit { putBoolean(KEY_AUTO_UPDATE_CHECK, enabled) }
-    }
-
-    /** Shows or hides the audio quality badge under the player's progress bar. */
-    fun setAudioBadge(context: Context, enabled: Boolean) {
-        audioBadgeState = enabled
-        prefs(context).edit().putBoolean(KEY_AUDIO_BADGE, enabled).apply()
     }
 
     /** Whether playback resumes when a headset connects again after a headset pause (on by default). */

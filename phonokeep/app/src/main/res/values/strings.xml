@@ -275,7 +275,6 @@
     <string name="ui_0276">Open player</string>
     <string name="ui_0277">Close player</string>
     <string name="ui_0281">Playback position</string>
-    <string name="ui_0282">Volume</string>
     <string name="ui_0283">Repeat one</string>
     <string name="ui_0284">Backup passphrase</string>
     <string name="ui_0285">Search</string>
@@ -417,8 +416,6 @@
     <string name="ui_0382">Tap to choose a song</string>
     <string name="ui_0383">Play, pause and skip songs right from your home screen.</string>
     <string name="ui_0384">Shuffle all</string>
-    <string name="ui_0390">Audio quality badge</string>
-    <string name="ui_0391">Show FLAC, MP3 and Lossless under the progress bar</string>
     <string name="ui_0392">Recent</string>
     <string name="ui_0393">Liked</string>
     <string name="ui_0394">Your liked tracks</string>

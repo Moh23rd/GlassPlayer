@@ -265,7 +265,6 @@
     <string name="ui_0276">Abrir el reproductor</string>
     <string name="ui_0277">Cerrar reproductor</string>
     <string name="ui_0281">Posición de reproducción</string>
-    <string name="ui_0282">Volumen</string>
     <string name="ui_0283">Repetir una</string>
     <string name="ui_0284">Frase de contraseña de la copia</string>
     <string name="ui_0285">Buscar</string>
@@ -407,8 +406,6 @@
     <string name="ui_0382">Toca para elegir una canción</string>
     <string name="ui_0383">Reproduce, pausa y salta canciones directamente desde la pantalla de inicio.</string>
     <string name="ui_0384">Reproducir todo al azar</string>
-    <string name="ui_0390">Insignia de calidad de audio</string>
-    <string name="ui_0391">Mostrar FLAC, MP3 y Lossless debajo de la barra de progreso</string>
     <string name="ui_0392">Recientes</string>
     <string name="ui_0393">Me gusta</string>
     <string name="ui_0394">Tus canciones favoritas</string>

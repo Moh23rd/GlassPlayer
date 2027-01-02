@@ -79,30 +79,6 @@ fun fileSizeLabel(bytes: Long): String {
     }
 }
 
-/**
- * The short text on the quality chip: codec plus bit depth (lossless) or
- * bitrate (lossy). Empty when the phone reports nothing useful.
- */
-fun qualityLabel(info: AudioFileInfo?): String {
-    if (info == null) return ""
-    val codec = codecLabel(info.mime)
-    val lossless = codec == "FLAC" || codec == "ALAC" || codec == "PCM"
-    val detail = when {
-        lossless && info.bitDepth > 0 -> bitDepthLabel(info.bitDepth)
-        info.bitrateKbps > 0 -> bitrateLabel(info.bitrateKbps)
-        !lossless && info.bitDepth > 0 -> bitDepthLabel(info.bitDepth)
-        else -> ""
-    }
-    val parts = listOfNotNull(
-        codec.takeIf { it != "Audio" },
-        detail.takeIf { it.isNotEmpty() },
-    )
-    if (parts.isEmpty()) {
-        return sampleRateLabel(info.sampleRateHz)
-    }
-    return parts.joinToString(" · ")
-}
-
 /** The full file path shown in the file info sheet. */
 fun filePathLabel(track: Track, info: AudioFileInfo?): String {
     val folder = track.folder.trim().trim('/')

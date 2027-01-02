@@ -2,8 +2,6 @@ package app.phonokeep.player.ui
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.CubicBezierEasing
-import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -16,7 +14,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -35,7 +32,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -62,7 +58,6 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
@@ -75,7 +70,6 @@ import app.phonokeep.player.ui.theme.sized
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.abs
-import kotlin.math.min
 import kotlin.math.roundToInt
 
 // ---------------------------------------------------------------------------
@@ -83,24 +77,8 @@ import kotlin.math.roundToInt
 // ---------------------------------------------------------------------------
 
 internal object NpMotion {
-    /** Standard ease in-out of the page fades. */
-    val Standard = CubicBezierEasing(0.42f, 0f, 0.58f, 1f)
-
-    /** The spatial spring of a page arriving. */
-    val Arrive = spring<Float>(dampingRatio = 1.06f, stiffness = 350f, visibilityThreshold = 0.001f)
-
     /** A page that springs back after a short pull: a touch of bounce, like a light sheet. */
     val SnapBack = spring<Float>(dampingRatio = 0.86f, stiffness = 420f, visibilityThreshold = 0.5f)
-
-    /** Fade of a page on its way in. */
-    fun enterFade(into: NowPlayingMode): FiniteAnimationSpec<Float> = tween(
-        durationMillis = when (into) {
-            NowPlayingMode.Lyrics -> 180
-            NowPlayingMode.Queue -> 300
-            NowPlayingMode.Player -> 220
-        },
-        easing = Standard,
-    )
 
     /** Share of the page height a finger must pull before the page goes back to the player. */
     const val PAGE_PULL_COMMIT = 0.26f
@@ -262,9 +240,15 @@ fun NowPlayingOverlay(controller: CodaController, morph: PlayerMorph, modifier: 
         }
         if (page == NowPlayingMode.Player && pageProgress.value <= 0f) drawnPage = NowPlayingMode.Player
     }
+    // A song that starts while the player is open goes back to the player page. The song that
+    // is already playing when the player opens keeps the page it was opened on (the Lyrics
+    // page from a search hit, or the page a rotation resumed).
+    var shownTrackId by remember { mutableStateOf(track.id) }
     LaunchedEffect(track.id) {
-        // A new song starts back on the player page.
-        if (page != NowPlayingMode.Player) page = NowPlayingMode.Player
+        if (track.id != shownTrackId) {
+            shownTrackId = track.id
+            if (page != NowPlayingMode.Player) page = NowPlayingMode.Player
+        }
     }
 
     val likeBurst = remember { LikeBurstState() }
@@ -291,7 +275,6 @@ fun NowPlayingOverlay(controller: CodaController, morph: PlayerMorph, modifier: 
     var deckRect by remember { mutableStateOf(Rect.Zero) }
     var titlePos by remember { mutableStateOf(Offset.Zero) }
 
-    val modeNow = remember { { page } }
     val onClose: () -> Unit = remember(controller) { { controller.showNowPlaying = false } }
 
     // System Back goes a page at a time, back to the player first.
@@ -534,7 +517,6 @@ fun NowPlayingOverlay(controller: CodaController, morph: PlayerMorph, modifier: 
                     )
                 } else {
                     val coverRect = Rect(0f, 0f, rootW, rootH * 0.63f)
-                    val onPage: Boolean = page != NowPlayingMode.Player
                     val controlsHidden by remember {
                         derivedStateOf { drawnPage != NowPlayingMode.Player && pageProgress.value > 0.02f }
                     }
@@ -568,6 +550,9 @@ fun NowPlayingOverlay(controller: CodaController, morph: PlayerMorph, modifier: 
                                 likeBurst = likeBurst,
                                 flight = flight,
                                 hidden = controlsHidden,
+                                // While a page covers the player, a song picked in the queue
+                                // waits and the cover slides it in on the way back.
+                                holdSwipe = drawnPage != NowPlayingMode.Player,
                                 onOpenPage = { page = it },
                                 onDeckRect = { deckRect = it },
                                 onCoverRect = {},

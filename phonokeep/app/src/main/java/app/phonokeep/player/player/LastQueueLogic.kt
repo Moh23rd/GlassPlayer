@@ -208,7 +208,7 @@ private class LibraryFinder(library: List<Track>) {
  * Writes [snapshot] as text. An empty queue gives an empty string. Track lines
  * keep every field the player uses (URI, names, duration, tempo and ReplayGain
  * tags, file size and change time, plus genre, folder, track number and the
- * file name, so the audio badge knows the format after a restore). Snapshots in
+ * file name, so the song info knows the format after a restore). Snapshots in
  * the older GPQ1 layout are still read. The original order is kept as track ids
  * and rebuilt from the items.
  */

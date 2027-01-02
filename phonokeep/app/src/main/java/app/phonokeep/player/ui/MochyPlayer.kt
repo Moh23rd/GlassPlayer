@@ -14,7 +14,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -46,16 +45,13 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -69,7 +65,6 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.ImageBitmap
@@ -85,9 +80,7 @@ import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.PathParser
-import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.layout.Layout
@@ -130,8 +123,6 @@ import app.phonokeep.player.player.SongSlidePart
 import app.phonokeep.player.sleep.SleepTimerSession
 import app.phonokeep.player.sleep.SleepTimerState
 import app.phonokeep.player.ui.theme.AlloRound
-import app.phonokeep.player.ui.theme.CodaLikeRed
-import app.phonokeep.player.ui.theme.CodaTheme
 import app.phonokeep.player.ui.theme.CodaType
 import app.phonokeep.player.ui.theme.alloStyle
 import app.phonokeep.player.ui.theme.sized
@@ -757,8 +748,6 @@ private fun SkipButton(
 // ---------------------------------------------------------------------------
 // Song info row: title, artist, like button and the chevron that opens the menu.
 // ---------------------------------------------------------------------------
-
-internal val flagshipLikeLabel = { liked: Boolean -> if (liked) "Remove from Liked Songs" else "Add to Liked Songs" }
 
 /** Round like button of the flagship: an outline heart at rest, a filled one when liked. */
 @Composable
@@ -1712,6 +1701,7 @@ internal fun FlagshipPortraitPlayer(
     likeBurst: LikeBurstState,
     flight: TransportFlight,
     hidden: Boolean,
+    holdSwipe: Boolean,
     onOpenPage: (NowPlayingMode) -> Unit,
     onDeckRect: (Rect) -> Unit,
     onCoverRect: (Rect) -> Unit,
@@ -1720,7 +1710,7 @@ internal fun FlagshipPortraitPlayer(
     modifier: Modifier = Modifier,
 ) {
     val player = controller.player
-    val swipe = rememberSongSwipe(player, track.id, SongSlidePart.NowPlaying)
+    val swipe = rememberSongSwipe(player, track.id, SongSlidePart.NowPlaying, hold = holdSwipe)
     var menuOpen by remember(track.id) { mutableStateOf(false) }
     var chevronBounds by remember { mutableStateOf<Rect?>(null) }
     LaunchedEffect(hidden) { if (hidden) menuOpen = false }

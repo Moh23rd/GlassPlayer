@@ -789,8 +789,6 @@ class CodaUiFlowTest {
         // are on. The saved playback state decides whether they start on or off.
         val seek = descIs("Playback position") and SemanticsMatcher.keyIsDefined(SemanticsProperties.ProgressBarRangeInfo)
         rule.onNode(seek).assertIsDisplayed()
-        val playerMore = descIs("More options") and
-            (hasAnySibling(descIs("Add to Liked Songs")) or hasAnySibling(descIs("Remove from Liked Songs")))
         pumpClick(playerMore)
         pumpWaitFor(textIs("Sleep timer") and hasClickAction())
         val isToggle = SemanticsMatcher.keyIsDefined(SemanticsProperties.ToggleableState)
@@ -1043,19 +1041,18 @@ class CodaUiFlowTest {
         assertNowPlayingSong(first, second)
 
         // The next song waits on the right of the first song, so the Next button slides it
-        // in from the right: its title starts a title window to the right of the resting
-        // place, moves left frame by frame, and lands where the first title was. The cover
-        // rides the same slide offset as the title.
-        val restLeft = nowPlayingTitle(first.title).positionInRoot.x
+        // in from the right: its cover starts a cover window to the right of the resting
+        // place, moves left frame by frame, and lands where the first cover was.
+        val restLeft = nowPlayingCover(first.title).positionInRoot.x
         pumpClick(descIs("Next song"))
-        val startLeft = nowPlayingTitle(second.title).positionInRoot.x
-        assertTrue("The title should start right of its resting place, but moved ${startLeft - restLeft} px", startLeft - restLeft > minShift)
+        val startLeft = nowPlayingCover(second.title).positionInRoot.x
+        assertTrue("The cover should start right of its resting place, but moved ${startLeft - restLeft} px", startLeft - restLeft > minShift)
         pump(4)
-        val midLeft = nowPlayingTitle(second.title).positionInRoot.x
+        val midLeft = nowPlayingCover(second.title).positionInRoot.x
         pump(SLIDE_FRAMES) // the entrance slide takes 260 ms
-        val endLeft = nowPlayingTitle(second.title).positionInRoot.x
-        assertTrue("The title should move left in steps ($startLeft, $midLeft, $endLeft)", midLeft <= startLeft && midLeft >= endLeft)
-        assertEquals("The title should land at the resting place", restLeft, endLeft, 0.5f)
+        val endLeft = nowPlayingCover(second.title).positionInRoot.x
+        assertTrue("The cover should move left in steps ($startLeft, $midLeft, $endLeft)", midLeft <= startLeft && midLeft >= endLeft)
+        assertEquals("The cover should land at the resting place", restLeft, endLeft, 0.5f)
         assertNowPlayingSong(second, first)
 
         // The same on the pill: the pill's buttons stay still and the song inside it slides
@@ -1108,19 +1105,18 @@ class CodaUiFlowTest {
             assertNowPlayingSong(second, first)
 
             // The song before waits on the left, so the Previous button slides it in from the
-            // left: its title starts a title window left of the resting place, moves right
-            // frame by frame, and lands where the second title was. The cover rides the same
-            // slide offset as the title.
-            val restLeft = nowPlayingTitle(second.title).positionInRoot.x
+            // left: its cover starts a cover window left of the resting place, moves right
+            // frame by frame, and lands where the second cover was.
+            val restLeft = nowPlayingCover(second.title).positionInRoot.x
             pumpClick(descIs("Previous song"))
-            val startLeft = nowPlayingTitle(first.title).positionInRoot.x
-            assertTrue("The title should start left of its resting place, but moved ${startLeft - restLeft} px", restLeft - startLeft > minShift)
+            val startLeft = nowPlayingCover(first.title).positionInRoot.x
+            assertTrue("The cover should start left of its resting place, but moved ${startLeft - restLeft} px", restLeft - startLeft > minShift)
             pump(4)
-            val midLeft = nowPlayingTitle(first.title).positionInRoot.x
+            val midLeft = nowPlayingCover(first.title).positionInRoot.x
             pump(SLIDE_FRAMES) // the entrance slide takes 260 ms
-            val endLeft = nowPlayingTitle(first.title).positionInRoot.x
-            assertTrue("The title should move right in steps ($startLeft, $midLeft, $endLeft)", midLeft >= startLeft && midLeft <= endLeft)
-            assertEquals("The title should land at the resting place", restLeft, endLeft, 0.5f)
+            val endLeft = nowPlayingCover(first.title).positionInRoot.x
+            assertTrue("The cover should move right in steps ($startLeft, $midLeft, $endLeft)", midLeft >= startLeft && midLeft <= endLeft)
+            assertEquals("The cover should land at the resting place", restLeft, endLeft, 0.5f)
             assertNowPlayingSong(first, second)
 
             // The pill has no Previous button: a change to the previous song while the pill
@@ -1170,23 +1166,23 @@ class CodaUiFlowTest {
         pumpSetTransport(SHUFFLE_OFF, REPEAT_OFF)
         assertNowPlayingSong(first, second)
 
-        // The Queue page covers the player, so the player page is built fresh when the
-        // queue goes back to it. A pick further down the queue (the third song, below the
-        // first) slides the title and cover in from the right: the title starts a title
-        // window right of its resting place, moves left frame by frame, and lands where
-        // the first title was. The cover rides the same slide offset as the title.
-        val restLeft = nowPlayingTitle(first.title).positionInRoot.x
+        // The Queue page covers the player. A pick further down the queue (the third song,
+        // below the first) returns to the player and slides the cover in from the right:
+        // the cover starts a cover window right of its resting place, moves left frame by
+        // frame, and lands where the first cover was.
+        val restLeft = nowPlayingCover(first.title).positionInRoot.x
         pumpOpenTheQueue()
         pumpPickInQueue(third)
-        pressBack()
-        val startLeft = pumpWaitForNowPlayingTitle(third.title)
-        assertTrue("The title should start right of its resting place, but moved ${startLeft - restLeft} px", startLeft - restLeft > minShift)
+        pumpWaitForPlayerPage()
+        val startLeft = pumpWaitForCoverShift(third.title, restLeft, minShift)
+        assertTrue("The cover should start right of its resting place, but moved ${startLeft - restLeft} px", startLeft - restLeft > minShift)
         pump(4)
-        val midLeft = nowPlayingTitle(third.title).positionInRoot.x
+        val midLeft = nowPlayingCover(third.title).positionInRoot.x
         pump(SLIDE_FRAMES) // the entrance slide takes 260 ms
-        val endLeft = nowPlayingTitle(third.title).positionInRoot.x
-        assertTrue("The title should move left in steps ($startLeft, $midLeft, $endLeft)", midLeft <= startLeft && midLeft >= endLeft)
-        assertEquals("The title should land at the resting place", restLeft, endLeft, 0.5f)
+        val endLeft = nowPlayingCover(third.title).positionInRoot.x
+        assertTrue("The cover should move left in steps ($startLeft, $midLeft, $endLeft)", midLeft <= startLeft && midLeft >= endLeft)
+        // The playing cover's scale can settle by a fraction of a pixel while the queue is open.
+        assertEquals("The cover should land at the resting place", restLeft, endLeft, 2f)
         assertNowPlayingSong(third, first)
 
         // The pill is built fresh when the player closes: the song inside it slides in
@@ -1202,25 +1198,25 @@ class CodaUiFlowTest {
         assertTrue("The pill title should move left in steps ($pillStartLeft, $pillMidLeft, $pillRestLeft)", pillMidLeft <= pillStartLeft && pillMidLeft >= pillRestLeft)
         assertPillShows(third, first)
 
-        // Opening the player again shows the picked song at rest: each build slides the pick
-        // in once. Then pick the first song, which sits above the third in the queue: going
-        // back slides its title and cover in from the left.
+        // Opening the player again shows the picked song at rest: the slide plays once, on
+        // the way back from the queue. Then pick the first song, which sits above the third
+        // in the queue: the player returns and slides its cover in from the left.
         pump()
         rule.onNode(opensThePlayer).performClick()
-        val reopenLeft = pumpWaitForNowPlayingTitle(third.title)
-        assertEquals("A rebuilt player page should show the picked song at rest", restLeft, reopenLeft, 0.5f)
+        val reopenLeft = pumpWaitForNowPlayingCover(third.title)
+        assertEquals("A reopened player page should show the picked song at rest", endLeft, reopenLeft, 2f)
         pump(40) // let the sheet rise finish
         pumpOpenTheQueue()
         pumpPickInQueue(first)
-        pressBack()
-        val leftStart = pumpWaitForNowPlayingTitle(first.title)
-        assertTrue("The title should start left of its resting place, but moved ${restLeft - leftStart} px", restLeft - leftStart > minShift)
+        pumpWaitForPlayerPage()
+        val leftStart = pumpWaitForCoverShift(first.title, restLeft, minShift)
+        assertTrue("The cover should start left of its resting place, but moved ${restLeft - leftStart} px", restLeft - leftStart > minShift)
         pump(4)
-        val leftMid = nowPlayingTitle(first.title).positionInRoot.x
+        val leftMid = nowPlayingCover(first.title).positionInRoot.x
         pump(SLIDE_FRAMES)
-        val leftEnd = nowPlayingTitle(first.title).positionInRoot.x
-        assertTrue("The title should move right in steps ($leftStart, $leftMid, $leftEnd)", leftMid >= leftStart && leftMid <= leftEnd)
-        assertEquals("The title should land at the resting place", restLeft, leftEnd, 0.5f)
+        val leftEnd = nowPlayingCover(first.title).positionInRoot.x
+        assertTrue("The cover should move right in steps ($leftStart, $leftMid, $leftEnd)", leftMid >= leftStart && leftMid <= leftEnd)
+        assertEquals("The cover should land at the resting place", restLeft, leftEnd, 2f)
         assertNowPlayingSong(first, third)
 
         // The pill slides the earlier song in from the left as well.
@@ -1270,21 +1266,21 @@ class CodaUiFlowTest {
             assertNowPlayingSong(second, first)
 
             // Next moves to the third song, then Previous goes back to the second: the second
-            // song slides in from the left, although a swipe brought it in before.
-            val restLeft = nowPlayingTitle(second.title).positionInRoot.x
+            // song's cover slides in from the left, although a swipe brought it in before.
+            val restLeft = nowPlayingCover(second.title).positionInRoot.x
             pumpClick(descIs("Next song"))
             pumpWaitForSong(third)
             pump(SLIDE_FRAMES)
             assertNowPlayingSong(third, second)
             pumpClick(descIs("Previous song"))
-            val startLeft = nowPlayingTitle(second.title).positionInRoot.x
-            assertTrue("The title should start left of its resting place, but moved ${restLeft - startLeft} px", restLeft - startLeft > minShift)
+            val startLeft = nowPlayingCover(second.title).positionInRoot.x
+            assertTrue("The cover should start left of its resting place, but moved ${restLeft - startLeft} px", restLeft - startLeft > minShift)
             pump(4)
-            val midLeft = nowPlayingTitle(second.title).positionInRoot.x
+            val midLeft = nowPlayingCover(second.title).positionInRoot.x
             pump(SLIDE_FRAMES) // the entrance slide takes 260 ms
-            val endLeft = nowPlayingTitle(second.title).positionInRoot.x
-            assertTrue("The title should move right in steps ($startLeft, $midLeft, $endLeft)", midLeft >= startLeft && midLeft <= endLeft)
-            assertEquals("The title should land at the resting place", restLeft, endLeft, 0.5f)
+            val endLeft = nowPlayingCover(second.title).positionInRoot.x
+            assertTrue("The cover should move right in steps ($startLeft, $midLeft, $endLeft)", midLeft >= startLeft && midLeft <= endLeft)
+            assertEquals("The cover should land at the resting place", restLeft, endLeft, 0.5f)
             assertNowPlayingSong(second, third)
 
             // The same on the pill: swipe right to the first song, tap Next, then send the
@@ -1340,32 +1336,32 @@ class CodaUiFlowTest {
             val savedRepeat = transportToggle(repeatToggle)
             pumpSetTransport(SHUFFLE_OFF, REPEAT_ALL)
             assertNowPlayingSong(first, second)
-            val restLeft = nowPlayingTitle(first.title).positionInRoot.x
+            val restLeft = nowPlayingCover(first.title).positionInRoot.x
 
             // With Repeat All on, Previous on the first song wraps to the last song: it waits
-            // on the left of the first song, so it slides in from the left.
+            // on the left of the first song, so its cover slides in from the left.
             pumpClick(descIs("Previous song"))
-            val prevStart = nowPlayingTitle(last.title).positionInRoot.x
-            assertTrue("The wrapped title should start left of its resting place, but moved ${restLeft - prevStart} px", restLeft - prevStart > minShift)
+            val prevStart = nowPlayingCover(last.title).positionInRoot.x
+            assertTrue("The wrapped cover should start left of its resting place, but moved ${restLeft - prevStart} px", restLeft - prevStart > minShift)
             pump(4)
-            val prevMid = nowPlayingTitle(last.title).positionInRoot.x
+            val prevMid = nowPlayingCover(last.title).positionInRoot.x
             pump(SLIDE_FRAMES)
-            val prevEnd = nowPlayingTitle(last.title).positionInRoot.x
-            assertTrue("The title should move right in steps ($prevStart, $prevMid, $prevEnd)", prevMid >= prevStart && prevMid <= prevEnd)
-            assertEquals("The title should land at the resting place", restLeft, prevEnd, 0.5f)
+            val prevEnd = nowPlayingCover(last.title).positionInRoot.x
+            assertTrue("The cover should move right in steps ($prevStart, $prevMid, $prevEnd)", prevMid >= prevStart && prevMid <= prevEnd)
+            assertEquals("The cover should land at the resting place", restLeft, prevEnd, 0.5f)
             assertNowPlayingSong(last, first)
 
-            // Next on the last song wraps to the first song: it waits on the right, so it
-            // slides in from the right.
+            // Next on the last song wraps to the first song: it waits on the right, so its
+            // cover slides in from the right.
             pumpClick(descIs("Next song"))
-            val nextStart = nowPlayingTitle(first.title).positionInRoot.x
-            assertTrue("The wrapped title should start right of its resting place, but moved ${nextStart - restLeft} px", nextStart - restLeft > minShift)
+            val nextStart = nowPlayingCover(first.title).positionInRoot.x
+            assertTrue("The wrapped cover should start right of its resting place, but moved ${nextStart - restLeft} px", nextStart - restLeft > minShift)
             pump(4)
-            val nextMid = nowPlayingTitle(first.title).positionInRoot.x
+            val nextMid = nowPlayingCover(first.title).positionInRoot.x
             pump(SLIDE_FRAMES)
-            val nextEnd = nowPlayingTitle(first.title).positionInRoot.x
-            assertTrue("The title should move left in steps ($nextStart, $nextMid, $nextEnd)", nextMid <= nextStart && nextMid >= nextEnd)
-            assertEquals("The title should land at the resting place", restLeft, nextEnd, 0.5f)
+            val nextEnd = nowPlayingCover(first.title).positionInRoot.x
+            assertTrue("The cover should move left in steps ($nextStart, $nextMid, $nextEnd)", nextMid <= nextStart && nextMid >= nextEnd)
+            assertEquals("The cover should land at the resting place", restLeft, nextEnd, 0.5f)
             assertNowPlayingSong(first, second)
 
             // Put the toggles back, close the player, and pause from the mini player.
@@ -1441,11 +1437,10 @@ class CodaUiFlowTest {
         )
 
         // Tap the row that moved: the player really took the new order at the drop, so the queue
-        // entry at the top is now the third song.
+        // entry at the top is now the third song. Picking a queue row brings the player back.
         pumpPickInQueue(third)
+        pumpWaitForPlayerPage()
         pump(4)
-        pressBack()
-        pumpWaitForSong(third)
         assertNowPlayingSong(third, first)
 
         // Back on the queue page the player's order shows: the third song is now the first row.
@@ -1481,6 +1476,7 @@ class CodaUiFlowTest {
 
         // The playing song is still the third song: close the queue, the player and pause.
         pressBack()
+        pumpWaitForPlayerPage()
         pumpWaitForSong(third)
         assertNowPlayingSong(third, first)
         pumpSetTransport(savedShuffle, savedRepeat)
@@ -1665,7 +1661,9 @@ class CodaUiFlowTest {
         rule.onNode(textIs("Library") and hasClickAction()).performClick()
         waitFor(onLibraryPage)
         rule.waitForIdle()
-        rule.onNode(textIs("Artists") and hasClickAction()).performScrollTo().performClick()
+        // The floating chrome covers the bottom edge of the list, so open the header through its
+        // click action: a tap at its scrolled position would land under the tab bar.
+        rule.onNode(textIs("Artists") and hasClickAction()).performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
         waitFor(descIs("Back"))
         rule.waitForIdle()
         // The artist row carries the song count under the name; the pill may also show the artist name.
@@ -2003,22 +2001,9 @@ class CodaUiFlowTest {
         }
         val shortTimer = timerText("^(0[1-9]|10):\\d\\d$")
         val longTimer = timerText("^(30|31):\\d\\d$")
-        // The song list under the player has More options buttons too; the player's one sits
-        // next to its Like button.
-        val playerMore = descIs("More options") and
-            (hasAnySibling(descIs("Add to Liked Songs")) or hasAnySibling(descIs("Remove from Liked Songs")))
         fun countdownMs(matcher: SemanticsMatcher): Long? = rule.onAllNodes(matcher).fetchSemanticsNodes().firstOrNull()?.let { node ->
             val parts = node.config.getOrNull(SemanticsProperties.Text)!!.first().text.split(":")
             (parts[0].toLong() * 60 + parts[1].toLong()) * 1000
-        }
-        // Opens the player menu with More options; the tap is sent again if the menu did not open.
-        fun pumpOpenPlayerMenu() {
-            repeat(4) {
-                pumpClick(playerMore)
-                pump(30)
-                if (count(textIs("Sleep timer") and hasClickAction()) > 0) return
-            }
-            pumpWaitFor(textIs("Sleep timer") and hasClickAction())
         }
         fun waitForCountdown(matcher: SemanticsMatcher, timeoutMs: Long, accept: (Long) -> Boolean): Long {
             var found = -1L
@@ -2035,7 +2020,7 @@ class CodaUiFlowTest {
         }
         // Opens the sleep timer sheet from the player menu.
         fun pumpOpenSleepSheet() {
-            pumpOpenPlayerMenu()
+            pumpOpenThePlayerMenu()
             pumpClick(textIs("Sleep timer") and hasClickAction())
             pumpWaitFor(textIs("Start timer") and hasClickAction())
             pumpWaitFor(textIs("Extend to the end of the song"))
@@ -2407,26 +2392,54 @@ class CodaUiFlowTest {
         pumpWaitFor(descIs("Play"))
     }
 
+    /** The player page's chevron button: its "More options" sits next to the Like button. */
+    private val playerMore = descIs("More options") and
+        (hasAnySibling(descIs("Add to Liked Songs")) or hasAnySibling(descIs("Remove from Liked Songs")))
+
     private val shuffleToggle = descIs("Shuffle") and SemanticsMatcher.keyIsDefined(SemanticsProperties.ToggleableState)
 
     private val repeatToggle = (descIs("Repeat") or descIs("Repeat one")) and
         SemanticsMatcher.keyIsDefined(SemanticsProperties.ToggleableState)
 
-    /** The spoken label and the on/off state of a toggle in the transport row. */
+    /** Opens the player page's expand menu (Shuffle, Repeat, Sleep timer, Device output, More options). */
+    private fun pumpOpenThePlayerMenu() {
+        if (count(shuffleToggle) > 0) return
+        repeat(4) {
+            pumpClick(playerMore)
+            pump(30)
+            if (count(shuffleToggle) > 0) return
+        }
+        pumpWaitFor(shuffleToggle)
+    }
+
+    /** Taps the dimmed rest of the player to close the expand menu again. */
+    private fun pumpCloseThePlayerMenu() {
+        if (count(shuffleToggle) == 0) return
+        pump()
+        rule.onRoot().performTouchInput { click(Offset(width * 0.14f, height * 0.5f)) }
+        pump(20)
+        pumpWaitUntilGone(shuffleToggle)
+        pump(4)
+    }
+
+    /** The spoken label and the on/off state of a toggle in the player's expand menu. */
     private fun transportToggle(matcher: SemanticsMatcher): Pair<String, ToggleableState> {
+        pumpOpenThePlayerMenu()
         val node = rule.onNode(matcher).fetchSemanticsNode()
         val label = node.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty().joinToString()
         val state = node.config.getOrNull(SemanticsProperties.ToggleableState) ?: ToggleableState.Indeterminate
         return label to state
     }
 
-    /** Taps the transport toggles until shuffle and repeat show the wanted choices. */
+    /** Opens the expand menu and taps Shuffle and Repeat until they show the wanted choices, then closes it. */
     private fun pumpSetTransport(shuffleChoice: Pair<String, ToggleableState>, repeatChoice: Pair<String, ToggleableState>) {
+        pumpOpenThePlayerMenu()
         pumpToggle(shuffleToggle, "Shuffle", shuffleChoice)
         pumpToggle(repeatToggle, "Repeat", repeatChoice)
+        pumpCloseThePlayerMenu()
     }
 
-    /** Taps a transport toggle until it shows the wanted choice (repeat cycles Off, All, One). */
+    /** Taps a menu toggle until it shows the wanted choice (repeat cycles Off, All, One). */
     private fun pumpToggle(matcher: SemanticsMatcher, name: String, wanted: Pair<String, ToggleableState>) {
         repeat(3) {
             if (transportToggle(matcher) == wanted) return
@@ -2459,9 +2472,9 @@ class CodaUiFlowTest {
         assertFalse("The mini player should not show \"${other.title}\", but shows $texts", other.title in texts)
     }
 
-    /** The title on Now Playing. [SemanticsNode.positionInRoot] follows the slide; the bounds are clipped by its window. */
-    private fun nowPlayingTitle(title: String): SemanticsNode =
-        rule.onNode(textIs(title) and notClickable).fetchSemanticsNode()
+    /** The cover on Now Playing. [SemanticsNode.positionInRoot] follows the slide; the bounds are clipped by its window. */
+    private fun nowPlayingCover(title: String): SemanticsNode =
+        rule.onNode(descIs("Cover art for $title")).fetchSemanticsNode()
 
     /** The title inside the mini player pill: the pill stays still and the song inside it slides. */
     private fun pillTitle(title: String): SemanticsNode =
@@ -2479,6 +2492,9 @@ class CodaUiFlowTest {
 
     /** Pumps frames until the pill shows [title], and returns where the title sits on that first frame. */
     private fun pumpWaitForPillTitle(title: String): Float {
+        // The chrome stays in the unmerged tree under the player, so wait for it in the merged tree first.
+        pumpUntil(WAIT) { count(opensThePlayer) == 1 }
+        pump() // the pending slide starts when the player fully closes
         var x = Float.NaN
         pumpUntil(WAIT) {
             val nodes = rule.onAllNodes(textIs(title) and hasAnyAncestor(opensThePlayer), useUnmergedTree = true).fetchSemanticsNodes()
@@ -2488,22 +2504,40 @@ class CodaUiFlowTest {
         return x
     }
 
-    /** Pumps frames until Now Playing shows the [title], and returns where the title sits on that first frame. */
-    private fun pumpWaitForNowPlayingTitle(title: String): Float {
+    /** Pumps frames until Now Playing shows the cover of [title], and returns where it sits on that first frame. */
+    private fun pumpWaitForNowPlayingCover(title: String): Float {
         var x = Float.NaN
         pumpUntil(WAIT) {
-            val nodes = rule.onAllNodes(textIs(title) and notClickable).fetchSemanticsNodes()
+            val nodes = rule.onAllNodes(descIs("Cover art for $title")).fetchSemanticsNodes()
             if (nodes.size == 1) x = nodes.single().positionInRoot.x
             nodes.size == 1
         }
         return x
     }
 
-    /** Taps the Queue link on Now Playing and waits for the Queue page to settle. */
+    /** Pumps frames until the Queue page has closed and the player page is back. */
+    private fun pumpWaitForPlayerPage() {
+        pumpUntil(WAIT) { count(textIs("NOW PLAYING")) == 0 && count(descIs("Lyrics") and hasClickAction()) == 1 }
+    }
+
+    /** Pumps frames until the cover of [title] has slid at least [minShift] px away from [restLeft], and returns where it is. */
+    private fun pumpWaitForCoverShift(title: String, restLeft: Float, minShift: Float): Float {
+        var x = Float.NaN
+        pumpUntil(WAIT) {
+            val nodes = rule.onAllNodes(descIs("Cover art for $title")).fetchSemanticsNodes()
+            if (nodes.size == 1) x = nodes.single().positionInRoot.x
+            nodes.size == 1 && kotlin.math.abs(x - restLeft) > minShift
+        }
+        return x
+    }
+
+    /** Opens the Queue page from the deck card on Now Playing, where the Queue card can sit behind the Lyrics card. */
     private fun pumpOpenTheQueue() {
-        pumpClick(descIs("Queue"))
+        pump()
+        pumpWaitFor(descIs("Queue") and hasClickAction())
+        rule.onNode(descIs("Queue")).performSemanticsAction(SemanticsActions.OnClick)
         pumpWaitFor(textIs("NOW PLAYING"))
-        pump(30) // let the mode cross-fade finish
+        pump(30) // let the page open finish
     }
 
     /**
