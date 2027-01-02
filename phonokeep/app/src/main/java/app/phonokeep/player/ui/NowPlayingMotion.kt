@@ -61,6 +61,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.rememberGraphicsLayer
@@ -400,153 +401,153 @@ fun NowPlayingOverlay(controller: CodaController, morph: PlayerMorph, modifier: 
                         // is read on the initial pass before a list can take it: a drag down pulls the
                         // page back toward its pill half. An upward drag on the header does nothing.
                         .pointerInput(mode, wide) {
-                if (wide || mode == NowPlayingMode.Player) return@pointerInput
-                val tracker = VelocityTracker()
-                val touchSlop = viewConfiguration.touchSlop
-                awaitEachGesture {
-                    val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-                    val band = if (mode == NowPlayingMode.Lyrics) lyricsBand else queueBand
-                    if (band <= 0f || down.position.y > band) return@awaitEachGesture
-                    val motion = if (mode == NowPlayingMode.Lyrics) lyricsMorph else queueFade
-                    tracker.resetTracking()
-                    tracker.addPosition(down.uptimeMillis, down.position)
-                    var lastX = down.position.x
-                    var lastY = down.position.y
-                    var totalX = 0f
-                    var totalY = 0f
-                    var pulling = false
-                    while (true) {
-                        val event = awaitPointerEvent(PointerEventPass.Initial)
-                        val ch = event.changes.firstOrNull { it.id == down.id } ?: break
-                        if (!ch.pressed) break
-                        val dx = ch.position.x - lastX
-                        val dy = ch.position.y - lastY
-                        lastX = ch.position.x
-                        lastY = ch.position.y
-                        if (!pulling) {
-                            totalX += dx
-                            totalY += dy
-                            if (abs(totalX) > touchSlop && abs(totalX) >= abs(totalY)) break
-                            if (abs(totalY) > touchSlop) {
-                                // Only a pull down moves the page; up on the header leaves it as it is.
-                                if (totalY <= 0f) break
-                                pulling = true
-                                // A page always closes into its own pill half, whichever way it came in.
-                                if (mode == NowPlayingMode.Lyrics) lyricsFrom = lyricsHalf
-                                motion.dragBy(-totalY / pageH.toFloat().coerceAtLeast(1f), 0f..1f)
-                                tracker.addPosition(ch.uptimeMillis, ch.position)
-                                ch.consume()
-                            }
-                        } else {
-                            ch.consume()
-                            tracker.addPosition(ch.uptimeMillis, ch.position)
-                            motion.dragBy(-dy / pageH.toFloat().coerceAtLeast(1f), 0f..1f)
-                        }
-                    }
-                    if (pulling) {
-                        val travel = pageH.toFloat().coerceAtLeast(1f)
-                        val velocityY = tracker.calculateVelocity().y
-                        val pulled = (1f - motion.value.coerceIn(0f, 1f)) * travel
-                        val quickFlick = pulled > 12.dp.toPx() && velocityY > 900.dp.toPx()
-                        if (pulled > travel * 0.30f || velocityY > 300.dp.toPx() || quickFlick) {
-                            CodaHaptics.gesture(hapticView)
-                            mode = NowPlayingMode.Player
-                            motion.launch {
-                                animateTo(0f, PageCloseSpring, initialVelocity = -velocityY / travel, range = 0f..1f)
-                            }
-                        } else {
-                            motion.launch {
-                                animateTo(1f, PageOpenSpring, initialVelocity = -velocityY / travel, range = 0f..1f)
-                            }
-                        }
-                    }
-                }
-            }
-                        .pointerInput(mode, wide, morph) {
-                val tracker = VelocityTracker()
-                fun lyricsTravel(): Float = (pageH.toFloat() * 0.42f).coerceAtLeast(1f)
-                // The top band that can start a close drag for the player page.
-                fun closeBand(): Float = playerBand
-                // Player page and wide layout: drag up grows the Lyrics page out of its pill
-                // half; drag down pulls the card to the pill from the top band (anywhere in
-                // the wide layout). Scrollable lists and handles still take their own drags.
-                var target = 0
-                var startY = 0f
-                detectVerticalDragGestures(
-                    onDragStart = { offset ->
-                        tracker.resetTracking()
-                        target = 0
-                        startY = offset.y
-                    },
-                    onVerticalDrag = { change, dragAmount ->
-                        if (target == 0) {
-                            target = if (mode == NowPlayingMode.Player || wide) {
-                                when {
-                                    dragAmount < 0f && !wide && lyricsMorph.value <= 0.001f && queueFade.value <= 0.001f -> {
-                                        lyricsFrom = lyricsHalf
-                                        -1
+                            if (wide || mode == NowPlayingMode.Player) return@pointerInput
+                            val tracker = VelocityTracker()
+                            val touchSlop = viewConfiguration.touchSlop
+                            awaitEachGesture {
+                                val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                                val band = if (mode == NowPlayingMode.Lyrics) lyricsBand else queueBand
+                                if (band <= 0f || down.position.y > band) return@awaitEachGesture
+                                val motion = if (mode == NowPlayingMode.Lyrics) lyricsMorph else queueFade
+                                tracker.resetTracking()
+                                tracker.addPosition(down.uptimeMillis, down.position)
+                                var lastX = down.position.x
+                                var lastY = down.position.y
+                                var totalX = 0f
+                                var totalY = 0f
+                                var pulling = false
+                                while (true) {
+                                    val event = awaitPointerEvent(PointerEventPass.Initial)
+                                    val ch = event.changes.firstOrNull { it.id == down.id } ?: break
+                                    if (!ch.pressed) break
+                                    val dx = ch.position.x - lastX
+                                    val dy = ch.position.y - lastY
+                                    lastX = ch.position.x
+                                    lastY = ch.position.y
+                                    if (!pulling) {
+                                        totalX += dx
+                                        totalY += dy
+                                        if (abs(totalX) > touchSlop && abs(totalX) >= abs(totalY)) break
+                                        if (abs(totalY) > touchSlop) {
+                                            // Only a pull down moves the page; up on the header leaves it as it is.
+                                            if (totalY <= 0f) break
+                                            pulling = true
+                                            // A page always closes into its own pill half, whichever way it came in.
+                                            if (mode == NowPlayingMode.Lyrics) lyricsFrom = lyricsHalf
+                                            motion.dragBy(-totalY / pageH.toFloat().coerceAtLeast(1f), 0f..1f)
+                                            tracker.addPosition(ch.uptimeMillis, ch.position)
+                                            ch.consume()
+                                        }
+                                    } else {
+                                        ch.consume()
+                                        tracker.addPosition(ch.uptimeMillis, ch.position)
+                                        motion.dragBy(-dy / pageH.toFloat().coerceAtLeast(1f), 0f..1f)
                                     }
-                                    dragAmount > 0f && (wide || (closeBand() > 0f && startY <= closeBand())) -> {
-                                        morph.beginDrag()
-                                        1
-                                    }
-                                    else -> 2
                                 }
-                            } else {
-                                2
+                                if (pulling) {
+                                    val travel = pageH.toFloat().coerceAtLeast(1f)
+                                    val velocityY = tracker.calculateVelocity().y
+                                    val pulled = (1f - motion.value.coerceIn(0f, 1f)) * travel
+                                    val quickFlick = pulled > 12.dp.toPx() && velocityY > 900.dp.toPx()
+                                    if (pulled > travel * 0.30f || velocityY > 300.dp.toPx() || quickFlick) {
+                                        CodaHaptics.gesture(hapticView)
+                                        mode = NowPlayingMode.Player
+                                        motion.launch {
+                                            animateTo(0f, PageCloseSpring, initialVelocity = -velocityY / travel, range = 0f..1f)
+                                        }
+                                    } else {
+                                        motion.launch {
+                                            animateTo(1f, PageOpenSpring, initialVelocity = -velocityY / travel, range = 0f..1f)
+                                        }
+                                    }
+                                }
                             }
                         }
-                        if (target == -1) {
-                            change.consume()
-                            tracker.addPosition(change.uptimeMillis, change.position)
-                            lyricsMorph.dragBy(-dragAmount / lyricsTravel(), 0f..1f)
-                        } else if (target == 1 && morph.dragging && (dragAmount > 0f || morph.progress < 1f)) {
-                            change.consume()
-                            tracker.addPosition(change.uptimeMillis, change.position)
-                            morph.dragByPx(-dragAmount)
-                        }
-                    },
-                    onDragEnd = {
-                        if (target == -1) {
-                            val vy = tracker.calculateVelocity().y
-                            val open = lyricsMorph.value > 0.30f || vy < -flingAt
-                            if (open) {
-                                CodaHaptics.gesture(hapticView)
-                                mode = NowPlayingMode.Lyrics
-                            }
-                            lyricsMorph.launch {
-                                animateTo(
-                                    if (open) 1f else 0f,
-                                    if (open) PageOpenSpring else PageCloseSpring,
-                                    initialVelocity = -vy / lyricsTravel(),
-                                    range = 0f..1f,
-                                )
-                            }
-                        } else if (target == 1 && morph.dragging) {
-                            val velocityY = tracker.calculateVelocity().y
-                            val travel = morph.travelPx.coerceAtLeast(1f)
-                            val pulled = (1f - morph.progress) * travel
-                            val quickFlick = pulled > 12.dp.toPx() && velocityY > 900.dp.toPx()
-                            if (pulled > travel * 0.30f || velocityY > 300.dp.toPx() || quickFlick) {
-                                CodaHaptics.gesture(hapticView)
-                                morph.endDrag(progressVelocity = -velocityY / travel)
-                                controller.showNowPlaying = false
-                            } else {
-                                morph.endDrag(progressVelocity = -velocityY / travel)
-                                morph.settle(open = true)
-                            }
-                        }
-                    },
-                    onDragCancel = {
-                        if (target == -1) {
-                            lyricsMorph.launch { animateTo(0f, PageCloseSpring, range = 0f..1f) }
-                        }
-                        if (morph.dragging) {
-                            morph.endDrag()
-                            morph.settle(open = true)
-                        }
-                    },
-                )
+                        .pointerInput(mode, wide, morph) {
+                            val tracker = VelocityTracker()
+                            fun lyricsTravel(): Float = (pageH.toFloat() * 0.42f).coerceAtLeast(1f)
+                            // The top band that can start a close drag for the player page.
+                            fun closeBand(): Float = playerBand
+                            // Player page and wide layout: drag up grows the Lyrics page out of its pill
+                            // half; drag down pulls the card to the pill from the top band (anywhere in
+                            // the wide layout). Scrollable lists and handles still take their own drags.
+                            var target = 0
+                            var startY = 0f
+                            detectVerticalDragGestures(
+                                onDragStart = { offset ->
+                                    tracker.resetTracking()
+                                    target = 0
+                                    startY = offset.y
+                                },
+                                onVerticalDrag = { change, dragAmount ->
+                                    if (target == 0) {
+                                        target = if (mode == NowPlayingMode.Player || wide) {
+                                            when {
+                                                dragAmount < 0f && !wide && lyricsMorph.value <= 0.001f && queueFade.value <= 0.001f -> {
+                                                    lyricsFrom = lyricsHalf
+                                                    -1
+                                                }
+                                                dragAmount > 0f && (wide || (closeBand() > 0f && startY <= closeBand())) -> {
+                                                    morph.beginDrag()
+                                                    1
+                                                }
+                                                else -> 2
+                                            }
+                                        } else {
+                                            2
+                                        }
+                                    }
+                                    if (target == -1) {
+                                        change.consume()
+                                        tracker.addPosition(change.uptimeMillis, change.position)
+                                        lyricsMorph.dragBy(-dragAmount / lyricsTravel(), 0f..1f)
+                                    } else if (target == 1 && morph.dragging && (dragAmount > 0f || morph.progress < 1f)) {
+                                        change.consume()
+                                        tracker.addPosition(change.uptimeMillis, change.position)
+                                        morph.dragByPx(-dragAmount)
+                                    }
+                                },
+                                onDragEnd = {
+                                    if (target == -1) {
+                                        val vy = tracker.calculateVelocity().y
+                                        val open = lyricsMorph.value > 0.30f || vy < -flingAt
+                                        if (open) {
+                                            CodaHaptics.gesture(hapticView)
+                                            mode = NowPlayingMode.Lyrics
+                                        }
+                                        lyricsMorph.launch {
+                                            animateTo(
+                                                if (open) 1f else 0f,
+                                                if (open) PageOpenSpring else PageCloseSpring,
+                                                initialVelocity = -vy / lyricsTravel(),
+                                                range = 0f..1f,
+                                            )
+                                        }
+                                    } else if (target == 1 && morph.dragging) {
+                                        val velocityY = tracker.calculateVelocity().y
+                                        val travel = morph.travelPx.coerceAtLeast(1f)
+                                        val pulled = (1f - morph.progress) * travel
+                                        val quickFlick = pulled > 12.dp.toPx() && velocityY > 900.dp.toPx()
+                                        if (pulled > travel * 0.30f || velocityY > 300.dp.toPx() || quickFlick) {
+                                            CodaHaptics.gesture(hapticView)
+                                            morph.endDrag(progressVelocity = -velocityY / travel)
+                                            controller.showNowPlaying = false
+                                        } else {
+                                            morph.endDrag(progressVelocity = -velocityY / travel)
+                                            morph.settle(open = true)
+                                        }
+                                    }
+                                },
+                                onDragCancel = {
+                                    if (target == -1) {
+                                        lyricsMorph.launch { animateTo(0f, PageCloseSpring, range = 0f..1f) }
+                                    }
+                                    if (morph.dragging) {
+                                        morph.endDrag()
+                                        morph.settle(open = true)
+                                    }
+                                },
+                            )
                         }
                 } else {
                     Modifier
@@ -703,33 +704,7 @@ private fun WidePlayerSheet(
             // to the pill it sits off screen and only its recorded picture is drawn in the
             // card, so the library behind the card takes touches at once.
             val live = controller.showNowPlaying || morph.dragging
-            Box(
-                Modifier
-                    .fillMaxSize()
-                    .then(
-                        if (live) {
-                            Modifier
-                        } else {
-                            Modifier.offset { IntOffset(-100_000, 0) }.clearAndSetSemantics {}
-                        },
-                    )
-                    .then(
-                        if (live) {
-                            Modifier.graphicsLayer {
-                                val m = morph.progress.coerceIn(0f, 1f)
-                                val t = smooth(0.25f, 0.88f, m)
-                                alpha = t
-                                translationY = (1f - t) * 18.dp.toPx()
-                            }
-                        } else {
-                            Modifier.drawWithContent {
-                                // Read the progress so the picture is recorded again every frame.
-                                morph.progress
-                                picture.record { this@drawWithContent.drawContent() }
-                            }
-                        },
-                    ),
-            ) {
+            PlayerPageSlot(live, { morph.progress }, picture, Modifier.fillMaxSize()) {
                 PlayerBody(
                     controller = controller,
                     track = track,
@@ -742,20 +717,6 @@ private fun WidePlayerSheet(
                     onCoverBounds = { if (live) onPlayerCover(it) },
                     // The docked cover is the cover in the left pane while the card moves.
                     coverAlpha = { if (morph.progress < 0.999f) 0f else 1f },
-                )
-            }
-            if (!live) {
-                Box(
-                    Modifier
-                        .fillMaxSize()
-                        .zIndex(0.5f)
-                        .graphicsLayer {
-                            val m = morph.progress.coerceIn(0f, 1f)
-                            val t = smooth(0.25f, 0.88f, m)
-                            alpha = t
-                            translationY = (1f - t) * 18.dp.toPx()
-                        }
-                        .drawWithContent { drawLayer(picture) },
                 )
             }
             if (dockShowing) {
@@ -937,37 +898,21 @@ private fun PortraitPlayerSheet(
             MorphBackdrop(wash, palette, blurred, morph, Modifier.matchParentSize())
             // Player page: the live bottom page. It stays beneath the pages; a page growing
             // out of its pill half covers it, and it shows again as the page shrinks. On its
-            // way back to the pill it is the same page, kept composed, but it sits off screen
-            // while its recorded picture is drawn in the card: no touch sticks to the page,
-            // and the library under the closing card answers at once.
-            // The page's own drawing for the frames where it is only a picture.
+            // way back to the pill it is the same page, kept composed, and drawn from its
+            // picture: no touch sticks to the page, and the library under the card answers.
             val picture = rememberGraphicsLayer()
             val live = controller.showNowPlaying || morph.dragging
-            Box(
-                Modifier
+            PlayerPageSlot(
+                live = live,
+                progress = { morph.progress },
+                picture = picture,
+                modifier = Modifier
                     .fillMaxSize()
                     .zIndex(if (live) 0f else -1f)
-                    .then(if (live) Modifier else Modifier.offset { IntOffset(-100_000, 0) })
                     .then(if (live && mode == NowPlayingMode.Player) Modifier else Modifier.clearAndSetSemantics {})
                     .then(if (live && mode == NowPlayingMode.Player) Modifier.pointerInput(Unit) {
                         awaitPointerEventScope { while (true) awaitPointerEvent() }
-                    } else Modifier)
-                    .then(
-                        if (live) {
-                            Modifier.graphicsLayer {
-                                val m = morph.progress.coerceIn(0f, 1f)
-                                val t = smooth(0.25f, 0.88f, m)
-                                alpha = t
-                                translationY = (1f - t) * 18.dp.toPx()
-                            }
-                        } else {
-                            Modifier.drawWithContent {
-                                // Read the progress so the picture is recorded again every frame.
-                                morph.progress
-                                picture.record { this@drawWithContent.drawContent() }
-                            }
-                        },
-                    ),
+                    } else Modifier),
             ) {
                 PlayerBody(
                     controller = controller,
@@ -988,20 +933,6 @@ private fun PortraitPlayerSheet(
                     pillAlpha = {
                         if (mode != NowPlayingMode.Player || lyricsMorph.value > 0.001f || queueFade.value > 0.001f) 0f else 1f
                     },
-                )
-            }
-            if (!live) {
-                Box(
-                    Modifier
-                        .fillMaxSize()
-                        .zIndex(0.5f)
-                        .graphicsLayer {
-                            val m = morph.progress.coerceIn(0f, 1f)
-                            val t = smooth(0.25f, 0.88f, m)
-                            alpha = t
-                            translationY = (1f - t) * 18.dp.toPx()
-                        }
-                        .drawWithContent { drawLayer(picture) },
                 )
             }
             // Lyrics page: grows out of the Lyrics half of the pill over the player, with the
@@ -1118,6 +1049,66 @@ private fun PortraitPlayerSheet(
 }
 
 /**
+ * The player page while it is the live surface or only a picture on its way back to the
+ * pill. The page [content] stays composed in the same place either way: while [live] it
+ * takes touches and screen readers and fades and rises with the card progress; otherwise
+ * it sits off screen, hidden from screen readers, and records itself into [picture] again
+ * on every frame, while a picture of it is drawn in the card at the same place and rise.
+ * So no touch sticks to the page while the card closes, and the library under the card
+ * answers at once. The page takes the rest of its modifier chain from [modifier].
+ */
+@Composable
+private fun PlayerPageSlot(
+    live: Boolean,
+    progress: () -> Float,
+    picture: GraphicsLayer,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    Box(
+        modifier.then(
+            if (live) {
+                Modifier.pageRise(progress)
+            } else {
+                Modifier.recordedOffScreen(progress, picture)
+            },
+        ),
+    ) {
+        content()
+    }
+    if (!live) {
+        Box(
+            Modifier
+                .fillMaxSize()
+                .zIndex(0.5f)
+                .pageRise(progress)
+                .drawWithContent { drawLayer(picture) },
+        )
+    }
+}
+
+/** Fade and rise of the player page in the card, read from the card progress at draw time. */
+private fun Modifier.pageRise(progress: () -> Float): Modifier = graphicsLayer {
+    val m = progress().coerceIn(0f, 1f)
+    val t = smooth(0.25f, 0.88f, m)
+    alpha = t
+    translationY = (1f - t) * 18.dp.toPx()
+}
+
+/**
+ * Off screen and hidden from screen readers, recording the content into [picture] again on
+ * every frame, so the content can never take a touch or stop one in the player's place.
+ */
+private fun Modifier.recordedOffScreen(progress: () -> Float, picture: GraphicsLayer): Modifier = this
+    .offset { IntOffset(-100_000, 0) }
+    .clearAndSetSemantics {}
+    .drawWithContent {
+        // Read the progress so the picture is recorded again every frame.
+        progress()
+        picture.record { this@drawWithContent.drawContent() }
+    }
+
+/**
  * One in-player page on its way out of (or back into) its pill half. The page is laid out
  * full size and clipped to a rounded rect that grows from [from] to the full screen, with
  * a soft shadow that fades as the page fills the screen; it carries the same artwork
@@ -1160,20 +1151,13 @@ private fun PageLayer(
             }
         }
     } else {
-        // Only a picture: recorded beneath the player and hidden from screen readers, with
-        // no touch handler anywhere, so nothing under it is blocked.
+        // Only a picture: recorded off screen and hidden from screen readers, with no
+        // touch handler anywhere, so nothing under it is blocked.
         Box(
             Modifier
                 .fillMaxSize()
                 .zIndex(-1f)
-                // Off screen, so the recorded page can never take a touch in the player's place.
-                .offset { IntOffset(-100_000, 0) }
-                .clearAndSetSemantics {}
-                .drawWithContent {
-                    // Read the progress so the picture is recorded again on every frame.
-                    progress()
-                    picture.record { this@drawWithContent.drawContent() }
-                },
+                .recordedOffScreen(progress, picture),
         ) {
             page()
         }
