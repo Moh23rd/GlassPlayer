@@ -67,10 +67,4 @@ object CodaMotion {
         (fadeIn(tween(NORMAL, delayMillis = 30, easing = Ease)) +
             slideInVertically(tween(SLOW, easing = Ease)) { it / 48 })
             .togetherWith(fadeOut(tween(QUICK, easing = Leave)))
-
-    /** Now Playing views (player, lyrics, queue): a soft cross-fade with a tiny rise. */
-    fun modeTransform(): ContentTransform =
-        (fadeIn(tween(NORMAL, delayMillis = 40, easing = Ease)) +
-            slideInVertically(tween(SLOW, easing = Ease)) { it / 44 })
-            .togetherWith(fadeOut(tween(QUICK, easing = Leave)))
 }

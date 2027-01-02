@@ -6,41 +6,33 @@ import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.provider.Settings
-import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.AnimatedVisibilityScope
-import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
-import androidx.compose.animation.togetherWith
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animate
-import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.gestures.drag
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -59,10 +51,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.requiredHeight
-import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
@@ -79,7 +68,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -92,41 +83,30 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.SideEffect
-import androidx.compose.runtime.State
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.BlurredEdgeTreatment
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.TransformOrigin
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
-import androidx.compose.ui.input.nestedscroll.NestedScrollSource
-import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
@@ -148,7 +128,6 @@ import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
@@ -171,7 +150,6 @@ import app.phonokeep.player.lyrics.ExternalLyricsStore
 import app.phonokeep.player.lyrics.ImportedLyricsStore
 import app.phonokeep.player.lyrics.LyricLine
 import app.phonokeep.player.lyrics.LyricsFolderScanner
-import app.phonokeep.player.lyrics.LyricWordState
 import app.phonokeep.player.lyrics.Lyrics
 import app.phonokeep.player.lyrics.LyricsParser
 import app.phonokeep.player.lyrics.LyricsSource
@@ -212,8 +190,7 @@ internal enum class NowPlayingMode { Player, Lyrics, Queue }
 
 /**
  * Remembers, across a rotation or other re-creation of the screen, that the player is open
- * and which page (lyrics or queue) sits on it, so the listener comes back to the same view:
- * over the player in portrait, in the side pane in landscape.
+ * and which page (lyrics or queue) sits on it, so the listener comes back to the same view.
  */
 internal object NowPlayingResume {
     var open by mutableStateOf(false)
@@ -221,14 +198,9 @@ internal object NowPlayingResume {
 }
 
 /**
- * Finger-driven motion between the mini player and the full player.
- *
- * One value, [progress], runs from 0 (the player card sits in the mini player pill) to 1
- * (the player fills the screen). The finger moves it at once while dragging up on the
- * mini player or dragging down on the player; on release it settles to an end with the
- * finger's speed on one no-bounce spring. The card outline, docked cover, scrim, pill
- * row and player page all read this one value, so every part moves in step and a drag
- * can take over at any point.
+ * The mini player grows into the full player on one progress value: the listener's
+ * finger or one calm spring moves it from 0 (the player rests inside the mini player
+ * pill) to 1 (the player fills the screen). Every part of the motion reads this value.
  */
 @Stable
 class PlayerMorph internal constructor(private val motion: DragMotion, initial: Float) {
@@ -304,8 +276,145 @@ class PlayerMorph internal constructor(private val motion: DragMotion, initial: 
     }
 }
 
-// Allo styles for the lines that change size or weight on their own; built once.
-private val ArtistLineStyle = alloStyle(19f, 24f, FontWeight.Normal, tracking = 0.05f, roundness = AlloRound.Body)
+// ---------------------------------------------------------------------------
+// Now Playing design tokens. One place for every measure of the new player:
+// the side margin, the sizes and the colours that the screens share.
+// ---------------------------------------------------------------------------
+
+internal object Np {
+    /** Side margin of the player column and the controls on a phone. */
+    val Side = 24.dp
+
+    /** Corner of the big cover and of the header cover thumb. */
+    val CoverCorner = 12.dp
+
+    /** Size of the round action buttons (more, like area). */
+    val Action = 40.dp
+
+    /** Height of the top grabber band. */
+    val HandleBand = 34.dp
+
+    /** Height of the bottom bar with the lyrics, output and queue buttons. */
+    val Bar = 48.dp
+
+    /** Diameter of the round page button (lyrics / queue). */
+    val PageButton = 44.dp
+}
+
+private val NpTitleStyle = CodaType.CardTitle.sized(21f, weight = FontWeight.SemiBold, lineHeight = 26f)
+private val NpArtistStyle = alloStyle(15f, 20f, FontWeight.Normal, tracking = 0.04f, roundness = AlloRound.Body)
+private val NpTimeStyle = CodaType.Caption.copy(fontSize = 12.sp, lineHeight = 15.sp, fontWeight = FontWeight.Medium, fontFeatureSettings = "tnum")
+private val NpChipStyle = CodaType.Caption.copy(fontSize = 11.sp, lineHeight = 13.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.2.sp)
+private val NpDarkInk = Color(0xFF1A1420)
+
+/** Translucent white circle behind an icon button on the artwork backdrop. */
+internal val NpCircleFill = Color.White.copy(alpha = 0.15f)
+
+/** The grabber at the top of every page: a capsule in a 34 dp band. Tap to close the player
+ * (on the player page) or to go back to the player (on the lyrics and queue pages). */
+@Composable
+internal fun NpHandle(label: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val view = LocalView.current
+    val source = remember { MutableInteractionSource() }
+    val pressed by source.collectIsPressedAsState()
+    val spoken = localizedText(label)
+    Box(modifier.fillMaxWidth().height(Np.HandleBand), contentAlignment = Alignment.Center) {
+        Box(
+            modifier = Modifier
+                .size(88.dp, Np.HandleBand)
+                .clip(RoundedCornerShape(50))
+                .clickable(
+                    interactionSource = source,
+                    indication = null,
+                    role = Role.Button,
+                    onClick = {
+                        CodaHaptics.tick(view)
+                        onClick()
+                    },
+                )
+                .semantics { contentDescription = spoken },
+            contentAlignment = Alignment.Center,
+        ) {
+            Box(
+                Modifier
+                    .width(40.dp)
+                    .height(5.dp)
+                    .graphicsLayer { alpha = if (pressed) 0.9f else 0.55f }
+                    .clip(RoundedCornerShape(50))
+                    .background(Color.White),
+            )
+        }
+    }
+}
+
+/** A bare icon button with a 40 dp touch target. */
+@Composable
+internal fun NpIconButton(icon: ImageVector, contentDescription: String, onClick: () -> Unit, tint: Color = Color.White, size: Dp = Np.Action, iconSize: Dp = 22.dp) {
+    Box(Modifier.size(size).clip(CircleShape).tap(onClick, pressedScale = 0.84f), contentAlignment = Alignment.Center) {
+        Image(
+            imageVector = icon,
+            contentDescription = localizedText(contentDescription),
+            modifier = Modifier.size(iconSize),
+            colorFilter = ColorFilter.tint(tint),
+        )
+    }
+}
+
+/** A round translucent button with an icon (the More options button of the headers and the title row). */
+@Composable
+internal fun NpCircleButton(icon: ImageVector, contentDescription: String, onClick: () -> Unit, size: Dp = Np.Action, iconSize: Dp = 20.dp) {
+    val spoken = localizedText(contentDescription)
+    Box(
+        modifier = Modifier.size(size).clip(CircleShape).background(NpCircleFill).semantics { this.contentDescription = spoken }.tap(onClick, pressedScale = 0.86f),
+        contentAlignment = Alignment.Center,
+    ) {
+        Image(
+            imageVector = icon,
+            contentDescription = null,
+            modifier = Modifier.size(iconSize),
+            colorFilter = ColorFilter.tint(Color.White),
+        )
+    }
+}
+
+/** The heart button: like red, with a short pop each time it is tapped. */
+@Composable
+internal fun LikeTap(liked: Boolean, onClick: () -> Unit, iconSize: Dp = 23.dp, bump: Int = 0) {
+    val pop = remember { Animatable(1f) }
+    val scope = rememberCoroutineScope()
+    // A double tap on the cover also pops this heart, in step with the burst on the cover.
+    LaunchedEffect(bump) {
+        if (bump > 0) {
+            pop.snapTo(0.7f)
+            pop.animateTo(1f, spring(dampingRatio = 0.36f, stiffness = 480f))
+        }
+    }
+    val tint by animateColorAsState(
+        targetValue = if (liked) CodaLikeRed else Color.White,
+        animationSpec = tween(220, easing = CodaMotion.Ease),
+        label = "likeTint",
+    )
+    Box(
+        modifier = Modifier.size(Np.Action).clip(CircleShape).tap(
+            onClick = {
+                onClick()
+                scope.launch {
+                    pop.snapTo(0.76f)
+                    pop.animateTo(1f, spring(dampingRatio = 0.38f, stiffness = 540f))
+                }
+            },
+            pressedScale = 0.86f,
+        ),
+        contentAlignment = Alignment.Center,
+    ) {
+        Image(
+            imageVector = if (liked) CodaFilledIcons.Heart else CodaIcons.Heart,
+            contentDescription = localizedText(if (liked) "Remove from Liked Songs" else "Add to Liked Songs"),
+            modifier = Modifier.size(iconSize).graphicsLayer { scaleX = pop.value; scaleY = pop.value },
+            colorFilter = ColorFilter.tint(tint),
+        )
+    }
+}
 
 /**
  * Artist line of Now Playing: the artists sit on one horizontal line, split so a
@@ -415,147 +524,38 @@ private class ArtistPopupPosition(private val gap: Int) : PopupPositionProvider 
     }
 }
 
-/** The grabber at the top of Now Playing, Lyrics and Queue; the layer's drag gesture follows the finger from here. */
-@Composable
-private fun DragHandle() {
-    Box(
-        modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        Box(Modifier.width(38.dp).height(5.dp).clip(RoundedCornerShape(50)).background(Color.White.copy(alpha = 0.5f)))
-    }
-}
+// ---------------------------------------------------------------------------
+// Cover and the song swipe
+// ---------------------------------------------------------------------------
 
-/**
- * Top handle of the portrait player: a 38 × 5 dp grabber in a 30 dp band. It is also a
- * button labelled "Close player": tap it to close, or drag down on the band to pull the
- * player down. It dims after four seconds without a touch.
- */
-@Composable
-private fun CloseGrabber(onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val view = LocalView.current
-    val source = remember { MutableInteractionSource() }
-    val pressed by source.collectIsPressedAsState()
-    var idle by remember { mutableStateOf(false) }
-    LaunchedEffect(pressed) {
-        if (pressed) {
-            idle = false
-        } else {
-            delay(4000)
-            idle = true
-        }
-    }
-    val grabberAlpha by animateFloatAsState(
-        targetValue = if (pressed) 0.6f else if (idle) 0.15f else 0.6f,
-        animationSpec = tween(if (pressed) 0 else 500, easing = CodaMotion.Ease),
-        label = "grabberAlpha",
-    )
-    val spokenLabel = localizedText("Close player")
-    Box(modifier.fillMaxWidth().height(30.dp), contentAlignment = Alignment.Center) {
-        Box(
-            modifier = Modifier
-                .size(64.dp, 30.dp)
-                .clickable(
-                    interactionSource = source,
-                    indication = null,
-                    role = Role.Button,
-                    onClick = {
-                        CodaHaptics.tick(view)
-                        onClick()
-                    },
-                )
-                .semantics { contentDescription = spokenLabel },
-            contentAlignment = Alignment.Center,
-        ) {
-            Box(
-                Modifier
-                    .width(38.dp)
-                    .height(5.dp)
-                    .graphicsLayer { alpha = grabberAlpha }
-                    .clip(RoundedCornerShape(50))
-                    .background(Color.White),
-            )
-        }
-    }
-}
-
-@Composable
-private fun IconTap(icon: ImageVector, contentDescription: String, onClick: () -> Unit, tint: Color, size: Dp = 24.dp) {
-    Box(Modifier.size(40.dp).clip(CircleShape).tap(onClick, pressedScale = 0.82f), contentAlignment = Alignment.Center) {
-        Image(
-            imageVector = icon,
-            contentDescription = localizedText(contentDescription),
-            modifier = Modifier.size(size),
-            colorFilter = ColorFilter.tint(tint),
-        )
-    }
-}
-
-/** The heart button: like red, with a short pop each time it is tapped. */
-@Composable
-private fun LikeTap(liked: Boolean, onClick: () -> Unit, iconSize: Dp = 24.dp, bump: Int = 0) {
-    val pop = remember { Animatable(1f) }
-    val scope = rememberCoroutineScope()
-    // A double tap on the cover also pops this heart, in step with the burst on the cover.
-    LaunchedEffect(bump) {
-        if (bump > 0) {
-            pop.snapTo(0.7f)
-            pop.animateTo(1f, spring(dampingRatio = 0.36f, stiffness = 480f))
-        }
-    }
-    val tint by animateColorAsState(
-        targetValue = if (liked) CodaLikeRed else Color.White,
-        animationSpec = tween(220, easing = CodaMotion.Ease),
-        label = "likeTint",
-    )
-    Box(
-        modifier = Modifier.size(40.dp).clip(CircleShape).tap(
-            onClick = {
-                onClick()
-                scope.launch {
-                    pop.snapTo(0.76f)
-                    pop.animateTo(1f, spring(dampingRatio = 0.38f, stiffness = 540f))
-                }
-            },
-            pressedScale = 0.86f,
-        ),
-        contentAlignment = Alignment.Center,
-    ) {
-        Image(
-            imageVector = if (liked) CodaFilledIcons.Heart else CodaIcons.Heart,
-            contentDescription = localizedText(if (liked) "Remove from Liked Songs" else "Add to Liked Songs"),
-            modifier = Modifier.size(iconSize).graphicsLayer { scaleX = pop.value; scaleY = pop.value },
-            colorFilter = ColorFilter.tint(tint),
-        )
-    }
-}
+/** Ease-out curve for the opening ring and the flying sparks. */
+private fun burstEase(t: Float): Float = 1f - (1f - t) * (1f - t)
 
 /**
  * Cover with the swipe song gesture: drag left for the next song, right for the
  * previous one. The covers slide inside a fixed window: the cover of the song
  * on that side waits beside the current one and lands in place on release,
  * while the window and its shadow stay still. A short pull springs back.
+ * A short moment after the like burst the cover tilts back a little, like a
+ * sleeve pressed and let go; while the music is paused the cover rests smaller.
  */
 @Composable
-private fun ArtworkCarousel(
+internal fun ArtworkCarousel(
     player: PlayerController,
     track: Track,
     swipe: SongSwipe,
-    liked: Boolean,
     onDoubleTapLike: () -> Unit,
     modifier: Modifier = Modifier,
     onBounds: ((Rect) -> Unit)? = null,
     coverAlpha: () -> Float = { 1f },
 ) {
-    val shape = RoundedCornerShape(22.dp)
+    val shape = RoundedCornerShape(Np.CoverCorner)
     val view = LocalView.current
     val density = LocalDensity.current
-    // The cover card tilts back for a moment while a like bursts over it, then settles
-    // level again, like a sleeve pressed and let go.
     val tilt = remember { Animatable(0f) }
     // While the music is paused the cover rests a little smaller; it grows back when the music plays.
     val restScale by animateFloatAsState(
-        targetValue = if (player.isPlaying) 1f else 0.90f,
+        targetValue = if (player.isPlaying) 1f else 0.88f,
         animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = 300f, visibilityThreshold = 0.001f),
         label = "artworkRest",
     )
@@ -582,19 +582,18 @@ private fun ArtworkCarousel(
     }
     Box(
         modifier = modifier
-            .fillMaxWidth()
             .aspectRatio(1f)
             .onGloballyPositioned { onBounds?.invoke(it.boundsInRoot()) }
             .graphicsLayer {
                 val tiltNow = tilt.value
-                val scale = restScale * (1f - 0.035f * tiltNow)
+                val scale = restScale * (1f - 0.03f * tiltNow)
                 scaleX = scale
                 scaleY = scale
                 alpha = coverAlpha()
-                rotationX = -13f * tiltNow
+                rotationX = -12f * tiltNow
                 cameraDistance = 14f * density.density
             }
-            .shadow(24.dp, shape, clip = false, ambientColor = Color.Black.copy(alpha = 0.5f), spotColor = Color.Black.copy(alpha = 0.5f))
+            .shadow(26.dp, shape, clip = false, ambientColor = Color.Black.copy(alpha = 0.34f), spotColor = Color.Black.copy(alpha = 0.34f))
             .clip(shape)
             .onSizeChanged { swipe.windowPx = it.width.coerceAtLeast(1) }
             .songSwipe(swipe, player)
@@ -614,9 +613,6 @@ private fun ArtworkCarousel(
         }
     }
 }
-
-/** Ease-out curve for the opening ring and the flying sparks. */
-private fun burstEase(t: Float): Float = 1f - (1f - t) * (1f - t)
 
 /**
  * The burst over the cover when a double tap likes the song: a heart that pops in with an
@@ -638,7 +634,7 @@ private fun LikeBurst(pop: () -> Float, spark: () -> Float, fade: () -> Float, m
                     color = CodaLikeRed.copy(alpha = 0.55f * (1f - ring)),
                     radius = unit * (0.15f + 0.20f * burstEase(ring)),
                     center = c,
-                    style = Stroke(width = unit * 0.014f * (1f - ring * 0.6f)),
+                    style = androidx.compose.ui.graphics.drawscope.Stroke(width = unit * 0.014f * (1f - ring * 0.6f)),
                 )
             }
             // Ten sparks fly out around the heart; the even ones reach a little further.
@@ -682,41 +678,34 @@ private fun ArtworkSlide(track: Track, offsetX: () -> Float, hidden: Boolean = f
     ArtworkImage(
         art = rememberTrackArt(track, 800),
         modifier = if (hidden || description == null) slide else slide.semantics { contentDescription = description },
-        corner = 22.dp,
+        corner = Np.CoverCorner,
         seed = track.album.ifBlank { track.title },
         glyph = CodaIcons.MusicNote,
-        glyphSize = 72.dp,
+        glyphSize = 64.dp,
     )
 }
 
+// ---------------------------------------------------------------------------
+// Portrait player page: big cover, title row
+// ---------------------------------------------------------------------------
+
 /**
- * The main Now Playing page: cover, title row, progress, transport, volume and the
- * bottom links. Tall screens keep one column with the cover on top; landscape phones
- * and tablets put the cover on the left and the controls on the right. A short screen
- * scales the cover down so every control still fits above the bottom bar.
+ * The player page of the phone layout: the cover centred in the free space above the
+ * deck, with the title, artist line, like and more right under it. The cover takes the
+ * full column width whenever there is room, so every phone sees the same bold square.
  */
 @Composable
-internal fun PlayerBody(
+internal fun PlayerStage(
     controller: CodaController,
     track: Track,
-    mode: NowPlayingMode,
-    wide: Boolean,
     holdSwipe: Boolean,
-    onOpenLyrics: () -> Unit,
-    onOpenQueue: () -> Unit,
-    onClosePage: () -> Unit,
-    onCoverBounds: (Rect) -> Unit = {},
+    onCoverBounds: (Rect) -> Unit,
+    onCloseZone: (Rect) -> Unit,
     coverAlpha: () -> Float = { 1f },
-    onDragBand: (Rect) -> Unit = {},
-    onLyricsHalf: ((Rect) -> Unit)? = null,
-    onQueueHalf: ((Rect) -> Unit)? = null,
-    pillAlpha: () -> Float = { 1f },
 ) {
+    val player = controller.player
     // One swipe drives the cover and the title line together.
-    val swipe = rememberSongSwipe(controller.player, track.id, SongSlidePart.NowPlaying, hold = holdSwipe)
-    // The sleep timer bar adds a row under the progress bar, so the cover gives it room.
-    val sleepTimer by SleepTimerSession.state.collectAsState()
-    val sleepBarSpace = if (sleepTimer.timer == SleepTimerState.Off) 0.dp else 56.dp
+    val swipe = rememberSongSwipe(player, track.id, SongSlidePart.NowPlaying, hold = holdSwipe)
     // Warm the covers of the songs on either side of this one, so a swipe or a skip
     // shows the real cover at once instead of a placeholder.
     val context = LocalContext.current
@@ -731,8 +720,6 @@ internal fun PlayerBody(
         }
     }
     // A double tap on the cover adds the song to Liked Songs; a song already liked stays liked.
-    val liked = track.id in controller.liked
-    // Counts the likes made by a double tap on the cover, so the heart button pops along with the burst.
     var likeBump by remember(track.id) { mutableIntStateOf(0) }
     val likeFromCover: () -> Unit = {
         if (track.id !in controller.liked) {
@@ -740,174 +727,48 @@ internal fun PlayerBody(
             likeBump++
         }
     }
-    BoxWithConstraints(Modifier.fillMaxSize().statusBarsPadding()) {
-        if (wide) {
-            val paneWidth = ((maxWidth - 72.dp) / 2).coerceAtLeast(120.dp)
-            val paneHeight = (maxHeight - navigationBarHeight() - 16.dp).coerceAtLeast(140.dp)
-            PlayerWide(controller, track, swipe, liked, likeFromCover, likeBump, mode, onOpenLyrics, onOpenQueue, onClosePage, paneWidth, paneHeight, onCoverBounds, coverAlpha)
-        } else {
-            // The cover takes what is left above and below the fixed controls (larger transport row included).
-            val artMax = (maxHeight - 336.dp - navigationBarHeight() - sleepBarSpace).coerceIn(140.dp, (maxWidth - 48.dp).coerceAtLeast(140.dp))
-            PlayerTall(controller, track, swipe, liked, likeFromCover, likeBump, onOpenLyrics, onOpenQueue, artMax, onCoverBounds, coverAlpha, onDragBand, onLyricsHalf, onQueueHalf, pillAlpha)
-        }
-    }
-}
-
-@Composable
-private fun PlayerTall(
-    controller: CodaController,
-    track: Track,
-    swipe: SongSwipe,
-    liked: Boolean,
-    likeFromCover: () -> Unit,
-    likeBump: Int,
-    onOpenLyrics: () -> Unit,
-    onOpenQueue: () -> Unit,
-    artMax: Dp,
-    onCoverBounds: (Rect) -> Unit,
-    coverAlpha: () -> Float,
-    onDragBand: (Rect) -> Unit,
-    onLyricsHalf: ((Rect) -> Unit)?,
-    onQueueHalf: ((Rect) -> Unit)?,
-    pillAlpha: () -> Float,
-) {
-    val player = controller.player
-    Column(Modifier.fillMaxSize()) {
-        // The top band holds one control: the grabber. Tap it to close, or drag it down.
-        CloseGrabber(onClick = { controller.showNowPlaying = false })
-        Column(Modifier.fillMaxWidth().weight(1f).padding(horizontal = 24.dp)) {
-            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                ArtworkCarousel(player, track, swipe, liked, likeFromCover, Modifier.padding(top = 2.dp).widthIn(max = artMax), onBounds = onCoverBounds, coverAlpha = coverAlpha)
-            }
-            Spacer(Modifier.height(14.dp))
-            PlayerTitleRow(controller, track, swipe, likeBump = likeBump, onBounds = onDragBand)
-            Spacer(Modifier.height(8.dp))
-            ProgressSection(player, track, qualityLabel(track)) { controller.sheet = CodaSheetState.SongInfo(track) }
-            SleepTimerBar(controller, Modifier.padding(top = 10.dp))
-            Spacer(Modifier.weight(1f))
-            TransportRow(player)
-            Spacer(Modifier.weight(1f))
-        }
-        // Bottom bar: volume line, output pill and the Lyrics | Queue pill.
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.38f))))
-                .navigationBarsPadding(),
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        // Space kept for the title row and the gap above it; the cover takes the rest.
+        val titleBlock = 52.dp
+        val side = minOf(maxWidth - Np.Side * 2, maxHeight - titleBlock - 44.dp).coerceAtLeast(120.dp)
+        Column(
+            modifier = Modifier.fillMaxSize().padding(horizontal = Np.Side),
+            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            PlayerBottomBar(
-                controller = controller,
-                onOpenQueue = onOpenQueue,
-                onOpenLyrics = onOpenLyrics,
-                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 6.dp),
-                onLyricsHalf = onLyricsHalf,
-                onQueueHalf = onQueueHalf,
-                pillAlpha = pillAlpha,
+            Spacer(Modifier.weight(1f))
+            ArtworkCarousel(
+                player = player,
+                track = track,
+                swipe = swipe,
+                onDoubleTapLike = likeFromCover,
+                modifier = Modifier.size(side),
+                onBounds = onCoverBounds,
+                coverAlpha = coverAlpha,
             )
+            Spacer(Modifier.height(18.dp))
+            PlayerTitleRow(
+                controller = controller,
+                track = track,
+                swipe = swipe,
+                likeBump = likeBump,
+                modifier = Modifier.onGloballyPositioned { onCloseZone(it.boundsInRoot()) },
+            )
+            Spacer(Modifier.weight(1f))
         }
     }
 }
 
-@Composable
-private fun PlayerWide(
-    controller: CodaController,
-    track: Track,
-    swipe: SongSwipe,
-    liked: Boolean,
-    likeFromCover: () -> Unit,
-    likeBump: Int,
-    mode: NowPlayingMode,
-    onOpenLyrics: () -> Unit,
-    onOpenQueue: () -> Unit,
-    onClosePage: () -> Unit,
-    paneWidth: Dp,
-    paneHeight: Dp,
-    onCoverBounds: (Rect) -> Unit,
-    coverAlpha: () -> Float,
-) {
-    val player = controller.player
-    // As tall as the pane allows, never wider than the pane, with a calm cap on big tablets.
-    val cover = minOf(paneWidth - 4.dp, paneHeight, 460.dp).coerceAtLeast(120.dp)
-    Column(Modifier.fillMaxSize()) {
-        // The two panes sit in the middle of the screen. On tall tablets their block keeps
-        // a calm height instead of stretching the controls to the top and bottom edges.
-        Box(Modifier.fillMaxWidth().weight(1f).cutoutSidePadding(), contentAlignment = Alignment.Center) {
-            Row(
-                modifier = Modifier.fillMaxWidth().heightIn(max = 560.dp).padding(horizontal = 24.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(24.dp),
-            ) {
-                Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
-                    ArtworkCarousel(player, track, swipe, liked, likeFromCover, Modifier.widthIn(max = cover), onBounds = onCoverBounds, coverAlpha = coverAlpha)
-                }
-                Box(Modifier.weight(1f).fillMaxHeight()) {
-                    // The right pane holds the controls. Lyrics and queue open here, in the
-                    // place of the controls beside the cover, and give the place back to the
-                    // controls when the listener closes them; the cover never moves.
-                    AnimatedContent(
-                        targetState = mode,
-                        modifier = Modifier.fillMaxSize(),
-                        transitionSpec = {
-                            (fadeIn(tween(CodaMotion.NORMAL, delayMillis = 40, easing = CodaMotion.Ease)) +
-                                slideInVertically(tween(CodaMotion.SLOW, easing = CodaMotion.Ease)) { it / 22 })
-                                .togetherWith(
-                                    fadeOut(tween(CodaMotion.QUICK, easing = CodaMotion.Leave)) +
-                                        slideOutVertically(tween(CodaMotion.NORMAL, easing = CodaMotion.Leave)) { -it / 22 },
-                                )
-                        },
-                        label = "widePane",
-                    ) { current ->
-                        when (current) {
-                            NowPlayingMode.Player -> Column(Modifier.fillMaxSize()) {
-                                PlayerTitleRow(controller, track, swipe, likeBump = likeBump, showClose = true)
-                                Spacer(Modifier.height(10.dp))
-                                ProgressSection(player, track, qualityLabel(track)) { controller.sheet = CodaSheetState.SongInfo(track) }
-                                SleepTimerBar(controller, Modifier.padding(top = 10.dp))
-                                Spacer(Modifier.weight(1f))
-                                TransportRow(player)
-                                Spacer(Modifier.weight(1f))
-                                PlayerBottomBar(controller, onOpenQueue, onOpenLyrics)
-                            }
-                            NowPlayingMode.Lyrics -> LyricsBody(
-                                controller = controller,
-                                track = track,
-                                coverArt = null,
-                                onBack = onClosePage,
-                                inline = true,
-                            )
-                            NowPlayingMode.Queue -> QueueBody(
-                                controller = controller,
-                                onClose = onClosePage,
-                                inline = true,
-                            )
-                        }
-                    }
-                }
-            }
-        }
-        Spacer(Modifier.navigationBarsPadding())
-    }
-}
-
-/**
- * Title, artist links, like and more; the wide layout carries the Close button in
- * this row. The title and artist line slide with the cover swipe; the like, more
- * and Close buttons stay in place.
- */
+/** Title, artist links, like and more. The title and artist line slide with the cover swipe; the buttons stay in place. */
 @Composable
 private fun PlayerTitleRow(
     controller: CodaController,
     track: Track,
     swipe: SongSwipe,
     likeBump: Int = 0,
-    showClose: Boolean = false,
-    onBounds: ((Rect) -> Unit)? = null,
+    modifier: Modifier = Modifier,
 ) {
     val liked = track.id in controller.liked
-    Row(
-        Modifier.fillMaxWidth().then(if (onBounds != null) Modifier.onGloballyPositioned { onBounds(it.boundsInRoot()) } else Modifier),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
+    Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         // The title window is narrower than the cover, so its slide is scaled to its
         // own width on every frame: the neighbours land in place when the cover does,
         // and a window built fresh uses its real width from the first frame.
@@ -916,7 +777,7 @@ private fun PlayerTitleRow(
         Box(
             modifier = Modifier
                 .weight(1f)
-                .padding(end = 4.dp)
+                .padding(end = 8.dp)
                 .clipToBounds()
                 .onSizeChanged { titleWindowPx = it.width.coerceAtLeast(1) },
         ) {
@@ -924,46 +785,41 @@ private fun PlayerTitleRow(
             swipe.next?.let { TitleSlide(controller, it, offsetX = { swipe.offset * share() + titleWindowPx }, hidden = true) }
             swipe.prev?.let { TitleSlide(controller, it, offsetX = { swipe.offset * share() - titleWindowPx }, hidden = true) }
         }
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
             LikeTap(liked = liked, onClick = { controller.toggleLike(track) }, bump = likeBump)
-            IconTap(CodaIcons.More, contentDescription = "More options", onClick = { controller.sheet = CodaSheetState.NowPlayingMore(track) }, tint = Color.White)
-            if (showClose) {
-                CircleButton(
-                    icon = CodaIcons.Close,
-                    onClick = { controller.showNowPlaying = false },
-                    modifier = Modifier.padding(start = 6.dp),
-                    contentDescription = "Close player",
-                    background = Color.White.copy(alpha = 0.16f),
-                    tint = Color.White,
-                    size = 36.dp,
-                    iconSize = 18.dp,
-                )
-            }
+            NpCircleButton(
+                icon = CodaIcons.More,
+                contentDescription = "More options",
+                onClick = { controller.sheet = CodaSheetState.NowPlayingMore(track) },
+            )
         }
     }
 }
 
 /** One song's title and artist line in the sliding window of the title row. */
 @Composable
-private fun TitleSlide(controller: CodaController, track: Track, offsetX: () -> Float, hidden: Boolean = false) {
+internal fun TitleSlide(controller: CodaController, track: Track, offsetX: () -> Float, hidden: Boolean = false) {
     Column(modifier = Modifier.fillMaxWidth().songSlide(offsetX, hidden)) {
-        MarqueeText(track.title, modifier = Modifier.fillMaxWidth(), style = CodaType.SectionTitle, color = Color.White, fadeEdge = 20.dp)
+        MarqueeText(track.title, modifier = Modifier.fillMaxWidth(), style = NpTitleStyle, color = Color.White, fadeEdge = 20.dp)
         ArtistLinks(
             controller = controller,
             track = track,
-            color = Color.White.copy(alpha = 0.86f),
-            style = ArtistLineStyle,
+            color = Color.White.copy(alpha = 0.66f),
+            style = NpArtistStyle,
         )
     }
 }
 
+// ---------------------------------------------------------------------------
+// The deck: progress, transport, volume and the bottom bar
+// ---------------------------------------------------------------------------
+
 /**
  * Sleep timer bar: the time left, or the end-of-song note, with pause or resume,
- * +5 minutes and turn off. Shown in the player only while a timer is set: counting
- * down, paused, stopping at the end of the current song, or fading out.
+ * +5 minutes and turn off. Shown only while a timer is set.
  */
 @Composable
-private fun SleepTimerBar(controller: CodaController, modifier: Modifier = Modifier) {
+internal fun SleepTimerBar(controller: CodaController, modifier: Modifier = Modifier) {
     val snapshot by SleepTimerSession.state.collectAsState()
     val timer = snapshot.timer
     if (timer is SleepTimerState.Off) return
@@ -1048,13 +904,13 @@ private fun SleepTimerBar(controller: CodaController, modifier: Modifier = Modif
 }
 
 /**
- * Progress bar, elapsed and remaining time and the quality badge. Only this small
+ * Progress bar, elapsed and remaining time and the quality chip. Only this small
  * part reads the position tick, so the rest of the player does not redraw every 250 ms.
- * A tap on the badge opens the song info (codec, bitrate, sample rate and more); the
- * badge can be turned off in Settings, and the time row then closes up around it.
+ * A tap on the chip opens the song info (codec, bitrate, sample rate and more); the
+ * chip can be turned off in Settings, and the time row then closes up around it.
  */
 @Composable
-private fun ProgressSection(player: PlayerController, track: Track, quality: String, onQualityTap: () -> Unit) {
+internal fun ProgressBlock(player: PlayerController, track: Track, quality: String, onQualityTap: () -> Unit) {
     val duration = player.durationMs
     val position = player.positionMs
     var scrub by remember(track.id) { mutableStateOf<Float?>(null) }
@@ -1071,31 +927,36 @@ private fun ProgressSection(player: PlayerController, track: Track, quality: Str
                 scrub = null
             },
         )
-        // The time labels sit at the two ends of the row and the badge sits on the
+        // The time labels sit at the two ends of the row and the chip sits on the
         // middle of the row on its own: the changing width of the digits never moves it.
-        Box(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 2.dp).heightIn(min = if (showBadge) 26.dp else 0.dp),
-        ) {
+        Box(modifier = Modifier.fillMaxWidth().padding(horizontal = 2.dp).height(22.dp)) {
             CodaText(
                 formatTime(scrub?.let { (it * duration).toLong() } ?: position),
-                style = CodaType.Secondary,
-                color = Color.White.copy(alpha = 0.8f),
+                style = NpTimeStyle,
+                color = Color.White.copy(alpha = 0.56f),
+                maxLines = 1,
                 modifier = Modifier.align(Alignment.CenterStart),
             )
             if (showBadge) {
-                Box(
+                Row(
                     modifier = Modifier
                         .align(Alignment.Center)
-                        .clip(RoundedCornerShape(50))
-                        .tap(onClick = onQualityTap, onClickLabel = "Audio quality details", pressedScale = 0.94f),
+                        .clip(RoundedCornerShape(7.dp))
+                        .background(Color.White.copy(alpha = 0.12f))
+                        .tap(onClick = onQualityTap, onClickLabel = "Audio quality details", pressedScale = 0.94f)
+                        .padding(horizontal = 8.dp, vertical = 3.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
-                    OutlinedBadge(quality)
+                    CodaIcon(CodaIcons.Waveform, Color.White.copy(alpha = 0.78f), size = 11.dp)
+                    CodaText(quality, style = NpChipStyle, color = Color.White.copy(alpha = 0.78f), maxLines = 1)
                 }
             }
             CodaText(
                 "-" + formatTime((duration - position).coerceAtLeast(0L)),
-                style = CodaType.Secondary,
-                color = Color.White.copy(alpha = 0.8f),
+                style = NpTimeStyle,
+                color = Color.White.copy(alpha = 0.56f),
+                maxLines = 1,
                 modifier = Modifier.align(Alignment.CenterEnd),
             )
         }
@@ -1119,84 +980,92 @@ private fun ProgressSlider(fraction: Float, scrubbing: Boolean, valueText: Strin
         onValueChange = onValueChange,
         onValueChangeFinished = onValueChangeFinished,
         activeColor = Color.White,
-        inactiveColor = Color.White.copy(alpha = 0.30f),
-        height = 22.dp,
+        inactiveColor = Color.White.copy(alpha = 0.24f),
+        height = 28.dp,
         trackHeight = 5.dp,
         label = "Playback position",
         valueText = valueText,
     )
 }
 
+/** The transport row: shuffle, previous, play/pause, next and repeat, evenly spread. */
 @Composable
-private fun TransportRow(player: PlayerController) {
+internal fun TransportRow(player: PlayerController, compact: Boolean = false) {
     val shuffleOn = player.queue.shuffled
     val repeat = player.repeatMode
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-        TransportToggle(CodaIcons.Shuffle, contentDescription = "Shuffle", active = shuffleOn, onClick = { player.setShuffle(!shuffleOn) })
-        TransportButton(CodaFilledIcons.Previous, contentDescription = "Previous song", onClick = { player.previous() }, size = 42.dp)
-        PlayPauseButton(player)
-        TransportButton(CodaFilledIcons.Next, contentDescription = "Next song", onClick = { player.next() }, size = 42.dp)
+    Row(
+        modifier = Modifier.fillMaxWidth().height(if (compact) 60.dp else 72.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+        TransportToggle(CodaIcons.Shuffle, contentDescription = "Shuffle", active = shuffleOn, compact = compact, onClick = { player.setShuffle(!shuffleOn) })
+        TransportButton(CodaFilledIcons.Previous, contentDescription = "Previous song", compact = compact, onClick = { player.previous() })
+        PlayPauseButton(player, compact)
+        TransportButton(CodaFilledIcons.Next, contentDescription = "Next song", compact = compact, onClick = { player.next() })
         TransportToggle(
             icon = if (repeat == RepeatMode.One) CodaIcons.RepeatOne else CodaIcons.Repeat,
             contentDescription = if (repeat == RepeatMode.One) "Repeat one" else "Repeat",
             active = repeat != RepeatMode.Off,
+            compact = compact,
             onClick = { player.cycleRepeat() },
         )
     }
 }
 
-/** Play/pause: the icon swaps with a short spring so the button never looks frozen. */
+/** Play/pause: a bold white glyph; the icon swaps with a short spring so the button never looks frozen. */
 @Composable
-private fun PlayPauseButton(player: PlayerController) {
-    Box(Modifier.size(80.dp).clip(CircleShape).tap({ player.togglePlayPause() }, pressedScale = 0.86f), contentAlignment = Alignment.Center) {
-        // A solid white circle with the dark glyph in the middle.
-        Box(Modifier.size(56.dp).clip(CircleShape).background(Color.White), contentAlignment = Alignment.Center) {
-            AnimatedContent(
-                targetState = player.isPlaying,
-                transitionSpec = {
-                    (fadeIn(tween(CodaMotion.QUICK, easing = CodaMotion.Ease)) +
-                        scaleIn(spring(dampingRatio = 0.5f, stiffness = 520f), initialScale = 0.55f)) togetherWith
-                        (fadeOut(tween(110, easing = CodaMotion.Leave)) +
-                            scaleOut(tween(CodaMotion.QUICK, easing = CodaMotion.Leave), targetScale = 0.55f))
-                },
-                label = "playPause",
-            ) { playing ->
-                Image(
-                    imageVector = if (playing) CodaFilledIcons.Pause else CodaFilledIcons.Play,
-                    contentDescription = localizedText(if (playing) "Pause" else "Play"),
-                    modifier = Modifier.size(28.dp),
-                    colorFilter = ColorFilter.tint(Color(0xFF1A1420)),
-                )
-            }
+private fun PlayPauseButton(player: PlayerController, compact: Boolean) {
+    val touch = if (compact) 60.dp else 72.dp
+    val glyph = if (compact) 40.dp else 48.dp
+    Box(Modifier.size(touch).clip(CircleShape).tap({ player.togglePlayPause() }, pressedScale = 0.88f), contentAlignment = Alignment.Center) {
+        AnimatedContent(
+            targetState = player.isPlaying,
+            transitionSpec = {
+                (fadeIn(tween(CodaMotion.QUICK, easing = CodaMotion.Ease)) +
+                    scaleIn(spring(dampingRatio = 0.55f, stiffness = 520f), initialScale = 0.6f)) togetherWith
+                    (fadeOut(tween(100, easing = CodaMotion.Leave)) +
+                        scaleOut(tween(CodaMotion.QUICK, easing = CodaMotion.Leave), targetScale = 0.6f))
+            },
+            label = "playPause",
+        ) { playing ->
+            Image(
+                imageVector = if (playing) CodaFilledIcons.Pause else CodaFilledIcons.Play,
+                contentDescription = localizedText(if (playing) "Pause" else "Play"),
+                modifier = Modifier.size(glyph),
+                colorFilter = ColorFilter.tint(Color.White),
+            )
         }
     }
 }
 
 @Composable
-private fun TransportButton(icon: ImageVector, contentDescription: String, onClick: () -> Unit, size: Dp) {
-    Box(Modifier.size(58.dp).clip(CircleShape).tap(onClick, pressedScale = 0.8f), contentAlignment = Alignment.Center) {
-        Image(imageVector = icon, contentDescription = localizedText(contentDescription), modifier = Modifier.size(size), colorFilter = ColorFilter.tint(Color.White))
+private fun TransportButton(icon: ImageVector, contentDescription: String, compact: Boolean, onClick: () -> Unit) {
+    val touch = if (compact) 54.dp else 62.dp
+    val glyph = if (compact) 30.dp else 36.dp
+    Box(Modifier.size(touch).clip(CircleShape).tap(onClick, pressedScale = 0.84f), contentAlignment = Alignment.Center) {
+        Image(imageVector = icon, contentDescription = localizedText(contentDescription), modifier = Modifier.size(glyph), colorFilter = ColorFilter.tint(Color.White))
     }
 }
 
+/** Shuffle and repeat: the icon turns bright white and a small dot lights under it while it is on. */
 @Composable
-private fun TransportToggle(icon: ImageVector, contentDescription: String, active: Boolean, onClick: () -> Unit) {
-    val fill by animateColorAsState(
-        targetValue = if (active) Color.White.copy(alpha = 0.18f) else Color.Transparent,
-        animationSpec = tween(200, easing = CodaMotion.Ease),
-        label = "toggleFill",
-    )
+private fun TransportToggle(icon: ImageVector, contentDescription: String, active: Boolean, compact: Boolean, onClick: () -> Unit) {
     val tint by animateColorAsState(
-        targetValue = if (active) Color.White else Color.White.copy(alpha = 0.85f),
+        targetValue = if (active) Color.White else Color.White.copy(alpha = 0.56f),
         animationSpec = tween(200, easing = CodaMotion.Ease),
         label = "toggleTint",
     )
+    val dot by animateFloatAsState(
+        targetValue = if (active) 1f else 0f,
+        animationSpec = spring(dampingRatio = 0.5f, stiffness = 460f, visibilityThreshold = 0.01f),
+        label = "toggleDot",
+    )
+    val touch = if (compact) 40.dp else 44.dp
     Box(
         modifier = Modifier
-            .size(42.dp)
-            .clip(RoundedCornerShape(12.dp))
-            .background(fill)
-            .tap(onClick, pressedScale = 0.84f)
+            .size(touch)
+            .clip(CircleShape)
+            .tap(onClick, pressedScale = 0.86f)
             // Screen readers announce whether the toggle is on.
             .semantics { toggleableState = if (active) ToggleableState.On else ToggleableState.Off },
         contentAlignment = Alignment.Center,
@@ -1204,50 +1073,33 @@ private fun TransportToggle(icon: ImageVector, contentDescription: String, activ
         Image(
             imageVector = icon,
             contentDescription = localizedText(contentDescription),
-            modifier = Modifier.size(23.dp),
+            modifier = Modifier.size(if (compact) 19.dp else 21.dp),
             colorFilter = ColorFilter.tint(tint),
+        )
+        Box(
+            Modifier
+                .align(Alignment.BottomCenter)
+                .padding(bottom = 5.dp)
+                .size(4.dp)
+                .graphicsLayer {
+                    val d = dot.coerceIn(0f, 1f)
+                    alpha = d
+                    scaleX = d
+                    scaleY = d
+                }
+                .clip(CircleShape)
+                .background(Color.White),
         )
     }
 }
 
 /**
- * Bottom bar of the player: the volume line on top, then the output pill on the left and
- * the Lyrics | Queue pill on the right. The portrait page and the wide right pane share it.
- */
-@Composable
-private fun PlayerBottomBar(
-    controller: CodaController,
-    onOpenQueue: () -> Unit,
-    onOpenLyrics: () -> Unit,
-    modifier: Modifier = Modifier,
-    onLyricsHalf: ((Rect) -> Unit)? = null,
-    onQueueHalf: ((Rect) -> Unit)? = null,
-    pillAlpha: () -> Float = { 1f },
-) {
-    Column(modifier.fillMaxWidth()) {
-        VolumeLine()
-        Spacer(Modifier.height(15.dp))
-        Row(Modifier.fillMaxWidth().height(41.dp), verticalAlignment = Alignment.CenterVertically) {
-            OutputPill(controller)
-            Spacer(Modifier.weight(1f))
-            LyricsQueuePill(
-                onOpenLyrics = onOpenLyrics,
-                onOpenQueue = onOpenQueue,
-                onLyricsHalf = onLyricsHalf,
-                onQueueHalf = onQueueHalf,
-                alpha = pillAlpha,
-            )
-        }
-    }
-}
-
-/**
  * Volume line: a thin line between the two speaker icons. While a finger drags it, the
- * line swells to 12 dp; pulled past either end it stretches out and springs back on
- * release. It drives the same music stream volume and screen-reader slider as before.
+ * line swells up; pulled past either end it stretches out and springs back on release.
+ * It drives the music stream volume and the screen-reader slider.
  */
 @Composable
-private fun VolumeLine(modifier: Modifier = Modifier) {
+internal fun VolumeLine(modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val audio = remember { context.getSystemService(AudioManager::class.java) }
     val max = remember { (audio?.getStreamMaxVolume(AudioManager.STREAM_MUSIC) ?: 1).coerceAtLeast(1) }
@@ -1283,12 +1135,12 @@ private fun VolumeLine(modifier: Modifier = Modifier) {
     }
     val spokenLabel = localizedText("Volume")
     val thickness by animateDpAsState(
-        targetValue = if (dragging) 12.dp else 3.dp,
+        targetValue = if (dragging) 9.dp else 3.dp,
         animationSpec = spring(dampingRatio = 0.62f, stiffness = 480f, visibilityThreshold = 0.01.dp),
         label = "volumeSwell",
     )
-    Row(modifier.fillMaxWidth().height(28.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        CodaIcon(CodaIcons.VolumeLow, Color.White.copy(alpha = 0.9f), size = 20.dp)
+    Row(modifier.fillMaxWidth().height(30.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        CodaIcon(CodaIcons.VolumeLow, Color.White.copy(alpha = 0.72f), size = 17.dp)
         Canvas(
             Modifier
                 .weight(1f)
@@ -1337,126 +1189,165 @@ private fun VolumeLine(modifier: Modifier = Modifier) {
             val over = if (dragging) stretch else springBack.value
             val x0 = over.coerceAtMost(0f)
             val x1 = size.width + over.coerceAtLeast(0f)
-            val inactive = Color.White.copy(alpha = 0.30f)
+            val inactive = Color.White.copy(alpha = 0.26f)
             drawRoundRect(inactive, topLeft = Offset(x0, cy - th / 2f), size = Size((x1 - x0).coerceAtLeast(1f), th), cornerRadius = radius)
             val activeEnd = x0 + (x1 - x0) * fraction
             if (activeEnd - x0 > 0.5f) {
                 drawRoundRect(Color.White, topLeft = Offset(x0, cy - th / 2f), size = Size(activeEnd - x0, th), cornerRadius = radius)
             }
         }
-        CodaIcon(CodaIcons.VolumeHigh, Color.White.copy(alpha = 0.9f), size = 20.dp)
+        CodaIcon(CodaIcons.VolumeHigh, Color.White.copy(alpha = 0.72f), size = 17.dp)
     }
 }
 
 /** Output pill: the active audio output; tap it to pick another one. */
 @Composable
-private fun OutputPill(controller: CodaController, modifier: Modifier = Modifier) {
+internal fun OutputPill(controller: CodaController, modifier: Modifier = Modifier) {
     val output by AudioOutputSession.state.collectAsState()
     val outputName = output.active?.name ?: "This phone"
     Box(
         modifier = modifier
-            .widthIn(min = 99.dp, max = 200.dp)
-            .height(41.dp)
+            .height(40.dp)
+            .widthIn(max = 190.dp)
             .clip(RoundedCornerShape(50))
             .tap { controller.sheet = CodaSheetState.AudioOutput },
-        contentAlignment = Alignment.CenterStart,
+        contentAlignment = Alignment.Center,
     ) {
         Row(
             modifier = Modifier
-                .fillMaxWidth()
                 .height(32.dp)
                 .clip(RoundedCornerShape(50))
-                .background(Color.White.copy(alpha = 0.18f))
-                .padding(start = 12.dp, end = 10.dp),
+                .background(Color.White.copy(alpha = 0.14f))
+                .padding(start = 11.dp, end = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            CodaIcon(CodaIcons.Device, Color.White, size = 15.dp)
-            Spacer(Modifier.width(7.dp))
+            CodaIcon(CodaIcons.Device, Color.White.copy(alpha = 0.92f), size = 14.dp)
+            Spacer(Modifier.width(6.dp))
             CodaText(
                 outputName,
-                style = CodaType.Secondary.sized(14f, weight = FontWeight.SemiBold),
-                color = Color.White.copy(alpha = 0.95f),
+                style = CodaType.Secondary.sized(13f, weight = FontWeight.SemiBold, lineHeight = 17f),
+                color = Color.White.copy(alpha = 0.94f),
                 maxLines = 1,
                 modifier = Modifier.weight(1f, fill = false),
             )
-            Spacer(Modifier.width(4.dp))
-            CodaIcon(CodaIcons.ChevronRight, Color.White.copy(alpha = 0.7f), size = 14.dp)
+            Spacer(Modifier.width(3.dp))
+            CodaIcon(CodaIcons.ChevronRight, Color.White.copy(alpha = 0.6f), size = 12.dp)
         }
+    }
+}
+
+/** Lyrics or Queue page button of the bottom bar. The open page shows its button as a white disc with a dark icon. */
+@Composable
+private fun PageButton(icon: ImageVector, contentDescription: String, active: Boolean, onClick: () -> Unit) {
+    val fill by animateColorAsState(
+        targetValue = if (active) Color.White.copy(alpha = 0.94f) else Color.Transparent,
+        animationSpec = tween(durationMillis = CodaMotion.NORMAL, easing = CodaMotion.Ease),
+        label = "pageButtonFill",
+    )
+    val tint by animateColorAsState(
+        targetValue = if (active) NpDarkInk else Color.White.copy(alpha = 0.80f),
+        animationSpec = tween(durationMillis = CodaMotion.NORMAL, easing = CodaMotion.Ease),
+        label = "pageButtonTint",
+    )
+    Box(Modifier.size(Np.Bar).clip(CircleShape).tap(onClick, pressedScale = 0.88f), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(Np.PageButton).clip(CircleShape).background(fill), contentAlignment = Alignment.Center) {
+            Image(
+                imageVector = icon,
+                contentDescription = localizedText(contentDescription),
+                modifier = Modifier.size(21.dp),
+                colorFilter = ColorFilter.tint(tint),
+            )
+        }
+    }
+}
+
+/** Bottom bar of every page: lyrics on the left, the output pill in the middle, queue on the right. */
+@Composable
+internal fun DeckBar(
+    controller: CodaController,
+    mode: NowPlayingMode,
+    onOpenLyrics: () -> Unit,
+    onOpenQueue: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier.fillMaxWidth().height(Np.Bar).padding(horizontal = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        PageButton(CodaIcons.Lyrics, "Lyrics", active = mode == NowPlayingMode.Lyrics, onClick = onOpenLyrics)
+        Spacer(Modifier.weight(1f))
+        OutputPill(controller)
+        Spacer(Modifier.weight(1f))
+        PageButton(CodaIcons.Queue, "Queue", active = mode == NowPlayingMode.Queue, onClick = onOpenQueue)
     }
 }
 
 /**
- * Lyrics | Queue pill: two halves in one pill, split by a short divider. On the portrait
- * player each half reports its place, so the Lyrics and Queue pages can grow out of
- * their own half; while a page is open the pill steps aside for the page's switch half.
+ * The deck of the phone layout, fixed under every page: progress and quality chip,
+ * sleep timer when set, transport, volume line and the bottom bar. The soft dark
+ * gradient under it keeps white text clear over bright covers.
  */
 @Composable
-private fun LyricsQueuePill(
+internal fun NpDeck(
+    controller: CodaController,
+    track: Track,
+    mode: NowPlayingMode,
     onOpenLyrics: () -> Unit,
     onOpenQueue: () -> Unit,
     modifier: Modifier = Modifier,
-    onLyricsHalf: ((Rect) -> Unit)? = null,
-    onQueueHalf: ((Rect) -> Unit)? = null,
-    alpha: () -> Float = { 1f },
+    announceSliders: Boolean = true,
 ) {
-    Row(
+    val player = controller.player
+    // On a page over the player the two bars stay on screen for the eye and the finger,
+    // but screen readers meet only the sheet above them: the bars step out of the tree.
+    val barSemantics = if (announceSliders) Modifier else Modifier.clearAndSetSemantics {}
+    Column(
         modifier = modifier
-            .height(41.dp)
-            .graphicsLayer { this.alpha = alpha() }
-            .clip(RoundedCornerShape(50))
-            .background(Color.White.copy(alpha = 0.18f)),
-        verticalAlignment = Alignment.CenterVertically,
+            .fillMaxWidth()
+            .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.30f))))
+            .navigationBarsPadding()
+            .padding(top = 2.dp, bottom = 2.dp),
     ) {
-        Box(
-            modifier = Modifier
-                .width(46.dp)
-                .fillMaxHeight()
-                .onGloballyPositioned { onLyricsHalf?.invoke(it.boundsInRoot()) }
-                .tap(onOpenLyrics),
-            contentAlignment = Alignment.Center,
-        ) {
-            Image(
-                imageVector = CodaIcons.Lyrics,
-                contentDescription = localizedText("Lyrics"),
-                modifier = Modifier.size(20.dp),
-                colorFilter = ColorFilter.tint(Color.White),
-            )
+        Column(Modifier.fillMaxWidth().padding(horizontal = Np.Side)) {
+            Box(Modifier.fillMaxWidth().then(barSemantics)) {
+                ProgressBlock(player, track, qualityLabel(track)) { controller.sheet = CodaSheetState.SongInfo(track) }
+            }
+            SleepTimerBar(controller, Modifier.padding(top = 8.dp))
+            Spacer(Modifier.height(6.dp))
+            TransportRow(player)
+            Spacer(Modifier.height(10.dp))
+            Box(Modifier.fillMaxWidth().then(barSemantics)) {
+                VolumeLine()
+            }
         }
-        Box(Modifier.width(1.dp).height(16.dp).background(Color.White.copy(alpha = 0.35f)))
-        Box(
-            modifier = Modifier
-                .width(46.dp)
-                .fillMaxHeight()
-                .onGloballyPositioned { onQueueHalf?.invoke(it.boundsInRoot()) }
-                .tap(onOpenQueue),
-            contentAlignment = Alignment.Center,
-        ) {
-            Image(
-                imageVector = CodaIcons.Queue,
-                contentDescription = localizedText("Queue"),
-                modifier = Modifier.size(20.dp),
-                colorFilter = ColorFilter.tint(Color.White),
-            )
-        }
+        Spacer(Modifier.height(4.dp))
+        DeckBar(controller, mode, onOpenLyrics, onOpenQueue)
     }
 }
 
-/** Lyrics page: small header with the song facts, then the big scrolling lines. */
+// ---------------------------------------------------------------------------
+// Lyrics page
+// ---------------------------------------------------------------------------
+
+/**
+ * Lyrics page: a compact song header (cover thumb, title, artist, lyrics settings and
+ * more), then the big scrolling lines. The deck stays under the page, so the controls
+ * are always at hand. On the wide layout the header sits in the shared side header
+ * ([showHeader] false) and only the lines fill the pane.
+ */
 @Composable
-internal fun LyricsBody(
+internal fun LyricsStage(
     controller: CodaController,
     track: Track,
     coverArt: ImageBitmap?,
     onBack: () -> Unit,
-    inline: Boolean = false,
-    onCoverBounds: ((Rect) -> Unit)? = null,
+    onHeaderCover: (Rect) -> Unit = {},
     coverAlpha: () -> Float = { 1f },
-    entryLift: () -> Float = { 0f },
-    rowLift: (Int) -> Float = { 0f },
-    onDragBand: ((Rect) -> Unit)? = null,
+    showHeader: Boolean = true,
+    compact: Boolean = false,
+    sidePad: Dp = 20.dp,
 ) {
     val player = controller.player
-    val liked = track.id in controller.liked
     val context = controller.context
     val scope = rememberCoroutineScope()
     // Imported or edited lyrics and a lyrics folder scan change what this song shows,
@@ -1510,7 +1401,6 @@ internal fun LyricsBody(
     val current = lyrics
     val syncedState = rememberLazyListState()
     val plainScroll = rememberScrollState()
-    val synced = current?.synced == true
     // The lyrics look and delays come from the lyrics settings sheet, so changes show at once.
     val display = AppSettings.lyricsDisplayState
     val delayMs = totalLyricsDelayMs(display.delayMs, AppSettings.lyricsSongDelay(track.id))
@@ -1527,271 +1417,188 @@ internal fun LyricsBody(
     LaunchedEffect(track.id, current) {
         if (current != null) {
             reveal.snapTo(0f)
-            reveal.animateTo(1f, tween(440, easing = CodaMotion.Ease))
+            reveal.animateTo(1f, tween(380, easing = CodaMotion.Ease))
         }
     }
-    BoxWithConstraints(Modifier.fillMaxSize()) {
-        val compact = maxHeight < 480.dp
-        // Inline is the landscape side pane: the page sits beside the cover, inside the
-        // player, with a small header of its own and no system bar insets.
-        val topPad = (if (inline) 54.dp else statusBarHeight() + if (compact) 74.dp else 108.dp) + if (showLangChips) 38.dp else 0.dp
-        val nav = if (inline) 0.dp else navigationBarHeight()
-        // On wide displays the lines keep a comfortable reading measure in the middle.
-        val side = if (inline) 0.dp else ((maxWidth - 680.dp) / 2).coerceAtLeast(if (compact) 20.dp else 24.dp)
-        // Lines dissolve at the top under the header and at the bottom above the system bar:
-        // a soft alpha fade over the page itself, never a dark box laid over the text.
-        val bottomFade = if (inline) 32.dp else 72.dp + nav
-        val topFade = if (inline) 0.dp else topPad + 16.dp
-        Box(Modifier.fillMaxSize()) {
-            Column(Modifier.fillMaxSize()) {
-                // Landscape side pane: the header takes its own place above the list on the
-                // page colour itself, so the top of the pane blends into the page: no band,
-                // no blur strip and no cut shape over the lines.
-                if (inline) {
-                    // No start padding: the title sits on the same left edge as the lines below it.
-                    Column(Modifier.fillMaxWidth().padding(top = 2.dp, bottom = if (showLangChips) 8.dp else 18.dp)) {
-                        Row(
-                            Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            CodaText("Lyrics", style = CodaType.SectionTitle, color = Color.White, maxLines = 1, modifier = Modifier.weight(1f))
-                            IconTap(CodaIcons.Settings, contentDescription = "Lyrics settings", onClick = { controller.sheet = CodaSheetState.LyricsSettings(track) }, tint = Color.White)
-                            CircleButton(CodaIcons.Close, onClick = onBack, contentDescription = "Back", background = Color.White.copy(alpha = 0.16f), tint = Color.White, size = 34.dp, iconSize = 17.dp)
-                        }
-                        if (showLangChips) {
-                            TranslationLangRow(translationLangs, translationLang, { pickedLang = it })
-                        }
-                    }
+    Column(Modifier.fillMaxSize()) {
+        if (showHeader) {
+            LyricsHeader(controller, track, coverArt, onBack, onHeaderCover, coverAlpha, compact)
+        }
+        if (showLangChips) {
+            TranslationLangRow(
+                languages = translationLangs,
+                chosen = translationLang,
+                onPick = { pickedLang = it },
+                modifier = Modifier.padding(start = sidePad, end = 12.dp, bottom = 6.dp),
+            )
+        }
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .weight(1f)
+                .graphicsLayer {
+                    // Loading and empty states show at once; loaded lines rise in softly.
+                    val shown = if (current != null) reveal.value else 1f
+                    alpha = shown
+                    translationY = (1f - shown) * 12.dp.toPx()
+                    compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen
                 }
-                Box(
-                    Modifier.fillMaxWidth().weight(1f).graphicsLayer {
-                        // Loading and empty states show at once; loaded lines rise in softly.
-                        val shown = if (current != null) reveal.value else 1f
-                        alpha = shown
-                        translationY = (1f - shown) * 16.dp.toPx() + entryLift()
-                        compositingStrategy = CompositingStrategy.Offscreen
-                    }.drawWithContent {
-                        drawContent()
-                        // Fade the lines out toward the top edge under the header and toward the
-                        // bottom edge: the list masks itself, so no blur strip and no dark band.
-                        val bottom = bottomFade.toPx().coerceAtMost(size.height)
-                        drawRect(
-                            brush = Brush.verticalGradient(0f to Color.Black, 1f to Color.Transparent, startY = size.height - bottom, endY = size.height),
-                            topLeft = Offset(0f, size.height - bottom),
-                            size = Size(size.width, bottom),
-                            blendMode = BlendMode.DstIn,
-                        )
-                        val top = topFade.toPx().coerceAtMost(size.height)
-                        if (top > 0f) {
-                            drawRect(
-                                brush = Brush.verticalGradient(0f to Color.Transparent, 1f to Color.Black, startY = 0f, endY = top),
-                                topLeft = Offset(0f, 0f),
-                                size = Size(size.width, top),
-                                blendMode = BlendMode.DstIn,
-                            )
-                        }
-                    },
-                ) {
-                    when {
-                        current == null && !loaded -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                            androidx.compose.animation.AnimatedVisibility(
-                                visible = slowLoad,
-                                enter = fadeIn(tween(CodaMotion.NORMAL, easing = CodaMotion.Ease)),
-                                exit = fadeOut(tween(CodaMotion.QUICK, easing = CodaMotion.Leave)),
-                            ) {
-                                CodaText("Loading lyrics…", style = CodaType.Body, color = Color.White.copy(alpha = 0.6f))
-                            }
-                        }
-                        current == null || current.lines.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                            Column(
-                                modifier = Modifier.fillMaxWidth().padding(horizontal = if (compact) 20.dp else 28.dp, vertical = 16.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                            ) {
-                                CodaText("No lyrics for this song", style = CodaType.CardTitle, color = Color.White.copy(alpha = 0.75f), textAlign = TextAlign.Center)
-                                Spacer(Modifier.height(14.dp))
-                                FlowRow(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
-                                    verticalArrangement = Arrangement.spacedBy(10.dp),
-                                ) {
-                                    PillButton(
-                                        text = "Import lyrics file",
-                                        onClick = { importLyrics.launch(arrayOf("*/*")) },
-                                        icon = CodaIcons.UploadSimple,
-                                        background = Color.White.copy(alpha = 0.16f),
-                                        foreground = Color.White,
-                                        height = 38.dp,
-                                    )
-                                    PillButton(
-                                        text = if (scanningFolder) "Searching lyrics folder…" else "Search lyrics folder",
-                                        onClick = searchFolder,
-                                        icon = CodaIcons.Folder,
-                                        background = Color.White.copy(alpha = 0.16f),
-                                        foreground = Color.White,
-                                        height = 38.dp,
-                                        enabled = folderUri.isNotBlank() && !scanningFolder,
-                                    )
-                                }
-                                if (folderUri.isBlank()) {
-                                    Spacer(Modifier.height(12.dp))
-                                    CodaText(
-                                        "Choose a lyrics folder in Settings, then search it here.",
-                                        style = CodaType.Caption,
-                                        color = Color.White.copy(alpha = 0.7f),
-                                        textAlign = TextAlign.Center,
-                                    )
-                                }
-                                val emptyNotice = notice
-                                if (emptyNotice != null) {
-                                    Spacer(Modifier.height(10.dp))
-                                    CodaText(
-                                        emptyNotice,
-                                        style = CodaType.Secondary,
-                                        color = Color.White.copy(alpha = 0.85f),
-                                        textAlign = TextAlign.Center,
-                                    )
-                                }
-                            }
-                        }
-                        current.synced -> {
-                            val list: @Composable () -> Unit = {
-                                SyncedLyrics(
-                                    lyrics = current,
-                                    player = player,
-                                    state = syncedState,
-                                    translationLang = translationLang,
-                                    topPad = if (inline) 0.dp else topPad,
-                                    // The inline pane pads past its bottom fade, so the last line scrolls clear of it.
-                                    // Portrait keeps 41 dp of extra room at the bottom for the page's switch pill.
-                                    bottomPad = if (inline) 40.dp else (if (compact) 160.dp else 240.dp) + 41.dp + nav,
-                                    sidePad = side,
-                                    compact = compact,
-                                    delayMs = delayMs,
-                                    textScale = display.textScale,
-                                    bold = display.bold,
-                                    centered = display.centered,
-                                    follow = display.follow,
-                                    wordAnimation = display.wordAnimation,
-                                    onSeek = { player.seekTo(it) },
-                                    rowLift = rowLift,
-                                )
-                            }
-                            // The list fades out under the header by itself, so no blur strip is needed there.
-                            list()
-                        }
-                        else -> {
-                            val list: @Composable () -> Unit = {
-                                PlainLyrics(
-                                    current.lines,
-                                    plainScroll,
-                                    if (inline) 0.dp else topPad,
-                                    if (inline) 40.dp else 120.dp + 41.dp + nav,
-                                    side,
-                                    compact,
-                                    textScale = display.textScale,
-                                    bold = display.bold,
-                                    centered = display.centered,
-                                    translationLang = translationLang,
-                                    rowLift = rowLift,
-                                )
-                            }
-                            list()
-                        }
-                    }
-                }
-            }
-            // Tall page: the header floats over the lines on the backdrop; the lines fade
-            // out under it, so the title stays clear without a dark band.
-            if (!inline) {
-                Column(
-                    Modifier
-                        .align(Alignment.TopCenter)
-                        .fillMaxWidth()
-                        .statusBarsPadding()
-                        .onGloballyPositioned { onDragBand?.invoke(it.boundsInRoot()) }
-                        .padding(bottom = if (compact) 12.dp else 20.dp),
-                ) {
-                    // The drag handle is no control for screen readers, so the header has
-                    // a labelled Back button in the same top band, like the Queue page.
-                    if (!compact) {
-                        Box(Modifier.fillMaxWidth()) {
-                            DragHandle()
-                            CircleButton(
-                                icon = CodaIcons.Close,
-                                onClick = onBack,
-                                modifier = Modifier.align(Alignment.CenterEnd).padding(end = 14.dp),
-                                contentDescription = "Back",
-                                background = Color.White.copy(alpha = 0.16f),
-                                tint = Color.White,
-                                size = 36.dp,
-                                iconSize = 18.dp,
-                            )
-                        }
-                    }
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 10.dp, top = if (compact) 10.dp else 2.dp, bottom = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    // Tap the cover at the top to go back to the player page.
-                    val coverBackLabel = localizedText("Back to player")
-                    Box(
-                        modifier = Modifier
-                            .size(if (compact) 44.dp else 60.dp)
-                            .onGloballyPositioned { onCoverBounds?.invoke(it.boundsInRoot()) }
-                            .graphicsLayer { alpha = coverAlpha() }
-                            .clip(RoundedCornerShape(13.dp))
-                            // The cover has no text, so its description names the button; no second click label.
-                            .tap(onBack, pressedScale = 0.92f)
-                            .semantics { contentDescription = coverBackLabel },
-                    ) {
-                        ArtworkImage(
-                            coverArt,
-                            Modifier.fillMaxSize(),
-                            corner = 13.dp,
-                            seed = track.album.ifBlank { track.title },
-                            glyph = CodaIcons.MusicNote,
-                            glyphSize = 22.dp,
-                        )
-                    }
-                    Column(Modifier.weight(1f)) {
-                        CodaText(track.title, style = CodaType.CardTitle.sized(17f), color = Color.White, maxLines = 1)
-                        ArtistLinks(
-                            controller = controller,
-                            track = track,
-                            color = Color.White.copy(alpha = 0.82f),
-                            style = CodaType.Secondary.sized(15f),
-                        )
-                    }
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        LikeTap(liked = liked, onClick = { controller.toggleLike(track) }, iconSize = 22.dp)
-                        IconTap(CodaIcons.Settings, contentDescription = "Lyrics settings", onClick = { controller.sheet = CodaSheetState.LyricsSettings(track) }, tint = Color.White)
-                        IconTap(CodaIcons.More, contentDescription = "More options", onClick = { controller.sheet = CodaSheetState.NowPlayingMore(track) }, tint = Color.White)
-                        if (compact) {
-                            Spacer(Modifier.width(2.dp))
-                            CircleButton(
-                                icon = CodaIcons.Close,
-                                onClick = onBack,
-                                contentDescription = "Back",
-                                background = Color.White.copy(alpha = 0.16f),
-                                tint = Color.White,
-                                size = 36.dp,
-                                iconSize = 18.dp,
-                            )
-                        }
-                    }
-                }
-                // Under the header row, when the file holds more than one translation language.
-                if (showLangChips) {
-                    TranslationLangRow(
-                        languages = translationLangs,
-                        chosen = translationLang,
-                        onPick = { pickedLang = it },
-                        modifier = Modifier.padding(start = 20.dp, end = 10.dp, top = 2.dp, bottom = if (compact) 2.dp else 8.dp),
+                .drawWithContent {
+                    drawContent()
+                    // The lines dissolve toward the deck: the list masks itself, so no dark band is needed.
+                    val fadeHeight = 26.dp.toPx().coerceAtMost(size.height)
+                    drawRect(
+                        brush = Brush.verticalGradient(0f to Color.Black, 1f to Color.Transparent, startY = size.height - fadeHeight, endY = size.height),
+                        topLeft = Offset(0f, size.height - fadeHeight),
+                        size = Size(size.width, fadeHeight),
+                        blendMode = BlendMode.DstIn,
                     )
+                },
+        ) {
+            when {
+                current == null && !loaded -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    androidx.compose.animation.AnimatedVisibility(
+                        visible = slowLoad,
+                        enter = fadeIn(tween(CodaMotion.NORMAL, easing = CodaMotion.Ease)),
+                        exit = fadeOut(tween(CodaMotion.QUICK, easing = CodaMotion.Leave)),
+                    ) {
+                        CodaText("Loading lyrics…", style = CodaType.Body, color = Color.White.copy(alpha = 0.6f))
+                    }
                 }
+                current == null || current.lines.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Column(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = if (compact) 12.dp else 20.dp, vertical = 16.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        CodaText("No lyrics for this song", style = CodaType.CardTitle, color = Color.White.copy(alpha = 0.75f), textAlign = TextAlign.Center)
+                        Spacer(Modifier.height(14.dp))
+                        FlowRow(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
+                            verticalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            PillButton(
+                                text = "Import lyrics file",
+                                onClick = { importLyrics.launch(arrayOf("*/*")) },
+                                icon = CodaIcons.UploadSimple,
+                                background = Color.White.copy(alpha = 0.16f),
+                                foreground = Color.White,
+                                height = 38.dp,
+                            )
+                            PillButton(
+                                text = if (scanningFolder) "Searching lyrics folder…" else "Search lyrics folder",
+                                onClick = searchFolder,
+                                icon = CodaIcons.Folder,
+                                background = Color.White.copy(alpha = 0.16f),
+                                foreground = Color.White,
+                                height = 38.dp,
+                                enabled = folderUri.isNotBlank() && !scanningFolder,
+                            )
+                        }
+                        if (folderUri.isBlank()) {
+                            Spacer(Modifier.height(12.dp))
+                            CodaText(
+                                "Choose a lyrics folder in Settings, then search it here.",
+                                style = CodaType.Caption,
+                                color = Color.White.copy(alpha = 0.7f),
+                                textAlign = TextAlign.Center,
+                            )
+                        }
+                        val emptyNotice = notice
+                        if (emptyNotice != null) {
+                            Spacer(Modifier.height(10.dp))
+                            CodaText(
+                                emptyNotice,
+                                style = CodaType.Secondary,
+                                color = Color.White.copy(alpha = 0.85f),
+                                textAlign = TextAlign.Center,
+                            )
+                        }
+                    }
                 }
+                current.synced -> SyncedLyrics(
+                    lyrics = current,
+                    player = player,
+                    state = syncedState,
+                    translationLang = translationLang,
+                    topPad = 0.dp,
+                    bottomPad = if (compact) 20.dp else 34.dp,
+                    sidePad = sidePad,
+                    compact = compact,
+                    delayMs = delayMs,
+                    textScale = display.textScale,
+                    bold = display.bold,
+                    centered = display.centered,
+                    follow = display.follow,
+                    wordAnimation = display.wordAnimation,
+                    onSeek = { player.seekTo(it) },
+                )
+                else -> PlainLyrics(
+                    lines = current.lines,
+                    scroll = plainScroll,
+                    topPad = 0.dp,
+                    bottomPad = if (compact) 20.dp else 34.dp,
+                    sidePad = sidePad,
+                    compact = compact,
+                    textScale = display.textScale,
+                    bold = display.bold,
+                    centered = display.centered,
+                    translationLang = translationLang,
+                )
             }
+        }
+    }
+}
+
+/** The header of the lyrics page: cover thumb (tap to go back), title, artist, settings and more. */
+@Composable
+private fun LyricsHeader(
+    controller: CodaController,
+    track: Track,
+    coverArt: ImageBitmap?,
+    onBack: () -> Unit,
+    onHeaderCover: (Rect) -> Unit,
+    coverAlpha: () -> Float,
+    compact: Boolean,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 10.dp, top = if (compact) 2.dp else 6.dp, bottom = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        // Tap the cover at the top to go back to the player page.
+        val coverBackLabel = localizedText("Back to player")
+        Box(
+            modifier = Modifier
+                .size(if (compact) 44.dp else 56.dp)
+                .onGloballyPositioned { onHeaderCover(it.boundsInRoot()) }
+                .graphicsLayer { alpha = coverAlpha() }
+                .clip(RoundedCornerShape(Np.CoverCorner))
+                // The cover has no text, so its description names the button; no second click label.
+                .tap(onBack, pressedScale = 0.92f)
+                .semantics { contentDescription = coverBackLabel },
+        ) {
+            ArtworkImage(
+                coverArt,
+                Modifier.fillMaxSize(),
+                corner = Np.CoverCorner,
+                seed = track.album.ifBlank { track.title },
+                glyph = CodaIcons.MusicNote,
+                glyphSize = 22.dp,
+            )
+        }
+        Column(Modifier.weight(1f)) {
+            CodaText(track.title, style = CodaType.CardTitle.sized(18f), color = Color.White, maxLines = 1)
+            ArtistLinks(
+                controller = controller,
+                track = track,
+                color = Color.White.copy(alpha = 0.66f),
+                style = NpArtistStyle,
+            )
+        }
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+            NpIconButton(CodaIcons.Settings, contentDescription = "Lyrics settings", onClick = { controller.sheet = CodaSheetState.LyricsSettings(track) })
+            NpCircleButton(icon = CodaIcons.More, contentDescription = "More options", onClick = { controller.sheet = CodaSheetState.NowPlayingMore(track) })
         }
     }
 }
@@ -1813,7 +1620,6 @@ private fun SyncedLyrics(
     follow: Boolean,
     wordAnimation: Boolean,
     onSeek: (Long) -> Unit,
-    rowLift: (Int) -> Float = { 0f },
 ) {
     val lines = lyrics.lines
     // Every line lays out in one fixed style (the active size and weight); the sung line
@@ -1879,13 +1685,13 @@ private fun SyncedLyrics(
     // still gets the full pause before the list glides back.
     val dragWatch = Modifier.pointerInput(lines) {
         awaitEachGesture {
-            val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+            val down = awaitFirstDown(requireUnconsumed = false, pass = androidx.compose.ui.input.pointer.PointerEventPass.Initial)
             val startIndex = state.firstVisibleItemIndex
             val startOffset = state.firstVisibleItemScrollOffset
             var dragging = false
             var moved = false
             while (true) {
-                val event = awaitPointerEvent(PointerEventPass.Initial)
+                val event = awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial)
                 val change = event.changes.firstOrNull { it.id == down.id } ?: break
                 if (!dragging && abs(change.position.y - down.position.y) > viewConfiguration.touchSlop) dragging = true
                 if (dragging && (state.firstVisibleItemIndex != startIndex || state.firstVisibleItemScrollOffset != startOffset)) {
@@ -1903,7 +1709,7 @@ private fun SyncedLyrics(
     LazyColumn(
         state = state,
         modifier = Modifier.fillMaxSize().then(dragWatch),
-        contentPadding = PaddingValues(top = topPad + if (compact) 18.dp else 40.dp, bottom = bottomPad, start = sidePad, end = sidePad),
+        contentPadding = PaddingValues(top = topPad + if (compact) 6.dp else 14.dp, bottom = bottomPad, start = sidePad, end = sidePad),
         verticalArrangement = Arrangement.spacedBy(if (compact) 12.dp else 16.dp),
     ) {
         itemsIndexed(lines) { index, line ->
@@ -1912,8 +1718,7 @@ private fun SyncedLyrics(
             // Duet lines take the colour of their singer; solo lines stay white.
             val tint = duetTint(duetTintSlot(line.agent, lyrics.agents))
             val translation = line.translationFor(translationLang)
-            // A page growing out of its pill half lifts its rows with a small stagger.
-            Column(Modifier.graphicsLayer { translationY = rowLift(index) }, verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 SyncedLyricLine(
                     line = line,
                     active = index == active,
@@ -2198,7 +2003,7 @@ private fun SyncedLyricLine(
         distance == 2 -> 2.2f
         else -> 3.2f
     } * if (background) 0.6f else 1f
-    val blurLayer = if (blur > 0.05f) Modifier.blur(blur.dp, BlurredEdgeTreatment.Unbounded) else Modifier
+    val blurLayer = if (blur > 0.05f) Modifier.blur(blur.dp, androidx.compose.ui.draw.BlurredEdgeTreatment.Unbounded) else Modifier
     val lineLayer = Modifier.graphicsLayer {
         val scale = LYRIC_IDLE_SCALE + (1f - LYRIC_IDLE_SCALE) * emphasisState.value
         scaleX = scale
@@ -2278,7 +2083,6 @@ private fun PlainLyrics(
     bold: Boolean,
     centered: Boolean,
     translationLang: String?,
-    rowLift: (Int) -> Float = { 0f },
 ) {
     val style = remember(textScale, bold) {
         alloStyle(20f * textScale, 29f * textScale, if (bold) FontWeight.SemiBold else FontWeight.Normal, tracking = -0.05f, roundness = AlloRound.Title)
@@ -2287,12 +2091,12 @@ private fun PlainLyrics(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(scroll)
-            .padding(start = sidePad, end = sidePad, top = topPad + if (compact) 14.dp else 16.dp, bottom = bottomPad),
+            .padding(start = sidePad, end = sidePad, top = topPad + if (compact) 6.dp else 14.dp, bottom = bottomPad),
         verticalArrangement = Arrangement.spacedBy(if (compact) 12.dp else 15.dp),
     ) {
-        lines.forEachIndexed { index, line ->
+        lines.forEachIndexed { _, line ->
             val translation = line.translationFor(translationLang)
-            Box(Modifier.graphicsLayer { translationY = rowLift(index) }) {
+            Box {
                 if (translation == null) {
                     CodaText(
                         line.text,
@@ -2321,19 +2125,29 @@ private fun PlainLyrics(
     }
 }
 
-/** Queue page: the playing song and everything after it, on the same blurred backdrop. */
+// ---------------------------------------------------------------------------
+// Queue page
+// ---------------------------------------------------------------------------
+
+/**
+ * Queue page: the song header, then the playing song and everything after it. A row can
+ * be held by its handle and dragged into a new place; the held row floats over its
+ * neighbours and the rows it passes glide aside.
+ */
 @Composable
-internal fun QueueBody(
+internal fun QueueStage(
     controller: CodaController,
-    onClose: () -> Unit,
-    inline: Boolean = false,
-    entryLift: () -> Float = { 0f },
-    rowLift: (Int) -> Float = { 0f },
-    onDragBand: ((Rect) -> Unit)? = null,
+    track: Track,
+    coverArt: ImageBitmap?,
+    onBack: () -> Unit,
+    onHeaderCover: (Rect) -> Unit = {},
+    coverAlpha: () -> Float = { 1f },
+    showHeader: Boolean = true,
+    compact: Boolean = false,
+    sidePad: Dp = 12.dp,
 ) {
     val player = controller.player
     val queue = player.queue
-    val nav = navigationBarHeight()
     val state = rememberLazyListState()
     val view = LocalView.current
     val density = LocalDensity.current
@@ -2341,8 +2155,8 @@ internal fun QueueBody(
     // without waiting for the player; the player's queue takes the new order on drop.
     val entries = remember(queue.items, queue.currentIndex) {
         mutableStateListOf<ReorderEntry>().apply {
-            queue.items.forEachIndexed { index, track ->
-                add(ReorderEntry(track, key = index.toLong(), active = index == queue.currentIndex))
+            queue.items.forEachIndexed { index, item ->
+                add(ReorderEntry(item, key = index.toLong(), active = index == queue.currentIndex))
             }
         }
     }
@@ -2356,125 +2170,61 @@ internal fun QueueBody(
         )
     }
     // A held row handle keeps the page from pulling down: the handle drag takes the
-    // moves first (on the initial pass), so the list never scrolls under it and the
-    // handover never sees unused travel.
+    // moves first (on the initial pass), so the list never scrolls under it.
     val dragging = reorder.draggingKey != null
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        val compact = maxHeight < 480.dp
-        // Inline is the landscape side pane: the queue sits beside the cover, inside the
-        // player, with a small header of its own and no system bar insets.
-        val topPad = if (inline) 50.dp else statusBarHeight() + if (compact) 64.dp else 100.dp
-        val navInset = if (inline) 0.dp else nav
-        // On wide displays the rows keep a comfortable measure in the middle.
-        val side = if (inline) 0.dp else ((maxWidth - 680.dp) / 2).coerceAtLeast(14.dp)
         val heightPx = constraints.maxHeight.toFloat()
-        // Height of the landscape header row; the list sits below it.
+        // Height of the header row; the list sits below it.
         var headerPx by remember { mutableIntStateOf(0) }
         Box(Modifier.fillMaxSize().reorderHandleDrag(reorder, view)) {
-            val bottomFade = if (inline) 26.dp else 44.dp + navInset
-            val topFade = if (inline) 0.dp else topPad + 12.dp
             Column(Modifier.fillMaxSize()) {
-                // Landscape side pane: the header takes its own place above the list on the
-                // page colour itself, so the top of the pane blends into the page: no band,
-                // no blur strip and no cut shape over the rows.
-                if (inline) {
-                    Row(
-                        Modifier
-                            .fillMaxWidth()
-                            .onSizeChanged { headerPx = it.height }
-                            .padding(start = 8.dp, end = 0.dp, top = 2.dp, bottom = 18.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        CodaText("Queue", style = CodaType.SectionTitle, color = Color.White, maxLines = 1, modifier = Modifier.weight(1f))
-                        CircleButton(CodaIcons.Close, onClick = onClose, contentDescription = "Back", background = Color.White.copy(alpha = 0.16f), tint = Color.White, size = 34.dp, iconSize = 17.dp)
-                    }
+                if (showHeader) {
+                    QueueHeader(controller, track, coverArt, onBack, onHeaderCover, coverAlpha, compact, Modifier.onSizeChanged { headerPx = it.height })
                 }
-                Box(Modifier.fillMaxWidth().weight(1f)) {
-                    val rows: @Composable () -> Unit = {
-                        LazyColumn(
-                            state = state,
-                            // The rows fade softly into the backdrop toward the top edge under the
-                            // header and toward the bottom edge. The fade masks the list itself, so
-                            // it never leaves a dark box over a row and no blur strip is needed.
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .graphicsLayer {
-                                    compositingStrategy = CompositingStrategy.Offscreen
-                                    translationY = entryLift()
-                                }
-                                .drawWithContent {
-                                    drawContent()
-                                    val h = bottomFade.toPx().coerceAtMost(size.height)
-                                    drawRect(
-                                        brush = Brush.verticalGradient(0f to Color.Black, 1f to Color.Transparent, startY = size.height - h, endY = size.height),
-                                        topLeft = Offset(0f, size.height - h),
-                                        size = Size(size.width, h),
-                                        blendMode = BlendMode.DstIn,
-                                    )
-                                    val top = topFade.toPx().coerceAtMost(size.height)
-                                    if (top > 0f) {
-                                        drawRect(
-                                            brush = Brush.verticalGradient(0f to Color.Transparent, 1f to Color.Black, startY = 0f, endY = top),
-                                            topLeft = Offset(0f, 0f),
-                                            size = Size(size.width, top),
-                                            blendMode = BlendMode.DstIn,
-                                        )
-                                    }
-                                },
-                            // Portrait keeps 41 dp of extra room at the bottom for the page's switch pill.
-                            contentPadding = PaddingValues(start = side, end = side, top = if (inline) 2.dp else topPad, bottom = if (inline) 14.dp else 44.dp + 41.dp + navInset),
-                            verticalArrangement = Arrangement.spacedBy(2.dp),
-                        ) {
-                            item {
-                                CodaText(
-                                    if (queue.shuffled) "PLAYING · SHUFFLED" else "NOW PLAYING",
-                                    style = CodaType.Caption.copy(fontWeight = FontWeight.SemiBold, letterSpacing = 0.7.sp),
-                                    color = Color.White.copy(alpha = 0.62f),
-                                    modifier = Modifier.padding(start = 10.dp, top = 8.dp, bottom = 6.dp),
-                                )
-                            }
-                            itemsIndexed(entries, key = { _, entry -> entry.key }) { index, entry ->
-                                val held = entry.key == reorder.draggingKey
-                                // The held row floats over its neighbours; the rows it passes glide aside.
-                                val rowModifier = reorderRowModifier(held, reorder)
-                                // The handle drags the row up and down; a screen reader moves it with the two actions.
-                                val handleDrag = rememberReorderHandleModifier(reorder, entry.key)
-                                QueueRow(
-                                    track = entry.track,
-                                    active = entry.active,
-                                    held = held,
-                                    onClick = { if (reorder.draggingKey == null) player.playAt(index) },
-                                    // A page growing out of its pill half lifts its rows with a small stagger.
-                                    modifier = rowModifier.then(Modifier.graphicsLayer { translationY = rowLift(index) }),
-                                    dragHandle = handleDrag,
-                                    onMoveUp = if (index > 0) ({ CodaHaptics.tick(view); reorder.move(entry.key, -1) }) else null,
-                                    onMoveDown = if (index < entries.lastIndex) ({ CodaHaptics.tick(view); reorder.move(entry.key, 1) }) else null,
-                                )
-                            }
-                        }
-                    }
-                    // The rows fade out under the header by themselves, so no blur strip is needed there.
-                    rows()
-                }
-            }
-            // Tall page: the header floats over the rows on the backdrop; the rows fade
-            // out under it, so the title stays clear without a dark band.
-            if (!inline) {
-                Column(
-                    Modifier
-                        .align(Alignment.TopCenter)
+                LazyColumn(
+                    state = state,
+                    // The rows dissolve toward the deck: the list masks itself, so no dark band is needed.
+                    modifier = Modifier
                         .fillMaxWidth()
-                        .statusBarsPadding()
-                        .onGloballyPositioned { onDragBand?.invoke(it.boundsInRoot()) }
-                        .padding(bottom = if (compact) 10.dp else 20.dp),
+                        .weight(1f)
+                        .graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
+                        .drawWithContent {
+                            drawContent()
+                            val h = 26.dp.toPx().coerceAtMost(size.height)
+                            drawRect(
+                                brush = Brush.verticalGradient(0f to Color.Black, 1f to Color.Transparent, startY = size.height - h, endY = size.height),
+                                topLeft = Offset(0f, size.height - h),
+                                size = Size(size.width, h),
+                                blendMode = BlendMode.DstIn,
+                            )
+                        },
+                    contentPadding = PaddingValues(start = sidePad, end = 6.dp, top = if (showHeader) 2.dp else 6.dp, bottom = if (compact) 14.dp else 26.dp),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
-                    if (!compact) DragHandle()
-                    Row(
-                        Modifier.fillMaxWidth().padding(start = 22.dp, end = 14.dp, top = if (compact) 8.dp else 0.dp, bottom = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        CodaText("Queue", style = CodaType.SectionTitle, color = Color.White, modifier = Modifier.weight(1f))
-                        CircleButton(CodaIcons.Close, onClick = onClose, contentDescription = "Back", background = Color.White.copy(alpha = 0.16f), tint = Color.White, size = 36.dp, iconSize = 18.dp)
+                    item {
+                        CodaText(
+                            if (queue.shuffled) "PLAYING · SHUFFLED" else "NOW PLAYING",
+                            style = CodaType.Caption.copy(fontWeight = FontWeight.SemiBold, letterSpacing = 0.7.sp),
+                            color = Color.White.copy(alpha = 0.62f),
+                            modifier = Modifier.padding(start = 10.dp, top = 8.dp, bottom = 6.dp),
+                        )
+                    }
+                    itemsIndexed(entries, key = { _, entry -> entry.key }) { index, entry ->
+                        val held = entry.key == reorder.draggingKey
+                        // The held row floats over its neighbours; the rows it passes glide aside.
+                        val rowModifier = reorderRowModifier(held, reorder)
+                        // The handle drags the row up and down; a screen reader moves it with the two actions.
+                        val handleDrag = rememberReorderHandleModifier(reorder, entry.key)
+                        QueueRow(
+                            track = entry.track,
+                            active = entry.active,
+                            held = held,
+                            onClick = { if (reorder.draggingKey == null) player.playAt(index) },
+                            modifier = rowModifier,
+                            dragHandle = handleDrag,
+                            onMoveUp = if (index > 0) ({ CodaHaptics.tick(view); reorder.move(entry.key, -1) }) else null,
+                            onMoveDown = if (index < entries.lastIndex) ({ CodaHaptics.tick(view); reorder.move(entry.key, 1) }) else null,
+                        )
                     }
                 }
             }
@@ -2485,9 +2235,58 @@ internal fun QueueBody(
             reorder = reorder,
             listState = state,
             dragging = dragging,
-            topEdgePx = with(density) { ((if (inline) 2.dp else topPad) + 24.dp).toPx() },
-            bottomEdgePx = heightPx - headerPx - with(density) { (if (inline) 14.dp else navInset + 44.dp).toPx() },
+            topEdgePx = headerPx + with(density) { 24.dp.toPx() },
+            bottomEdgePx = heightPx - with(density) { 30.dp.toPx() },
         )
+    }
+}
+
+/** The header of the queue page: cover thumb (tap to go back), title, artist and more. */
+@Composable
+private fun QueueHeader(
+    controller: CodaController,
+    track: Track,
+    coverArt: ImageBitmap?,
+    onBack: () -> Unit,
+    onHeaderCover: (Rect) -> Unit,
+    coverAlpha: () -> Float,
+    compact: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier.fillMaxWidth().padding(start = 20.dp, end = 10.dp, top = if (compact) 2.dp else 6.dp, bottom = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        val coverBackLabel = localizedText("Back to player")
+        Box(
+            modifier = Modifier
+                .size(if (compact) 44.dp else 56.dp)
+                .onGloballyPositioned { onHeaderCover(it.boundsInRoot()) }
+                .graphicsLayer { alpha = coverAlpha() }
+                .clip(RoundedCornerShape(Np.CoverCorner))
+                .tap(onBack, pressedScale = 0.92f)
+                .semantics { contentDescription = coverBackLabel },
+        ) {
+            ArtworkImage(
+                coverArt,
+                Modifier.fillMaxSize(),
+                corner = Np.CoverCorner,
+                seed = track.album.ifBlank { track.title },
+                glyph = CodaIcons.MusicNote,
+                glyphSize = 22.dp,
+            )
+        }
+        Column(Modifier.weight(1f)) {
+            CodaText(track.title, style = CodaType.CardTitle.sized(18f), color = Color.White, maxLines = 1)
+            ArtistLinks(
+                controller = controller,
+                track = track,
+                color = Color.White.copy(alpha = 0.66f),
+                style = NpArtistStyle,
+            )
+        }
+        NpCircleButton(icon = CodaIcons.More, contentDescription = "More options", onClick = { controller.sheet = CodaSheetState.NowPlayingMore(track) })
     }
 }
 
@@ -2509,7 +2308,7 @@ private fun QueueRow(
     val fill by animateColorAsState(
         targetValue = when {
             held -> heldFill
-            active -> Color.White.copy(alpha = 0.16f)
+            active -> Color.White.copy(alpha = 0.13f)
             else -> Color.Transparent
         },
         animationSpec = tween(if (held) 120 else 220, easing = CodaMotion.Ease),
@@ -2527,16 +2326,15 @@ private fun QueueRow(
             modifier = Modifier
                 .weight(1f)
                 .tap(onClick)
-                .padding(start = 8.dp, end = 2.dp, top = 6.dp, bottom = 6.dp),
+                .padding(start = 10.dp, end = 2.dp, top = 5.dp, bottom = 5.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            ArtworkImage(art, Modifier.size(44.dp), corner = 8.dp, seed = track.album.ifBlank { track.title }, glyph = CodaIcons.MusicNote, glyphSize = 17.dp)
+            ArtworkImage(art, Modifier.size(48.dp), corner = 6.dp, seed = track.album.ifBlank { track.title }, glyph = CodaIcons.MusicNote, glyphSize = 18.dp)
             Column(Modifier.weight(1f)) {
                 CodaText(track.title, style = CodaType.TrackTitle, color = if (active) CodaTheme.colors.accent else Color.White, maxLines = 1)
-                CodaText(trackSubtitle(track), style = CodaType.Secondary.sized(13f), color = Color.White.copy(alpha = 0.68f), maxLines = 1)
+                CodaText(trackSubtitle(track), style = CodaType.Secondary.sized(13f), color = Color.White.copy(alpha = 0.58f), maxLines = 1)
             }
-            CodaText(formatTime(track.durationMs), style = CodaType.Secondary.sized(13f), color = Color.White.copy(alpha = 0.6f), maxLines = 1)
         }
         // Drag handle: hold and drag the row to a new place; a screen reader uses the two actions.
         ReorderHandle(
@@ -2544,6 +2342,7 @@ private fun QueueRow(
             onMoveUp = onMoveUp,
             onMoveDown = onMoveDown,
             modifier = dragHandle,
+            tint = Color.White.copy(alpha = 0.48f),
         )
     }
 }
