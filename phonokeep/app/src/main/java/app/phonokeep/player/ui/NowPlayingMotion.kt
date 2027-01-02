@@ -2,6 +2,7 @@ package app.phonokeep.player.ui
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.spring
@@ -13,7 +14,10 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -38,6 +42,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -46,15 +51,19 @@ import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
@@ -63,6 +72,7 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
@@ -133,6 +143,56 @@ private fun cardSpec(morph: PlayerMorph, density: Density, w: Float, h: Float): 
     return CardSpec(left, top, (w - left * 2f).coerceAtLeast(1f), (bottom - top).coerceAtLeast(1f), corner, corner, elevation)
 }
 
+/** How long the Lyrics | Queue pill takes to split apart or join back together. */
+private const val PAGE_SPLIT_MS = 180
+
+/** The page growing out of its pill half to the full page, slightly soft at the end. */
+private val PageOpenSpring = spring<Float>(dampingRatio = 0.92f, stiffness = 230f, visibilityThreshold = 0.001f)
+
+/** The page shrinking back into its pill half. */
+private val PageCloseSpring = spring<Float>(dampingRatio = 0.98f, stiffness = 260f, visibilityThreshold = 0.001f)
+
+/** Where a growing page sits on the screen at this moment, in px. */
+private class PageBounds(
+    val left: Float,
+    val top: Float,
+    val right: Float,
+    val bottom: Float,
+    val corner: Float,
+    val elevation: Float,
+)
+
+/**
+ * The goal page grows out of its pill half: every edge moves on one straight line from the
+ * half's rect (progress 0) to the full page (progress 1), the corners round from 24 dp to
+ * square, and the page's shadow fades out on the way. Only read this inside draw or
+ * layout blocks, never while composing.
+ */
+private fun pageBounds(progress: Float, from: Rect, density: Density, w: Float, h: Float): PageBounds {
+    val p = progress.coerceIn(0f, 1f)
+    val start = if (from.width > 0f && from.height > 0f) from else Rect(w, h, w, h)
+    val left = mix(start.left, 0f, p)
+    val top = mix(start.top, 0f, p)
+    val right = mix(start.right, w, p)
+    val bottom = mix(start.bottom, h, p)
+    val corner = with(density) { 24.dp.toPx() } * (1f - p)
+    val elevation = with(density) { 18.dp.toPx() } * (1f - p)
+    return PageBounds(left, top, right, bottom, corner, elevation)
+}
+
+/**
+ * Share of the rise still left for the row at [index] while a page grows: the first rows
+ * start lower and later rows need less travel, so the rows catch up with a small stagger.
+ */
+private fun pageRowFraction(progress: Float, index: Int): Float {
+    val v = progress.coerceIn(0f, 1f)
+    val delay = (index * 0.035f).coerceAtMost(0.25f)
+    val t = ((v - delay) / 0.70f).coerceIn(0f, 1f)
+    val eased = t * t * (3f - 2f * t)
+    val decay = (1f - index * 0.07f).coerceAtLeast(0.35f)
+    return (1f - eased) * decay
+}
+
 /**
  * Full-screen Now Playing layer with the motion of one continuous surface.
  *
@@ -143,11 +203,16 @@ private fun cardSpec(morph: PlayerMorph, density: Density, w: Float, h: Float): 
  * backdrop from the very first frame, so the card and the mini player feel like one
  * surface. Closing runs the same motion back to the pill, from a drag or from a tap.
  *
- * The player page bends into the lyrics page with a shared cover: the big cover flies,
- * tilts and shrinks into the lyrics header cover while the player controls fade and the
- * lyrics rise in. Lyrics and queue cross-dissolve over the same backdrop, the outgoing
- * page staying faintly visible beneath the incoming one. Back from lyrics or the queue
- * fades the player in over the page that is leaving, and the player is live at once.
+ * In portrait the Lyrics and Queue pages grow out of their own half of the Lyrics | Queue
+ * pill: the page's outline grows from that half to the full screen with rounded corners
+ * and a soft shadow, and its rows rise with a small stagger. While a page is open the
+ * other half lingers at the bottom right as a small pill: tap it to switch pages in one
+ * motion, the open page shrinking back into that half while the other grows out of it.
+ * A drag down on a page's top band pulls it toward its half; past the close point, or
+ * with Back, it shrinks into its half and the pill joins again, while the player under
+ * the shrinking page takes touches at once. The shared cover flies
+ * between the player cover and the lyrics header cover while Lyrics opens from or closes
+ * to the player. Wide layout opens both pages in the side pane, with no page motion.
  */
 @Composable
 fun NowPlayingOverlay(controller: CodaController, morph: PlayerMorph, modifier: Modifier = Modifier) {
@@ -174,8 +239,8 @@ fun NowPlayingOverlay(controller: CodaController, morph: PlayerMorph, modifier: 
     val placeholder = remember(track.album, track.title) { placeholderPalette(track.album.ifBlank { track.title }) }
     val palette = loadedPalette ?: artPalette ?: placeholder
     val blurred = mode != NowPlayingMode.Lyrics || AppSettings.lyricsDisplayState.backdropBlur
-    // Two finger-driven values: the player page bending into lyrics, and the queue fading
-    // in over whichever page is below it.
+    // Two finger-driven values: how far the Lyrics page and the Queue page have grown out
+    // of their own half of the Lyrics | Queue pill (0 = in the pill, 1 = full page).
     val lyricsMorph = rememberDragMotion()
     val queueFade = rememberDragMotion()
     var pageH by remember { mutableIntStateOf(0) }
@@ -193,6 +258,19 @@ fun NowPlayingOverlay(controller: CodaController, morph: PlayerMorph, modifier: 
     val flingAt = with(density) { 700.dp.toPx() }
     var playerCover by remember { mutableStateOf(Rect.Zero) }
     var lyricCover by remember { mutableStateOf(Rect.Zero) }
+    // The two halves of the Lyrics | Queue pill on the portrait player, in root px: each
+    // page grows out of its own half, and the other half lingers at the bottom right.
+    var lyricsHalf by remember { mutableStateOf(Rect.Zero) }
+    var queueHalf by remember { mutableStateOf(Rect.Zero) }
+    // Where the Lyrics page grows from on the way in, or shrinks to on the way out.
+    var lyricsFrom by remember { mutableStateOf(Rect.Zero) }
+    // The pill splitting apart (1) and joining again (0): the Lyrics half slides between
+    // its own place in the joined pill and the bottom-right corner.
+    val split = remember { Animatable(if (mode != NowPlayingMode.Player) 1f else 0f) }
+    LaunchedEffect(mode) {
+        val target = if (mode != NowPlayingMode.Player) 1f else 0f
+        if (split.value != target) split.animateTo(target, tween(PAGE_SPLIT_MS, easing = FastOutSlowInEasing))
+    }
     // Bottom edge of the band that can start a close drag, per page, in root px.
     var playerBand by remember { mutableFloatStateOf(0f) }
     var lyricsBand by remember { mutableFloatStateOf(0f) }
@@ -203,62 +281,66 @@ fun NowPlayingOverlay(controller: CodaController, morph: PlayerMorph, modifier: 
     SideEffect {
         if (!restored) {
             restored = true
-            if (mode == NowPlayingMode.Lyrics || mode == NowPlayingMode.Queue) lyricsMorph.jumpTo(1f)
+            if (mode == NowPlayingMode.Lyrics) lyricsMorph.jumpTo(1f)
             if (mode == NowPlayingMode.Queue) queueFade.jumpTo(1f)
         }
     }
-
-    val settleLyrics: (Boolean, Float) -> Unit = { open, velocity ->
-        val spec = spring<Float>(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = 380f, visibilityThreshold = 0.001f)
-        lyricsMorph.launch { animateTo(if (open) 1f else 0f, spec, initialVelocity = velocity, range = 0f..1f) }
+    // Wide layout opens both pages in the right pane, so no page keeps a portrait motion there.
+    LaunchedEffect(wide) {
+        if (wide) {
+            lyricsMorph.jumpTo(0f)
+            queueFade.jumpTo(0f)
+        } else if (mode != NowPlayingMode.Player) {
+            if (mode == NowPlayingMode.Lyrics) lyricsMorph.jumpTo(1f) else queueFade.jumpTo(1f)
+        }
     }
+
     val openPage: (NowPlayingMode) -> Unit = { target ->
-        if (target != NowPlayingMode.Player) {
+        if (target != NowPlayingMode.Player && target != mode) {
             if (wide) {
                 mode = target
             } else when (target) {
                 NowPlayingMode.Lyrics -> {
+                    // From the player's pill the page grows out of the Lyrics half; from the
+                    // Queue page it grows out of the switch pill at the bottom right while
+                    // the Queue page shrinks into that same place.
                     val fromQueue = mode == NowPlayingMode.Queue
+                    lyricsFrom = if (fromQueue) queueHalf else lyricsHalf
                     mode = NowPlayingMode.Lyrics
-                    if (fromQueue) {
-                        // Queue melts away downward onto Lyrics.
-                        queueFade.launch { animateTo(0f, tween(CodaMotion.NORMAL, easing = CodaMotion.Ease), range = 0f..1f) }
-                    } else if (lyricsMorph.value < 0.999f) {
-                        lyricsMorph.launch { animateTo(1f, tween(CodaMotion.SLOW + 60, easing = CodaMotion.Ease), range = 0f..1f) }
-                    }
+                    lyricsMorph.launch { animateTo(1f, PageOpenSpring, range = 0f..1f) }
+                    if (fromQueue) queueFade.launch { animateTo(0f, PageCloseSpring, range = 0f..1f) }
                 }
                 NowPlayingMode.Queue -> {
-                    val fromLyrics = mode == NowPlayingMode.Lyrics || lyricsMorph.value > 0.5f
+                    val fromLyrics = mode == NowPlayingMode.Lyrics
+                    if (fromLyrics) lyricsFrom = queueHalf
                     mode = NowPlayingMode.Queue
-                    queueFade.jumpTo(0f)
-                    val duration = if (fromLyrics) CodaMotion.NORMAL else CodaMotion.SLOW - 40
-                    queueFade.launch { animateTo(1f, tween(duration, easing = CodaMotion.Ease), range = 0f..1f) }
+                    queueFade.launch { animateTo(1f, PageOpenSpring, range = 0f..1f) }
+                    if (fromLyrics) lyricsMorph.launch { animateTo(0f, PageCloseSpring, range = 0f..1f) }
                 }
-                else -> {}
+                NowPlayingMode.Player -> {}
             }
         }
     }
     val closePage: () -> Unit = {
         if (mode != NowPlayingMode.Player) {
-            // The player becomes the live page at once; the page that is leaving stays
-            // beneath it as a still picture while the player fades in over the top.
-            val fromQueue = queueFade.value > 0.001f
-            val fromLyrics = lyricsMorph.value > 0.001f
+            val leaving = mode
             mode = NowPlayingMode.Player
             if (!wide) {
-                if (fromQueue) {
-                    if (fromLyrics) lyricsMorph.jumpTo(0f)
-                    queueFade.launch {
-                        animateTo(0f, tween(CodaMotion.NORMAL + 40, easing = CodaMotion.Ease), range = 0f..1f)
-                    }
-                } else if (fromLyrics) {
-                    lyricsMorph.launch {
-                        animateTo(0f, tween(CodaMotion.NORMAL + 60, easing = CodaMotion.Ease), range = 0f..1f)
-                    }
+                // Every page shrinks into its own half and the pill joins back together.
+                if (leaving == NowPlayingMode.Lyrics) {
+                    lyricsFrom = lyricsHalf
+                    lyricsMorph.launch { animateTo(0f, PageCloseSpring, range = 0f..1f) }
+                } else {
+                    queueFade.launch { animateTo(0f, PageCloseSpring, range = 0f..1f) }
                 }
-            } else {
-                lyricsMorph.jumpTo(0f)
-                queueFade.jumpTo(0f)
+                // A page that was still on its way to the other half settles into the pill too.
+                if (leaving == NowPlayingMode.Queue && lyricsMorph.value > 0.001f) {
+                    lyricsFrom = lyricsHalf
+                    lyricsMorph.launch { animateTo(0f, PageCloseSpring, range = 0f..1f) }
+                }
+                if (leaving == NowPlayingMode.Lyrics && queueFade.value > 0.001f) {
+                    queueFade.launch { animateTo(0f, PageCloseSpring, range = 0f..1f) }
+                }
             }
         }
     }
@@ -269,24 +351,19 @@ fun NowPlayingOverlay(controller: CodaController, morph: PlayerMorph, modifier: 
     val onClosePage = remember { { closePageState.value() } }
     val onPlayerCover = remember { { rect: Rect -> playerCover = rect } }
     val onLyricCover = remember { { rect: Rect -> lyricCover = rect } }
+    val onLyricsHalf = remember { { rect: Rect -> lyricsHalf = rect } }
+    val onQueueHalf = remember { { rect: Rect -> queueHalf = rect } }
     val onPlayerBand = remember { { rect: Rect -> playerBand = rect.bottom } }
     val onLyricsBand = remember { { rect: Rect -> lyricsBand = rect.bottom } }
     val onQueueBand = remember { { rect: Rect -> queueBand = rect.bottom } }
-    // The real covers step aside while the shared cover flies between their places.
-    val coverAlpha = remember(lyricsMorph) {
+    // The real covers step aside while the shared cover flies between the player cover and
+    // the lyrics header cover. A page-to-page switch grows out of the switch half instead,
+    // so there the covers stay in their pages.
+    val coverAlpha = remember(lyricsMorph, lyricsFrom) {
         {
             val v = lyricsMorph.value.coerceIn(0f, 1f)
-            if (v <= 0.02f || v >= 0.98f) 1f else 0f
+            if (lyricsFrom != lyricsHalf || v <= 0.02f || v >= 0.98f) 1f else 0f
         }
-    }
-    val lyricsEntryLift = remember(lyricsMorph, density) {
-        {
-            val left = 1f - lyricsMorph.value.coerceIn(0f, 1f)
-            left * left * with(density) { 46.dp.toPx() }
-        }
-    }
-    val queueEntryLift = remember(queueFade, density) {
-        { (1f - queueFade.value.coerceIn(0f, 1f)) * with(density) { 24.dp.toPx() } }
     }
 
     // System Back goes a page at a time, back to the player first.
@@ -312,25 +389,25 @@ fun NowPlayingOverlay(controller: CodaController, morph: PlayerMorph, modifier: 
                 pageH = it.height
                 morph.travelPx = it.height.toFloat()
             }
-            // Portrait Lyrics and Queue sit over scrolling lists, so their top-band drag is
-            // read on the initial pass before a list can take it: drag down closes the player,
-            // and on the Queue header drag up still bends into Lyrics.
-            .pointerInput(mode, wide, morph) {
+            // Portrait Lyrics and Queue sit over scrolling lists, so their header-band drag
+            // is read on the initial pass before a list can take it: a drag down pulls the
+            // page back toward its pill half. An upward drag on the header does nothing.
+            .pointerInput(mode, wide) {
                 if (wide || mode == NowPlayingMode.Player) return@pointerInput
                 val tracker = VelocityTracker()
                 val touchSlop = viewConfiguration.touchSlop
-                fun lyricsTravel(): Float = (pageH.toFloat() * 0.42f).coerceAtLeast(1f)
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
                     val band = if (mode == NowPlayingMode.Lyrics) lyricsBand else queueBand
                     if (band <= 0f || down.position.y > band) return@awaitEachGesture
+                    val motion = if (mode == NowPlayingMode.Lyrics) lyricsMorph else queueFade
                     tracker.resetTracking()
                     tracker.addPosition(down.uptimeMillis, down.position)
                     var lastX = down.position.x
                     var lastY = down.position.y
                     var totalX = 0f
                     var totalY = 0f
-                    var target = 0
+                    var pulling = false
                     while (true) {
                         val event = awaitPointerEvent(PointerEventPass.Initial)
                         val ch = event.changes.firstOrNull { it.id == down.id } ?: break
@@ -339,60 +416,41 @@ fun NowPlayingOverlay(controller: CodaController, morph: PlayerMorph, modifier: 
                         val dy = ch.position.y - lastY
                         lastX = ch.position.x
                         lastY = ch.position.y
-                        if (target == 0) {
+                        if (!pulling) {
                             totalX += dx
                             totalY += dy
                             if (abs(totalX) > touchSlop && abs(totalX) >= abs(totalY)) break
                             if (abs(totalY) > touchSlop) {
-                                target = when {
-                                    totalY < 0f && mode == NowPlayingMode.Queue -> -1
-                                    totalY > 0f -> 1
-                                    else -> 2
-                                }
-                                if (target == 2) break
-                                if (target == 1) morph.beginDrag()
-                                // Carry the travel already made past the slop.
-                                if (target == -1) lyricsMorph.dragBy(-totalY / lyricsTravel(), 0f..1f) else morph.dragByPx(-totalY)
+                                // Only a pull down moves the page; up on the header leaves it as it is.
+                                if (totalY <= 0f) break
+                                pulling = true
+                                // A page always closes into its own pill half, whichever way it came in.
+                                if (mode == NowPlayingMode.Lyrics) lyricsFrom = lyricsHalf
+                                motion.dragBy(-totalY / pageH.toFloat().coerceAtLeast(1f), 0f..1f)
                                 tracker.addPosition(ch.uptimeMillis, ch.position)
                                 ch.consume()
                             }
-                        } else if (target == -1) {
+                        } else {
                             ch.consume()
                             tracker.addPosition(ch.uptimeMillis, ch.position)
-                            lyricsMorph.dragBy(-dy / lyricsTravel(), 0f..1f)
-                        } else if (target == 1 && (dy < 0f || morph.progress < 1f)) {
-                            ch.consume()
-                            tracker.addPosition(ch.uptimeMillis, ch.position)
-                            morph.dragByPx(-dy)
+                            motion.dragBy(-dy / pageH.toFloat().coerceAtLeast(1f), 0f..1f)
                         }
                     }
-                    when (target) {
-                        -1 -> {
-                            val vy = tracker.calculateVelocity().y
-                            val open = lyricsMorph.value > 0.30f || vy < -flingAt
-                            if (open) {
-                                CodaHaptics.gesture(hapticView)
-                                openPageState.value(NowPlayingMode.Lyrics)
+                    if (pulling) {
+                        val travel = pageH.toFloat().coerceAtLeast(1f)
+                        val velocityY = tracker.calculateVelocity().y
+                        val pulled = (1f - motion.value.coerceIn(0f, 1f)) * travel
+                        val quickFlick = pulled > 12.dp.toPx() && velocityY > 900.dp.toPx()
+                        if (pulled > travel * 0.30f || velocityY > 300.dp.toPx() || quickFlick) {
+                            CodaHaptics.gesture(hapticView)
+                            mode = NowPlayingMode.Player
+                            motion.launch {
+                                animateTo(0f, PageCloseSpring, initialVelocity = -velocityY / travel, range = 0f..1f)
                             }
-                            settleLyrics(open, -vy / lyricsTravel())
-                        }
-                        1 -> if (morph.dragging) {
-                            val velocityY = tracker.calculateVelocity().y
-                            val travel = morph.travelPx.coerceAtLeast(1f)
-                            val pulled = (1f - morph.progress) * travel
-                            val quickFlick = pulled > 12.dp.toPx() && velocityY > 900.dp.toPx()
-                            if (pulled > travel * 0.30f || velocityY > 300.dp.toPx() || quickFlick) {
-                                CodaHaptics.gesture(hapticView)
-                                morph.endDrag(progressVelocity = -velocityY / travel)
-                                controller.showNowPlaying = false
-                            } else {
-                                morph.endDrag(progressVelocity = -velocityY / travel)
-                                morph.settle(open = true)
+                        } else {
+                            motion.launch {
+                                animateTo(1f, PageOpenSpring, initialVelocity = -velocityY / travel, range = 0f..1f)
                             }
-                        }
-                        else -> if (morph.dragging) {
-                            morph.endDrag()
-                            morph.settle(open = true)
                         }
                     }
                 }
@@ -402,9 +460,9 @@ fun NowPlayingOverlay(controller: CodaController, morph: PlayerMorph, modifier: 
                 fun lyricsTravel(): Float = (pageH.toFloat() * 0.42f).coerceAtLeast(1f)
                 // The top band that can start a close drag for the player page.
                 fun closeBand(): Float = playerBand
-                // Player page and wide layout: drag up bends into Lyrics where that gesture
-                // exists; drag down pulls the card to the pill from the top band (anywhere
-                // in the wide layout). Scrollable lists and handles still take their own drags.
+                // Player page and wide layout: drag up grows the Lyrics page out of its pill
+                // half; drag down pulls the card to the pill from the top band (anywhere in
+                // the wide layout). Scrollable lists and handles still take their own drags.
                 var target = 0
                 var startY = 0f
                 detectVerticalDragGestures(
@@ -417,7 +475,10 @@ fun NowPlayingOverlay(controller: CodaController, morph: PlayerMorph, modifier: 
                         if (target == 0) {
                             target = if (mode == NowPlayingMode.Player || wide) {
                                 when {
-                                    dragAmount < 0f && !wide -> -1
+                                    dragAmount < 0f && !wide && lyricsMorph.value <= 0.001f && queueFade.value <= 0.001f -> {
+                                        lyricsFrom = lyricsHalf
+                                        -1
+                                    }
                                     dragAmount > 0f && (wide || (closeBand() > 0f && startY <= closeBand())) -> {
                                         morph.beginDrag()
                                         1
@@ -444,9 +505,16 @@ fun NowPlayingOverlay(controller: CodaController, morph: PlayerMorph, modifier: 
                             val open = lyricsMorph.value > 0.30f || vy < -flingAt
                             if (open) {
                                 CodaHaptics.gesture(hapticView)
-                                if (mode == NowPlayingMode.Queue) openPageState.value(NowPlayingMode.Lyrics) else mode = NowPlayingMode.Lyrics
+                                mode = NowPlayingMode.Lyrics
                             }
-                            settleLyrics(open, -vy / lyricsTravel())
+                            lyricsMorph.launch {
+                                animateTo(
+                                    if (open) 1f else 0f,
+                                    if (open) PageOpenSpring else PageCloseSpring,
+                                    initialVelocity = -vy / lyricsTravel(),
+                                    range = 0f..1f,
+                                )
+                            }
                         } else if (target == 1 && morph.dragging) {
                             val velocityY = tracker.calculateVelocity().y
                             val travel = morph.travelPx.coerceAtLeast(1f)
@@ -463,7 +531,9 @@ fun NowPlayingOverlay(controller: CodaController, morph: PlayerMorph, modifier: 
                         }
                     },
                     onDragCancel = {
-                        if (target == -1) settleLyrics(lyricsMorph.value > 0.5f, 0f)
+                        if (target == -1) {
+                            lyricsMorph.launch { animateTo(0f, PageCloseSpring, range = 0f..1f) }
+                        }
                         if (morph.dragging) {
                             morph.endDrag()
                             morph.settle(open = true)
@@ -508,15 +578,19 @@ fun NowPlayingOverlay(controller: CodaController, morph: PlayerMorph, modifier: 
                 morph = morph,
                 lyricsMorph = lyricsMorph,
                 queueFade = queueFade,
+                lyricsFrom = lyricsFrom,
+                lyricsHalf = lyricsHalf,
+                queueHalf = queueHalf,
+                split = { split.value },
                 rootWidth = (rootSize.width.takeIf { it > 0 } ?: hapticView.width).toFloat(),
                 rootHeight = (rootSize.height.takeIf { it > 0 } ?: hapticView.height).toFloat(),
                 playerCover = playerCover,
                 lyricCover = lyricCover,
                 onPlayerCover = onPlayerCover,
                 onLyricCover = onLyricCover,
+                onLyricsHalf = onLyricsHalf,
+                onQueueHalf = onQueueHalf,
                 coverAlpha = coverAlpha,
-                lyricsEntryLift = lyricsEntryLift,
-                queueEntryLift = queueEntryLift,
                 onOpenLyrics = onOpenLyrics,
                 onOpenQueue = onOpenQueue,
                 onClosePage = onClosePage,
@@ -645,7 +719,9 @@ private fun WidePlayerSheet(
 
 /**
  * Portrait: one card that grows from the mini player pill, holding the player, the lyrics
- * and the queue, with the cover shared between the player and the lyrics header.
+ * and the queue. The Lyrics and Queue pages grow out of their own half of the Lyrics |
+ * Queue pill, and the other half lingers at the bottom right as a switch pill; the cover
+ * is shared between the player and the lyrics header.
  *
  * The card is the full screen clipped to its moving outline in the draw phase, so a frame
  * of the open, close or page motion never recomposes this sheet or re-lays out the pages:
@@ -663,15 +739,19 @@ private fun PortraitPlayerSheet(
     morph: PlayerMorph,
     lyricsMorph: DragMotion,
     queueFade: DragMotion,
+    lyricsFrom: Rect,
+    lyricsHalf: Rect,
+    queueHalf: Rect,
+    split: () -> Float,
     rootWidth: Float,
     rootHeight: Float,
     playerCover: Rect,
     lyricCover: Rect,
     onPlayerCover: (Rect) -> Unit,
     onLyricCover: (Rect) -> Unit,
+    onLyricsHalf: (Rect) -> Unit,
+    onQueueHalf: (Rect) -> Unit,
     coverAlpha: () -> Float,
-    lyricsEntryLift: () -> Float,
-    queueEntryLift: () -> Float,
     onOpenLyrics: () -> Unit,
     onOpenQueue: () -> Unit,
     onClosePage: () -> Unit,
@@ -685,14 +765,34 @@ private fun PortraitPlayerSheet(
     // Presence only flips at the ends of a motion, so these booleans keep the sheet from
     // recomposing on every frame of a drag.
     val lyricsPresent by remember(mode) {
-        derivedStateOf {
-            (mode == NowPlayingMode.Lyrics || lyricsMorph.value > 0.001f) &&
-                (mode != NowPlayingMode.Queue || queueFade.value < 0.999f) &&
-                (mode != NowPlayingMode.Player || queueFade.value <= 0.001f)
-        }
+        derivedStateOf { mode == NowPlayingMode.Lyrics || lyricsMorph.value > 0.001f }
     }
     val queuePresent by remember(mode) {
         derivedStateOf { mode == NowPlayingMode.Queue || queueFade.value > 0.001f }
+    }
+    // The other page's half lingers at the bottom right as the switch pill.
+    val switchPage by remember(mode) {
+        derivedStateOf<NowPlayingMode?> {
+            when (mode) {
+                NowPlayingMode.Lyrics -> NowPlayingMode.Queue
+                NowPlayingMode.Queue -> NowPlayingMode.Lyrics
+                else -> when {
+                    lyricsMorph.value > 0.001f -> NowPlayingMode.Queue
+                    queueFade.value > 0.001f -> NowPlayingMode.Lyrics
+                    else -> null
+                }
+            }
+        }
+    }
+    // The switch pill takes a tap only when no page is on its way in or out.
+    val switchReady by remember(mode) {
+        derivedStateOf {
+            when (mode) {
+                NowPlayingMode.Lyrics -> queueFade.value <= 0.001f
+                NowPlayingMode.Queue -> lyricsMorph.value <= 0.001f
+                else -> false
+            }
+        }
     }
     val miniRowShowing by remember {
         derivedStateOf { morph.progress < 0.20f && morph.miniBounds.width > 0f && morph.miniBounds.height > 0f }
@@ -703,11 +803,34 @@ private fun PortraitPlayerSheet(
                 morph.miniCoverBounds.width > 0f && morph.miniCoverBounds.height > 0f
         }
     }
-    val coverFlying by remember(playerCover, lyricCover) {
+    val coverFlying by remember(playerCover, lyricCover, lyricsFrom) {
         derivedStateOf {
             val v = lyricsMorph.value
-            v > 0.001f && v < 0.999f && playerCover.width > 0f && lyricCover.width > 0f
+            v > 0.001f && v < 0.999f && lyricsFrom == lyricsHalf &&
+                playerCover.width > 0f && lyricCover.width > 0f
         }
+    }
+    // The page contents rise as the page grows: the whole list first, then each row with a
+    // small stagger, so the first rows start lower and the later rows catch up.
+    val lyricsEntryLift: () -> Float = remember(lyricsMorph, density) {
+        val maxLift = with(density) { 30.dp.toPx() }
+        val lift: () -> Float = { val left = 1f - lyricsMorph.value.coerceIn(0f, 1f); left * left * maxLift }
+        lift
+    }
+    val queueEntryLift: () -> Float = remember(queueFade, density) {
+        val maxLift = with(density) { 18.dp.toPx() }
+        val lift: () -> Float = { val left = 1f - queueFade.value.coerceIn(0f, 1f); left * maxLift }
+        lift
+    }
+    val lyricsRowLift: (Int) -> Float = remember(lyricsMorph, density) {
+        val maxLift = with(density) { 16.dp.toPx() }
+        val lift: (Int) -> Float = { index -> pageRowFraction(lyricsMorph.value, index) * maxLift }
+        lift
+    }
+    val queueRowLift: (Int) -> Float = remember(queueFade, density) {
+        val maxLift = with(density) { 14.dp.toPx() }
+        val lift: (Int) -> Float = { index -> pageRowFraction(queueFade.value, index) * maxLift }
+        lift
     }
 
     Box(Modifier.fillMaxSize()) {
@@ -762,13 +885,12 @@ private fun PortraitPlayerSheet(
             // Card backdrop: the pill's surface colour at rest, fading into the artwork
             // backdrop as the card grows, then kept through player and lyrics.
             MorphBackdrop(wash, palette, blurred, morph, Modifier.matchParentSize())
-            // Player page: the live bottom page. While Lyrics or Queue is on top, the
-            // player stays below at full alpha; while the player is the live page, it
-            // sits above a leaving ghost and fades in over it as the ghost fades out.
+            // Player page: the live bottom page. It stays beneath the pages; a page growing
+            // out of its pill half covers it, and it shows again as the page shrinks.
             Box(
                 Modifier
                     .fillMaxSize()
-                    .zIndex(if (mode == NowPlayingMode.Player) 2f else 0f)
+                    .zIndex(0f)
                     .then(if (mode != NowPlayingMode.Player) Modifier.clearAndSetSemantics {} else Modifier)
                     .then(if (mode == NowPlayingMode.Player) Modifier.pointerInput(Unit) {
                         awaitPointerEventScope { while (true) awaitPointerEvent() }
@@ -776,14 +898,8 @@ private fun PortraitPlayerSheet(
                     .graphicsLayer {
                         val m = morph.progress.coerceIn(0f, 1f)
                         val t = smooth(0.25f, 0.88f, m)
-                        val l = lyricsMorph.value.coerceIn(0f, 1f)
-                        val q = queueFade.value.coerceIn(0f, 1f)
-                        val covered = if (mode == NowPlayingMode.Player || mode == NowPlayingMode.Queue) maxOf(l, q) else l
-                        // A covering page fades out with the card on the way back to the pill;
-                        // the player beneath it must not fade back in under that page.
-                        val fade = smooth(0.12f, 0.88f, covered)
-                        alpha = t * (1f - fade)
-                        translationY = (1f - t) * 18.dp.toPx() + fade * 12.dp.toPx()
+                        alpha = t
+                        translationY = (1f - t) * 18.dp.toPx()
                     },
             ) {
                 PlayerBody(
@@ -799,26 +915,27 @@ private fun PortraitPlayerSheet(
                     // The docked cover is the player cover while the card moves; the real one waits.
                     coverAlpha = { if (morph.progress < 0.999f) 0f else coverAlpha() },
                     onDragBand = onPlayerDragBand,
+                    onLyricsHalf = onLyricsHalf,
+                    onQueueHalf = onQueueHalf,
+                    // The pill steps aside while a page grows out of its half, or shrinks back into it.
+                    pillAlpha = {
+                        if (mode != NowPlayingMode.Player || lyricsMorph.value > 0.001f || queueFade.value > 0.001f) 0f else 1f
+                    },
                 )
             }
-            // Lyrics page: fades and rises in behind the shared cover. While the queue
-            // fades in over it, lyrics stay drawn beneath as the ghost the queue melts through;
-            // once the queue has fully arrived they leave the drawing. While the player is
-            // live and lyrics are leaving, lyrics stay still and opaque beneath the player.
+            // Lyrics page: grows out of the Lyrics half of the pill over the player, with the
+            // shared cover flying to the lyrics header cover. While it leaves for the Queue
+            // page it stays on top and shrinks into the switch half at the bottom right.
             if (lyricsPresent) {
-                Box(
-                    Modifier
-                        .fillMaxSize()
-                        .zIndex(1f)
-                        .then(if (mode != NowPlayingMode.Lyrics) Modifier.clearAndSetSemantics {} else Modifier)
-                        .graphicsLayer {
-                            val l = lyricsMorph.value.coerceIn(0f, 1f)
-                            val t = smooth(0.25f, 0.88f, morph.progress.coerceIn(0f, 1f))
-                            alpha = if (mode == NowPlayingMode.Player) 1f else smooth(0.12f, 0.88f, l) * t
-                        }
-                        .then(if (mode == NowPlayingMode.Lyrics) Modifier.pointerInput(Unit) {
-                            awaitPointerEventScope { while (true) awaitPointerEvent() }
-                        } else Modifier),
+                PageLayer(
+                    progress = { lyricsMorph.value },
+                    from = { lyricsFrom },
+                    current = mode == NowPlayingMode.Lyrics,
+                    wash = wash,
+                    palette = palette,
+                    blurred = blurred,
+                    widthPx = w,
+                    heightPx = h,
                 ) {
                     LyricsBody(
                         controller = controller,
@@ -829,6 +946,7 @@ private fun PortraitPlayerSheet(
                         // The docked cover is the lyrics header cover while the card moves.
                         coverAlpha = { if (morph.progress < 0.999f) 0f else coverAlpha() },
                         entryLift = lyricsEntryLift,
+                        rowLift = lyricsRowLift,
                         onDragBand = onLyricsDragBand,
                     )
                 }
@@ -837,32 +955,55 @@ private fun PortraitPlayerSheet(
             if (coverFlying) {
                 SharedCoverMorph(coverArt, track, playerCover, lyricCover) { lyricsMorph.value }
             }
-            // Queue page: cross-dissolves over the page below and rises softly into place.
-            // While the player is live and the queue is leaving, the queue stays opaque
-            // beneath the player as the player fades in over it.
+            // Queue page: grows out of the Queue half of the pill over the page below.
             if (queuePresent) {
-                Box(
-                    Modifier
-                        .fillMaxSize()
-                        .zIndex(if (mode == NowPlayingMode.Player) 1.5f else 2f)
-                        .then(if (mode != NowPlayingMode.Queue) Modifier.clearAndSetSemantics {} else Modifier)
-                        .graphicsLayer {
-                            queueFade.value.coerceIn(0f, 1f).let { q ->
-                                val t = smooth(0.25f, 0.88f, morph.progress.coerceIn(0f, 1f))
-                                alpha = if (mode == NowPlayingMode.Player) 1f else q * t
-                                translationY = if (mode == NowPlayingMode.Player) 0f else (1f - q) * 18.dp.toPx()
-                            }
-                        }
-                        .then(if (mode == NowPlayingMode.Queue) Modifier.pointerInput(Unit) {
-                            awaitPointerEventScope { while (true) awaitPointerEvent() }
-                        } else Modifier),
+                PageLayer(
+                    progress = { queueFade.value },
+                    from = { queueHalf },
+                    current = mode == NowPlayingMode.Queue,
+                    wash = wash,
+                    palette = palette,
+                    blurred = blurred,
+                    widthPx = w,
+                    heightPx = h,
                 ) {
                     QueueBody(
                         controller = controller,
                         onClose = onClosePage,
                         entryLift = queueEntryLift,
+                        rowLift = queueRowLift,
                         onDragBand = onQueueDragBand,
                     )
+                }
+            }
+            // The lingering half of the pill: the other page's icon at the bottom right.
+            // Tap it to switch pages in one motion. While the pill is splitting apart or
+            // joining again it is a picture only, so a finger can't hit it in mid-motion.
+            if (switchPage != null && queueHalf.width > 0f && queueHalf.height > 0f) {
+                when (switchPage) {
+                    NowPlayingMode.Queue -> SwitchPill(
+                        icon = CodaIcons.Queue,
+                        contentDescription = "Queue",
+                        onClick = onOpenQueue,
+                        x = { queueHalf.left },
+                        y = { queueHalf.top },
+                        widthPx = queueHalf.width,
+                        heightPx = queueHalf.height,
+                        alpha = { 1f - smooth(0.06f, 0.12f, queueFade.value) },
+                        interactive = switchReady,
+                    )
+                    NowPlayingMode.Lyrics -> SwitchPill(
+                        icon = CodaIcons.Lyrics,
+                        contentDescription = "Lyrics",
+                        onClick = onOpenLyrics,
+                        x = { mix(lyricsHalf.left, queueHalf.left, split()) },
+                        y = { mix(lyricsHalf.top, queueHalf.top, split()) },
+                        widthPx = queueHalf.width,
+                        heightPx = queueHalf.height,
+                        alpha = { 1f - smooth(0.06f, 0.12f, lyricsMorph.value) },
+                        interactive = switchReady,
+                    )
+                    else -> {}
                 }
             }
             // The cover that docks between the mini player pill and the page that is open:
@@ -892,6 +1033,178 @@ private fun PortraitPlayerSheet(
             }
         }
         if (miniRowShowing) PillLift(morph, controller.player, track)
+    }
+}
+
+/**
+ * One in-player page on its way out of (or back into) its pill half. The page is laid out
+ * full size and clipped to a rounded rect that grows from [from] to the full screen, with
+ * a soft shadow that fades as the page fills the screen; it carries the same artwork
+ * backdrop as the card, so it sits over the backdrop while it covers the player.
+ *
+ * The current page is the live one: it sits above the player, shows in the screen reader
+ * tree and takes the touches. A page on its way out is only a picture: its content is
+ * recorded into a layer beneath the player, so it can never take a touch or stop one, and
+ * the moving outline above the player shows that picture clipped to its shrinking shape.
+ * The player underneath answers at once while a page shrinks into its half.
+ * Position, size, corners and shadow read the progress in draw and layout only.
+ */
+@Composable
+private fun PageLayer(
+    progress: () -> Float,
+    from: () -> Rect,
+    current: Boolean,
+    wash: ImageBitmap?,
+    palette: ArtPalette?,
+    blurred: Boolean,
+    widthPx: Float,
+    heightPx: Float,
+    content: @Composable () -> Unit,
+) {
+    // The page's own drawing for the frames where it is only a picture.
+    val picture = rememberGraphicsLayer()
+    val page: @Composable BoxScope.() -> Unit = {
+        NowPlayingBackdrop(wash, palette, blurred, Modifier.matchParentSize())
+        content()
+    }
+    if (current) {
+        Box(Modifier.fillMaxSize().zIndex(2f)) {
+            PageShadow(progress, from, widthPx, heightPx)
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent() } },
+            ) {
+                page()
+            }
+        }
+    } else {
+        // Only a picture: recorded beneath the player and hidden from screen readers, with
+        // no touch handler anywhere, so nothing under it is blocked.
+        Box(
+            Modifier
+                .fillMaxSize()
+                .zIndex(-1f)
+                .clearAndSetSemantics {}
+                .drawWithContent {
+                    // Read the progress so the picture is recorded again on every frame.
+                    progress()
+                    picture.record { this@drawWithContent.drawContent() }
+                },
+        ) {
+            page()
+        }
+        // The moving page above the player: the soft shadow and the recorded picture
+        // clipped to the rounded rect that grows from [from] to the full screen. It takes
+        // no touches, so the player below stays live from the first frame of the motion.
+        Box(Modifier.fillMaxSize().zIndex(2.5f)) {
+            PageShadow(progress, from, widthPx, heightPx)
+            Box(
+                Modifier.fillMaxSize().drawWithContent {
+                    val b = pageBounds(progress(), from(), this, widthPx, heightPx)
+                    val outline = Path().apply {
+                        addRoundRect(
+                            RoundRect(
+                                left = b.left,
+                                top = b.top,
+                                right = b.right,
+                                bottom = b.bottom,
+                                topLeftCornerRadius = CornerRadius(b.corner, b.corner),
+                                topRightCornerRadius = CornerRadius(b.corner, b.corner),
+                                bottomRightCornerRadius = CornerRadius(b.corner, b.corner),
+                                bottomLeftCornerRadius = CornerRadius(b.corner, b.corner),
+                            ),
+                        )
+                    }
+                    clipPath(outline) { drawLayer(picture) }
+                },
+            )
+        }
+    }
+}
+
+/** Soft shadow under a growing or shrinking page, on an empty layer of its own. */
+@Composable
+private fun PageShadow(progress: () -> Float, from: () -> Rect, widthPx: Float, heightPx: Float) {
+    Box(
+        Modifier
+            .offset {
+                val b = pageBounds(progress(), from(), this, widthPx, heightPx)
+                IntOffset(b.left.roundToInt(), b.top.roundToInt())
+            }
+            .layout { measurable, _ ->
+                val b = pageBounds(progress(), from(), this, widthPx, heightPx)
+                val placeable = measurable.measure(Constraints.fixed(0, 0))
+                layout((b.right - b.left).roundToInt().coerceAtLeast(1), (b.bottom - b.top).roundToInt().coerceAtLeast(1)) {
+                    placeable.place(0, 0)
+                }
+            }
+            .graphicsLayer {
+                val b = pageBounds(progress(), from(), this, widthPx, heightPx)
+                shape = RoundedCornerShape(b.corner)
+                shadowElevation = b.elevation
+                ambientShadowColor = Color.Black.copy(alpha = 0.45f)
+                spotShadowColor = Color.Black.copy(alpha = 0.45f)
+                clip = true
+            },
+    )
+}
+
+/**
+ * The lingering half of the Lyrics | Queue pill while a page is open: a small pill at the
+ * bottom right with the other page's icon. Tap it to switch pages in one motion; while the
+ * pill is splitting, joining or switching it is a picture only.
+ */
+@Composable
+private fun SwitchPill(
+    icon: ImageVector,
+    contentDescription: String,
+    onClick: () -> Unit,
+    x: () -> Float,
+    y: () -> Float,
+    widthPx: Float,
+    heightPx: Float,
+    alpha: () -> Float,
+    interactive: Boolean,
+) {
+    val density = LocalDensity.current
+    val w = with(density) { widthPx.toDp() }
+    val h = with(density) { heightPx.toDp() }
+    val view = LocalView.current
+    val source = remember { MutableInteractionSource() }
+    Box(
+        modifier = Modifier
+            .zIndex(3f)
+            .offset { IntOffset(x().roundToInt(), y().roundToInt()) }
+            .size(w, h)
+            .graphicsLayer { this.alpha = alpha() }
+            .clip(RoundedCornerShape(50))
+            .background(Color.White.copy(alpha = 0.18f))
+            // While the pill is only a picture it carries no touch handler at all, so a tap
+            // where it rests still reaches the player's pill half underneath.
+            .then(
+                if (interactive) {
+                    Modifier.clickable(
+                        interactionSource = source,
+                        indication = null,
+                        role = Role.Button,
+                        onClick = {
+                            CodaHaptics.tick(view)
+                            onClick()
+                        },
+                    )
+                } else {
+                    Modifier.clearAndSetSemantics {}
+                },
+            ),
+        contentAlignment = Alignment.Center,
+    ) {
+        Image(
+            imageVector = icon,
+            contentDescription = if (interactive) localizedText(contentDescription) else null,
+            modifier = Modifier.size(20.dp),
+            colorFilter = ColorFilter.tint(Color.White),
+        )
     }
 }
 

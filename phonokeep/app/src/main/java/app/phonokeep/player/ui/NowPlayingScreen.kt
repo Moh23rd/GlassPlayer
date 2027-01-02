@@ -708,6 +708,9 @@ internal fun PlayerBody(
     onCoverBounds: (Rect) -> Unit = {},
     coverAlpha: () -> Float = { 1f },
     onDragBand: (Rect) -> Unit = {},
+    onLyricsHalf: ((Rect) -> Unit)? = null,
+    onQueueHalf: ((Rect) -> Unit)? = null,
+    pillAlpha: () -> Float = { 1f },
 ) {
     // One swipe drives the cover and the title line together.
     val swipe = rememberSongSwipe(controller.player, track.id, SongSlidePart.NowPlaying, hold = holdSwipe)
@@ -745,7 +748,7 @@ internal fun PlayerBody(
         } else {
             // The cover takes what is left above and below the fixed controls (larger transport row included).
             val artMax = (maxHeight - 336.dp - navigationBarHeight() - sleepBarSpace).coerceIn(140.dp, (maxWidth - 48.dp).coerceAtLeast(140.dp))
-            PlayerTall(controller, track, swipe, liked, likeFromCover, likeBump, onOpenLyrics, onOpenQueue, artMax, onCoverBounds, coverAlpha, onDragBand)
+            PlayerTall(controller, track, swipe, liked, likeFromCover, likeBump, onOpenLyrics, onOpenQueue, artMax, onCoverBounds, coverAlpha, onDragBand, onLyricsHalf, onQueueHalf, pillAlpha)
         }
     }
 }
@@ -764,6 +767,9 @@ private fun PlayerTall(
     onCoverBounds: (Rect) -> Unit,
     coverAlpha: () -> Float,
     onDragBand: (Rect) -> Unit,
+    onLyricsHalf: ((Rect) -> Unit)?,
+    onQueueHalf: ((Rect) -> Unit)?,
+    pillAlpha: () -> Float,
 ) {
     val player = controller.player
     Column(Modifier.fillMaxSize()) {
@@ -789,7 +795,15 @@ private fun PlayerTall(
                 .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.38f))))
                 .navigationBarsPadding(),
         ) {
-            PlayerBottomBar(controller, onOpenQueue, onOpenLyrics, Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 6.dp))
+            PlayerBottomBar(
+                controller = controller,
+                onOpenQueue = onOpenQueue,
+                onOpenLyrics = onOpenLyrics,
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 6.dp),
+                onLyricsHalf = onLyricsHalf,
+                onQueueHalf = onQueueHalf,
+                pillAlpha = pillAlpha,
+            )
         }
     }
 }
@@ -1201,14 +1215,28 @@ private fun TransportToggle(icon: ImageVector, contentDescription: String, activ
  * the Lyrics | Queue pill on the right. The portrait page and the wide right pane share it.
  */
 @Composable
-private fun PlayerBottomBar(controller: CodaController, onOpenQueue: () -> Unit, onOpenLyrics: () -> Unit, modifier: Modifier = Modifier) {
+private fun PlayerBottomBar(
+    controller: CodaController,
+    onOpenQueue: () -> Unit,
+    onOpenLyrics: () -> Unit,
+    modifier: Modifier = Modifier,
+    onLyricsHalf: ((Rect) -> Unit)? = null,
+    onQueueHalf: ((Rect) -> Unit)? = null,
+    pillAlpha: () -> Float = { 1f },
+) {
     Column(modifier.fillMaxWidth()) {
         VolumeLine()
         Spacer(Modifier.height(15.dp))
         Row(Modifier.fillMaxWidth().height(41.dp), verticalAlignment = Alignment.CenterVertically) {
             OutputPill(controller)
             Spacer(Modifier.weight(1f))
-            LyricsQueuePill(onOpenLyrics, onOpenQueue)
+            LyricsQueuePill(
+                onOpenLyrics = onOpenLyrics,
+                onOpenQueue = onOpenQueue,
+                onLyricsHalf = onLyricsHalf,
+                onQueueHalf = onQueueHalf,
+                alpha = pillAlpha,
+            )
         }
     }
 }
@@ -1357,17 +1385,36 @@ private fun OutputPill(controller: CodaController, modifier: Modifier = Modifier
     }
 }
 
-/** Lyrics | Queue pill: two halves in one pill, split by a short divider. */
+/**
+ * Lyrics | Queue pill: two halves in one pill, split by a short divider. On the portrait
+ * player each half reports its place, so the Lyrics and Queue pages can grow out of
+ * their own half; while a page is open the pill steps aside for the page's switch half.
+ */
 @Composable
-private fun LyricsQueuePill(onOpenLyrics: () -> Unit, onOpenQueue: () -> Unit, modifier: Modifier = Modifier) {
+private fun LyricsQueuePill(
+    onOpenLyrics: () -> Unit,
+    onOpenQueue: () -> Unit,
+    modifier: Modifier = Modifier,
+    onLyricsHalf: ((Rect) -> Unit)? = null,
+    onQueueHalf: ((Rect) -> Unit)? = null,
+    alpha: () -> Float = { 1f },
+) {
     Row(
         modifier = modifier
             .height(41.dp)
+            .graphicsLayer { this.alpha = alpha() }
             .clip(RoundedCornerShape(50))
             .background(Color.White.copy(alpha = 0.18f)),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.width(46.dp).fillMaxHeight().tap(onOpenLyrics), contentAlignment = Alignment.Center) {
+        Box(
+            modifier = Modifier
+                .width(46.dp)
+                .fillMaxHeight()
+                .onGloballyPositioned { onLyricsHalf?.invoke(it.boundsInRoot()) }
+                .tap(onOpenLyrics),
+            contentAlignment = Alignment.Center,
+        ) {
             Image(
                 imageVector = CodaIcons.Lyrics,
                 contentDescription = localizedText("Lyrics"),
@@ -1376,7 +1423,14 @@ private fun LyricsQueuePill(onOpenLyrics: () -> Unit, onOpenQueue: () -> Unit, m
             )
         }
         Box(Modifier.width(1.dp).height(16.dp).background(Color.White.copy(alpha = 0.35f)))
-        Box(Modifier.width(46.dp).fillMaxHeight().tap(onOpenQueue), contentAlignment = Alignment.Center) {
+        Box(
+            modifier = Modifier
+                .width(46.dp)
+                .fillMaxHeight()
+                .onGloballyPositioned { onQueueHalf?.invoke(it.boundsInRoot()) }
+                .tap(onOpenQueue),
+            contentAlignment = Alignment.Center,
+        ) {
             Image(
                 imageVector = CodaIcons.Queue,
                 contentDescription = localizedText("Queue"),
@@ -1398,6 +1452,7 @@ internal fun LyricsBody(
     onCoverBounds: ((Rect) -> Unit)? = null,
     coverAlpha: () -> Float = { 1f },
     entryLift: () -> Float = { 0f },
+    rowLift: (Int) -> Float = { 0f },
     onDragBand: ((Rect) -> Unit)? = null,
 ) {
     val player = controller.player
@@ -1607,7 +1662,8 @@ internal fun LyricsBody(
                                     translationLang = translationLang,
                                     topPad = if (inline) 0.dp else topPad,
                                     // The inline pane pads past its bottom fade, so the last line scrolls clear of it.
-                                    bottomPad = if (inline) 40.dp else (if (compact) 160.dp else 240.dp) + nav,
+                                    // Portrait keeps 41 dp of extra room at the bottom for the page's switch pill.
+                                    bottomPad = if (inline) 40.dp else (if (compact) 160.dp else 240.dp) + 41.dp + nav,
                                     sidePad = side,
                                     compact = compact,
                                     delayMs = delayMs,
@@ -1617,6 +1673,7 @@ internal fun LyricsBody(
                                     follow = display.follow,
                                     wordAnimation = display.wordAnimation,
                                     onSeek = { player.seekTo(it) },
+                                    rowLift = rowLift,
                                 )
                             }
                             // The list fades out under the header by itself, so no blur strip is needed there.
@@ -1628,13 +1685,14 @@ internal fun LyricsBody(
                                     current.lines,
                                     plainScroll,
                                     if (inline) 0.dp else topPad,
-                                    if (inline) 40.dp else 120.dp + nav,
+                                    if (inline) 40.dp else 120.dp + 41.dp + nav,
                                     side,
                                     compact,
                                     textScale = display.textScale,
                                     bold = display.bold,
                                     centered = display.centered,
                                     translationLang = translationLang,
+                                    rowLift = rowLift,
                                 )
                             }
                             list()
@@ -1755,6 +1813,7 @@ private fun SyncedLyrics(
     follow: Boolean,
     wordAnimation: Boolean,
     onSeek: (Long) -> Unit,
+    rowLift: (Int) -> Float = { 0f },
 ) {
     val lines = lyrics.lines
     // Every line lays out in one fixed style (the active size and weight); the sung line
@@ -1853,7 +1912,8 @@ private fun SyncedLyrics(
             // Duet lines take the colour of their singer; solo lines stay white.
             val tint = duetTint(duetTintSlot(line.agent, lyrics.agents))
             val translation = line.translationFor(translationLang)
-            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            // A page growing out of its pill half lifts its rows with a small stagger.
+            Column(Modifier.graphicsLayer { translationY = rowLift(index) }, verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 SyncedLyricLine(
                     line = line,
                     active = index == active,
@@ -2218,6 +2278,7 @@ private fun PlainLyrics(
     bold: Boolean,
     centered: Boolean,
     translationLang: String?,
+    rowLift: (Int) -> Float = { 0f },
 ) {
     val style = remember(textScale, bold) {
         alloStyle(20f * textScale, 29f * textScale, if (bold) FontWeight.SemiBold else FontWeight.Normal, tracking = -0.05f, roundness = AlloRound.Title)
@@ -2229,29 +2290,31 @@ private fun PlainLyrics(
             .padding(start = sidePad, end = sidePad, top = topPad + if (compact) 14.dp else 16.dp, bottom = bottomPad),
         verticalArrangement = Arrangement.spacedBy(if (compact) 12.dp else 15.dp),
     ) {
-        lines.forEach { line ->
+        lines.forEachIndexed { index, line ->
             val translation = line.translationFor(translationLang)
-            if (translation == null) {
-                CodaText(
-                    line.text,
-                    style = style,
-                    color = Color.White.copy(alpha = 0.88f),
-                    textAlign = if (centered) TextAlign.Center else TextAlign.Start,
-                )
-            } else {
-                Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Box(Modifier.graphicsLayer { translationY = rowLift(index) }) {
+                if (translation == null) {
                     CodaText(
                         line.text,
                         style = style,
                         color = Color.White.copy(alpha = 0.88f),
                         textAlign = if (centered) TextAlign.Center else TextAlign.Start,
                     )
-                    CodaText(
-                        translation,
-                        style = style.scaled(0.68f),
-                        color = Color.White.copy(alpha = 0.62f),
-                        textAlign = if (centered) TextAlign.Center else TextAlign.Start,
-                    )
+                } else {
+                    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        CodaText(
+                            line.text,
+                            style = style,
+                            color = Color.White.copy(alpha = 0.88f),
+                            textAlign = if (centered) TextAlign.Center else TextAlign.Start,
+                        )
+                        CodaText(
+                            translation,
+                            style = style.scaled(0.68f),
+                            color = Color.White.copy(alpha = 0.62f),
+                            textAlign = if (centered) TextAlign.Center else TextAlign.Start,
+                        )
+                    }
                 }
             }
         }
@@ -2265,6 +2328,7 @@ internal fun QueueBody(
     onClose: () -> Unit,
     inline: Boolean = false,
     entryLift: () -> Float = { 0f },
+    rowLift: (Int) -> Float = { 0f },
     onDragBand: ((Rect) -> Unit)? = null,
 ) {
     val player = controller.player
@@ -2357,7 +2421,8 @@ internal fun QueueBody(
                                         )
                                     }
                                 },
-                            contentPadding = PaddingValues(start = side, end = side, top = if (inline) 2.dp else topPad, bottom = if (inline) 14.dp else 44.dp + navInset),
+                            // Portrait keeps 41 dp of extra room at the bottom for the page's switch pill.
+                            contentPadding = PaddingValues(start = side, end = side, top = if (inline) 2.dp else topPad, bottom = if (inline) 14.dp else 44.dp + 41.dp + navInset),
                             verticalArrangement = Arrangement.spacedBy(2.dp),
                         ) {
                             item {
@@ -2379,7 +2444,8 @@ internal fun QueueBody(
                                     active = entry.active,
                                     held = held,
                                     onClick = { if (reorder.draggingKey == null) player.playAt(index) },
-                                    modifier = rowModifier,
+                                    // A page growing out of its pill half lifts its rows with a small stagger.
+                                    modifier = rowModifier.then(Modifier.graphicsLayer { translationY = rowLift(index) }),
                                     dragHandle = handleDrag,
                                     onMoveUp = if (index > 0) ({ CodaHaptics.tick(view); reorder.move(entry.key, -1) }) else null,
                                     onMoveDown = if (index < entries.lastIndex) ({ CodaHaptics.tick(view); reorder.move(entry.key, 1) }) else null,
