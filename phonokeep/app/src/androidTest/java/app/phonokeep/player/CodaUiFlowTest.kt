@@ -247,7 +247,9 @@ class CodaUiFlowTest {
             AppSettings.setLyricsSongDelay(context, track.id, 0)
             // The seeded library has no lyrics; the test gives the first song three synced lines.
             ImportedLyricsStore.save(context, track.id, lrc)
-            pumpPlayLibrarySongs()
+            // Pause at once after starting, so the two-minute song never advances on a slow phone
+            // or emulator while the sheet is opened and closed again.
+            pumpPlayLibrarySongsPaused()
             pumpOpenThePlayer()
             pumpClick(descIs("Lyrics"))
             pump(40)
@@ -345,12 +347,12 @@ class CodaUiFlowTest {
             pump(40)
             pumpWaitUntilGone(textIs("Lyrics settings"))
 
-            // Back to the player page, close the player and pause the mini player.
+            // Back to the player page and close the player; the pill stays paused.
             pressBack()
             pump(40)
             pumpWaitFor(descIs("Close player"))
             pumpCloseThePlayer()
-            pumpPauseFromThePill()
+            pumpWaitFor(descIs("Play"))
         } finally {
             AppSettings.setLyricsDisplay(context, savedDisplay)
             AppSettings.setLyricsSongDelay(context, track.id, savedSongDelay)
@@ -382,7 +384,9 @@ class CodaUiFlowTest {
             AppSettings.setLyricsDisplay(context, LyricsDisplaySettings(wordAnimation = true))
             // The seeded library has no lyrics; the test gives the first song word-timed lines.
             ImportedLyricsStore.save(context, track.id, lrc)
-            pumpPlayLibrarySongs()
+            // Pause at once after starting, so the two-minute song never advances on a slow phone
+            // or emulator while the sheet is opened and closed again.
+            pumpPlayLibrarySongsPaused()
             pumpOpenThePlayer()
             pumpClick(descIs("Lyrics"))
             pump(40)
@@ -422,12 +426,12 @@ class CodaUiFlowTest {
             pumpWaitFor(textIs("Golden"))
             assertEquals(0, count(textIs("Golden lanterns drift softly home")))
 
-            // Back to the player page, close the player and pause the mini player.
+            // Back to the player page and close the player; the pill stays paused.
             pressBack()
             pump(40)
             pumpWaitFor(descIs("Close player"))
             pumpCloseThePlayer()
-            pumpPauseFromThePill()
+            pumpWaitFor(descIs("Play"))
         } finally {
             AppSettings.setLyricsDisplay(context, savedDisplay)
             if (savedLyrics == null) ImportedLyricsStore.remove(context, track.id) else ImportedLyricsStore.save(context, track.id, savedLyrics)
@@ -458,7 +462,9 @@ class CodaUiFlowTest {
         try {
             AppSettings.setLrcFolderUri(context, "")
             ImportedLyricsStore.save(context, track.id, lrc)
-            pumpPlayLibrarySongs()
+            // Pause at once after starting, so the two-minute song never advances on a slow phone
+            // or emulator while the editor is opened and closed again.
+            pumpPlayLibrarySongsPaused()
             pumpOpenThePlayer()
             pumpClick(descIs("Lyrics"))
             pump(40)
@@ -515,12 +521,12 @@ class CodaUiFlowTest {
             assertEquals(0, count(textIs("Search lyrics folder") and hasClickAction()))
             pumpWaitFor(textIs("Choose a lyrics folder in Settings, then search it here."))
 
-            // Back to the player page, close the player and pause the mini player.
+            // Back to the player page and close the player; the pill stays paused.
             pressBack()
             pump(40)
             pumpWaitFor(descIs("Close player"))
             pumpCloseThePlayer()
-            pumpPauseFromThePill()
+            pumpWaitFor(descIs("Play"))
         } finally {
             AppSettings.setLrcFolderUri(context, savedFolder)
             if (savedLyrics == null) ImportedLyricsStore.remove(context, track.id) else ImportedLyricsStore.save(context, track.id, savedLyrics)
@@ -548,7 +554,9 @@ class CodaUiFlowTest {
             AppSettings.setLrcFolderUri(context, "")
             AppSettings.setLyricsDisplay(context, LyricsDisplaySettings(wordAnimation = false))
             ImportedLyricsStore.save(context, track.id, ttml)
-            pumpPlayLibrarySongs()
+            // Pause at once after starting, so the two-minute song never advances on a slow phone
+            // or emulator while the languages and Copy lyrics are checked.
+            pumpPlayLibrarySongsPaused()
             pumpOpenThePlayer()
             pumpClick(descIs("Lyrics"))
             pump(40)
@@ -578,12 +586,12 @@ class CodaUiFlowTest {
             val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
             assertEquals("Night falls\nStars appear", clipboard.primaryClip?.getItemAt(0)?.text?.toString())
 
-            // Back to the player page, close the player and pause the mini player.
+            // Back to the player page and close the player; the pill stays paused.
             pressBack()
             pump(40)
             pumpWaitFor(descIs("Close player"))
             pumpCloseThePlayer()
-            pumpPauseFromThePill()
+            pumpWaitFor(descIs("Play"))
         } finally {
             AppSettings.setLrcFolderUri(context, savedFolder)
             AppSettings.setLyricsDisplay(context, savedDisplay)
@@ -1359,7 +1367,9 @@ class CodaUiFlowTest {
         rule.mainClock.autoAdvance = false
         val (first, second, third) = firstSongs(3)
 
-        pumpPlayLibrarySongs()
+        // Pause at once after starting, so the two-minute song never advances on a slow phone
+        // or emulator while the queue rows are dragged.
+        pumpPlayLibrarySongsPaused()
         pumpOpenThePlayer()
         val savedShuffle = transportToggle(shuffleToggle)
         val savedRepeat = transportToggle(repeatToggle)
@@ -1390,8 +1400,14 @@ class CodaUiFlowTest {
         pumpPickInQueue(third)
         pump(4)
         pressBack()
+        pumpWaitUntilGone(textIs("NOW PLAYING"))
         pumpWaitForSong(third)
         assertNowPlayingSong(third, first)
+        // Picking the third song started it playing; pause at once so the two-minute song
+        // never advances on a slow phone or emulator while the queue rows are dragged.
+        pumpWaitFor(descIs("Pause"))
+        pumpClick(descIs("Pause"))
+        pumpWaitFor(descIs("Play"))
 
         // Back on the queue page the player's order shows: the third song is now the first row.
         pumpOpenTheQueue()
@@ -1424,13 +1440,13 @@ class CodaUiFlowTest {
         )
         assertEquals("The queue page should stay open", 1, count(textIs("NOW PLAYING")))
 
-        // The playing song is still the third song: close the queue, the player and pause.
+        // The playing song is still the third song: close the queue and the player; the pill stays paused.
         pressBack()
         pumpWaitForSong(third)
         assertNowPlayingSong(third, first)
         pumpSetTransport(savedShuffle, savedRepeat)
         pumpCloseThePlayer()
-        pumpPauseFromThePill()
+        pumpWaitFor(descIs("Play"))
     }
 
     @Test
@@ -2008,7 +2024,8 @@ class CodaUiFlowTest {
             assertEquals(ToggleableState.Off, extendChoice())
             pumpClick(textIs("5 min") and hasClickAction())
             // Chip, readout and the wheel row all read "5 min" once the wheel rests on 5.
-            pumpUntil(5_000) { count(textIs("5 min")) >= 3 }
+            // The wheel glides many rows from 30 to 5, so give a slow emulator enough time.
+            pumpUntil(30_000) { count(textIs("5 min")) >= 3 }
             pump(10)
             pumpClick(textIs("Start timer") and hasClickAction())
             pumpWaitUntilGone(textIs("Start timer") and hasClickAction())
@@ -2311,6 +2328,22 @@ class CodaUiFlowTest {
         pumpClick(textIs("Play"))
         pumpWaitFor(opensThePlayer)
         pump(45) // the mini player slides in; tap it only when it rests
+    }
+
+    /** Like pumpPlayLibrarySongs, but pauses at once from the pill so no song plays to its end. */
+    private fun pumpPlayLibrarySongsPaused() {
+        pumpClick(textIs("Library") and hasClickAction())
+        pumpWaitFor(onLibraryPage)
+        pump(30) // let the page transition finish
+        pumpClick(descIs("Songs"))
+        pumpWaitFor(textIs("Play"))
+        pump(30)
+        pumpClick(textIs("Play"))
+        pumpWaitFor(descIs("Pause"))
+        pump(4)
+        pumpClick(descIs("Pause"))
+        pumpWaitFor(descIs("Play"))
+        pump(10)
     }
 
     /** Taps the pill and waits for Now Playing to slide in. */
