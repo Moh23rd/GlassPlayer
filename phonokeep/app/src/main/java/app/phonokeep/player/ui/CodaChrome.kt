@@ -27,7 +27,6 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -63,6 +62,7 @@ import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
@@ -699,9 +699,14 @@ fun BottomChrome(
     morph: PlayerMorph,
     modifier: Modifier = Modifier,
 ) {
-    // On wide screens the floating chrome stays a comfortable width in the middle of the display.
+    // On wide screens the floating chrome keeps a comfortable width in the middle of the display.
+    // It stays centred on the screen: the room a camera cutout or a side system bar needs is
+    // taken on both sides alike, so the mini player and the tab bar never slide to one side.
+    val sideInset = sideSystemInset()
+    val screenWidth = LocalConfiguration.current.screenWidthDp.dp
+    val maxWidth = minOf(560.dp, (screenWidth - sideInset * 2).coerceAtLeast(0.dp))
     Column(
-        modifier = modifier.widthIn(max = 560.dp).fillMaxWidth().navigationBarsPadding().cutoutSidePadding().padding(start = 24.dp, end = 24.dp, bottom = 8.dp),
+        modifier = modifier.widthIn(max = maxWidth).fillMaxWidth().padding(start = 24.dp, end = 24.dp, bottom = 8.dp + navigationBarHeight()),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         // The mini player rises in on the first song; the old track rides down if the queue is cleared.

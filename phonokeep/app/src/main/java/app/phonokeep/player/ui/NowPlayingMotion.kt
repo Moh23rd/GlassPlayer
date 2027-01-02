@@ -735,84 +735,93 @@ private fun WideSheet(
             PlayerPageSlot(live, { morph.progress }, picture, Modifier.fillMaxSize()) {
                 Box(Modifier.fillMaxSize().statusBarsPadding()) {
                     BoxWithConstraints(Modifier.fillMaxSize()) {
-                        val cover = minOf(maxHeight - 8.dp, maxWidth * 0.36f).coerceAtLeast(120.dp)
-                        Row(Modifier.fillMaxSize().padding(horizontal = 20.dp)) {
-                            Box(Modifier.fillMaxHeight().weight(1f), contentAlignment = Alignment.Center) {
-                                ArtworkCarousel(
-                                    player = player,
-                                    track = track,
-                                    swipe = swipe,
-                                    onDoubleTapLike = likeFromCover,
-                                    modifier = Modifier.size(cover),
-                                    onBounds = onPlayerCover,
-                                    coverAlpha = { if (morph.progress < 0.999f) 0f else 1f },
-                                )
-                            }
-                            Spacer(Modifier.width(22.dp))
-                            Column(Modifier.weight(1f).fillMaxHeight().navigationBarsPadding()) {
-                                Spacer(Modifier.height(26.dp))
-                                WideHeader(
-                                    controller = controller,
-                                    track = track,
-                                    swipe = swipe,
-                                    mode = mode,
-                                    likeBump = likeBump,
-                                )
-                                Spacer(Modifier.height(4.dp))
-                                Box(Modifier.fillMaxWidth().weight(1f)) {
-                                    AnimatedContent(
-                                        targetState = mode,
-                                        modifier = Modifier.fillMaxSize(),
-                                        transitionSpec = { pageTransform(targetState, initialState) },
-                                        label = "widePage",
-                                    ) { page ->
-                                        val active = page == mode
-                                        Box(
-                                            Modifier.fillMaxSize().then(
-                                                if (active) {
-                                                    Modifier
-                                                } else {
-                                                    Modifier.clearAndSetSemantics {}.pointerInput(Unit) {
-                                                        awaitPointerEventScope {
-                                                            while (true) awaitPointerEvent().changes.forEach { it.consume() }
+                        // A tall tablet (portrait) keeps the two panes in one calm block in the middle
+                        // of the card instead of stretching the controls to the top and bottom edges;
+                        // in landscape the panes fill the card. The cover is as tall as the block
+                        // allows, as wide as the left pane allows, and capped so it never swamps a
+                        // large tablet.
+                        val block = if (maxHeight > maxWidth) minOf(maxHeight, 600.dp) else maxHeight
+                        val paneWidth = ((maxWidth - 62.dp) / 2).coerceAtLeast(120.dp)
+                        val cover = minOf(block - 8.dp, paneWidth - 16.dp, 460.dp).coerceAtLeast(120.dp)
+                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            Row(Modifier.fillMaxWidth().height(block).padding(horizontal = 20.dp)) {
+                                Box(Modifier.fillMaxHeight().weight(1f), contentAlignment = Alignment.Center) {
+                                    ArtworkCarousel(
+                                        player = player,
+                                        track = track,
+                                        swipe = swipe,
+                                        onDoubleTapLike = likeFromCover,
+                                        modifier = Modifier.size(cover),
+                                        onBounds = onPlayerCover,
+                                        coverAlpha = { if (morph.progress < 0.999f) 0f else 1f },
+                                    )
+                                }
+                                Spacer(Modifier.width(22.dp))
+                                Column(Modifier.weight(1f).fillMaxHeight().navigationBarsPadding()) {
+                                    Spacer(Modifier.height(26.dp))
+                                    WideHeader(
+                                        controller = controller,
+                                        track = track,
+                                        swipe = swipe,
+                                        mode = mode,
+                                        likeBump = likeBump,
+                                    )
+                                    Spacer(Modifier.height(4.dp))
+                                    Box(Modifier.fillMaxWidth().weight(1f)) {
+                                        AnimatedContent(
+                                            targetState = mode,
+                                            modifier = Modifier.fillMaxSize(),
+                                            transitionSpec = { pageTransform(targetState, initialState) },
+                                            label = "widePage",
+                                        ) { page ->
+                                            val active = page == mode
+                                            Box(
+                                                Modifier.fillMaxSize().then(
+                                                    if (active) {
+                                                        Modifier
+                                                    } else {
+                                                        Modifier.clearAndSetSemantics {}.pointerInput(Unit) {
+                                                            awaitPointerEventScope {
+                                                                while (true) awaitPointerEvent().changes.forEach { it.consume() }
+                                                            }
                                                         }
+                                                    },
+                                                ),
+                                            ) {
+                                                when (page) {
+                                                    NowPlayingMode.Player -> Column(Modifier.fillMaxSize()) {
+                                                        ProgressBlock(player, track, qualityLabel(track)) { controller.sheet = CodaSheetState.SongInfo(track) }
+                                                        SleepTimerBar(controller, Modifier.padding(top = 6.dp))
+                                                        Spacer(Modifier.weight(1f))
+                                                        TransportRow(player, compact = true)
+                                                        Spacer(Modifier.weight(1f))
+                                                        VolumeLine()
                                                     }
-                                                },
-                                            ),
-                                        ) {
-                                            when (page) {
-                                                NowPlayingMode.Player -> Column(Modifier.fillMaxSize()) {
-                                                    ProgressBlock(player, track, qualityLabel(track)) { controller.sheet = CodaSheetState.SongInfo(track) }
-                                                    SleepTimerBar(controller, Modifier.padding(top = 6.dp))
-                                                    Spacer(Modifier.weight(1f))
-                                                    TransportRow(player, compact = true)
-                                                    Spacer(Modifier.weight(1f))
-                                                    VolumeLine()
+                                                    NowPlayingMode.Lyrics -> LyricsStage(
+                                                        controller = controller,
+                                                        track = track,
+                                                        coverArt = coverArt,
+                                                        onBack = onBack,
+                                                        showHeader = false,
+                                                        compact = true,
+                                                        sidePad = 0.dp,
+                                                    )
+                                                    NowPlayingMode.Queue -> QueueStage(
+                                                        controller = controller,
+                                                        track = track,
+                                                        coverArt = coverArt,
+                                                        onBack = onBack,
+                                                        showHeader = false,
+                                                        compact = true,
+                                                        sidePad = 0.dp,
+                                                    )
                                                 }
-                                                NowPlayingMode.Lyrics -> LyricsStage(
-                                                    controller = controller,
-                                                    track = track,
-                                                    coverArt = coverArt,
-                                                    onBack = onBack,
-                                                    showHeader = false,
-                                                    compact = true,
-                                                    sidePad = 0.dp,
-                                                )
-                                                NowPlayingMode.Queue -> QueueStage(
-                                                    controller = controller,
-                                                    track = track,
-                                                    coverArt = coverArt,
-                                                    onBack = onBack,
-                                                    showHeader = false,
-                                                    compact = true,
-                                                    sidePad = 0.dp,
-                                                )
                                             }
                                         }
                                     }
+                                    Spacer(Modifier.height(2.dp))
+                                    DeckBar(controller, mode, onOpenLyrics, onOpenQueue)
                                 }
-                                Spacer(Modifier.height(2.dp))
-                                DeckBar(controller, mode, onOpenLyrics, onOpenQueue)
                             }
                         }
                     }
