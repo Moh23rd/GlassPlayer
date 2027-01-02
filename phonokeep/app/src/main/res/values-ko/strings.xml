@@ -265,6 +265,7 @@
     <string name="ui_0276">플레이어 열기</string>
     <string name="ui_0277">플레이어 닫기</string>
     <string name="ui_0281">재생 위치</string>
+    <string name="ui_0282">볼륨</string>
     <string name="ui_0283">한 곡 반복</string>
     <string name="ui_0284">백업 암호 문구</string>
     <string name="ui_0285">검색</string>
@@ -406,6 +407,8 @@
     <string name="ui_0382">탭하여 노래 선택</string>
     <string name="ui_0383">홈 화면에서 바로 노래를 재생, 일시정지, 건너뛰세요.</string>
     <string name="ui_0384">전체 무작위 재생</string>
+    <string name="ui_0390">오디오 품질 배지</string>
+    <string name="ui_0391">진행 표시줄 아래에 FLAC, MP3 및 Lossless 표시</string>
     <string name="ui_0392">최근</string>
     <string name="ui_0393">좋아요</string>
     <string name="ui_0394">좋아요를 누른 노래</string>

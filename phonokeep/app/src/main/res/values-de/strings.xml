@@ -265,6 +265,7 @@
     <string name="ui_0276">Player öffnen</string>
     <string name="ui_0277">Player schließen</string>
     <string name="ui_0281">Wiedergabeposition</string>
+    <string name="ui_0282">Lautstärke</string>
     <string name="ui_0283">Einen Titel wiederholen</string>
     <string name="ui_0284">Passphrase für die Sicherung</string>
     <string name="ui_0285">Suchen</string>
@@ -406,6 +407,8 @@
     <string name="ui_0382">Tippe, um einen Song zu wählen</string>
     <string name="ui_0383">Songs direkt vom Startbildschirm abspielen, pausieren und überspringen.</string>
     <string name="ui_0384">Alle zufällig abspielen</string>
+    <string name="ui_0390">Audioqualitätsabzeichen</string>
+    <string name="ui_0391">FLAC, MP3 und Lossless unter dem Fortschrittsbalken anzeigen</string>
     <string name="ui_0392">Zuletzt</string>
     <string name="ui_0393">Likes</string>
     <string name="ui_0394">Lieder, die du magst</string>

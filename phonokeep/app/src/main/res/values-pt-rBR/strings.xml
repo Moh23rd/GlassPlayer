@@ -265,6 +265,7 @@
     <string name="ui_0276">Abrir o reprodutor</string>
     <string name="ui_0277">Fechar reprodutor</string>
     <string name="ui_0281">Posição da reprodução</string>
+    <string name="ui_0282">Volume</string>
     <string name="ui_0283">Repetir uma</string>
     <string name="ui_0284">Frase secreta do backup</string>
     <string name="ui_0285">Pesquisar</string>
@@ -406,6 +407,8 @@
     <string name="ui_0382">Toque para escolher uma música</string>
     <string name="ui_0383">Reproduza, pause e pule músicas direto da tela inicial.</string>
     <string name="ui_0384">Tocar tudo aleatório</string>
+    <string name="ui_0390">Selo de qualidade de áudio</string>
+    <string name="ui_0391">Mostrar FLAC, MP3 e Lossless abaixo da barra de progresso</string>
     <string name="ui_0392">Recentes</string>
     <string name="ui_0393">Curtidas</string>
     <string name="ui_0394">Músicas que você curtiu</string>

@@ -27,16 +27,6 @@ object CodaHaptics {
         play(view, HapticFeedbackConstants.CLOCK_TICK)
     }
 
-    /** A short tick for each row a picker wheel turns past, like a real dial. */
-    fun wheelStep(view: View?) {
-        play(view, HapticFeedbackConstants.CLOCK_TICK)
-    }
-
-    /** A soft tick when a picker wheel comes to rest on a value. */
-    fun wheelSettle(view: View?) {
-        play(view, HapticFeedbackConstants.CONTEXT_CLICK)
-    }
-
     private fun play(view: View?, effect: Int) {
         if (view == null || !AppSettings.hapticFeedbackState) return
         runCatching { view.performHapticFeedback(effect) }

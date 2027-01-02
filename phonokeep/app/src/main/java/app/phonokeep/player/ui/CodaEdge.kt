@@ -32,7 +32,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.blur.BlurRadiusSpec
 import androidx.compose.ui.graphics.blur.BlurStop
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.phonokeep.player.ui.theme.CodaTheme
@@ -49,24 +48,6 @@ fun navigationBarHeight(): Dp = WindowInsets.navigationBars.asPaddingValues().ca
 @Composable
 fun Modifier.cutoutSidePadding(): Modifier =
     windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal))
-
-/**
- * Room to leave on both sides of a strip centred on the screen for a camera cutout or a side
- * system bar: the larger of the left and right insets, so the strip stays centred instead of
- * sliding away from one side.
- */
-@Composable
-fun sideSystemInset(): Dp {
-    val cutout = WindowInsets.displayCutout.asPaddingValues()
-    val bars = WindowInsets.navigationBars.asPaddingValues()
-    val direction = LocalLayoutDirection.current
-    return maxOf(
-        cutout.calculateLeftPadding(direction),
-        cutout.calculateRightPadding(direction),
-        bars.calculateLeftPadding(direction),
-        bars.calculateRightPadding(direction),
-    )
-}
 
 /**
  * Top edge effect for pages that scroll up. The page draws edge-to-edge and

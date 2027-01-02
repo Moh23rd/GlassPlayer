@@ -265,6 +265,7 @@
     <string name="ui_0276">Otevřít přehrávač</string>
     <string name="ui_0277">Zavřít přehrávač</string>
     <string name="ui_0281">Pozice přehrávání</string>
+    <string name="ui_0282">Hlasitost</string>
     <string name="ui_0283">Opakovat jednu</string>
     <string name="ui_0284">Přístupová fráze zálohy</string>
     <string name="ui_0285">Hledat</string>
@@ -406,6 +407,8 @@
     <string name="ui_0382">Klepnutím vyberte skladbu</string>
     <string name="ui_0383">Přehrávejte, pozastavujte a přeskakujte skladby přímo z domovské obrazovky.</string>
     <string name="ui_0384">Náhodně vše</string>
+    <string name="ui_0390">Odznak kvality zvuku</string>
+    <string name="ui_0391">Zobrazit FLAC, MP3 a Lossless pod ukazatelem průběhu</string>
     <string name="ui_0392">Nedávné</string>
     <string name="ui_0393">Oblíbené</string>
     <string name="ui_0394">Vaše oblíbené skladby</string>

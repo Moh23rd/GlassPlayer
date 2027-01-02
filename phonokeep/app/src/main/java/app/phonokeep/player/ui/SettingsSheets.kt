@@ -1,12 +1,11 @@
 package app.phonokeep.player.ui
 
-import android.os.SystemClock
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -19,13 +18,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -40,12 +37,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
@@ -682,13 +675,7 @@ private fun historyCountsText(counts: RestoreCounts): String {
 // --- Sleep timer ---------------------------------------------------------------
 
 /** The height of one row of the sleep timer's minutes wheel. */
-private val SLEEP_WHEEL_ROW = 44.dp
-
-/** The blank rows above 1 minute and below the last minute that let every value sit in the middle slot. */
-private const val SLEEP_WHEEL_BLANKS = 2
-
-/** The number of rows the wheel shows at once: the chosen row in the middle, two above and two below. */
-private const val SLEEP_WHEEL_ROWS = 5
+private val SLEEP_WHEEL_ROW = 46.dp
 
 /**
  * Sleep timer sheet: any countdown length from 1 minute to 24 hours, picked on
@@ -758,12 +745,10 @@ fun SleepTimerSheet(controller: CodaController) {
 
 /**
  * The minutes wheel: one row per minute, from 1 to [SLEEP_MAX_MINUTES]. The row
- * in the middle is the chosen length. It turns with the finger, snaps there after
- * a drag or flick with a tick for every row it passes, and a tap on a row above or
- * below glides that row to the middle. Rows scale, fade and tint as they move away
- * from the middle slot, so the wheel reads like a dial. [jump] lets a quick chip
- * glide the wheel to [minutes]: pass a changing value when [minutes] is changed
- * from outside the wheel.
+ * in the middle is the chosen length. It snaps there after a drag or flick,
+ * and a tap on a row above or below moves that row to the middle. [jump] lets
+ * a quick chip glide the wheel to [minutes]: pass a changing value when
+ * [minutes] is changed from outside the wheel.
  */
 @Composable
 private fun SleepDurationWheel(
@@ -773,179 +758,83 @@ private fun SleepDurationWheel(
     modifier: Modifier = Modifier,
 ) {
     val colors = CodaTheme.colors
-    val view = LocalView.current
-    val density = LocalDensity.current
     val rowHeight = SLEEP_WHEEL_ROW
-    val rowPx = with(density) { rowHeight.toPx() }
-    // Two blank rows at each end let 1 min and the last minute sit in the middle
-    // slot like every other one. The value of a row is its index minus one.
+    // A blank row at each end lets 1 min and the last minute sit in the middle
+    // slot like every other one: a value sits at list index value.
     val state = rememberLazyListState(
-        initialFirstVisibleItemIndex = (minutes - 1).coerceIn(0, SLEEP_MAX_MINUTES - 1),
+        initialFirstVisibleItemIndex = (minutes - 1).coerceIn(0, SLEEP_MAX_MINUTES),
     )
     val scope = rememberCoroutineScope()
     // The row in the middle slot, as the wheel turns.
     var centred by remember { mutableIntStateOf(minutes) }
-    // True while a chip or a tap glides the wheel: no row ticks or value echoes for that move.
-    var gliding by remember { mutableStateOf(false) }
-    val firstValueIndex = SLEEP_WHEEL_BLANKS
-    val lastValueIndex = SLEEP_WHEEL_BLANKS + SLEEP_MAX_MINUTES - 1
     LaunchedEffect(state) {
-        var lastTickMs = 0L
         snapshotFlow {
             val info = state.layoutInfo
             if (info.visibleItemsInfo.isEmpty()) return@snapshotFlow null
             val middle = (info.viewportStartOffset + info.viewportEndOffset) / 2f
             info.visibleItemsInfo
-                .filter { it.index in firstValueIndex..lastValueIndex }
+                .filter { it.index in 1..SLEEP_MAX_MINUTES }
                 .minByOrNull { abs((it.offset + it.size / 2f) - middle) }
                 ?.index
-                ?.minus(SLEEP_WHEEL_BLANKS - 1)
         }.filterNotNull().distinctUntilChanged().collect { value ->
             if (value != centred) {
                 centred = value
-                if (!gliding) {
-                    onChange(value)
-                    // One soft tick per row, at most about twenty a second during a fast flick.
-                    val now = SystemClock.uptimeMillis()
-                    if (now - lastTickMs >= 45L) {
-                        lastTickMs = now
-                        CodaHaptics.wheelStep(view)
-                    }
-                }
+                onChange(value)
             }
-        }
-    }
-    // A soft tick when a turn settles on a value.
-    LaunchedEffect(state) {
-        snapshotFlow { state.isScrollInProgress }
-            .distinctUntilChanged()
-            .collect { scrolling ->
-                if (!scrolling && !gliding) CodaHaptics.wheelSettle(view)
-            }
-    }
-    // Glides the wheel to the row for [value] over a fixed short time, however far it travels,
-    // so a quick chip moves smoothly and is never slow to land.
-    suspend fun glide(value: Int) {
-        val target = (value - 1).coerceIn(0, SLEEP_MAX_MINUTES - 1)
-        val from = state.firstVisibleItemIndex * rowPx + state.firstVisibleItemScrollOffset
-        val distance = target * rowPx - from
-        if (abs(distance) > 0.5f) state.animateScrollBy(distance, tween(220, easing = CodaMotion.Ease))
-    }
-    // Moves the wheel to [value] with no value echo: [minutes] is already set.
-    fun glideTo(value: Int) {
-        centred = value
-        onChange(value)
-        gliding = true
-        scope.launch {
-            try {
-                glide(value)
-            } finally {
-                gliding = false
-            }
-            CodaHaptics.wheelSettle(view)
         }
     }
     // A quick chip picked a length: glide that row to the middle slot.
     LaunchedEffect(jump) {
-        if (jump > 0) {
-            centred = minutes
-            gliding = true
-            try {
-                glide(minutes)
-            } finally {
-                gliding = false
-            }
-            CodaHaptics.wheelSettle(view)
-        }
+        if (jump > 0) state.animateScrollToItem((minutes - 1).coerceIn(0, SLEEP_MAX_MINUTES))
     }
-    val shape = RoundedCornerShape(22.dp)
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 22.dp, vertical = 2.dp)
-            .height(rowHeight * SLEEP_WHEEL_ROWS)
-            .clip(shape)
-            .background(colors.surface)
-            .border(1.dp, colors.separator.copy(alpha = 0.6f), shape),
+            .padding(horizontal = 22.dp, vertical = 4.dp)
+            .height(rowHeight * 3)
+            .clip(RoundedCornerShape(18.dp))
+            .background(colors.surface),
         contentAlignment = Alignment.Center,
     ) {
-        // The middle slot: a soft accent pill that holds the chosen row.
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 8.dp)
-                .height(rowHeight - 6.dp)
-                .clip(RoundedCornerShape(16.dp))
-                .background(colors.accentSoft)
-                .border(1.dp, colors.accent.copy(alpha = 0.22f), RoundedCornerShape(16.dp)),
-        )
+        // The slot that holds the chosen row.
+        Box(Modifier.fillMaxWidth().height(rowHeight).background(colors.accentSoft))
         LazyColumn(
             state = state,
-            modifier = Modifier.fillMaxWidth().height(rowHeight * SLEEP_WHEEL_ROWS),
+            modifier = Modifier.fillMaxWidth().height(rowHeight * 3),
             flingBehavior = rememberSnapFlingBehavior(lazyListState = state),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            items(count = SLEEP_MAX_MINUTES + SLEEP_WHEEL_BLANKS * 2) { index ->
-                if (index < SLEEP_WHEEL_BLANKS || index > lastValueIndex) {
+            items(count = SLEEP_MAX_MINUTES + 2) { index ->
+                if (index == 0 || index > SLEEP_MAX_MINUTES) {
                     // Blank rows above 1 min and below the last minute.
                     Box(Modifier.fillMaxWidth().height(rowHeight))
                 } else {
-                    val value = index - (SLEEP_WHEEL_BLANKS - 1)
-                    val distance = wheelDistance(state, index)
-                    val near = (1f - distance).coerceIn(0f, 1f)
-                    val alpha = (1f - 0.42f * distance).coerceIn(0.08f, 1f)
-                    val scale = 1f - 0.16f * distance.coerceAtMost(2f)
-                    val tint = lerp(colors.textSecondary, colors.accent, near)
+                    val value = index
+                    val chosen = value == centred
+                    val fade by animateFloatAsState(if (chosen) 1f else 0.42f, label = "sleepWheelFade")
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(rowHeight)
-                            .tap(onClick = { glideTo(value) }, pressedScale = 0.94f)
-                            .graphicsLayer {
-                                this.alpha = alpha
-                                scaleX = scale
-                                scaleY = scale
-                            },
+                            .tap {
+                                centred = value
+                                onChange(value)
+                                scope.launch { state.animateScrollToItem(value - 1) }
+                            }
+                            .graphicsLayer { alpha = fade },
                         contentAlignment = Alignment.Center,
                     ) {
                         CodaText(
                             sleepDurationLabel(value),
-                            style = wheelTextStyle,
-                            color = tint,
+                            style = if (chosen) CodaType.SectionTitle.sized(20f) else CodaType.Body.sized(16f),
+                            color = if (chosen) colors.accent else colors.text,
                             maxLines = 1,
                         )
                     }
                 }
             }
         }
-        // Soft fades at the top and bottom edges, so rows dissolve into the wheel.
-        Box(
-            modifier = Modifier
-                .align(Alignment.TopCenter)
-                .fillMaxWidth()
-                .height(rowHeight * 0.8f)
-                .background(Brush.verticalGradient(listOf(colors.surface, colors.surface.copy(alpha = 0f)))),
-        )
-        Box(
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .fillMaxWidth()
-                .height(rowHeight * 0.8f)
-                .background(Brush.verticalGradient(listOf(colors.surface.copy(alpha = 0f), colors.surface))),
-        )
     }
-}
-
-/** One shared style for every wheel row: the chosen row grows with a layer scale, so text never re-lays out. */
-private val wheelTextStyle = CodaType.Body.sized(21f, weight = FontWeight.SemiBold)
-
-/** How far row [index] is from the middle slot of the wheel, in row heights. */
-private fun wheelDistance(state: LazyListState, index: Int): Float {
-    val info = state.layoutInfo
-    val item = info.visibleItemsInfo.firstOrNull { it.index == index } ?: return 3f
-    val middle = (info.viewportStartOffset + info.viewportEndOffset) / 2f
-    val row = item.size.coerceAtLeast(1)
-    return abs((item.offset + item.size / 2f) - middle) / row
 }
 
 // --- Lyrics settings sheet ---------------------------------------------------------

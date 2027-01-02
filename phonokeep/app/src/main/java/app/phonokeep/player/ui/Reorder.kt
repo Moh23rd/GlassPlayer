@@ -1,9 +1,6 @@
 package app.phonokeep.player.ui
 
 import android.view.View
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.scrollBy
@@ -277,34 +274,20 @@ internal fun ReorderHandle(
 /**
  * Row look while a reorder runs: the held row floats over its neighbours with a
  * shadow and follows the finger; the rows it passes glide aside as the list
- * reorders. The lift (scale and shadow) grows and fades on its own layer, so the
- * rows below keep their own colours and the card blends back into the list on drop.
- * The layer is clipped to the row shape, so the shadow and the row fill always
- * share the same outline.
+ * reorders.
  */
-@Composable
-internal fun LazyItemScope.reorderRowModifier(held: Boolean, reorder: ReorderState): Modifier {
-    val lift = animateFloatAsState(
-        targetValue = if (held) 1f else 0f,
-        animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = 520f, visibilityThreshold = 0.01f),
-        label = "reorderLift",
-    )
-    val density = LocalDensity.current
-    val elevation = with(density) { 12.dp.toPx() }
-    val layer = Modifier
-        .zIndex(if (held) 1f else 0f)
-        .graphicsLayer {
-            val lifted = lift.value
-            translationY = if (held) reorder.dragOffset else 0f
-            val scale = 1f + 0.032f * lifted
-            scaleX = scale
-            scaleY = scale
+internal fun LazyItemScope.reorderRowModifier(held: Boolean, reorder: ReorderState): Modifier =
+    if (held) {
+        Modifier.zIndex(1f).graphicsLayer {
+            translationY = reorder.dragOffset
+            scaleX = 1.02f
+            scaleY = 1.02f
             shape = ReorderRowShape
-            clip = held || lifted > 0.001f
-            shadowElevation = elevation * lifted
+            shadowElevation = 12.dp.toPx()
         }
-    return if (held) layer else layer.then(Modifier.animateItem())
-}
+    } else {
+        Modifier.animateItem()
+    }
 
 /**
  * Keeps a held row working while a drag runs: the row stays under the finger as

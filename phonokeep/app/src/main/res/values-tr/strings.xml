@@ -265,6 +265,7 @@
     <string name="ui_0276">Oynatıcıyı aç</string>
     <string name="ui_0277">Oynatıcıyı kapat</string>
     <string name="ui_0281">Çalma konumu</string>
+    <string name="ui_0282">Ses düzeyi</string>
     <string name="ui_0283">Bir parçayı tekrarla</string>
     <string name="ui_0284">Yedek parola ifadesi</string>
     <string name="ui_0285">Ara</string>
@@ -406,6 +407,8 @@
     <string name="ui_0382">Şarkı seçmek için dokunun</string>
     <string name="ui_0383">Ana ekrandan doğrudan şarkı çalın, duraklatın ve atlayın.</string>
     <string name="ui_0384">Tümünü karıştır</string>
+    <string name="ui_0390">Ses kalitesi rozeti</string>
+    <string name="ui_0391">FLAC, MP3 ve Lossless\'ı ilerleme çubuğunun altında göster</string>
     <string name="ui_0392">Son</string>
     <string name="ui_0393">Beğenilen</string>
     <string name="ui_0394">Beğendiğiniz şarkılar</string>

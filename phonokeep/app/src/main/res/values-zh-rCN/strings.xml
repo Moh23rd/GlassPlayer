@@ -265,6 +265,7 @@
     <string name="ui_0276">打开播放器</string>
     <string name="ui_0277">关闭播放器</string>
     <string name="ui_0281">播放位置</string>
+    <string name="ui_0282">音量</string>
     <string name="ui_0283">单曲循环</string>
     <string name="ui_0284">备份口令</string>
     <string name="ui_0285">搜索</string>
@@ -406,6 +407,8 @@
     <string name="ui_0382">点按选择歌曲</string>
     <string name="ui_0383">直接从主屏幕播放、暂停和切换歌曲。</string>
     <string name="ui_0384">全部随机播放</string>
+    <string name="ui_0390">音频质量徽章</string>
+    <string name="ui_0391">在进度条下方显示 FLAC、MP3 和 Lossless</string>
     <string name="ui_0392">最近</string>
     <string name="ui_0393">喜欢</string>
     <string name="ui_0394">你喜欢的歌曲</string>

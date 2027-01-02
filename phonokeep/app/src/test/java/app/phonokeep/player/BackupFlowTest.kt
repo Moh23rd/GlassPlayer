@@ -587,7 +587,9 @@ class BackupFlowTest {
         val defaultStrings = stringsByKey(File(resDir(), "values/strings.xml"))
         // The Rhythm haptics texts (ui_0278, ui_0279, ui_0280, ui_0437) were removed with the feature.
         val ids = listOf("ui_0281", "ui_0283")
-        ids.forEach { id -> assertTrue("$id missing in default strings", !defaultStrings[id].isNullOrBlank()) }
+        // "Volume" is spelled the same as English in some languages.
+        val sharedWordIds = listOf("ui_0282")
+        (ids + sharedWordIds).forEach { id -> assertTrue("$id missing in default strings", !defaultStrings[id].isNullOrBlank()) }
         assertEquals("Version %1\$s", defaultStrings["ui_t_version"])
         val locales = resDir().listFiles { file ->
             file.isDirectory && file.name.startsWith("values-") && File(file, "strings.xml").isFile
@@ -600,6 +602,7 @@ class BackupFlowTest {
                 assertTrue("${dir.name} is missing $id", !translated.isNullOrBlank())
                 assertTrue("${dir.name} copies $id from English", translated != defaultStrings[id])
             }
+            sharedWordIds.forEach { id -> assertTrue("${dir.name} is missing $id", !strings[id].isNullOrBlank()) }
             val version = strings["ui_t_version"]
             assertTrue("${dir.name} should hold ui_t_version with %1\$s", !version.isNullOrBlank() && version.contains("%1\$s"))
             listOf("ui_t_decrease", "ui_t_increase").forEach { id ->

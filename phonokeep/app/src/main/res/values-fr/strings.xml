@@ -265,6 +265,7 @@
     <string name="ui_0276">Ouvrir le lecteur</string>
     <string name="ui_0277">Fermer le lecteur</string>
     <string name="ui_0281">Position de lecture</string>
+    <string name="ui_0282">Volume</string>
     <string name="ui_0283">Répéter un titre</string>
     <string name="ui_0284">Phrase secrète de la sauvegarde</string>
     <string name="ui_0285">Rechercher</string>
@@ -406,6 +407,8 @@
     <string name="ui_0382">Touchez pour choisir un morceau</string>
     <string name="ui_0383">Lisez, mettez en pause et passez des morceaux directement depuis l\'écran d\'accueil.</string>
     <string name="ui_0384">Tout lire en aléatoire</string>
+    <string name="ui_0390">Badge de qualité audio</string>
+    <string name="ui_0391">Afficher FLAC, MP3 et Lossless sous la barre de progression</string>
     <string name="ui_0392">Récents</string>
     <string name="ui_0393">Aimés</string>
     <string name="ui_0394">Vos titres aimés</string>
